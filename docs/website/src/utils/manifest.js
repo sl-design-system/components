@@ -1,61 +1,59 @@
-import { access, readFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { readFile, readdir } from 'node:fs/promises';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import manifest from '../../custom-elements.json' with { type: 'json' };
 
 // Repo root is 4 levels up from this file (docs/website/src/utils/manifest.js)
 const repoRoot = fileURLToPath(new URL('../../../../', import.meta.url));
 
+// The directory containing the component packages. The new `@pwrs/cem` generates
+// a `custom-elements.json` inside each component folder (driven by the
+// `customElements` field in its package.json), instead of one aggregated file.
+const componentsDir = join(repoRoot, 'packages/components');
+
+const metadataFromPackageJson = packageJson => ({
+  packageName: packageJson.name || null,
+  repositoryUrl: packageJson.repository?.url,
+  repositoryDirectory: packageJson.repository?.directory,
+  status: packageJson.status || null,
+  version: packageJson.version || null
+});
+
 /**
- * Walks up the directory tree from `fileName` until it finds a `package.json`,
- * returning its absolute path, or `null` if none is found before the root.
+ * Reads every per-component `custom-elements.json` together with the metadata
+ * from its package.json. Folders without a manifest are skipped.
  */
-const findNearestPackageJson = async fileName => {
-  let currentDir = dirname(fileName);
+const loadComponentManifests = async () => {
+  const dirents = await readdir(componentsDir, { withFileTypes: true }),
+    manifests = [];
 
-  while (true) {
-    const packageJsonPath = join(currentDir, 'package.json');
-
-    try {
-      await access(packageJsonPath);
-
-      return packageJsonPath;
-    } catch {
-      // If the file doesn't exist, move up to the parent directory
-      const parentDir = dirname(currentDir);
-      if (parentDir === currentDir) {
-        // Reached the root directory without finding a package.json
-        return null;
-      }
-      currentDir = parentDir;
+  for (const dirent of dirents) {
+    if (!dirent.isDirectory()) {
+      continue;
     }
+
+    const folder = join(componentsDir, dirent.name);
+
+    let manifest;
+    try {
+      manifest = JSON.parse(await readFile(join(folder, 'custom-elements.json'), 'utf-8'));
+    } catch {
+      // No manifest in this folder (e.g. it doesn't define custom elements).
+      continue;
+    }
+
+    let metadata = { status: null, version: null };
+    try {
+      metadata = metadataFromPackageJson(
+        JSON.parse(await readFile(join(folder, 'package.json'), 'utf-8'))
+      );
+    } catch (err) {
+      console.error(`Error reading package.json for component "${dirent.name}":`, err);
+    }
+
+    manifests.push({ manifest, metadata });
   }
-};
 
-const getComponentMetadata = async path => {
-  const packageJsonPath = await findNearestPackageJson(join(repoRoot, path));
-  if (!packageJsonPath) {
-    console.warn(`No package.json found for component at path "${path}".`);
-    return { status: null, version: null };
-  }
-
-  try {
-    const packageJson = JSON.parse(await readFile(packageJsonPath, 'utf-8')),
-      repositoryUrl = packageJson.repository?.url,
-      repositoryDirectory = packageJson.repository?.directory;
-
-    return {
-      packageName: packageJson.name || null,
-      repositoryUrl,
-      repositoryDirectory,
-      status: packageJson.status || null,
-      version: packageJson.version || null
-    };
-  } catch (err) {
-    console.error(`Error reading package.json for path "${path}":`, err);
-
-    return { status: null, version: null };
-  }
+  return manifests;
 };
 
 const sortByName = (a, b) => (a.name || '').localeCompare(b.name || '');
@@ -83,32 +81,38 @@ const transformDescriptions = item => {
 };
 
 export async function getComponents() {
-  const components = [];
+  const manifests = await loadComponentManifests(),
+    components = [];
 
-  for (const module of manifest.modules || []) {
-    const metadata = await getComponentMetadata(module.path),
-      name = metadata.packageName.split('/').at(-1);
+  for (const { manifest, metadata } of manifests) {
+    if (!metadata.packageName) {
+      continue;
+    }
 
-    for (const declaration of module.declarations || []) {
-      if (declaration.customElement) {
-        const cssParts = declaration.cssParts?.sort(sortByName);
-        const cssProperties = declaration.cssProperties?.sort(sortByName);
-        const cssStates = declaration.cssStates?.sort(sortByName);
-        const events = declaration.events?.sort(sortByName);
-        const members = declaration.members?.sort(sortByName);
-        const slots = declaration.slots?.sort(sortByName);
+    const name = metadata.packageName.split('/').at(-1);
 
-        components.push({
-          ...declaration,
-          ...metadata,
-          cssParts,
-          cssProperties,
-          cssStates,
-          events,
-          members,
-          name,
-          slots
-        });
+    for (const module of manifest.modules || []) {
+      for (const declaration of module.declarations || []) {
+        if (declaration.customElement) {
+          const cssParts = declaration.cssParts?.sort(sortByName);
+          const cssProperties = declaration.cssProperties?.sort(sortByName);
+          const cssStates = declaration.cssStates?.sort(sortByName);
+          const events = declaration.events?.sort(sortByName);
+          const members = declaration.members?.sort(sortByName);
+          const slots = declaration.slots?.sort(sortByName);
+
+          components.push({
+            ...declaration,
+            ...metadata,
+            cssParts,
+            cssProperties,
+            cssStates,
+            events,
+            members,
+            name,
+            slots
+          });
+        }
       }
     }
   }
@@ -117,31 +121,34 @@ export async function getComponents() {
 }
 
 export async function getCustomElements() {
-  const elements = [];
+  const manifests = await loadComponentManifests(),
+    elements = [];
 
-  for (const module of manifest.modules || []) {
-    const metadata = await getComponentMetadata(module.path);
+  for (const { manifest, metadata } of manifests) {
+    for (const module of manifest.modules || []) {
+      for (const declaration of module.declarations || []) {
+        if (!declaration.customElement) continue;
 
-    for (const declaration of module.declarations || []) {
-      if (!declaration.customElement) continue;
+        const transformed = transformDescriptions(declaration);
+        const fields = (transformed.members || []).filter(m => m.kind === 'field').sort(sortByName);
+        const methods = (transformed.members || [])
+          .filter(m => m.kind === 'method')
+          .sort(sortByName);
 
-      const transformed = transformDescriptions(declaration);
-      const fields = (transformed.members || []).filter(m => m.kind === 'field').sort(sortByName);
-      const methods = (transformed.members || []).filter(m => m.kind === 'method').sort(sortByName);
+        const coveredAttributes = new Set(fields.map(f => f.attribute).filter(Boolean));
+        const standaloneAttributes = (transformed.attributes || [])
+          .filter(a => !coveredAttributes.has(a.name))
+          .sort(sortByName);
+        const attributesAndProperties = [...fields, ...standaloneAttributes].sort(sortByName);
 
-      const coveredAttributes = new Set(fields.map(f => f.attribute).filter(Boolean));
-      const standaloneAttributes = (transformed.attributes || [])
-        .filter(a => !coveredAttributes.has(a.name))
-        .sort(sortByName);
-      const attributesAndProperties = [...fields, ...standaloneAttributes].sort(sortByName);
-
-      elements.push({
-        ...transformed,
-        ...metadata,
-        title: toTitle(declaration.name),
-        attributesAndProperties,
-        methods
-      });
+        elements.push({
+          ...transformed,
+          ...metadata,
+          title: toTitle(declaration.name),
+          attributesAndProperties,
+          methods
+        });
+      }
     }
   }
 

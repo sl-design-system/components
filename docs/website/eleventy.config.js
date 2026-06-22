@@ -38,7 +38,7 @@ export default async function (eleventyConfig) {
   });
 
   eleventyConfig.addWatchTarget('../components/dist/**/*.js');
-  eleventyConfig.addWatchTarget('./custom-elements.json');
+  eleventyConfig.addWatchTarget('../../packages/components/*/custom-elements.json');
   eleventyConfig.addWatchTarget('./src/js/{main,theme,components-overview}.js');
   eleventyConfig.setWatchThrottleWaitTime(1000);
 

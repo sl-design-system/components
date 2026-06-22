@@ -18,7 +18,14 @@
       ]
     },
     "metadata": {
-      "command": "cem generate --config ../../.cem.yaml --output ./custom-elements.json"
+      "command": "cem generate --config ../../.cem.yaml",
+      "files": [
+        "../../.cem.yaml",
+        "../../packages/components/*/src/**/*.ts"
+      ],
+      "output": [
+        "../../packages/components/*/custom-elements.json"
+      ]
     },
     "start": {
       "command": "eleventy --serve",
@@ -33,7 +40,7 @@
     "@11ty/eleventy-navigation": "^1.0.5",
     "@fortawesome/free-brands-svg-icons": "^7.3.1",
     "@fortawesome/pro-regular-svg-icons": "^7.2.0",
-    "@pwrs/cem": "0.10.3",
+    "@pwrs/cem": "^0.10.6",
     "@webcomponents/scoped-custom-element-registry": "^0.0.10",
     "esbuild": "^0.25.0",
     "lit": "^3.3.2",

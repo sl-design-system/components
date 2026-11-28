@@ -39,6 +39,9 @@ jobs:
 
       - run: yarn install --immutable
 
+      - name: Test canary publishing safeguards
+        run: yarn test:canary
+
       - id: changesets
         name: Check pending releases
         shell: bash

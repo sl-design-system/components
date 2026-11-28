@@ -46,6 +46,7 @@
     "storybook": "wireit",
     "studio-auth": "yarn workspace @sl-design-system/scripts studio-auth",
     "test": "wireit",
+    "test:canary": "node --test scripts/publish-canary.test.js",
     "version": "wireit",
     "version:canary": "yarn changeset version --snapshot canary",
     "website": "wireit",
@@ -230,7 +231,7 @@
       ]
     },
     "release:canary": {
-      "command": "yarn changeset publish --tag canary --no-git-tag",
+      "command": "node scripts/publish-canary.js",
       "dependencies": [
         "dist",
         "./packages/angular:release"

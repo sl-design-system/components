@@ -333,17 +333,19 @@ export class DateRangeField extends LocaleMixin(
 
     return html`
       <div class="field" ?data-disabled=${this.#isDisabled}>
-        ${this.#renderInput(
-          'start',
-          msg('Start date', { id: 'sl.dateRangeField.startDate' }),
-          this.startPlaceholder
-        )}
-        <sl-icon aria-hidden="true" class="range-arrow" name="arrow-right"></sl-icon>
-        ${this.#renderInput(
-          'end',
-          msg('End date', { id: 'sl.dateRangeField.endDate' }),
-          this.endPlaceholder
-        )}
+        <div class="wrapper">
+          ${this.#renderInput(
+            'start',
+            msg('Start date', { id: 'sl.dateRangeField.startDate' }),
+            this.startPlaceholder
+          )}
+          <sl-icon aria-hidden="true" class="range-arrow" name="arrow-right"></sl-icon>
+          ${this.#renderInput(
+            'end',
+            msg('End date', { id: 'sl.dateRangeField.endDate' }),
+            this.endPlaceholder
+          )}
+        </div>
         <sl-field-button
           @click=${this.#onButtonClick}
           @pointerdown=${this.#onButtonPointerDown}

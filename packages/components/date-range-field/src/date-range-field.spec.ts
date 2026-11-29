@@ -397,4 +397,34 @@ describe('sl-date-range-field', () => {
       .poll(() => Array.from(el.querySelectorAll<Label>('sl-label')).map(label => label.emphasis))
       .toEqual(['subtle', 'subtle']);
   });
+
+  it('should tint the dates on hover, but not while the calendar button is hovered', async () => {
+    const field = await fixture<DateRangeField>(html`<sl-date-range-field></sl-date-range-field>`),
+      wrapper = field.renderRoot.querySelector('.wrapper')!,
+      idle = getComputedStyle(wrapper).backgroundColor;
+
+    await userEvent.hover(editor(field, 'start'));
+
+    expect(getComputedStyle(wrapper).backgroundColor).not.to.equal(idle);
+
+    await userEvent.hover(field.renderRoot.querySelector('sl-field-button')!);
+
+    expect(getComputedStyle(wrapper).backgroundColor).to.equal(idle);
+  });
+
+  it('should not tint the dates on hover while editing or when disabled', async () => {
+    const field = await fixture<DateRangeField>(html`<sl-date-range-field></sl-date-range-field>`),
+      wrapper = field.renderRoot.querySelector('.wrapper')!,
+      idle = getComputedStyle(wrapper).backgroundColor;
+
+    (await firstSegment(field, 'start')).focus();
+    await userEvent.hover(editor(field, 'end'));
+
+    expect(getComputedStyle(wrapper).backgroundColor).to.equal(idle);
+
+    field.disabled = true;
+    await field.updateComplete;
+
+    expect(getComputedStyle(wrapper).backgroundColor).to.equal(idle);
+  });
 });

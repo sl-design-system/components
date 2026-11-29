@@ -1,5 +1,7 @@
 /* stylelint-disable custom-property-pattern -- Use the existing SLDS token and internal property naming conventions. */
 :host {
+  --_bg-color: var(--sl-color-background-input-plain);
+  --_bg-mix-color: var(--sl-color-background-input-interactive);
   --_button-width: var(--_field-height);
   --_border-color: var(--sl-color-border-input);
   --_radius: var(--sl-size-borderRadius-default);
@@ -28,33 +30,47 @@
 }
 
 :host([show-validity='valid']) {
+  --_bg-mix-color: var(--sl-color-background-positive-interactive-plain);
   --_border-color: var(--sl-color-border-positive-plain);
 }
 
 :host([show-validity='invalid']) {
+  --_bg-mix-color: var(--sl-color-background-negative-interactive-plain);
   --_border-color: var(--sl-color-border-negative-plain);
 }
 
 .field {
   align-items: stretch;
   anchor-name: --date-range-field;
-  background: var(--sl-color-background-input-plain);
+  background: color-mix(
+    in srgb,
+    var(--_bg-color),
+    var(--_bg-mix-color) calc(100% * var(--sl-opacity-interactive-plain-idle))
+  );
   border: var(--sl-size-borderWidth-default) solid var(--_border-color);
   border-radius: var(--_radius);
   box-sizing: border-box;
   color: var(--sl-color-foreground-plain);
-  column-gap: var(--sl-size-100);
   display: grid;
   font: var(--sl-text-new-typeset-fontWeight-regular) var(--sl-size-text-new-body-md) /
     var(--sl-size-lineHeight-250) var(--sl-text-new-typeset-fontFamily-body);
-  grid-template-columns: minmax(min-content, 1fr) auto minmax(min-content, 1fr) auto;
+  grid-template-columns: minmax(min-content, 1fr) auto;
   min-block-size: var(--_field-height);
   outline: transparent solid var(--sl-size-borderWidth-focusRing);
   outline-offset: var(--sl-size-outlineOffset-default);
-  padding-inline-start: calc(var(--_field-padding) - var(--sl-size-borderWidth-default));
 
   &:has(sl-date-input:focus-within) {
     outline-color: var(--sl-color-border-focused);
+  }
+
+  /* Like the date field: not while editing, and not while the calendar button is hovered. */
+  &:hover:not([data-disabled], :has(sl-date-input:focus-within), :has(sl-field-button:hover))
+    .wrapper {
+    background: color-mix(
+      in srgb,
+      var(--_bg-color),
+      var(--_bg-mix-color) calc(100% * var(--sl-opacity-interactive-plain-hover))
+    );
   }
 
   &[data-disabled] {
@@ -63,6 +79,16 @@
     background: var(--sl-color-background-disabled);
     color: var(--sl-color-foreground-disabled);
   }
+}
+
+.wrapper {
+  border-end-start-radius: inherit;
+  border-start-start-radius: inherit;
+  column-gap: var(--sl-size-100);
+  display: grid;
+  grid-template-columns: minmax(min-content, 1fr) auto minmax(min-content, 1fr);
+  padding-inline: calc(var(--_field-padding) - var(--sl-size-borderWidth-default))
+    var(--sl-size-100);
 }
 
 .range-arrow {

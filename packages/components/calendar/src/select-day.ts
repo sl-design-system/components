@@ -354,6 +354,15 @@ export class SelectDay extends LocaleMixin(ScopedElementsMixin(LitElement)) {
     }
   }
 
+  /** @internal Clears the unfinished range preview when focus leaves the calendar. */
+  clearRangePreview(): void {
+    this.rangePreview = undefined;
+    this.renderRoot.querySelectorAll<MonthView>('sl-month-view:not([inert])').forEach(month => {
+      month.focusedDate = undefined;
+      month.hoveredDate = undefined;
+    });
+  }
+
   override render(): TemplateResult {
     const canShowNextMonth = this.#isMonthAtOrBeforeMax(this.nextMonth),
       canSelectPreviousMonth = this.#canSelectPreviousMonth(),
@@ -705,11 +714,15 @@ export class SelectDay extends LocaleMixin(ScopedElementsMixin(LitElement)) {
       return;
     }
 
-    this.rangePreview =
-      date ??
-      Array.from(this.renderRoot.querySelectorAll<MonthView>('sl-month-view:not([inert])')).find(
-        monthView => monthView.focusedDate
-      )?.focusedDate;
+    const months = Array.from(
+        this.renderRoot.querySelectorAll<MonthView>('sl-month-view:not([inert])')
+      ),
+      hoveredDate =
+        this.keyboardRangeSelection || source === 'pointer'
+          ? undefined
+          : months.find(month => month.hoveredDate)?.hoveredDate;
+
+    this.rangePreview = hoveredDate ?? date ?? months.find(month => month.focusedDate)?.focusedDate;
   };
 
   #hasEnabledDates(month?: Date): boolean {

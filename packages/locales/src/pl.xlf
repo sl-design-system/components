@@ -554,6 +554,26 @@
   <source>Select group</source>
   <target>Zaznacz grupę</target>
 </trans-unit>
+<trans-unit id="sl.dateRangeField.selectRange">
+  <source>Select date range</source>
+  <target>Wybierz zakres dat</target>
+</trans-unit>
+<trans-unit id="sl.dateRangeField.startDate">
+  <source>Start date</source>
+  <target>Data początkowa</target>
+</trans-unit>
+<trans-unit id="sl.dateRangeField.endDate">
+  <source>End date</source>
+  <target>Data końcowa</target>
+</trans-unit>
+<trans-unit id="sl.dateRangeField.unavailable">
+  <source>Please choose dates that are available.</source>
+  <target>Wybierz dostępne daty.</target>
+</trans-unit>
+<trans-unit id="sl.dateRangeField.incomplete">
+  <source>Please enter a start and end date.</source>
+  <target>Wprowadź datę początkową i końcową.</target>
+</trans-unit>
 </body>
 </file>
 </xliff>

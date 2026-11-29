@@ -1,0 +1,400 @@
+import { type Calendar, type MonthView } from '@sl-design-system/calendar';
+import '@sl-design-system/calendar/register.js';
+import { type DateInput } from '@sl-design-system/date-field';
+import { type Label } from '@sl-design-system/form';
+import '@sl-design-system/form/register.js';
+import { fixture } from '@sl-design-system/vitest-browser-lit';
+import { html } from 'lit';
+import { describe, expect, it, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { DateRangeField } from './date-range-field.js';
+import './register.js';
+
+const month = new Date(2026, 2, 14);
+
+function dayButton(calendar: Calendar, day: number): HTMLButtonElement {
+  const date = new Date(2026, 2, day).toISOString(),
+    months = visibleMonths(calendar);
+
+  return Array.from(months)
+    .map(view => view.renderRoot.querySelector<HTMLButtonElement>(`td[data-date="${date}"] button`))
+    .find(button => button !== null)!;
+}
+
+function visibleMonths(calendar: Calendar): NodeListOf<MonthView> {
+  const selectDay = calendar.renderRoot.querySelector('sl-select-day')!;
+
+  return selectDay.renderRoot.querySelectorAll<MonthView>('sl-month-view:not([inert])');
+}
+
+function editor(field: DateRangeField, id: 'start' | 'end'): DateInput {
+  return field.renderRoot.querySelector<DateInput>(`#${id}`)!;
+}
+
+async function firstSegment(field: DateRangeField, id: 'start' | 'end'): Promise<HTMLElement> {
+  await editor(field, id).updateComplete;
+
+  return editor(field, id).renderRoot.querySelector<HTMLElement>('[role="spinbutton"]')!;
+}
+
+function paste(input: Element, date: string): void {
+  const clipboardData = new DataTransfer();
+  clipboardData.setData('text/plain', date);
+
+  input.dispatchEvent(
+    new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true })
+  );
+}
+
+describe('sl-date-range-field', () => {
+  it('should render labeled date editors and one calendar button', async () => {
+    await fixture(html`<sl-date-range-field aria-label="Booking dates"></sl-date-range-field>`);
+
+    await expect.element(page.getByRole('group', { name: 'Start date' })).toBeVisible();
+    await expect.element(page.getByRole('group', { name: 'End date' })).toBeVisible();
+    await expect
+      .element(page.getByRole('button', { name: 'Select date range' }))
+      .toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('should submit and reset a range as a local-date ISO interval', async () => {
+    const form = await fixture<HTMLFormElement>(html`
+        <form>
+          <sl-date-range-field name="dates" value="2026-03-20/2026-03-14"></sl-date-range-field>
+        </form>
+      `),
+      field = form.querySelector('sl-date-range-field')!;
+
+    expect(new FormData(form).get('dates')).to.equal('2026-03-14/2026-03-20');
+
+    field.value = [new Date(2026, 2, 16, 15), new Date(2026, 2, 16, 19)];
+    await field.updateComplete;
+
+    expect(new FormData(form).get('dates')).to.equal('2026-03-16/2026-03-16');
+
+    form.reset();
+    await field.updateComplete;
+
+    expect(new FormData(form).get('dates')).to.equal('2026-03-14/2026-03-20');
+  });
+
+  it('should preserve the first typed date and report validity until the range is complete', async () => {
+    const field = await fixture<DateRangeField>(html`<sl-date-range-field></sl-date-range-field>`),
+      start = page.getByRole('group', { name: 'Start date' }).getByRole('spinbutton').first(),
+      end = page.getByRole('group', { name: 'End date' }).getByRole('spinbutton').first(),
+      change = vi.fn();
+
+    field.addEventListener('sl-change', change);
+    paste(start.element(), '2026-03-14');
+    await field.updateComplete;
+
+    expect(field.valid).to.be.false;
+    expect(field.formValue).to.be.null;
+    expect(change).not.toHaveBeenCalled();
+
+    paste(end.element(), '2026-03-20');
+    await field.updateComplete;
+
+    expect(field.valid).to.be.true;
+    expect(field.formValue).to.equal('2026-03-14/2026-03-20');
+    expect(change).toHaveBeenCalledTimes(1);
+  });
+
+  it('should commit a range in chronological order and announce it after selection', async () => {
+    const field = await fixture<DateRangeField>(
+        html`<sl-date-range-field .month=${month}></sl-date-range-field>`
+      ),
+      button = page.getByRole('button', { name: 'Select date range' }),
+      change = vi.fn();
+
+    field.addEventListener('sl-change', change);
+    await button.click();
+
+    const calendar = field.renderRoot.querySelector<Calendar>('sl-calendar')!;
+    await expect.poll(() => calendar.visibleMonthCount).toBe(2);
+    await userEvent.click(dayButton(calendar, 20));
+    expect(field.value).to.be.undefined;
+
+    await userEvent.click(dayButton(calendar, 14));
+    await expect.element(button).toHaveAttribute('aria-expanded', 'false');
+
+    expect(field.formValue).to.equal('2026-03-14/2026-03-20');
+    expect(change).toHaveBeenCalledTimes(1);
+    await expect
+      .poll(() => field.renderRoot.querySelector('sl-announcer')?.renderRoot.textContent)
+      .toContain('You selected range');
+  });
+
+  it('should let Escape cancel an unfinished range before dismissing the picker', async () => {
+    const field = await fixture<DateRangeField>(
+        html`<sl-date-range-field number-of-months="1" .month=${month}></sl-date-range-field>`
+      ),
+      button = page.getByRole('button', { name: 'Select date range' });
+
+    await button.click();
+
+    const calendar = field.renderRoot.querySelector<Calendar>('sl-calendar')!;
+    await expect.poll(() => dayButton(calendar, 14)).toBeTruthy();
+    visibleMonths(calendar)[0].focus(month);
+    await userEvent.keyboard('{Enter}');
+    expect(calendar.rangeStart).to.equalDate(month);
+
+    await userEvent.keyboard('{ArrowRight}');
+    await expect.poll(() => dayButton(calendar, 15)?.part.contains('range-preview')).toBe(true);
+
+    await userEvent.keyboard('{Escape}');
+    expect(calendar.rangeStart).to.be.undefined;
+    await expect.element(button).toHaveAttribute('aria-expanded', 'true');
+
+    await userEvent.keyboard('{Escape}');
+    await expect.element(button).toHaveAttribute('aria-expanded', 'false');
+    expect(button.element().matches(':focus')).to.be.true;
+    expect(field.value).to.be.undefined;
+  });
+
+  it('should allow calendar browsing in readonly mode without enabling date selection', async () => {
+    const field = await fixture<DateRangeField>(
+      html`<sl-date-range-field readonly .month=${month}></sl-date-range-field>`
+    );
+
+    await page.getByRole('button', { name: 'Select date range' }).click();
+
+    const calendar = field.renderRoot.querySelector<Calendar>('sl-calendar')!;
+    await expect.poll(() => dayButton(calendar, 14)?.disabled).toBe(true);
+    await expect.element(page.getByRole('button', { name: /Next month/ })).toBeEnabled();
+  });
+
+  it('should clear a pointer preview when focus leaves the calendar and keep the start date', async () => {
+    const field = await fixture<DateRangeField>(
+        html`<sl-date-range-field number-of-months="1" .month=${month}></sl-date-range-field>`
+      ),
+      button = page.getByRole('button', { name: 'Select date range' });
+
+    await button.click();
+
+    const calendar = field.renderRoot.querySelector<Calendar>('sl-calendar')!;
+    await expect.poll(() => dayButton(calendar, 14)).toBeTruthy();
+    await userEvent.click(dayButton(calendar, 14));
+    await userEvent.hover(dayButton(calendar, 20));
+    expect(dayButton(calendar, 20).part.contains('range-preview')).to.be.true;
+
+    (button.element() as HTMLElement).focus();
+
+    await expect.poll(() => dayButton(calendar, 20).part.contains('range-preview')).toBe(false);
+    expect(calendar.rangeStart).to.equalDate(month);
+    await expect.element(button).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('should close the picker when the calendar button is clicked again', async () => {
+    await fixture(html`<sl-date-range-field .month=${month}></sl-date-range-field>`);
+
+    const button = page.getByRole('button', { name: 'Select date range' });
+
+    await button.click();
+    await expect.element(button).toHaveAttribute('aria-expanded', 'true');
+
+    await button.click();
+    // Give a picker that reopens after the light dismiss the time to do so.
+    await new Promise(resolve => setTimeout(resolve, 100));
+
+    await expect.element(button).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('should close the picker when focus moves to another element', async () => {
+    const wrapper = await fixture(html`
+      <div>
+        <sl-date-range-field number-of-months="1" .month=${month}></sl-date-range-field>
+        <button>Outside the picker</button>
+      </div>
+    `);
+
+    const field = wrapper.querySelector('sl-date-range-field')!,
+      button = page.getByRole('button', { name: 'Select date range' });
+
+    await button.click();
+    await expect
+      .poll(() => field.renderRoot.querySelector('sl-calendar')?.matches(':focus-within'))
+      .toBe(true);
+
+    wrapper.querySelector('button')!.focus();
+
+    await expect.element(button).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('should move focus to the start date after completing a range with the keyboard', async () => {
+    const field = await fixture<DateRangeField>(
+        html`<sl-date-range-field number-of-months="1" .month=${month}></sl-date-range-field>`
+      ),
+      button = page.getByRole('button', { name: 'Select date range' });
+
+    await button.click();
+
+    const calendar = field.renderRoot.querySelector<Calendar>('sl-calendar')!;
+    await expect.poll(() => dayButton(calendar, 14)).toBeTruthy();
+    visibleMonths(calendar)[0].focus(month);
+    await userEvent.keyboard('{Enter}{ArrowRight}{Enter}');
+
+    await expect.element(button).toHaveAttribute('aria-expanded', 'false');
+    expect(field.formValue).to.equal('2026-03-14/2026-03-15');
+    expect((await firstSegment(field, 'start')).matches(':focus')).to.be.true;
+  });
+
+  it('should keep a validation message set while handling sl-validate', async () => {
+    const field = await fixture<DateRangeField>(html`<sl-date-range-field></sl-date-range-field>`);
+
+    field.addEventListener('sl-validate', () => {
+      field.setCustomValidity(field.value ? 'These dates are taken.' : '');
+    });
+    field.value = [new Date(2026, 2, 14), new Date(2026, 2, 20)];
+    await field.updateComplete;
+    await Promise.all([editor(field, 'start').updateComplete, editor(field, 'end').updateComplete]);
+
+    expect(field.valid).to.be.false;
+    expect(field.validationMessage).to.equal('These dates are taken.');
+  });
+
+  it('should only reorder typed dates when focus leaves the field', async () => {
+    const wrapper = await fixture(html`
+        <div>
+          <sl-date-range-field value="2026-03-14/2026-03-20"></sl-date-range-field>
+          <button>Outside the field</button>
+        </div>
+      `),
+      field = wrapper.querySelector('sl-date-range-field')!,
+      start = await firstSegment(field, 'start'),
+      end = await firstSegment(field, 'end');
+
+    start.focus();
+    paste(start, '2026-03-25');
+    end.focus();
+    await field.updateComplete;
+
+    expect(editor(field, 'start').value).to.equalDate(new Date(2026, 2, 25));
+    expect(editor(field, 'end').value).to.equalDate(new Date(2026, 2, 20));
+
+    paste(end, '2026-03-30');
+    await field.updateComplete;
+
+    expect(field.formValue).to.equal('2026-03-25/2026-03-30');
+
+    paste(end, '2026-03-10');
+    wrapper.querySelector('button')!.focus();
+    await field.updateComplete;
+
+    expect(editor(field, 'start').value).to.equalDate(new Date(2026, 2, 10));
+    expect(editor(field, 'end').value).to.equalDate(new Date(2026, 2, 25));
+    expect(field.formValue).to.equal('2026-03-10/2026-03-25');
+  });
+
+  it('should move focus to the end date when tabbing out of a fully selected start date', async () => {
+    const field = await fixture<DateRangeField>(
+      html`<sl-date-range-field value="2026-03-14/2026-03-20"></sl-date-range-field>`
+    );
+
+    (await firstSegment(field, 'start')).focus();
+    await userEvent.keyboard('{Control>}a{/Control}');
+    await expect.poll(() => editor(field, 'start').selectAll).toBe(true);
+
+    await userEvent.tab();
+
+    await expect.poll(async () => (await firstSegment(field, 'end')).matches(':focus')).toBe(true);
+  });
+
+  it('should only apply a range chosen in the calendar after it is confirmed', async () => {
+    const field = await fixture<DateRangeField>(html`
+        <sl-date-range-field
+          number-of-months="1"
+          require-confirmation
+          .month=${month}></sl-date-range-field>
+      `),
+      button = page.getByRole('button', { name: 'Select date range' }),
+      change = vi.fn();
+
+    field.addEventListener('sl-change', change);
+    await button.click();
+
+    const calendar = field.renderRoot.querySelector<Calendar>('sl-calendar')!;
+    await expect.poll(() => dayButton(calendar, 14)).toBeTruthy();
+    await userEvent.click(dayButton(calendar, 14));
+    await userEvent.click(dayButton(calendar, 20));
+
+    await expect.element(button).toHaveAttribute('aria-expanded', 'true');
+    expect(field.value).to.be.undefined;
+
+    await page.getByRole('button', { name: 'Confirm' }).click();
+
+    await expect.element(button).toHaveAttribute('aria-expanded', 'false');
+    expect(field.formValue).to.equal('2026-03-14/2026-03-20');
+    expect(change).toHaveBeenCalledTimes(1);
+  });
+
+  it('should only close the picker for slotted actions that have hide-picker', async () => {
+    const onAction = vi.fn();
+
+    await fixture(html`
+      <sl-date-range-field number-of-months="1" .month=${month}>
+        <button type="button">Help</button>
+        <button @click=${onAction} hide-picker type="button">Next 7 days</button>
+      </sl-date-range-field>
+    `);
+
+    const button = page.getByRole('button', { name: 'Select date range' });
+
+    await button.click();
+    await page.getByRole('button', { name: 'Help' }).click();
+
+    await expect.element(button).toHaveAttribute('aria-expanded', 'true');
+
+    await page.getByRole('button', { name: 'Next 7 days' }).click();
+
+    expect(onAction).toHaveBeenCalledTimes(1);
+    await expect.element(button).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('should choose the range in a slotted calendar', async () => {
+    const field = await fixture<DateRangeField>(html`
+        <sl-date-range-field value="2026-03-02/2026-03-05">
+          <sl-calendar slot="calendar" mode="range"></sl-calendar>
+        </sl-date-range-field>
+      `),
+      calendar = field.querySelector<Calendar>('sl-calendar')!,
+      button = page.getByRole('button', { name: 'Select date range' });
+
+    expect(field.calendar).to.equal(calendar);
+    expect(calendar.range?.[1]).to.equalDate(new Date(2026, 2, 5));
+
+    await button.click();
+    await expect.poll(() => calendar.matches(':focus-within')).toBe(true);
+
+    // The slotted calendar is in the light DOM, but moving focus from it stays inside the field.
+    (button.element() as HTMLElement).focus();
+    await expect.element(button).toHaveAttribute('aria-expanded', 'true');
+
+    await userEvent.click(dayButton(calendar, 14));
+    await userEvent.click(dayButton(calendar, 20));
+
+    await expect.element(button).toHaveAttribute('aria-expanded', 'false');
+    expect(field.formValue).to.equal('2026-03-14/2026-03-20');
+  });
+
+  it('should ask its label for the subtle emphasis under any tag name', async () => {
+    class BookingRangeField extends DateRangeField {}
+
+    customElements.define('booking-range-field', BookingRangeField);
+
+    const el = await fixture(html`
+      <div>
+        <sl-form-field label="Booking dates">
+          <sl-date-range-field></sl-date-range-field>
+        </sl-form-field>
+        <sl-form-field label="Stay">
+          <booking-range-field></booking-range-field>
+        </sl-form-field>
+      </div>
+    `);
+
+    await expect
+      .poll(() => Array.from(el.querySelectorAll<Label>('sl-label')).map(label => label.emphasis))
+      .toEqual(['subtle', 'subtle']);
+  });
+});

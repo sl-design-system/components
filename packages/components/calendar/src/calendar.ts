@@ -76,6 +76,7 @@ export class Calendar extends LocaleMixin(ScopedElementsMixin(LitElement)) {
   // eslint-disable-next-line no-unused-private-class-members
   #events = new EventsController(this, {
     focusin: this.#onFocusIn,
+    focusout: this.#onFocusOut,
     keydown: this.#onKeydown
   });
 
@@ -448,6 +449,12 @@ export class Calendar extends LocaleMixin(ScopedElementsMixin(LitElement)) {
     if (subComponent) {
       subComponent.focus();
       this.#setHelperTextOnFirstButton(subComponent);
+    }
+  }
+
+  #onFocusOut(event: FocusEvent): void {
+    if (this.rangeStart && !this.renderRoot.contains(event.relatedTarget as Node | null)) {
+      this.renderRoot.querySelector<SelectDay>('sl-select-day')?.clearRangePreview();
     }
   }
 

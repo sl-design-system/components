@@ -1,5 +1,26 @@
 # @sl-design-system/tool-bar
 
+## 0.4.3
+
+### Patch Changes
+
+- [#3856](https://github.com/sl-design-system/components/pull/3856) [`c1d1f67`](https://github.com/sl-design-system/components/commit/c1d1f67920b238029af172c262258cf5d0da5658) - Fix overflow menu item labels containing Lit marker comments (e.g. `?lit$123456789$ Copy`).
+
+- Updated dependencies [[`55e7c0c`](https://github.com/sl-design-system/components/commit/55e7c0cf83eb6733a9663a9c89ce8c07b251ad27), [`aeefda9`](https://github.com/sl-design-system/components/commit/aeefda9c87e33fca82e10de1672825cacd1ebfe1)]:
+  - @sl-design-system/menu@1.1.1
+
+## 0.4.2
+
+### Patch Changes
+
+- [#3732](https://github.com/sl-design-system/components/pull/3732) [`b6659cc`](https://github.com/sl-design-system/components/commit/b6659cc21b5bc6810722dad18a7c265a2487b377) - Fixed issue where the submenu structure would break when the menu button was moved to the "show more" button because otherwise the toolbar would overflow.
+
+- Updated dependencies [[`839e31f`](https://github.com/sl-design-system/components/commit/839e31febabf9f351617fc4287673016f0a3742b), [`ccab9a2`](https://github.com/sl-design-system/components/commit/ccab9a2576fe970febfa730c690eb71bac12559a), [`fb75897`](https://github.com/sl-design-system/components/commit/fb758975c074fd008bd275f95348e525970bb957), [`b6659cc`](https://github.com/sl-design-system/components/commit/b6659cc21b5bc6810722dad18a7c265a2487b377), [`fb75897`](https://github.com/sl-design-system/components/commit/fb758975c074fd008bd275f95348e525970bb957)]:
+  - @sl-design-system/menu@1.1.0
+  - @sl-design-system/toggle-group@1.1.0
+  - @sl-design-system/icon@1.4.6
+  - @sl-design-system/button@2.3.2
+
 ## 0.4.1
 
 ### Patch Changes

@@ -7,8 +7,8 @@ import {
 import { type Student, getStudents } from '@sl-design-system/example-data';
 import { FormatDate } from '@sl-design-system/format-date';
 import { Icon } from '@sl-design-system/icon';
+import { Infotip } from '@sl-design-system/infotip';
 import { MenuButton as MenuButtonComponent, MenuItem } from '@sl-design-system/menu';
-import { Tooltip } from '@sl-design-system/tooltip';
 import { type Meta, type StoryObj } from '@storybook/web-components-vite';
 import { LitElement, type TemplateResult, css, html } from 'lit';
 import { state } from 'lit/decorators.js';
@@ -223,7 +223,7 @@ export const EllipsizeTextWithCustomContent: Story = {
           width="48"
           .renderer=${fileTypeRenderer}
           .renderStyles=${() => fileTypeStyles}></sl-grid-column>
-        <sl-grid-column grow="0" header="Name" path="name" width="260"></sl-grid-column>
+        <sl-grid-column header="Name" path="name" width="240"></sl-grid-column>
         <sl-grid-column grow="0" header="Info" path="empty" width="80"></sl-grid-column>
         <sl-grid-column
           grow="0"
@@ -261,10 +261,11 @@ export const Header: Story = {
         path="firstName"
         .header=${() => html`
           <span>First name</span>
-          <sl-icon id="info-icon" name="info"></sl-icon>
-          <sl-tooltip for="info-icon">Some information about the first name</sl-tooltip>
+          <sl-infotip describes="First name" size="md">
+            Some information about the first name
+          </sl-infotip>
         `}
-        .scopedElements=${{ 'sl-icon': Icon, 'sl-tooltip': Tooltip }}>
+        .scopedElements=${{ 'sl-icon': Icon, 'sl-infotip': Infotip }}>
       </sl-grid-column>
       <sl-grid-column path="lastName"></sl-grid-column>
       <sl-grid-column path="email"></sl-grid-column>

@@ -693,6 +693,13 @@ export class Menu extends LitElement {
   }
 
   #onSlotchange(event: Event & { target: HTMLSlotElement }): void {
+    // Separators are decorative and should not be announced by screen readers.
+    event.target.assignedElements({ flatten: true }).forEach(element => {
+      if (element instanceof HTMLHRElement) {
+        element.setAttribute('aria-hidden', 'true');
+      }
+    });
+
     let menuItems: MenuItem[];
 
     if (this.querySelector('slot:not([name])')) {
@@ -715,6 +722,10 @@ export class Menu extends LitElement {
     }
 
     this.#menuItems = menuItems;
+
+    menuItems.forEach(item => {
+      item.menu = this;
+    });
 
     this.selectableChildren = menuItems.some(element => {
       return (
@@ -746,7 +757,9 @@ export class Menu extends LitElement {
         return false;
       }
 
-      currentMenu = currentMenu.anchorElement.closest('sl-menu');
+      // Use the back-reference instead of `closest('sl-menu')`, which cannot cross the shadow
+      // boundary when the menu is hosted inside another component (e.g. `sl-menu-button`).
+      currentMenu = currentMenu.anchorElement.menu ?? null;
     }
 
     return false;
@@ -754,9 +767,7 @@ export class Menu extends LitElement {
 
   #propagateEmphasis(): void {
     this.#menuItems?.forEach(item => {
-      if (!(item.variant === 'danger' && item.selectable)) {
-        item.emphasis = this.emphasis;
-      }
+      item.emphasis = this.emphasis;
     });
     const submenus = Array.from<Menu>(this.querySelectorAll('sl-menu'));
     submenus?.forEach(submenu => {
@@ -789,7 +800,8 @@ export class Menu extends LitElement {
 
     // Don't close if focus moves to a submenu
     if (relatedTarget instanceof HTMLElement) {
-      const targetMenu = relatedTarget.closest('sl-menu');
+      const targetMenu =
+        relatedTarget instanceof MenuItem ? relatedTarget.menu : relatedTarget.closest('sl-menu');
 
       if (
         targetMenu &&

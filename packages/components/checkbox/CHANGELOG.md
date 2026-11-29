@@ -1,5 +1,27 @@
 # @sl-design-system/checkbox
 
+## 2.4.3
+
+### Patch Changes
+
+- [#3803](https://github.com/sl-design-system/components/pull/3803) [`9d41e31`](https://github.com/sl-design-system/components/commit/9d41e3153731587d3c77bc2416adb6345192b65b) - Fix missing keyboard focus indicators on checkboxes inside Grid and other shadow roots in Safari.
+
+- Updated dependencies [[`d7f73ee`](https://github.com/sl-design-system/components/commit/d7f73ee60cb1c85667aed63a3484a80a838d9e4c), [`6e6e6de`](https://github.com/sl-design-system/components/commit/6e6e6de025a8278a342471d0681a87b100291854), [`196ef77`](https://github.com/sl-design-system/components/commit/196ef77d942f737c1fb432bdc6242dd3e84e51b0)]:
+  - @sl-design-system/shared@0.14.2
+  - @sl-design-system/form@1.7.1
+
+## 2.4.2
+
+### Patch Changes
+
+- [#3660](https://github.com/sl-design-system/components/pull/3660) [`b6c9da6`](https://github.com/sl-design-system/components/commit/b6c9da6d9e940ffcb0757ba272671640a29a2706) - Fix `sl-checkbox` and `sl-checkbox-group` blur and validation behavior:
+
+  - Emit `sl-blur` only when focus truly leaves the component, not when moving between elements inside it (for example between checkboxes in a group).
+  - When `validate-on-blur` is enabled on the parent `sl-form`: unchecking a required checkbox or removing the last selection in a required checkbox group with the mouse now shows the invalid state immediately, without needing to click elsewhere first.
+
+- Updated dependencies [[`b6c9da6`](https://github.com/sl-design-system/components/commit/b6c9da6d9e940ffcb0757ba272671640a29a2706)]:
+  - @sl-design-system/form@1.6.0
+
 ## 2.4.1
 
 ### Patch Changes

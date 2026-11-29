@@ -1,5 +1,48 @@
 # @sl-design-system/form
 
+## 1.7.1
+
+### Patch Changes
+
+- [#3778](https://github.com/sl-design-system/components/pull/3778) [`6e6e6de`](https://github.com/sl-design-system/components/commit/6e6e6de025a8278a342471d0681a87b100291854) - Fix delayed validation announcements for form controls inside Shadow DOM and cancel pending announcements when fields are disconnected or validation errors change.
+
+- Updated dependencies [[`d7f73ee`](https://github.com/sl-design-system/components/commit/d7f73ee60cb1c85667aed63a3484a80a838d9e4c), [`196ef77`](https://github.com/sl-design-system/components/commit/196ef77d942f737c1fb432bdc6242dd3e84e51b0)]:
+  - @sl-design-system/shared@0.14.2
+
+## 1.7.0
+
+### Minor Changes
+
+- [#3683](https://github.com/sl-design-system/components/pull/3683) [`f2e06b9`](https://github.com/sl-design-system/components/commit/f2e06b99db6014649e20cf6edff9660b5ebe4031) - Add `announce-errors` to `<sl-form>` to control automatic screen reader announcements for individual field validation errors when they are shown.
+
+  `announce-errors` is enabled by default. Set `announce-errors="false"` when you show aggregated error messaging instead (for example a single `<sl-inline-message>` with all errors), otherwise screen readers can announce both the field error and the aggregated summary. Form-field level announcement control is internal.
+
+### Patch Changes
+
+- [#3683](https://github.com/sl-design-system/components/pull/3683) [`f2e06b9`](https://github.com/sl-design-system/components/commit/f2e06b99db6014649e20cf6edff9660b5ebe4031) - Improve `<sl-form-validation-errors>` so validation errors are announced in a more accessible way after replacing the previous list with links to invalid fields, which was not accessible, with cleaner comma spacing between multiple invalid field labels.
+
+- Updated dependencies [[`fb75897`](https://github.com/sl-design-system/components/commit/fb758975c074fd008bd275f95348e525970bb957)]:
+  - @sl-design-system/icon@1.4.6
+
+## 1.6.0
+
+### Minor Changes
+
+- [#3660](https://github.com/sl-design-system/components/pull/3660) [`b6c9da6`](https://github.com/sl-design-system/components/commit/b6c9da6d9e940ffcb0757ba272671640a29a2706) - Add new `validate-on-blur` option to `sl-form`.
+
+  When you set this option, fields validate when they lose focus.
+
+  With `validate-on-blur`, the form:
+
+  - shows an error when a field has an invalid value (for example wrong format) after the user leaves it,
+  - skips required errors on blur only for pristine empty fields (for example when users only tab through). Required fields with non-empty invalid values still show errors on blur.
+
+  The last point is intentional: keyboard and screen reader users often tab through a form to learn its structure. Showing required errors on untouched fields would interrupt that flow with unexpected announcements.
+
+  Fields that were never interacted with are still validated when `reportValidity()` is called, for example on form submit.
+
+  Default validation behavior does not change. It only changes when `validate-on-blur` is used.
+
 ## 1.5.1
 
 ### Patch Changes

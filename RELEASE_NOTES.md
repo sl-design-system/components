@@ -4,6 +4,116 @@ This is a collection of release notes for the SL Design System. Each release not
 
 The release notes are ordered by the date the release was made. From latest, to oldest.
 
+# November 17, 2026
+
+## New features
+
+- [`segmented-control`](https://github.com/sl-design-system/components/blob/main/packages/components/segmented-control/CHANGELOG.md) adds the new `<sl-segmented-control>` component for switching between a small set of related options. It supports `shape`, `size`, `fill` and `emphasis` properties, icons with an optional selected-icon variant, an `icon-only` mode, and automatically falls back to an `<sl-select>` when there is not enough space for all options.
+- [`calendar`](https://github.com/sl-design-system/components/blob/main/packages/components/calendar/CHANGELOG.md) adds date range selection to `sl-calendar` with hover previews, keyboard cancellation, accessible range announcements and an optional responsive two-month layout.
+- [`dialog`](https://github.com/sl-design-system/components/blob/main/packages/components/dialog/CHANGELOG.md) adds a `disable-body-animation` attribute to opt out of the body scale and translate animation on mobile, for example in hybrid apps. The dialog still animates and retains modal behavior and scroll locking.
+
+## Bug fixes
+
+- [`calendar`](https://github.com/sl-design-system/components/blob/main/packages/components/calendar/CHANGELOG.md) and [`date-field`](https://github.com/sl-design-system/components/blob/main/packages/components/date-field/CHANGELOG.md) improve calendar layout, date range selection and keyboard navigation, keep `min` and `max` dates selectable regardless of the time of day on the values, keep the requested month visible when navigating from a day that does not exist in the target month or year, and announce the displayed month and year to screen readers, also inside the date picker modal.
+- [`grid`](https://github.com/sl-design-system/components/blob/main/packages/components/grid/CHANGELOG.md) improves accessibility: column groups are now announced correctly by screen readers, and the toggle button and checkbox in each group header, as well as the row checkboxes in the selection column, now have unique accessible names. It also fixes automatic column widths for custom cell renderers and virtual scrolling (without flashing temporary widths on initial render), the grid body height after filtering or lazy loading, drag-and-drop of grouped rows, keyboard focus preservation when activating or selecting virtualized rows, and missing interactive cell backgrounds for grid row actions.
+- [`data-source`](https://github.com/sl-design-system/components/blob/main/packages/components/data-source/CHANGELOG.md) refetches an empty `FetchListDataSource` on `update()` so removing a filter that returned no results restores the available items, fixes selection state for filtered, grouped and paginated data, and fixes groups in `FetchListDataSource` not showing their items when expanded.
+- [`dialog`](https://github.com/sl-design-system/components/blob/main/packages/components/dialog/CHANGELOG.md) adds an announcer inside the modal dialog so screen readers can announce form validation errors and other live messages while the rest of the page is inert.
+- [`form`](https://github.com/sl-design-system/components/blob/main/packages/components/form/CHANGELOG.md) fixes delayed validation announcements for form controls inside Shadow DOM.
+- [`avatar`](https://github.com/sl-design-system/components/blob/main/packages/components/avatar/CHANGELOG.md) fixes a second, empty native tooltip appearing in Safari when the display name overflows.
+- [`badge`](https://github.com/sl-design-system/components/blob/main/packages/components/badge/CHANGELOG.md) increases the gap and inline padding inside the `md` badge, which can make badges slightly wider.
+- [`card`](https://github.com/sl-design-system/components/blob/main/packages/components/card/CHANGELOG.md) fixes the missing focus indicator for links in the title, and [`checkbox`](https://github.com/sl-design-system/components/blob/main/packages/components/checkbox/CHANGELOG.md) fixes missing keyboard focus indicators on checkboxes inside Grid and other shadow roots in Safari.
+- [`menu`](https://github.com/sl-design-system/components/blob/main/packages/components/menu/CHANGELOG.md) fixes the bold styling of selected `danger` menu items and hides decorative menu separators from assistive technologies. [`tool-bar`](https://github.com/sl-design-system/components/blob/main/packages/components/tool-bar/CHANGELOG.md) fixes overflow menu item labels containing Lit marker comments.
+- [`time-field`](https://github.com/sl-design-system/components/blob/main/packages/components/time-field/CHANGELOG.md) fixes the contrast of selected hours and minutes in dark mode and returns focus to the field button when the time picker is closed with Escape.
+
+## Component promotions
+
+- [`paginator`](https://github.com/sl-design-system/components/blob/main/packages/components/paginator/CHANGELOG.md) has been promoted from `draft` to `preview`.
+
+## Locales
+
+- [`locales`](https://github.com/sl-design-system/components/blob/main/packages/locales/CHANGELOG.md) adds Dutch, Italian, Polish and Spanish translations for the calendar date range announcements and the "Select group" label of the group checkbox in the grid.
+
+## Theme updates
+
+- All themes are updated with the latest design tokens export: the typeset tokens now reference the theme font family token instead of a hard-coded font name, and the unused `new-icon` size tokens were removed.
+- [`sl-ecosystem`](https://github.com/sl-design-system/components/blob/main/packages/themes/sl-ecosystem/CHANGELOG.md) adds the new tokens to the theme and to its subthemes (blue, green, orange, purple and teal).
+
+# October 7, 2026
+
+## Breaking changes
+
+- All theme packages replace the separate `light.css` and `dark.css` files with a single `theme.css`. Replace both old imports with the new stylesheet.
+
+The deprecated CSS files remain unchanged; include the appropriate `light-deprecated.css` and/or `dark-deprecated.css` when supporting components that still rely on legacy tokens.
+
+An optional `typography.css` is also available for body text, headings, labels and captions.
+
+### For themes that support dark mode:
+
+The `theme.css` stylesheet includes both palettes and selects one using `--color-scheme`. To force a mode, set the property on the `<html>` element:
+
+```html
+<html style="--color-scheme: dark;"></html>
+<html style="--color-scheme: light;"></html>
+```
+
+If you want the theme in your application to follow the user preference, simply add this in the global style sheet:
+
+```css
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-scheme: dark;
+    color-scheme: dark;
+  }
+}
+```
+
+### Teacher Assistent -> SL Ecosystem
+
+We renamed the Teacher Assistent theme to "SL Ecosystem". This theme will become the default theme for new products and will support subthemes. With subthemes you will be able to easily switch the primary and secondary colors of the theme. You can use the `data-sl-ecosystem-subthemes` data attribute to set the color. Have a look at [Storybook](https://storybook.sanomalearning.design/?path=/story/actions-button--all&globals=theme:sl-ecosystem;subtheme:purple) to see the different colors. (there is a subtheme selector in the toolbar above the canvas)
+
+## New features
+
+- [`date-field`](https://github.com/sl-design-system/components/blob/main/packages/components/date-field/CHANGELOG.md) adds a `hide-picker` attribute for custom actions that need to close the calendar after handling a click.
+- [`form`](https://github.com/sl-design-system/components/blob/main/packages/components/form/CHANGELOG.md) adds `announce-errors` to control screen reader announcements for individual field errors. It is enabled by default; disable it when showing an aggregate error summary to avoid duplicate announcements. The summary also improves accessible announcements and links to invalid fields.
+- [`menu`](https://github.com/sl-design-system/components/blob/main/packages/components/menu/CHANGELOG.md) and [`switch`](https://github.com/sl-design-system/components/blob/main/packages/components/switch/CHANGELOG.md) add support for selectable menu options displayed with a switch.
+- [`toggle-group`](https://github.com/sl-design-system/components/blob/main/packages/components/toggle-group/CHANGELOG.md) adds a `chips` property for spacing between toggle buttons, and announces whether one or multiple options can be selected to screen reader users.
+
+## Bug fixes
+
+- [`button`](https://github.com/sl-design-system/components/blob/main/packages/components/button/CHANGELOG.md) improves disabled background colors across variants, and [`icon`](https://github.com/sl-design-system/components/blob/main/packages/components/icon/CHANGELOG.md) makes the missing-icon indicator inherit the surrounding text color.
+- [`data-source`](https://github.com/sl-design-system/components/blob/main/packages/components/data-source/CHANGELOG.md) and [`grid`](https://github.com/sl-design-system/components/blob/main/packages/components/grid/CHANGELOG.md) fix grouped selection state after selecting filtered rows or groups and clearing filters.
+- [`menu`](https://github.com/sl-design-system/components/blob/main/packages/components/menu/CHANGELOG.md) fixes keyboard navigation for deeply nested menu items. [`tool-bar`](https://github.com/sl-design-system/components/blob/main/packages/components/tool-bar/CHANGELOG.md) fixes submenu structure when its menu button moves into the overflow menu.
+
+## Locales
+
+- [`locales`](https://github.com/sl-design-system/components/blob/main/packages/locales/CHANGELOG.md) adds Dutch, Italian, Spanish and Polish translations for the new toggle-group selection instructions.
+
+## Theme updates
+
+- Fixed issue for all themes where index.d.ts file was missing.
+- [`magister`](https://github.com/sl-design-system/components/blob/main/packages/themes/magister/CHANGELOG.md) adds The Message as a typeface for headings and titles through a new `fonts.css` file.
+- [`editorial-suite`](https://github.com/sl-design-system/components/blob/main/packages/themes/editorial-suite/CHANGELOG.md) darkens the secondary bold background color to improve contrast for outline buttons. [`card`](https://github.com/sl-design-system/components/blob/main/packages/components/card/CHANGELOG.md) updates title tokens and aligns its typography settings with other components.
+
+## Tooling and packaging
+
+- Theme packages now include and export their TypeScript declarations. [`eslint-plugin-slds`](https://github.com/sl-design-system/components/blob/main/tools/eslint-plugin-slds/CHANGELOG.md) fixes a false positive for checkboxes labelled by tooltips, and [`rolldown-plugin-css-sheet`](https://github.com/sl-design-system/components/blob/main/tools/rolldown-plugin-css-sheet/CHANGELOG.md) fixes CSS imports from virtual modules.
+
+# September 17, 2026
+
+## New features
+
+- [`form`](https://github.com/sl-design-system/components/blob/main/packages/components/form/CHANGELOG.md) adds a `validate-on-blur` property. When enabled, fields validate when users leave them, but untouched empty required fields are skipped on blur so keyboard and screen reader users can explore a form without premature error announcements. Calling `reportValidity()` still validates all fields. The default validation behavior does not change unless you enable `validate-on-blur`.
+
+## Bug fixes
+
+- [`checkbox`](https://github.com/sl-design-system/components/blob/main/packages/components/checkbox/CHANGELOG.md), [`combobox`](https://github.com/sl-design-system/components/blob/main/packages/components/combobox/CHANGELOG.md), [`date-field`](https://github.com/sl-design-system/components/blob/main/packages/components/date-field/CHANGELOG.md), [`radio-group`](https://github.com/sl-design-system/components/blob/main/packages/components/radio-group/CHANGELOG.md), [`select`](https://github.com/sl-design-system/components/blob/main/packages/components/select/CHANGELOG.md), and [`time-field`](https://github.com/sl-design-system/components/blob/main/packages/components/time-field/CHANGELOG.md) improve `validate-on-blur` and blur handling so required errors appear at the right time after real user interaction, internal focus moves no longer emit spurious `sl-blur` events, and `sl-select` also emits blur when clicking outside, avoids duplicate blur events, and now uses `:focus-visible` for its focus ring.
+- [`date-field`](https://github.com/sl-design-system/components/blob/main/packages/components/date-field/CHANGELOG.md) also improves accessibility in the calendar dialog: when returning from month or year selection, focus now moves to the selected day when possible, or otherwise to the first selectable day in the displayed month.
+- [`calendar`](https://github.com/sl-design-system/components/blob/main/packages/components/calendar/CHANGELOG.md) improves accessibility by propagating `aria-hidden="true"` from hidden `<sl-month-view>` elements to their internal `<table>`.
+- [`grid`](https://github.com/sl-design-system/components/blob/main/packages/components/grid/CHANGELOG.md) fixes custom header renderers in sortable columns, prevents native draggable content inside cells from accidentally starting row drag-and-drop, and restores the default cursor for non-draggable group-header rows.
+- [`search-field`](https://github.com/sl-design-system/components/blob/main/packages/components/search-field/CHANGELOG.md) makes the clear button focusable and allows clearing with Enter, Space, and Escape when it is focused.
+- [`link`](https://github.com/sl-design-system/components/blob/main/packages/components/link/CHANGELOG.md) aligns focus ring offset and border radius with button styling for more consistent focus visuals.
+
 # September 8, 2026
 
 ## Bug fixes

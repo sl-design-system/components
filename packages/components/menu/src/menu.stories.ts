@@ -16,6 +16,7 @@ import '@sl-design-system/avatar/register.js';
 import '@sl-design-system/button-bar/register.js';
 import { Icon } from '@sl-design-system/icon';
 import '@sl-design-system/icon/register.js';
+import '@sl-design-system/switch/register.js';
 import { type Meta, type StoryObj } from '@storybook/web-components-vite';
 import { type TemplateResult, html } from 'lit';
 import { type Menu } from './menu.js';
@@ -386,6 +387,19 @@ export const Combination: Story = {
   }
 };
 
+export const Switches: Story = {
+  args: {
+    menuItems: () => html`
+      <sl-menu-item switch selected>Settings</sl-menu-item>
+      <sl-menu-item switch>People</sl-menu-item>
+      <sl-menu-item switch aria-disabled="true">Disabled</sl-menu-item>
+      <sl-menu-item aria-disabled="true">Disabled</sl-menu-item>
+      <sl-menu-item>Without switch</sl-menu-item>
+      <sl-menu-item><sl-icon name="far-rocket"></sl-icon>With Icon</sl-menu-item>
+    `
+  }
+};
+
 export const All: Story = {
   parameters: {
     layout: 'padded'
@@ -529,7 +543,7 @@ export const All: Story = {
             <sl-icon name="far-trash"></sl-icon>
             Danger
           </sl-menu-item>
-          <sl-menu-item variant="danger" selected>
+          <sl-menu-item variant="danger" selected selectable>
             <sl-icon name="far-trash"></sl-icon>
             Danger, selected
           </sl-menu-item>
@@ -560,7 +574,7 @@ export const All: Story = {
         </sl-menu-item>
         <sl-menu-item-group heading="Group heading">
           <sl-menu-item variant="danger">Danger</sl-menu-item>
-          <sl-menu-item variant="danger" selected>Danger, selected</sl-menu-item>
+          <sl-menu-item variant="danger" selected selectable>Danger, selected</sl-menu-item>
           <sl-menu-item aria-disabled="true" variant="danger">Danger, disabled</sl-menu-item>
         </sl-menu-item-group>
       </sl-menu>

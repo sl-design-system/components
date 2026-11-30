@@ -97,6 +97,8 @@
 }
 
 :host(:state(clearable):state(has-selection)) {
+  /* Preserve the previous intrinsic width without changing the clear-button spacing. */
+  --_clearable-width-adjustment: calc(1lh - var(--sl-size-200) - 2 * var(--sl-space-new-xs));
   /* Space above and below the separator, measured from the inside of the border. */
   --_separator-padding-block: calc(var(--sl-size-075) - var(--sl-size-borderWidth-default));
   --_wrapper-padding-block: calc(var(--sl-size-100) - var(--sl-size-borderWidth-default));
@@ -106,6 +108,11 @@
       var(--sl-size-200) + var(--sl-size-100) * 2 + var(--sl-space-new-xs) -
         var(--sl-size-borderWidth-default)
     );
+
+    &::after {
+      content: '';
+      margin-inline-end: var(--_intrinsic-width-adjustment);
+    }
   }
 
   .status {
@@ -138,6 +145,10 @@
 }
 
 :host(:state(clearable):state(has-selection)[size='lg']) {
+  --_clearable-width-adjustment: calc(
+    1lh + 2 * var(--sl-size-175) - var(--sl-size-200) - 2 * var(--sl-size-100) - 2 *
+      var(--sl-space-new-xs)
+  );
   --_separator-padding-block: calc(var(--sl-size-100) - var(--sl-size-borderWidth-default));
   --_wrapper-padding-block: calc(var(--sl-size-175) - var(--sl-size-borderWidth-default));
 

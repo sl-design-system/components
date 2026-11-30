@@ -112,13 +112,15 @@ export class SelectButton extends ScopedElementsMixin(ElementInternalsMixin(LitE
   override render(): TemplateResult {
     const hasSelected = !!this.selected;
 
-    const inlineSize = this.optionSize ? `${this.optionSize}px` : '100%';
+    const inlineSize = this.optionSize
+      ? `max(0px, ${this.optionSize}px + var(--_clearable-width-adjustment, 0px))`
+      : '100%';
 
     return html`
       <div
         class="wrapper"
         part=${this.placeholder && !hasSelected ? 'placeholder' : 'selected-option'}
-        style="inline-size: ${inlineSize}">
+        style="inline-size: ${inlineSize}; --_intrinsic-width-adjustment: ${this.optionSize ? '0px' : 'var(--_clearable-width-adjustment, 0px)'}">
         ${
           hasSelected
             ? html`<span part="selected"><slot name="selected-content"></slot></span>`

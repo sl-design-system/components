@@ -102,20 +102,26 @@
   --_wrapper-padding-block: calc(var(--sl-size-100) - var(--sl-size-borderWidth-default));
 
   .wrapper {
-    padding-inline-end: calc(1lh + (var(--sl-size-100) - var(--sl-size-borderWidth-default)) * 2);
+    padding-inline-end: calc(
+      var(--sl-size-200) + var(--sl-size-100) * 2 + var(--sl-space-new-xs) -
+        var(--sl-size-borderWidth-default)
+    );
   }
 
   .status {
     margin-inline-start: 0;
-    padding-inline-start: calc(var(--sl-size-100) - var(--sl-size-borderWidth-default));
+    padding-inline-start: calc(
+      var(--sl-size-100) + var(--sl-space-new-xs) - var(--sl-size-borderWidth-default)
+    );
     position: relative;
 
     /* Separator between the clear button and the chevron. */
     &::before {
       background: var(--sl-color-border-neutral-subtle);
+      block-size: var(--sl-size-300);
       content: '';
       inline-size: var(--sl-size-borderWidth-default);
-      inset-block: calc(var(--_separator-padding-block) - var(--_wrapper-padding-block));
+      /* inset-block: calc(var(--_separator-padding-block) - var(--_wrapper-padding-block)); */
       inset-inline-start: 0;
       position: absolute;
     }
@@ -135,8 +141,8 @@
   --_separator-padding-block: calc(var(--sl-size-100) - var(--sl-size-borderWidth-default));
   --_wrapper-padding-block: calc(var(--sl-size-175) - var(--sl-size-borderWidth-default));
 
-  .wrapper {
-    padding-inline-end: calc(1lh + (var(--sl-size-175) - var(--sl-size-borderWidth-default)) * 2);
+  .status::before {
+    block-size: var(--sl-size-400);
   }
 }
 

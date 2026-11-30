@@ -1618,6 +1618,108 @@ describe('sl-select', () => {
       expect(clearButton).to.exist;
     });
 
+    it('should size the separator according to the select size', async () => {
+      el.style.setProperty('--sl-size-300', '24px');
+      el.style.setProperty('--sl-size-400', '32px');
+
+      const status = button.renderRoot.querySelector('.status')!;
+
+      expect(getComputedStyle(status, '::before').blockSize).to.equal('24px');
+
+      el.size = 'lg';
+      await el.updateComplete;
+      await button.updateComplete;
+
+      expect(getComputedStyle(status, '::before').blockSize).to.equal('32px');
+    });
+
+    it.each(['md', 'lg'] as const)(
+      'should show a square clear-button focus ring for %s',
+      async size => {
+        el.size = size;
+        el.style.setProperty('--sl-color-border-focused', 'rgb(1, 2, 3)');
+        await el.updateComplete;
+        await button.updateComplete;
+
+        button.focus();
+        await userEvent.keyboard('{Tab}');
+
+        const focusRing = getComputedStyle(clearButton, '::after');
+
+        expect(clearButton.matches(':focus-visible')).to.be.true;
+        expect(focusRing.outlineColor).to.equal('rgb(1, 2, 3)');
+        expect(focusRing.inlineSize).to.equal(focusRing.blockSize);
+
+        clearButton.blur();
+        expect(getComputedStyle(clearButton, '::after').outlineColor).not.to.equal('rgb(1, 2, 3)');
+      }
+    );
+
+    it.each(['md', 'lg'] as const)(
+      'should keep the clear-button focus ring inside a %s pill',
+      async size => {
+        el.shape = 'pill';
+        el.size = size;
+        el.style.fontSize = '16px';
+        el.style.lineHeight = '20px';
+        el.style.setProperty('--sl-size-100', '8px');
+        el.style.setProperty('--sl-size-200', '16px');
+        el.style.setProperty('--sl-size-050', '4px');
+        el.style.setProperty('--sl-size-borderWidth-default', '1px');
+        el.style.setProperty('--sl-size-borderWidth-focusRing', '2px');
+        await el.updateComplete;
+        await button.updateComplete;
+
+        button.focus();
+        await userEvent.keyboard('{Tab}');
+
+        const ring = getComputedStyle(clearButton, '::after'),
+          outset = parseFloat(ring.outlineOffset) + parseFloat(ring.outlineWidth),
+          iconRect = clearButton.querySelector('sl-icon')!.getBoundingClientRect(),
+          selectRect = button.getBoundingClientRect();
+
+        expect(iconRect.top - outset).to.be.greaterThan(selectRect.top + 1);
+        expect(iconRect.bottom + outset).to.be.lessThan(selectRect.bottom - 1);
+      }
+    );
+
+    it.each([
+      { size: 'md', shape: 'rect', direction: 'ltr', fontSize: '16px' },
+      { size: 'lg', shape: 'rect', direction: 'ltr', fontSize: '16px' },
+      { size: 'lg', shape: 'pill', direction: 'ltr', fontSize: '16px' },
+      { size: 'md', shape: 'rect', direction: 'rtl', fontSize: '16px' },
+      { size: 'md', shape: 'rect', direction: 'ltr', fontSize: '48px' }
+    ] as const)(
+      'should pad and align the clear button for $size $shape $direction at $fontSize',
+      async ({ size, shape, direction, fontSize }) => {
+        el.style.setProperty('--sl-size-100', '8px');
+        el.style.setProperty('--sl-size-200', '16px');
+        el.style.setProperty('--sl-space-new-xs', '4px');
+        el.style.setProperty('--sl-size-borderWidth-default', '1px');
+        el.style.fontSize = fontSize;
+        el.dir = direction;
+        el.size = size;
+        el.shape = shape;
+        await el.updateComplete;
+        await button.updateComplete;
+
+        const style = getComputedStyle(clearButton),
+          clearRect = clearButton.getBoundingClientRect(),
+          wrapperRect = button.renderRoot.querySelector('.wrapper')!.getBoundingClientRect(),
+          statusRect = button.renderRoot.querySelector('.status')!.getBoundingClientRect();
+
+        expect(style.paddingInlineStart).to.equal('8px');
+        expect(style.paddingInlineEnd).to.equal('11px');
+        if (direction === 'ltr') {
+          expect(clearRect.right).to.be.closeTo(statusRect.left, 0.1);
+          expect(clearRect.left).to.be.closeTo(wrapperRect.right - 35, 0.1);
+        } else {
+          expect(clearRect.left).to.be.closeTo(statusRect.right, 0.1);
+          expect(clearRect.right).to.be.closeTo(wrapperRect.left + 35, 0.1);
+        }
+      }
+    );
+
     it('should have aria-keyshortcuts on the button when select is clearable with a selected value', () => {
       expect(button).to.have.attribute('aria-keyshortcuts', 'Delete Backspace');
     });

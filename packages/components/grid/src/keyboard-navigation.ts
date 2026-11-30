@@ -24,6 +24,11 @@ interface Position {
 
 type Editor = HTMLElement & { value?: string };
 
+interface ActionCellAttributes {
+  description: string | null;
+  label: string | null;
+}
+
 interface Cell {
   element: HTMLTableCellElement;
   start: number;
@@ -67,7 +72,7 @@ export class GridKeyboardNavigation {
   #temporarilyEnabled = new Set<HTMLElement>();
   #accessButtons = new Map<HTMLTableCellElement, HTMLElement>();
   #observers = new Map<Node, MutationObserver>();
-  #actionCells = new Map<HTMLTableCellElement, string | null>();
+  #actionCells = new Map<HTMLTableCellElement, ActionCellAttributes>();
   #closingPopup?: HTMLElement;
   #popupListeners?: AbortController;
   #move = 0;
@@ -96,7 +101,7 @@ export class GridKeyboardNavigation {
     this.#disabledControls.clear();
     this.#accessButtons.forEach(button => button.remove());
     this.#accessButtons.clear();
-    this.#actionCells.forEach((description, cell) => this.#restoreActionCell(cell, description));
+    this.#actionCells.forEach((original, cell) => this.#restoreActionCell(cell, original));
     this.#actionCells.clear();
     this.#cells.clear();
     this.#rows.clear();
@@ -144,14 +149,21 @@ export class GridKeyboardNavigation {
         let access: HTMLElement | undefined;
         if (needsAccess && !singleEditable) {
           access = element;
-          if (!this.#actionCells.has(element)) {
-            this.#actionCells.set(element, element.getAttribute('aria-describedby'));
-          }
+          const original = this.#actionCells.get(element) ?? {
+            description: element.getAttribute('aria-describedby'),
+            label: element.ariaLabel
+          };
+          this.#actionCells.set(element, original);
           element.dataset.gridActions = '';
-          const description = this.#actionCells.get(element);
+          if (element.localName === 'td' && original.label === null) {
+            const context = this.#getCellContext(element, start);
+            element.ariaLabel = context
+              ? msg(str`Actions for ${context}`, { id: 'sl.grid.actionsForCell' })
+              : msg('Cell actions', { id: 'sl.grid.cellActions' });
+          }
           element.setAttribute(
             'aria-describedby',
-            [description, 'grid-access-instructions'].filter(Boolean).join(' ')
+            [original.description, 'grid-access-instructions'].filter(Boolean).join(' ')
           );
         } else if (needsAccess) {
           accessCells.add(element);
@@ -230,9 +242,9 @@ export class GridKeyboardNavigation {
       if (row.hasAttribute('index')) addRow(row, Number(row.getAttribute('index')));
     });
 
-    this.#actionCells.forEach((description, cell) => {
+    this.#actionCells.forEach((original, cell) => {
       if (this.#cells.get(cell)?.access !== cell) {
-        this.#restoreActionCell(cell, description);
+        this.#restoreActionCell(cell, original);
         this.#actionCells.delete(cell);
       }
     });
@@ -313,6 +325,7 @@ export class GridKeyboardNavigation {
         attributes: true,
         attributeFilter: [
           'aria-disabled',
+          'data-grid-actions-label',
           'disabled',
           'hidden',
           'inert',
@@ -775,8 +788,12 @@ export class GridKeyboardNavigation {
     this.#finish(!!this.#session?.cell.editor, false);
   }
 
-  #restoreActionCell(cell: HTMLTableCellElement, description: string | null): void {
+  #restoreActionCell(
+    cell: HTMLTableCellElement,
+    { label, description }: ActionCellAttributes
+  ): void {
     cell.removeAttribute('data-grid-actions');
+    cell.ariaLabel = label;
     if (description === null) cell.removeAttribute('aria-describedby');
     else cell.setAttribute('aria-describedby', description);
   }

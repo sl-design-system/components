@@ -678,6 +678,39 @@ describe('sl-grid arrow navigation', () => {
     expect(grid.shadowRoot!.activeElement).toBe(grid.tbody.rows[1].cells[1]);
   });
 
+  it('names the actions cell after its item and keeps the keyboard instructions as its description', async () => {
+    const grid = await fixture<Grid>(html`
+      <sl-grid keyboard-navigation="arrows" .items=${[{ id: 1042 }, { id: 1043 }]}>
+        <sl-grid-column
+          header="Actions"
+          width="240"
+          .renderer=${({ id }: { id: number }) => html`
+            <span data-grid-actions-label=${id}>
+              <button>Options</button>
+              <button>Archive</button>
+            </span>
+          `}></sl-grid-column>
+      </sl-grid>
+    `);
+    await waitForGridToRenderData(grid);
+
+    const first = grid.tbody.rows[0].cells[0],
+      second = grid.tbody.rows[1].cells[0];
+
+    expect(first.getAttribute('aria-label')).toBe('Actions for 1042');
+    expect(second.getAttribute('aria-label')).toBe('Actions for 1043');
+    expect(first.getAttribute('aria-describedby')).toContain('grid-access-instructions');
+
+    first.querySelector('span')!.setAttribute('data-grid-actions-label', '1044');
+
+    await expect.poll(() => first.ariaLabel).toBe('Actions for 1044');
+
+    grid.keyboardNavigation = undefined;
+    await grid.updateComplete;
+
+    expect(first.hasAttribute('aria-label')).toBe(false);
+  });
+
   it('names the actions of a group row after the group', async () => {
     const dataSource = new ArrayListDataSource(
       [
@@ -697,7 +730,7 @@ describe('sl-grid arrow navigation', () => {
 
     const cell = grid.tbody.querySelector<HTMLElement>('tr[part~="group"] td')!;
     expect(cell.hasAttribute('data-grid-actions')).toBe(true);
-    expect(cell.textContent).toContain('Group A');
+    expect(cell.getAttribute('aria-label')).toBe('Actions for Group A');
     expect(cell.getAttribute('aria-describedby')).toContain('grid-access-instructions');
   });
 

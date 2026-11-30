@@ -93,7 +93,7 @@ export const ArrowNavigation: Story = {
         header="Actions"
         width="270"
         .renderer=${({ invoice }: { invoice: number }) => html`
-          <span data-grid-actions-label="invoice ${invoice}">
+          <span data-grid-actions-label=${invoice}>
             <sl-menu-button size="sm">
               <span slot="button">Options</span>
               <sl-menu-item>Download</sl-menu-item>

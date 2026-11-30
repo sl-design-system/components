@@ -1,8 +1,8 @@
 body {
-  font-family: var(--sl-text-fontFamily);
-  font-size: var(--sl-base-fontSize);
-  line-height: var(--sl-text-md-lineHeight);
-  font-weight: var(--sl-fontWeight-regular);
+  font-size: var(--sl-typography-text-md-fontSize);
+  font-weight: var(--sl-typography-text-md-fontWeight);
+  line-height: var(--sl-typography-text-md-lineHeight);
+  letter-spacing: var(--sl-typography-text-md-letterSpacing);
 }
 
 .display {

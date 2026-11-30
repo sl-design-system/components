@@ -27,6 +27,7 @@ type Editor = HTMLElement & { value?: string };
 interface ActionCellAttributes {
   description: string | null;
   label: string | null;
+  labelledBy?: string;
 }
 
 interface Cell {
@@ -156,6 +157,12 @@ export class GridKeyboardNavigation {
           this.#actionCells.set(element, original);
           element.dataset.gridActions = '';
           if (element.localName === 'td' && original.label === null) {
+            // Grouped header references would take precedence over the action name.
+            const labelledBy = element.getAttribute('aria-labelledby');
+            if (labelledBy !== null) {
+              original.labelledBy = labelledBy;
+              element.removeAttribute('aria-labelledby');
+            }
             const context = this.#getCellContext(element, start);
             element.ariaLabel = context
               ? msg(str`Actions for ${context}`, { id: 'sl.grid.actionsForCell' })
@@ -790,10 +797,11 @@ export class GridKeyboardNavigation {
 
   #restoreActionCell(
     cell: HTMLTableCellElement,
-    { label, description }: ActionCellAttributes
+    { label, labelledBy, description }: ActionCellAttributes
   ): void {
     cell.removeAttribute('data-grid-actions');
     cell.ariaLabel = label;
+    if (labelledBy !== undefined) cell.setAttribute('aria-labelledby', labelledBy);
     if (description === null) cell.removeAttribute('aria-describedby');
     else cell.setAttribute('aria-describedby', description);
   }

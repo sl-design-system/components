@@ -678,37 +678,51 @@ describe('sl-grid arrow navigation', () => {
     expect(grid.shadowRoot!.activeElement).toBe(grid.tbody.rows[1].cells[1]);
   });
 
-  it('names the actions cell after its item and keeps the keyboard instructions as its description', async () => {
+  it('names grouped actions cells after their items and restores their header references', async () => {
     const grid = await fixture<Grid>(html`
-      <sl-grid keyboard-navigation="arrows" .items=${[{ id: 1042 }, { id: 1043 }]}>
-        <sl-grid-column
-          header="Actions"
-          width="240"
-          .renderer=${({ id }: { id: number }) => html`
-            <span data-grid-actions-label=${id}>
-              <button>Options</button>
-              <button>Archive</button>
-            </span>
-          `}></sl-grid-column>
+      <sl-grid .items=${[{ id: 1042 }, { id: 1043 }]}>
+        <sl-grid-column-group header="Invoice">
+          <sl-grid-column
+            header="Actions"
+            width="240"
+            .renderer=${({ id }: { id: number }) => html`
+              <span data-grid-actions-label=${id}>
+                <button>Options</button>
+                <button>Archive</button>
+              </span>
+            `}></sl-grid-column>
+        </sl-grid-column-group>
       </sl-grid>
     `);
     await waitForGridToRenderData(grid);
 
     const first = grid.tbody.rows[0].cells[0],
-      second = grid.tbody.rows[1].cells[0];
+      second = grid.tbody.rows[1].cells[0],
+      headerIds = first.getAttribute('aria-labelledby');
 
-    expect(first.getAttribute('aria-label')).toBe('Actions for 1042');
-    expect(second.getAttribute('aria-label')).toBe('Actions for 1043');
+    expect(headerIds?.split(' ')).toHaveLength(2);
+
+    grid.keyboardNavigation = 'arrows';
+    await grid.updateComplete;
+
+    await expect.element(first).toHaveAccessibleName('Actions for 1042');
+    await expect.element(second).toHaveAccessibleName('Actions for 1043');
     expect(first.getAttribute('aria-describedby')).toContain('grid-access-instructions');
 
     first.querySelector('span')!.setAttribute('data-grid-actions-label', '1044');
 
     await expect.poll(() => first.ariaLabel).toBe('Actions for 1044');
 
+    first.querySelector('button')!.hidden = true;
+
+    await expect.poll(() => first.getAttribute('aria-labelledby')).toBe(headerIds);
+    expect(first.hasAttribute('aria-label')).toBe(false);
+
     grid.keyboardNavigation = undefined;
     await grid.updateComplete;
 
-    expect(first.hasAttribute('aria-label')).toBe(false);
+    expect(second.getAttribute('aria-labelledby')).toBe(headerIds);
+    expect(second.hasAttribute('aria-label')).toBe(false);
   });
 
   it('names the actions of a group row after the group', async () => {

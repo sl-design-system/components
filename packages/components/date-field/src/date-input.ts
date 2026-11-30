@@ -570,6 +570,11 @@ export class DateInput extends LocaleMixin(ElementInternalsMixin(LitElement)) {
     // Backspace/Delete clears the value and date parts
     if (event.key === 'Backspace' || event.key === 'Delete') {
       event.preventDefault();
+
+      if (this.disabled || this.readonly || this.selectOnly) {
+        return;
+      }
+
       this.dateParts = {};
       this.#enteredDigits = 0;
       this.value = undefined;

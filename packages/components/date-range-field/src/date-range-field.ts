@@ -509,6 +509,14 @@ export class DateRangeField extends LocaleMixin(
 
   /** Applies a range chosen in the picker, then continues in the start date like sl-date-field. */
   #selectRange(range: DateRange | undefined): void {
+    // A slotted calendar does not know the state of the field, so it must not change a readonly
+    // one. Putting the range of the field back keeps it from showing a selection that was ignored.
+    if (this.readonly) {
+      this.#syncSlottedCalendar();
+
+      return;
+    }
+
     // Keep the live region available when the picker closes and the calendar announces.
     this.announcingRange = true;
     clearTimeout(this.#announcementTimeout);
@@ -593,8 +601,10 @@ export class DateRangeField extends LocaleMixin(
     const calendar = this.calendar,
       [start, end] = calendar?.range ?? [];
 
-    // An unfinished selection has nothing to confirm, so it is dropped like on Escape.
-    if (!calendar || calendar.rangeStart) {
+    // An unfinished selection has nothing to confirm and a readonly field nothing to apply, so
+    // the selection is dropped like on Escape.
+    if (!calendar || calendar.rangeStart || this.readonly) {
+      this.#syncSlottedCalendar();
       this.hidePicker();
     } else {
       this.#selectRange(start && end ? [start, end] : undefined);

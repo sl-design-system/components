@@ -428,6 +428,17 @@ describe('sl-date-input', () => {
       expect(el.selectAll).to.be.false;
     });
 
+    it('should not clear a readonly or select only date on Delete', async () => {
+      for (const property of ['readonly', 'selectOnly'] as const) {
+        el[property] = true;
+        await userEvent.keyboard('{Delete}');
+
+        expect(el.value, property).to.equalDate(new Date(2026, 2, 14));
+
+        el[property] = false;
+      }
+    });
+
     it('should clear the date on Delete', async () => {
       const onChange = vi.fn<(event: CustomEvent<Date | undefined>) => void>();
 

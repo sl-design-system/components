@@ -1,0 +1,47 @@
+# SL Theme Token Checker
+
+This VS Code extension marks CSS `var(--sl-...)` references with a purple wavy underline when they
+cannot be resolved using the selected theme. Hover over a mark for the reason.
+
+## Install and share
+
+From this directory, run `npm install` and `npm run package`. Share the resulting `.vsix` file
+privately. In VS Code, colleagues can use **Extensions: Install from VSIX...** from the Command
+Palette, or run `code --install-extension path/to/sl-theme-token-checker-0.1.0.vsix`.
+
+To develop the extension, open this directory in VS Code, run `npm install`, and press F5 to launch
+an Extension Development Host. Open the project folder in that window.
+
+## Settings
+
+In workspace settings, set for example:
+
+```json
+{
+  "slThemeTokens.themePath": "packages/themes/sanoma-learning/theme.css",
+  "slThemeTokens.tokenPrefix": "--sl-",
+  "slThemeTokens.reportExclude": "**/{node_modules,.git,dist,build,coverage}/**"
+}
+```
+
+The theme path is relative to each workspace folder, or can be absolute. The default is the Sanoma
+Learning theme shown above. Theme edits, including unsaved edits, refresh the visible CSS files.
+The theme must exist locally; in this repository theme CSS files may need to be generated first.
+
+Run **SL Theme Tokens: Create Workspace Report** from the Command Palette to open an unsaved Markdown
+report. It lists file paths, line and column numbers, and any CSS files that could not be parsed.
+Save the report if you want to share it. The report scans CSS files in every workspace folder, uses
+unsaved open documents, and includes generated CSS unless excluded via `reportExclude`.
+
+## Limitations
+
+This is a static theme check, not a browser's CSS cascade. It looks only at declarations in the
+configured theme, not custom properties defined in the checked file or other stylesheets. It follows
+aliases, detects active reference cycles, and accepts resolvable `var()` fallbacks. If a token has
+multiple declarations, it is considered resolvable when any declaration resolves; selectors, media
+queries, inheritance and runtime conditions are not evaluated. This can produce both false
+positives and false negatives. The check does not validate whether a resolved value is valid for
+the CSS property. Imports are not followed.
+
+CSS being edited must parse successfully before it can be checked. A status bar warning and the
+**SL Theme Tokens** output channel show errors; a report lists files it could not check.

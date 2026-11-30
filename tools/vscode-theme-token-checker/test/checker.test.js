@@ -1,0 +1,70 @@
+'use strict';
+
+const assert = require('node:assert/strict'),
+  test = require('node:test'),
+  { checkCss, createTheme } = require('../src/checker.js');
+
+test('finds undefined and unresolvable tokens at their exact source offsets', () => {
+  const theme = createTheme(`:root {
+    --sl-good: var(--sl-alias);
+    --sl-alias: 12px;
+    --sl-broken: var(--sl-absent);
+  }`),
+    css = `/* var(--sl-comment) */
+    a { color: var(--sl-good); margin: var(
+      --sl-broken
+    ); padding: var(--sl-missing); content: "var(--sl-string)"; }`,
+    issues = checkCss(css, theme, '--sl-');
+
+  assert.deepEqual(
+    issues.map(issue => [issue.token, issue.reason]),
+    [
+      ['--sl-broken', 'unresolvable'],
+      ['--sl-missing', 'undefined']
+    ]
+  );
+  for (const issue of issues) assert.equal(css.slice(issue.start, issue.end), issue.token);
+});
+
+test('follows aliases, fallback values, nested functions and cycles', () => {
+  const theme = createTheme(`:root {
+    --sl-fallback: var(--sl-absent, calc(2px + var(--sl-base)));
+    --sl-base: 1px;
+    --sl-cycle-a: var(--sl-cycle-b);
+    --sl-cycle-b: var(--sl-cycle-a, red);
+    --sl-recovered: var(--sl-cycle-a, blue);
+    --sl-variants: var(--sl-absent);
+    --sl-variants: 2px;
+  }`),
+    css = `a {
+      a: var(--sl-fallback);
+      b: var(--sl-cycle-a);
+      c: var(--sl-recovered);
+      d: var(--sl-cycle-a, green);
+      e: var(--sl-missing, var(--sl-other-missing));
+      f: calc(1px + var(--sl-variants));
+    }`,
+    issues = checkCss(css, theme, '--sl-');
+
+  assert.deepEqual(
+    issues.map(issue => issue.token),
+    ['--sl-cycle-a', '--sl-missing', '--sl-other-missing']
+  );
+});
+
+test('does not inspect unused fallbacks and applies the configured prefix', () => {
+  const theme = createTheme(':root { --other-valid: 1px; }'),
+    css =
+      'a { a: var(--other-valid, var(--sl-unused)); b: var(--other-missing); c: var(--app-missing); }';
+
+  assert.deepEqual(checkCss(css, theme, '--sl-'), []);
+  assert.deepEqual(
+    checkCss(css, theme, '--app-').map(issue => issue.token),
+    ['--app-missing']
+  );
+});
+
+test('reports malformed CSS instead of silently returning no issues', () => {
+  assert.throws(() => createTheme(':root { --sl-x: red;'));
+  assert.throws(() => checkCss('a { color: var(--sl-x);', createTheme(''), '--sl-'));
+});

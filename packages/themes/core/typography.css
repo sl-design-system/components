@@ -1,4 +1,5 @@
 body {
+  font-family: var(--sl-text-fontFamily);
   font-size: var(--sl-typography-text-md-fontSize);
   font-weight: var(--sl-typography-text-md-fontWeight);
   line-height: var(--sl-typography-text-md-lineHeight);

@@ -19,3 +19,5 @@
 ---
 
 Changed the internal naming of the default user group from `superuser` to `poweruser` this should not impact your theme usage, unless you use very specific tokens, deeper in our token-structure
+
+Added `.label-bold` to typography.css and changed to font-weight of

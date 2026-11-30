@@ -64,6 +64,48 @@ test('does not inspect unused fallbacks and applies the configured prefix', () =
   );
 });
 
+test('invalidates self-references in unused fallbacks without evaluating other unused values', () => {
+  const theme = createTheme(`:root {
+    --sl-base: 1px;
+    --sl-a: var(--sl-base, var(--sl-a));
+    --sl-alias: var(--sl-a);
+    --sl-recovered: var(--sl-a, 2px);
+    --sl-unused: var(--sl-base, var(--sl-missing));
+  }`),
+    css = `a {
+      a: var(--sl-base);
+      b: var(--sl-a);
+      c: var(--sl-alias);
+      d: var(--sl-recovered);
+      e: var(--sl-unused);
+      f: var(--sl-a, 3px);
+    }`;
+
+  assert.deepEqual(
+    checkCss(css, theme, '--sl-').map(issue => [issue.token, issue.reason]),
+    [
+      ['--sl-a', 'unresolvable'],
+      ['--sl-alias', 'unresolvable']
+    ]
+  );
+});
+
+test('finds every member of indirect cycles through nested unused fallbacks', () => {
+  const theme = createTheme(`:root {
+    --sl-base: 1px;
+    --sl-a: var(--sl-base, calc(var(--sl-b) + var(--sl-c)));
+    --sl-b: var(--sl-a, 2px);
+    --sl-c: var(--sl-b, 3px);
+    --sl-safe: var(--sl-base, var(--sl-a));
+  }`),
+    css = 'a { a: var(--sl-a); b: var(--sl-b); c: var(--sl-c); d: var(--sl-safe); }';
+
+  assert.deepEqual(
+    checkCss(css, theme, '--sl-').map(issue => issue.token),
+    ['--sl-a', '--sl-b', '--sl-c']
+  );
+});
+
 test('reports malformed CSS instead of silently returning no issues', () => {
   assert.throws(() => createTheme(':root { --sl-x: red;'));
   assert.throws(() => checkCss('a { color: var(--sl-x);', createTheme(''), '--sl-'));

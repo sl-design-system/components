@@ -37,8 +37,11 @@ unsaved open documents, and includes generated CSS unless excluded via `reportEx
 
 This is a static theme check, not a browser's CSS cascade. It looks only at declarations in the
 configured theme, not custom properties defined in the checked file or other stylesheets. It follows
-aliases, detects active reference cycles, and accepts resolvable `var()` fallbacks. If a token has
-multiple declarations, it is considered resolvable when any declaration resolves; selectors, media
+aliases, detects reference cycles (including references in unused fallbacks), and accepts resolvable
+`var()` fallbacks. Cycle detection uses all theme declarations; tokens participating in a cycle are
+invalid, but references to them can still use a valid fallback. Unused fallback values are otherwise
+not evaluated. If a non-cyclic token has multiple declarations, it is considered resolvable when any
+declaration resolves; selectors, media
 queries, inheritance and runtime conditions are not evaluated. This can produce both false
 positives and false negatives. The check does not validate whether a resolved value is valid for
 the CSS property. Imports are not followed.

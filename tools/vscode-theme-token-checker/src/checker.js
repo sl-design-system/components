@@ -22,6 +22,63 @@ function variable(node) {
   return { name, fallback: comma === -1 ? undefined : nodes.slice(comma + 1) };
 }
 
+function findCyclicTokens(definitions) {
+  const dependencies = new Map(),
+    indices = new Map(),
+    lowLinks = new Map(),
+    stack = [],
+    active = new Set(),
+    cyclic = new Set();
+  let index = 0;
+
+  for (const [name, values] of definitions) {
+    const refs = new Set();
+    for (const nodes of values) {
+      valueParser.walk(nodes, node => {
+        const ref = variable(node);
+        if (ref) refs.add(ref.name.value);
+      });
+    }
+    dependencies.set(name, refs);
+  }
+
+  // Strongly connected components include references in otherwise unused fallbacks.
+  function visit(name) {
+    indices.set(name, index);
+    lowLinks.set(name, index++);
+    stack.push(name);
+    active.add(name);
+
+    for (const dependency of dependencies.get(name)) {
+      if (!dependencies.has(dependency)) continue;
+      if (!indices.has(dependency)) {
+        visit(dependency);
+        lowLinks.set(name, Math.min(lowLinks.get(name), lowLinks.get(dependency)));
+      } else if (active.has(dependency)) {
+        lowLinks.set(name, Math.min(lowLinks.get(name), indices.get(dependency)));
+      }
+    }
+
+    if (lowLinks.get(name) !== indices.get(name)) return;
+    const component = [];
+    let member;
+    do {
+      member = stack.pop();
+      active.delete(member);
+      component.push(member);
+    } while (member !== name);
+
+    if (component.length > 1 || dependencies.get(name).has(name)) {
+      for (const token of component) cyclic.add(token);
+    }
+  }
+
+  for (const name of dependencies.keys()) {
+    if (!indices.has(name)) visit(name);
+  }
+  return cyclic;
+}
+
 function createTheme(css, from) {
   const definitions = new Map(),
     resolved = new Set(),
@@ -34,39 +91,37 @@ function createTheme(css, from) {
     definitions.set(declaration.prop, values);
   });
 
-  function resolve(name, stack) {
+  const cyclic = findCyclicTokens(definitions);
+
+  function resolve(name) {
+    if (cyclic.has(name)) return { ok: false };
     if (resolved.has(name)) return { ok: true };
-    const cycleStart = stack.indexOf(name);
-    if (cycleStart !== -1) return { ok: false, cycle: new Set(stack.slice(cycleStart)) };
 
     const values = definitions.get(name);
     if (!values) return { ok: false };
 
-    const nextStack = [...stack, name];
-    let cycle;
     for (const nodes of values) {
-      const result = resolveNodes(nodes, nextStack);
+      const result = resolveNodes(nodes);
       if (result.ok) {
         resolved.add(name);
         return result;
       }
-      if (result.cycle) cycle = new Set([...(cycle ?? []), ...result.cycle]);
     }
-    return { ok: false, cycle };
+    return { ok: false };
   }
 
-  function resolveNodes(nodes, stack) {
+  function resolveNodes(nodes) {
     for (const node of nodes) {
       const ref = variable(node);
       if (ref) {
-        const result = resolve(ref.name.value, stack);
+        const result = resolve(ref.name.value);
         if (!result.ok) {
-          if (result.cycle?.has(stack.at(-1)) || ref.fallback === undefined) return result;
-          const fallback = resolveNodes(ref.fallback, stack);
+          if (ref.fallback === undefined) return result;
+          const fallback = resolveNodes(ref.fallback);
           if (!fallback.ok) return fallback;
         }
       } else if (node.type === 'function') {
-        const result = resolveNodes(node.nodes, stack);
+        const result = resolveNodes(node.nodes);
         if (!result.ok) return result;
       }
     }
@@ -89,10 +144,9 @@ function checkCss(css, theme, prefix, from) {
       for (const node of nodes) {
         const ref = variable(node);
         if (ref) {
-          const result = theme.resolve(ref.name.value, []);
+          const result = theme.resolve(ref.name.value);
           if (!result.ok) {
-            const fallbackValid =
-              ref.fallback !== undefined && theme.resolveNodes(ref.fallback, []).ok;
+            const fallbackValid = ref.fallback !== undefined && theme.resolveNodes(ref.fallback).ok;
             if (!fallbackValid && ref.name.value.startsWith(prefix)) {
               issues.push({
                 token: ref.name.value,

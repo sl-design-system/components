@@ -199,9 +199,9 @@ const preview: Preview = {
         dynamicTitle: true,
         icon: 'menu',
         items: [
-          { value: 'compact', title: 'Compact' },
-          { value: 'default', title: 'Default' },
-          { value: 'relaxed', title: 'Relaxed' }
+          { value: 'compact', title: 'Compact density' },
+          { value: 'default', title: 'Default density' },
+          { value: 'relaxed', title: 'Relaxed density' }
         ]
       }
     },

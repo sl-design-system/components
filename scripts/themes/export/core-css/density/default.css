@@ -7,6 +7,7 @@ body {
   --sl-computed-desktop-space-adaptive-125: var(--sl-computed-default-desktop-space-adaptive-125);
   --sl-computed-desktop-space-adaptive-150: var(--sl-computed-default-desktop-space-adaptive-150);
   --sl-computed-desktop-space-adaptive-200: var(--sl-computed-default-desktop-space-adaptive-200);
+  --sl-computed-desktop-space-adaptive-250: var(--sl-computed-default-desktop-space-adaptive-250);
   --sl-computed-desktop-space-adaptive-300: var(--sl-computed-default-desktop-space-adaptive-300);
   --sl-computed-desktop-space-adaptive-400: var(--sl-computed-default-desktop-space-adaptive-400);
   --sl-computed-desktop-space-adaptive-500: var(--sl-computed-default-desktop-space-adaptive-500);
@@ -22,6 +23,7 @@ body {
   --sl-computed-mobile-space-adaptive-125: var(--sl-computed-default-mobile-space-adaptive-125);
   --sl-computed-mobile-space-adaptive-150: var(--sl-computed-default-mobile-space-adaptive-150);
   --sl-computed-mobile-space-adaptive-200: var(--sl-computed-default-mobile-space-adaptive-200);
+  --sl-computed-mobile-space-adaptive-250: var(--sl-computed-default-mobile-space-adaptive-250);
   --sl-computed-mobile-space-adaptive-300: var(--sl-computed-default-mobile-space-adaptive-300);
   --sl-computed-mobile-space-adaptive-400: var(--sl-computed-default-mobile-space-adaptive-400);
   --sl-computed-mobile-space-adaptive-500: var(--sl-computed-default-mobile-space-adaptive-500);
@@ -37,6 +39,7 @@ body {
   --sl-computed-tablet-space-adaptive-125: var(--sl-computed-default-tablet-space-adaptive-125);
   --sl-computed-tablet-space-adaptive-150: var(--sl-computed-default-tablet-space-adaptive-150);
   --sl-computed-tablet-space-adaptive-200: var(--sl-computed-default-tablet-space-adaptive-200);
+  --sl-computed-tablet-space-adaptive-250: var(--sl-computed-default-tablet-space-adaptive-250);
   --sl-computed-tablet-space-adaptive-300: var(--sl-computed-default-tablet-space-adaptive-300);
   --sl-computed-tablet-space-adaptive-400: var(--sl-computed-default-tablet-space-adaptive-400);
   --sl-computed-tablet-space-adaptive-500: var(--sl-computed-default-tablet-space-adaptive-500);

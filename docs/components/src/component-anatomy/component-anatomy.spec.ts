@@ -38,7 +38,17 @@ class TestTarget extends LitElement {
   }
 }
 
+/** A stand-in for a component nested inside the target, with a part in its own shadow root. */
+class TestNested extends LitElement {
+  override render(): TemplateResult {
+    return html`<span
+      class="deep"
+      style="display: inline-block; inline-size: 8px; block-size: 8px"></span>`;
+  }
+}
+
 try {
+  customElements.define('test-anatomy-nested', TestNested);
   customElements.define('doc-component-anatomy', ComponentAnatomy);
   customElements.define('doc-component-anatomy-item', ComponentAnatomyItem);
   customElements.define('test-anatomy-target', TestTarget);
@@ -205,6 +215,42 @@ describe('doc-component-anatomy', () => {
 
     it('should fall back to the shadow root', async () => {
       expect((await resolve('.shadow-only')).resolved).to.be.true;
+    });
+
+    it('should fall back to the shadow roots of nested components', async () => {
+      el = await fixture(html`
+        <doc-component-anatomy>
+          <test-anatomy-target><test-anatomy-nested></test-anatomy-nested></test-anatomy-target>
+          <doc-component-anatomy-item slot="list" selector=".deep"></doc-component-anatomy-item>
+        </doc-component-anatomy>
+      `);
+      await settle(el);
+
+      expect(el.querySelector<ComponentAnatomyItem>('doc-component-anatomy-item')!.resolved).to.be
+        .true;
+      expect(markersOf(el)).to.deep.equal(['1']);
+    });
+
+    it('should prefer a match in the light DOM over one in a nested shadow root', async () => {
+      el = await fixture(html`
+        <doc-component-anatomy>
+          <test-anatomy-target>
+            <test-anatomy-nested></test-anatomy-nested>
+            <span
+              class="deep"
+              style="display: inline-block; inline-size: 40px; block-size: 8px"></span>
+          </test-anatomy-target>
+          <doc-component-anatomy-item slot="list" selector=".deep"></doc-component-anatomy-item>
+        </doc-component-anatomy>
+      `);
+      await settle(el);
+
+      const light = el
+          .querySelector<HTMLElement>('test-anatomy-target > .deep')!
+          .getBoundingClientRect(),
+        stage = el.renderRoot.querySelector('.stage')!.getBoundingClientRect();
+
+      expect(el.markers[0].anchorX).to.be.closeTo(light.left - stage.left + light.width / 2, 1);
     });
 
     it('should not resolve an unknown part', async () => {

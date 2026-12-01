@@ -48,7 +48,8 @@ export class ComponentAnatomyItem extends LitElement {
    *
    * - `:host` (or empty): the component itself
    * - `::part(name)`: an element with that part name in the component's shadow root
-   * - Any other CSS selector: the component itself, then its light DOM, then its shadow root
+   * - Any other CSS selector: the component itself, then its light DOM, then its shadow root, and
+   *   finally the shadow roots of the components nested inside it
    */
   @property() selector?: string;
 

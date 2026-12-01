@@ -96,7 +96,7 @@ Avoid nesting more than two levels of submenus; exceeding three levels in total 
   <doc-component-anatomy-item slot="list" selector="hr" heading="Divider" optional>
     Visually separates unrelated actions.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector="sl-menu-item-group" heading="Group" optional>
+  <doc-component-anatomy-item slot="list" selector=".heading" heading="Group" optional>
     Collects related items under a heading.
   </doc-component-anatomy-item>
   <doc-component-anatomy-item slot="list" heading="Container">

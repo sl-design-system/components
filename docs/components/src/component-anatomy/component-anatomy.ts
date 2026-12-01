@@ -326,11 +326,36 @@ export class ComponentAnatomy extends LitElement {
         return target;
       }
 
-      return target.querySelector(selector) ?? shadowRoot?.querySelector(selector) ?? undefined;
+      return (
+        target.querySelector(selector) ??
+        shadowRoot?.querySelector(selector) ??
+        this.#queryNested(target, selector) ??
+        (shadowRoot ? this.#queryNested(shadowRoot, selector) : undefined)
+      );
     } catch {
       // Invalid selector
       return undefined;
     }
+  }
+
+  /**
+   * Searches the shadow roots of the elements inside `root`, and theirs, in document order. Used as
+   * a last resort, so parts of nested components (e.g. the heading of a menu item group inside a
+   * menu) can be pointed at.
+   */
+  #queryNested(root: Element | ShadowRoot, selector: string): Element | undefined {
+    for (const host of root.querySelectorAll('*')) {
+      if (host.shadowRoot) {
+        const match =
+          host.shadowRoot.querySelector(selector) ?? this.#queryNested(host.shadowRoot, selector);
+
+        if (match) {
+          return match;
+        }
+      }
+    }
+
+    return undefined;
   }
 
   #scheduleMeasure(): void {

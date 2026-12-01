@@ -8,11 +8,10 @@ import {
   faAlignRight,
   faArrowUpShortWide,
   faBold,
-  faBug,
-  faCircleExclamation,
   faClipboard,
   faCode,
   faCopy,
+  faEllipsis,
   faFileLines,
   faGear,
   faItalic,
@@ -29,6 +28,7 @@ import {
   faTrash,
   faUnderline
 } from '@fortawesome/pro-regular-svg-icons';
+import { faFigma, faGithub, faStorybook } from '@fortawesome/free-brands-svg-icons';
 import {
   faAlignJustify as fasAlignJustify,
   faAlignLeft as fasAlignLeft,
@@ -93,7 +93,6 @@ import { CodeExample } from '@sl-design-system/doc-components/code-example/code-
 import { CopyButton } from '@sl-design-system/doc-components/copy-button/copy-button.js';
 import { Heading } from '@sl-design-system/doc-components/heading/heading.js';
 import { InstallInfo } from '@sl-design-system/doc-components/install-info/install-info.js';
-import { OpenIssueCount } from '@sl-design-system/doc-components/open-issue-count/open-issue-count.js';
 import { PageToc } from '@sl-design-system/doc-components/page-toc/page-toc.js';
 import { Sidebar } from '@sl-design-system/doc-components/sidebar/sidebar.js';
 import { NavGroup } from '@sl-design-system/doc-components/site-nav/nav-group.js';
@@ -104,7 +103,7 @@ import { SiteNav } from '@sl-design-system/doc-components/site-nav/site-nav.js';
 setup();
 
 // Icons used in the documentation templates
-Icon.register(faBug, faCircleExclamation, faCode, faFileLines);
+Icon.register(faCode, faEllipsis, faFigma, faFileLines, faGithub, faStorybook);
 
 // Icons used in the code examples
 Icon.register(
@@ -148,7 +147,6 @@ customElements.define('doc-heading', Heading);
 customElements.define('doc-install-info', InstallInfo);
 customElements.define('doc-nav-group', NavGroup);
 customElements.define('doc-nav-item', NavItem);
-customElements.define('doc-open-issue-count', OpenIssueCount);
 customElements.define('doc-page-toc', PageToc);
 customElements.define('doc-sidebar', Sidebar);
 customElements.define('doc-site-nav', SiteNav);

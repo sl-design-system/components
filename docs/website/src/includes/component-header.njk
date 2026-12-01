@@ -1,0 +1,41 @@
+{#
+  Header row shared by the component page and the API reference: title, status and
+  version badges, and links to related resources (a toolbar, or a menu on small screens).
+
+  Expects in context:
+  - heading: the title text
+  - headingClass: optional extra class for the <h1>
+  - component: the component metadata (status, version)
+  - resources: list of { id, label, icon, href }
+#}
+<header class="component-header">
+  <h1 class="title{% if headingClass %} {{ headingClass }}{% endif %}">{{ heading }}</h1>
+  {% if component.status %}
+  <sl-badge size="lg"
+    {% if component.status === 'stable' %}color="green"{% endif %}
+    {% if component.status === 'preview' %}color="blue"{% endif %}
+    {% if component.status === 'draft' %}color="grey"{% endif %}
+  >{{ component.status | capitalize }}</sl-badge>
+  {% endif %}
+  {% if component.version %}
+  <sl-badge color="grey" emphasis="bold" size="lg">v{{ component.version }}</sl-badge>
+  {% endif %}
+
+  <nav class="component-resources" aria-label="{{ component.name | capitalize }} resources">
+    {% for resource in resources %}
+    <a href="{{ resource.href }}" aria-labelledby="resource-{{ resource.id }}"><sl-icon name="{{ resource.icon }}"></sl-icon></a>
+    <sl-tooltip id="resource-{{ resource.id }}" position="bottom">{{ resource.label }}</sl-tooltip>
+    {% endfor %}
+  </nav>
+
+  <sl-button id="component-resources-toggle" class="component-resources-toggle" commandfor="component-resources-menu" command="toggle-popover" fill="outline" aria-label="{{ component.name | capitalize }} resources">
+    <sl-icon name="far-ellipsis"></sl-icon>
+  </sl-button>
+  <sl-popover id="component-resources-menu" class="component-resources-menu" anchor="component-resources-toggle" position="bottom-end">
+    <ul>
+      {% for resource in resources %}
+      <li><a href="{{ resource.href }}"><sl-icon name="{{ resource.icon }}"></sl-icon><span>{{ resource.label }}</span></a></li>
+      {% endfor %}
+    </ul>
+  </sl-popover>
+</header>

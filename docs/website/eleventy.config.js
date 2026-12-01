@@ -75,9 +75,12 @@ export default async function (eleventyConfig) {
     return component;
   });
 
-  const componentPageUrlMap = new Map();
+  const componentPageMap = new Map();
 
-  eleventyConfig.addNunjucksGlobal('getComponentPageUrl', packageName => componentPageUrlMap.get(packageName) ?? null);
+  eleventyConfig.addNunjucksGlobal('getComponentPageUrl', packageName => componentPageMap.get(packageName)?.url ?? null);
+
+  // The component page's URL plus the front matter links (Figma, Storybook) shown in its header
+  eleventyConfig.addNunjucksGlobal('getComponentPage', packageName => componentPageMap.get(packageName) ?? null);
 
   eleventyConfig.addCollection('componentPages', function (collectionApi) {
     const componentPages = collectionApi.getFilteredByGlob(
@@ -92,7 +95,11 @@ export default async function (eleventyConfig) {
       // Add component to the page's data
       if (component) {
         page.data.component = component;
-        componentPageUrlMap.set(component.packageName, page.url);
+        componentPageMap.set(component.packageName, {
+          url: page.url,
+          figma: page.data.figma,
+          storybook: page.data.storybook
+        });
       }
 
       return page;

@@ -1,7 +1,10 @@
 ---
-'@sl-design-system/angular': patch
+'@sl-design-system/angular': minor
 ---
 
-Use the current Angular callbacks for blur and validation events, including when they are registered after the form control directive initializes. This keeps reactive form validity in sync when checkbox and radio groups finish initializing or their constraints change, without rerunning Angular validators when the component reports the same validation result.
+Keep Angular form state in sync with SLDS form controls
 
-If you extend `FormControlElementDirective` or one of the Angular form directives and override `validate()`, move your validation logic to the protected `getValidationErrors()` method so the base directive can track validation results.
+- Blur and validation events now use the callbacks Angular currently has registered, including callbacks registered after the form control directive initializes.
+- Reactive form validity updates when checkbox and radio groups finish initializing or their constraints change, without rerunning Angular validators when the component reports the same validation result.
+- Controls with `updateOn: 'blur'` now commit their value when the component loses focus instead of on every change.
+- Add a protected `getValidationErrors()` method to `FormControlElementDirective`. Directives that extend it can override this method instead of `validate()`; existing `validate()` overrides still work.

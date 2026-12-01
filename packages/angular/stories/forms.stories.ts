@@ -150,7 +150,9 @@ const createInitialValues = () => ({
       </sl-form-field>
 
       @if (withInitialValues()) {
-        <sl-button (click)="resetToInitialValues()">Reset</sl-button>
+        <sl-button-bar align="end">
+          <sl-button (click)="resetToInitialValues()">Reset</sl-button>
+        </sl-button-bar>
       }
     </sl-form>
 
@@ -163,6 +165,7 @@ const createInitialValues = () => ({
     JsonPipe,
     ReactiveFormsModule,
     ButtonComponent,
+    ButtonBarComponent,
     CheckboxDirective,
     CheckboxGroupDirective,
     ComboboxDirective,

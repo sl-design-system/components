@@ -17,9 +17,17 @@ The message dialog is a convenience API for showing simple alert and confirmatio
 design system equivalent of `window.alert()` and `window.confirm()`. Rather than placing an element
 in your markup, you call a static method that shows the dialog and returns a promise.
 
-For richer, custom modals, use the [dialog](/components/overlay/dialog) component instead.
+## Usage
 
-## Anatomy
+Use a message dialog when the user must see a short message or make a yes/no decision before
+continuing, such as confirming that an item will be permanently deleted.
+
+Don't use it for anything that needs more than a message and a few buttons, like a form or rich
+content; use the [dialog](/components/overlay/dialog) instead. For information that doesn't need
+the user's attention right away, prefer a non-blocking
+[inline message](/components/status/inline-message) over interrupting the user.
+
+### Anatomy
 
 <style>
   /* Show this closed message dialog inline in the page, instead of in the top layer. */

@@ -22,6 +22,49 @@ confirming an action or filling in a short form. It has a `title` slot, a body (
 and slots for action buttons. For simple alert/confirm messages, the
 [message dialog](/components/overlay/message-dialog) is more convenient.
 
+## Anatomy
+
+<style>
+  /* Show this closed dialog inline in the page, instead of in the top layer. */
+  #anatomy-dialog::part(dialog) {
+    box-shadow: var(--sl-elevation-shadow-overlay);
+    display: flex;
+    inline-size: 420px;
+    margin: 0;
+    max-inline-size: 100%;
+    min-inline-size: 0;
+    opacity: 1;
+    position: static;
+    scale: 1;
+    translate: none;
+  }
+</style>
+
+<doc-component-anatomy>
+  <sl-dialog id="anatomy-dialog" close-button style="display: block;">
+    <span slot="title">Delete item</span>
+    <p>Are you sure you want to delete this item? This action cannot be undone.</p>
+    <sl-button slot="primary-actions">Cancel</sl-button>
+    <sl-button slot="primary-actions" variant="primary">Delete</sl-button>
+  </sl-dialog>
+  <doc-component-anatomy-item selector="[slot='title']" heading="Title">
+    Tells users what the dialog is about.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item selector=".sl-close" heading="Close button" optional>
+    Lets users dismiss the dialog without taking any of the actions.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item selector="::part(body)" heading="Body">
+    Holds the content of the dialog, such as a message or a short form.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item selector="::part(footer-bar)" heading="Actions">
+    A button bar that lines up the buttons that complete or cancel the task at the end of the
+    dialog, with the most important one last.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item selector="::part(dialog)" heading="Container">
+    Raises the dialog above the page, which is dimmed behind it while the dialog is open.
+  </doc-component-anatomy-item>
+</doc-component-anatomy>
+
 ## Opening and closing
 
 The dialog works with the [Invoker Commands API](https://developer.mozilla.org/en-US/docs/Web/API/Invoker_Commands_API),

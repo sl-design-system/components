@@ -28,6 +28,27 @@ Use a combobox when there are many options to choose from; for a short, fixed se
 [select](/components/form/select). Provide the options as `<sl-option>` elements inside an
 `<sl-listbox>`.
 
+### Anatomy
+
+<doc-component-anatomy>
+  <sl-combobox value="Netherlands" aria-label="Country" style="inline-size: 320px">
+    <sl-listbox>
+      <sl-option>Netherlands</sl-option>
+      <sl-option>Belgium</sl-option>
+      <sl-option>Germany</sl-option>
+    </sl-listbox>
+  </sl-combobox>
+  <doc-component-anatomy-item selector="input" heading="Input">
+    Shows the selected option and lets users type to filter the list.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item selector="button[slot='suffix']" heading="Toggle button">
+    Opens or closes the list of options.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item selector="::part(text-field)" heading="Container">
+    Gives the combobox its border, background and clickable area.
+  </doc-component-anatomy-item>
+</doc-component-anatomy>
+
 ## Examples
 
 ### Basic

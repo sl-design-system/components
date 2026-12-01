@@ -13,6 +13,9 @@ import {
   faCopy,
   faEllipsis,
   faFileLines,
+  faFloppyDisk,
+  faFolder,
+  faFolderOpen,
   faGear,
   faItalic,
   faList,
@@ -87,9 +90,13 @@ import '@sl-design-system/toggle-button/register.js';
 import '@sl-design-system/toggle-group/register.js';
 import '@sl-design-system/tooltip/register.js';
 import { setup } from '@sl-design-system/sanoma-learning';
+import { MessageDialog } from '@sl-design-system/message-dialog';
+import { FlatTreeDataSource } from '@sl-design-system/tree';
 import { Code } from '@sl-design-system/doc-components/code/code.js';
 import { Code as CodeBlock } from '@sl-design-system/doc-components/code-block/code-block.js';
 import { CodeExample } from '@sl-design-system/doc-components/code-example/code-example.js';
+import { ComponentAnatomy } from '@sl-design-system/doc-components/component-anatomy/component-anatomy.js';
+import { ComponentAnatomyItem } from '@sl-design-system/doc-components/component-anatomy/component-anatomy-item.js';
 import { CopyButton } from '@sl-design-system/doc-components/copy-button/copy-button.js';
 import { Heading } from '@sl-design-system/doc-components/heading/heading.js';
 import { InstallInfo } from '@sl-design-system/doc-components/install-info/install-info.js';
@@ -103,7 +110,27 @@ import { SiteNav } from '@sl-design-system/doc-components/site-nav/site-nav.js';
 setup();
 
 // Icons used in the documentation templates
-Icon.register(faCode, faEllipsis, faFigma, faFileLines, faGithub, faStorybook);
+Icon.register(faCode, faEllipsis, faFigma, faFileLines, faFolder, faFolderOpen, faGithub, faStorybook);
+
+// Lets a page show a message dialog without a script: `<sl-message-dialog data-config='{...}'>`.
+document.querySelectorAll('sl-message-dialog[data-config]').forEach(dialog => {
+  dialog.config = JSON.parse(dialog.dataset.config);
+});
+
+// Lets a page give a tree its data without a script: `<sl-tree data-items='[...]'>`, where each
+// item is `{ id, label, level, expandable?, expanded?, selected? }`. Expandable items get a folder
+// icon, the others a file icon.
+document.querySelectorAll('sl-tree[data-items]').forEach(tree => {
+  tree.dataSource = new FlatTreeDataSource(JSON.parse(tree.dataset.items), {
+    getIcon: (item, expanded) => (item.expandable ? (expanded ? 'far-folder-open' : 'far-folder') : 'far-file-lines'),
+    getId: item => item.id,
+    getLabel: item => item.label,
+    getLevel: item => item.level,
+    isExpandable: item => !!item.expandable,
+    isExpanded: item => !!item.expanded,
+    isSelected: item => !!item.selected
+  });
+});
 
 // Icons used in the code examples
 Icon.register(
@@ -115,6 +142,7 @@ Icon.register(
   faBold,
   faClipboard,
   faCopy,
+  faFloppyDisk,
   faGear,
   faItalic,
   faList,
@@ -142,6 +170,8 @@ Icon.register(
 customElements.define('doc-code', Code);
 customElements.define('doc-code-block', CodeBlock);
 customElements.define('doc-code-example', CodeExample);
+customElements.define('doc-component-anatomy', ComponentAnatomy);
+customElements.define('doc-component-anatomy-item', ComponentAnatomyItem);
 customElements.define('doc-copy-button', CopyButton);
 customElements.define('doc-heading', Heading);
 customElements.define('doc-install-info', InstallInfo);
@@ -150,3 +180,11 @@ customElements.define('doc-nav-item', NavItem);
 customElements.define('doc-page-toc', PageToc);
 customElements.define('doc-sidebar', Sidebar);
 customElements.define('doc-site-nav', SiteNav);
+
+// Lets example scripts in pages use `import { MessageDialog } from '@sl-design-system/message-dialog'`,
+// so the code shown is what users write. Browsers can't resolve bare package names, and the site
+// only serves this one bundle, so the import map in base.njk maps the name to this file and the
+// export below provides the class. Importing it from here also reuses the already registered
+// element instead of loading a second copy. To support another package in page scripts, add both
+// an export here and an entry in the import map.
+export { MessageDialog };

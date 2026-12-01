@@ -20,6 +20,32 @@ eleventyNavigation:
 result. It provides slots for media, a title, supporting header content, body text and actions, and
 can be laid out horizontally or vertically.
 
+### Anatomy
+
+<doc-component-anatomy>
+  <sl-card orientation="vertical" style="inline-size: 280px;">
+    <img slot="media" src="https://images.unsplash.com/photo-1499689496495-5bdf4421b725?q=80&w=400&auto=format&fit=crop" alt="" />
+    <span>Enchanting Copenhagen</span>
+    <span slot="body">Discover the allure of Copenhagen's waterfront gem.</span>
+    <sl-button slot="actions" variant="primary">Read more</sl-button>
+  </sl-card>
+  <doc-component-anatomy-item selector="[slot=media]" heading="Media" optional>
+    An image or other media that illustrates the content.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item selector="span:not([slot])" heading="Title">
+    Names the content of the card.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item selector="[slot=body]" heading="Body" optional>
+    A short description of the content.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item selector="[slot=actions]" heading="Actions" optional>
+    A button or button bar at the bottom of the card.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item selector="" heading="Container">
+    Groups the media and content into a single unit.
+  </doc-component-anatomy-item>
+</doc-component-anatomy>
+
 ## Slots
 
 default

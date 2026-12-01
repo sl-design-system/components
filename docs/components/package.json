@@ -14,6 +14,8 @@
     "./code-example/code-example.js": "./dist/code-example/code-example.js",
     "./code/code.js": "./dist/code/code.js",
     "./command-palette/command-palette.js": "./dist/command-palette/command-palette.js",
+    "./component-anatomy/component-anatomy.js": "./dist/component-anatomy/component-anatomy.js",
+    "./component-anatomy/component-anatomy-item.js": "./dist/component-anatomy/component-anatomy-item.js",
     "./copy-button/copy-button.js": "./dist/copy-button/copy-button.js",
     "./heading/heading.js": "./dist/heading/heading.js",
     "./install-info/install-info.js": "./dist/install-info/install-info.js",

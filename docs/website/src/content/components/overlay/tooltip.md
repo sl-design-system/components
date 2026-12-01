@@ -20,6 +20,36 @@ interactive content in them.
 Associate a tooltip with its trigger by giving the trigger an `aria-describedby` (or, for icon-only
 controls, `aria-labelledby`) that matches the tooltip's `id`.
 
+### Anatomy
+
+<style>
+  /*
+   * Show this closed tooltip inline, instead of in the top layer. As a flex container with centered
+   * content, it also centers its arrow horizontally; normally the tooltip positions the arrow when
+   * it opens.
+   */
+  #anatomy-tooltip {
+    display: flex;
+    inset: auto;
+    justify-content: center;
+    opacity: 1;
+    position: relative;
+  }
+</style>
+
+<doc-component-anatomy>
+  <sl-tooltip id="anatomy-tooltip"><span>Saves your changes</span></sl-tooltip>
+  <doc-component-anatomy-item selector="span" heading="Text">
+    A short, supplementary hint.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item selector=".arrow" heading="Arrow">
+    Points at the element the tooltip describes.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item heading="Container">
+    Sets the text apart from the page with a dark background.
+  </doc-component-anatomy-item>
+</doc-component-anatomy>
+
 ## Examples
 
 ### Basic

@@ -5,6 +5,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{{ title }} | SL Design System</title>
+  <script type="importmap">
+    { "imports": { "@sl-design-system/message-dialog": "/js/main.js" } }
+  </script>
   <script>
     (function() {
       const scheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';

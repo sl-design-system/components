@@ -18,6 +18,24 @@ enabling a feature. When the choice is part of a form that is submitted later, a
 
 The label goes in the default slot.
 
+### Anatomy
+
+<doc-component-anatomy>
+  <sl-switch checked size="lg">Enable notifications</sl-switch>
+  <doc-component-anatomy-item selector="label" heading="Label">
+    Describes the setting that the switch turns on or off.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item selector="::part(track)" heading="Track">
+    Shows whether the setting is on or off through its position and color.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item selector="::part(handle)" heading="Handle">
+    Slides from one end of the track to the other when the switch is toggled.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item selector="sl-icon" heading="Icon" optional>
+    Reinforces the current state with a check or a cross.
+  </doc-component-anatomy-item>
+</doc-component-anatomy>
+
 ## Examples
 
 ### Basic

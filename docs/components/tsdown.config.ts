@@ -13,6 +13,8 @@ export default defineConfig({
     'src/code/code.ts',
     'src/code-block/code-block.ts',
     'src/code-example/code-example.ts',
+    'src/component-anatomy/component-anatomy-item.ts',
+    'src/component-anatomy/component-anatomy.ts',
     'src/command-palette/command-palette.ts',
     'src/copy-button/copy-button.ts',
     'src/heading/heading.ts',

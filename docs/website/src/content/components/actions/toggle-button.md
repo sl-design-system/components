@@ -27,6 +27,21 @@ Always provide an accessible label using `aria-label`. For icon-only toggle butt
 
 Users typically expect to see a switch when enabling or disabling features or settings. Using a toggle button instead can confuse users and disrupt the uniformity of the interface. In these situations, always opt for the switch component, which provides a clear and intuitive way for users to understand the state of a feature.
 
+### Anatomy
+
+<doc-component-anatomy>
+  <sl-toggle-button aria-label="Show settings" size="lg">
+    <sl-icon name="far-gear" slot="default"></sl-icon>
+    <sl-icon name="fas-gear" slot="pressed"></sl-icon>
+  </sl-toggle-button>
+  <doc-component-anatomy-item selector="sl-icon[slot='default']" heading="Icon">
+    Represents the action, and swaps to a distinct icon when the button is pressed.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item selector="::part(wrapper)" heading="Container">
+    Gives the button its shape and clickable area, and fills in to show the pressed state.
+  </doc-component-anatomy-item>
+</doc-component-anatomy>
+
 ## Examples
 
 ### Fill

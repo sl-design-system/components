@@ -22,6 +22,24 @@ them to save space.
 
 Place `<sl-tag>` elements in the default slot.
 
+### Anatomy
+
+<doc-component-anatomy>
+  <sl-tag-list stacked style="inline-size: 280px">
+    <sl-tag>Design</sl-tag>
+    <sl-tag>Development</sl-tag>
+    <sl-tag>Research</sl-tag>
+    <sl-tag>Accessibility</sl-tag>
+    <sl-tag>Testing</sl-tag>
+  </sl-tag-list>
+  <doc-component-anatomy-item selector=".stack" heading="Counter" optional>
+    Shows how many tags are hidden because they don't fit.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item selector="sl-tag:last-child" heading="Tag">
+    One of the tags in the list.
+  </doc-component-anatomy-item>
+</doc-component-anatomy>
+
 ## Examples
 
 ### Basic

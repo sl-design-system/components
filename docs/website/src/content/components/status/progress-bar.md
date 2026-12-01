@@ -19,6 +19,29 @@ a [spinner](/components/status/spinner) instead.
 Set the progress with the `value` attribute (0–100), describe the task with the `label` attribute,
 and optionally add helper text in the default slot.
 
+### Anatomy
+
+<doc-component-anatomy>
+  <sl-progress-bar value="40" label="Low disk space" variant="warning" style="inline-size: 260px">
+    <span>40% of 100%</span>
+  </sl-progress-bar>
+  <doc-component-anatomy-item selector=".label" heading="Label" optional>
+    Describes the task that is in progress.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item selector="sl-icon" heading="Status icon" optional>
+    Communicates the outcome of the task when a variant is set.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item selector="span" heading="Helper text" optional>
+    Gives extra detail, such as how much has been completed.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item selector=".progress" heading="Indicator">
+    Fills the track to show how far along the task is.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item selector=".container" heading="Track">
+    Shows the full length of the task.
+  </doc-component-anatomy-item>
+</doc-component-anatomy>
+
 ## Examples
 
 ### Basic

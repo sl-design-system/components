@@ -23,6 +23,31 @@ wherever you need a list of options.
 Options are provided either as slotted `<sl-option>` (and `<sl-option-group>`) elements, or
 declaratively through the `options` property for very large, data-driven lists.
 
+### Anatomy
+
+<doc-component-anatomy>
+  <sl-listbox style="border: 1px solid var(--sl-color-border-plain); border-radius: var(--sl-size-borderRadius-default); inline-size: 16rem;">
+    <sl-option-group label="Fruit">
+      <sl-option selected>Apple</sl-option>
+      <sl-option>Banana</sl-option>
+    </sl-option-group>
+    <hr />
+    <sl-option>Carrot</sl-option>
+  </sl-listbox>
+  <doc-component-anatomy-item selector="sl-option-group" heading="Group" optional>
+    Collects related options under a label.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item selector="sl-option" heading="Option">
+    A single choice; a check mark shows when it is selected.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item selector="hr" heading="Divider" optional>
+    Visually separates options or groups.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item heading="Container">
+    Holds the options and scrolls when they don't fit.
+  </doc-component-anatomy-item>
+</doc-component-anatomy>
+
 ## Examples
 
 ### Basic

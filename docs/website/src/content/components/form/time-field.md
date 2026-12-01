@@ -21,6 +21,21 @@ can be constrained to a range and to specific step increments. For selecting a d
 Wrap it in an [`<sl-form-field>`](/components/form/form-field) to add a label, hint and validation
 messages.
 
+### Anatomy
+
+<doc-component-anatomy>
+  <sl-time-field value="14:30" aria-label="Start time"></sl-time-field>
+  <doc-component-anatomy-item selector=".parts" heading="Time segments">
+    The hours and minutes, which users can type or change with the arrow keys.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item selector="sl-field-button" heading="Clock button">
+    Opens a list of hours and minutes to pick the time from.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item selector=":host" heading="Container">
+    Gives the field its border, background and clickable area.
+  </doc-component-anatomy-item>
+</doc-component-anatomy>
+
 ## Examples
 
 ### Basic

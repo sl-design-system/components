@@ -42,6 +42,35 @@ already nested with children.
 Set the `dataSource` property to a configured data source. The configuration tells the tree how to
 read each item — its id, label, level, and whether it is expandable, expanded or selected.
 
+### Anatomy
+
+<doc-component-anatomy>
+  <sl-tree
+    style="inline-size: 280px;"
+    data-items='[
+      { "id": 0, "level": 0, "label": "Location A", "expandable": true, "expanded": true },
+      { "id": 1, "level": 1, "label": "Upper school", "expandable": true, "expanded": true },
+      { "id": 2, "level": 2, "label": "HAVO", "selected": true },
+      { "id": 3, "level": 2, "label": "VWO" },
+      { "id": 4, "level": 0, "label": "Location B", "expandable": true }
+    ]'></sl-tree>
+  <doc-component-anatomy-item selector="sl-tree-node sl-icon" heading="Icon" optional>
+    Shows what kind of item the node is, and whether a folder is open.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item selector="sl-tree-node span" heading="Label">
+    The name of the item.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item selector="sl-tree-node[expanded]" heading="Parent node">
+    A node with children, which users expand or collapse with the chevron in front of it.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item selector="sl-tree-node[aria-selected='true']" heading="Selected node">
+    Highlights the node the user has chosen.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item selector="sl-tree-node:last-child" heading="Collapsed node">
+    A node whose children are hidden until the user expands it.
+  </doc-component-anatomy-item>
+</doc-component-anatomy>
+
 ## Nested data
 
 If your data already has a nested shape, use `NestedTreeDataSource` and tell it how to read each

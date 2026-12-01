@@ -1,0 +1,134 @@
+:host {
+  border-block-start: var(--sl-size-borderWidth-default) solid var(--sl-color-border-plain);
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+
+/* Hovering the item highlights it. `<doc-component-anatomy>` sets the same property when its marker is hovered. */
+:host(:hover:not(:state(unresolved))) {
+  --doc-component-anatomy-item-highlighted: true;
+}
+
+:host(:state(unresolved)) {
+  color: var(--sl-color-foreground-subtlest);
+}
+
+.number,
+.heading,
+.description,
+.optional {
+  padding: var(--sl-size-100) var(--sl-size-200);
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: background 0.15s ease-in-out;
+  }
+}
+
+.number {
+  /* Keeps the row height the same as a text-only row, despite the taller badge */
+  padding-block: var(--sl-size-075);
+}
+
+/* Same size as the marker, so the highlighted number mirrors the marker */
+.badge {
+  block-size: var(--sl-size-300);
+  border-radius: 50%;
+  display: inline-grid;
+  font-variant-numeric: tabular-nums;
+  inline-size: var(--sl-size-300);
+  place-items: center;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      background 0.15s ease-in-out,
+      color 0.15s ease-in-out;
+  }
+}
+
+.heading {
+  white-space: nowrap;
+}
+
+.optional-tag {
+  display: none;
+}
+
+.visually-hidden {
+  block-size: 1px;
+  clip-path: inset(50%);
+  inline-size: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+}
+
+/* On narrow screens the table becomes a numbered list. */
+@container doc-component-anatomy (inline-size < 30rem) {
+  :host {
+    grid-template-areas:
+      'number heading'
+      'number description';
+  }
+
+  .number {
+    grid-area: number;
+    padding: var(--sl-size-150) var(--sl-size-150) var(--sl-size-150) 0;
+  }
+
+  .heading {
+    font-weight: var(--sl-text-new-typeset-fontWeight-semiBold);
+    grid-area: heading;
+    padding: var(--sl-size-150) 0 0;
+    white-space: normal;
+  }
+
+  .description {
+    grid-area: description;
+    padding: 0 0 var(--sl-size-150);
+  }
+
+  .badge {
+    background: var(--sl-color-foreground-bold);
+    color: var(--sl-color-foreground-inverted-bold);
+    font-size: 0.8125rem;
+    font-weight: var(--sl-text-new-typeset-fontWeight-semiBold);
+  }
+
+  :host(:state(unresolved)) .badge {
+    background: var(--sl-color-foreground-subtlest);
+  }
+
+  .optional-tag {
+    color: var(--sl-color-foreground-subtle);
+    display: inline;
+    font-weight: normal;
+
+    &::before {
+      content: '· ';
+    }
+  }
+
+  .optional {
+    display: none;
+  }
+}
+
+/*
+ * The highlight. It comes last so it wins over the narrow layout's badge color.
+ * The cells carry the background, since a style query can't style the host itself.
+ */
+@container style(--doc-component-anatomy-item-highlighted: true) {
+  .number,
+  .heading,
+  .description,
+  .optional {
+    background: var(--sl-color-background-selected-subtle);
+  }
+
+  .badge {
+    background: var(--sl-color-background-selected-bold);
+    color: var(--sl-color-foreground-inverted-bold);
+    font-weight: var(--sl-text-new-typeset-fontWeight-semiBold);
+  }
+}

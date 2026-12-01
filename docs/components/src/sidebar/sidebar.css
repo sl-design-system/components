@@ -1,7 +1,13 @@
 /* stylelint-disable custom-property-pattern */
 
 :host {
-  background: var(--sl-elevation-surface-raised-sunken);
+  /*
+   * The sunken surface is a translucent overlay, so put it on top of the opaque
+   * base surface. Otherwise content shows through the sticky top bar on small screens.
+   */
+  background:
+    linear-gradient(var(--sl-elevation-surface-raised-sunken) 0 0),
+    var(--sl-elevation-surface-base-default);
   block-size: 100dvh;
   border-inline-end: var(--sl-size-borderWidth-default) solid var(--sl-color-border-plain);
   display: flex;

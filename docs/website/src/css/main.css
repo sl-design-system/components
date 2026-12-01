@@ -191,7 +191,18 @@ dl {
 
   h1 {
     margin-inline-end: var(--sl-size-050);
+
+    &.element-title {
+      font-family: monospace;
+      font-size: 34px;
+      font-weight: 500;
+    }
   }
+}
+
+.content p.package-name {
+  color: var(--sl-color-foreground-subtlest);
+  font-size: 0.875em;
 }
 
 .component-resources {

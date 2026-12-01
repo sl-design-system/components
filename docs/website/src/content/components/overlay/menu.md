@@ -76,6 +76,10 @@ Avoid nesting more than two levels of submenus; exceeding three levels in total 
       Rename...
     </sl-menu-item>
     <hr />
+    <sl-menu-item>
+      <sl-icon name="far-trash"></sl-icon>
+      Delete
+    </sl-menu-item>
     <sl-menu-item-group heading="Design System">
       <sl-menu-item>
         <sl-icon name="far-book"></sl-icon>

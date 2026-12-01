@@ -68,7 +68,9 @@ the user's attention right away, prefer a non-blocking
   </doc-component-anatomy-item>
 </doc-component-anatomy>
 
-## Alert
+## Examples
+
+### Alert
 
 `MessageDialog.alert()` shows a message with a single OK button. It resolves when the user
 dismisses it.
@@ -82,7 +84,7 @@ await MessageDialog.alert('Your changes have been saved.');
 await MessageDialog.alert('Your changes have been saved.', 'Success');
 ```
 
-## Confirm
+### Confirm
 
 `MessageDialog.confirm()` shows a message with OK and Cancel buttons and resolves to a boolean
 indicating the user's choice.
@@ -97,7 +99,7 @@ if (confirmed) {
 }
 ```
 
-## Custom dialogs
+### Custom dialogs
 
 For full control over the message, title and buttons, use `MessageDialog.show()` with a
 configuration object.

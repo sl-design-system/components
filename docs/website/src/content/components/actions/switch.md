@@ -1,5 +1,6 @@
 ---
 title: Switch
+description: Lets the user turn a single setting on or off.
 layout: component
 eleventyNavigation:
   key: Switch

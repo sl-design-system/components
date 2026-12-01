@@ -1,5 +1,6 @@
 ---
 title: Card
+description: Displays media and text in a compact, appealing way.
 layout: component
 eleventyNavigation:
   key: Card

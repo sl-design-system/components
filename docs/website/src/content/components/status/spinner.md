@@ -1,5 +1,6 @@
 ---
 title: Spinner
+description: Lets the user know that data or part of the page is loading.
 layout: component
 eleventyNavigation:
   key: Spinner

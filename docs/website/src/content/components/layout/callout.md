@@ -1,5 +1,6 @@
 ---
 title: Callout
+description: Displays additional information, optionally with actions.
 layout: component
 eleventyNavigation:
   key: Callout

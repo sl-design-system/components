@@ -1,5 +1,6 @@
 ---
 title: Progress bar
+description: Communicates the status of an ongoing process.
 layout: component
 eleventyNavigation:
   key: Progress bar

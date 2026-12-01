@@ -1,5 +1,6 @@
 ---
 title: Toggle button
+description: Lets the user toggle between two states.
 layout: component
 issueNumber: 2315
 storybook: actions-toggle-button--basic

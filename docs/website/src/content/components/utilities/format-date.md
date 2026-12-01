@@ -1,5 +1,6 @@
 ---
 title: Format date
+description: Formats a date and time for the user’s locale.
 layout: component
 eleventyNavigation:
   key: Format date

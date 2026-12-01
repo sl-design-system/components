@@ -1,5 +1,6 @@
 ---
 title: Tooltip
+description: Shows a short label when hovering over or focusing an element.
 layout: component
 eleventyNavigation:
   key: Tooltip

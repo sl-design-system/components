@@ -1,9 +1,9 @@
 ---
 title: Components
-layout: docs.njk
+layout: components-overview
 eleventyNavigation:
   key: Components
   order: 2
 ---
 
-Browse the available components by category.
+Everything you need to build accessible products for students and teachers.

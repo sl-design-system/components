@@ -1,5 +1,6 @@
 ---
 title: Format number
+description: Formats a number for the user’s locale.
 layout: component
 eleventyNavigation:
   key: Format number

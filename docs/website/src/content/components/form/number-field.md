@@ -1,5 +1,6 @@
 ---
 title: Number field
+description: A text field for entering numbers.
 layout: component
 eleventyNavigation:
   key: Number field

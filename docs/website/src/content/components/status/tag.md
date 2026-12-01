@@ -1,5 +1,6 @@
 ---
 title: Tag
+description: A compact label, for example for a keyword or a selection.
 layout: component
 eleventyNavigation:
   key: Tag

@@ -14,6 +14,7 @@ import { markdown } from './src/utils/markdown.js';
 
 const require = createRequire(import.meta.url);
 const themePath = dirname(require.resolve('@sl-design-system/sanoma-learning/package.json'));
+const repoRoot = resolve(import.meta.dirname, '../..');
 
 /** @param {import('@11ty/eleventy').UserConfig} eleventyConfig */
 export default async function (eleventyConfig) {
@@ -104,6 +105,42 @@ export default async function (eleventyConfig) {
 
       return page;
     });
+  });
+
+  // The cards on the components overview: every component page with a `description` in its front
+  // matter. The category is the page's parent in the navigation, or the page itself when it is a
+  // top-level entry (such as Grid). The status comes from the component's package.json: found via
+  // the custom elements manifest, or else the package named after the page (for elements that
+  // aren't in the manifest, such as `<sl-grid>`).
+  eleventyConfig.addCollection('componentCatalog', function (collectionApi) {
+    return collectionApi
+      .getFilteredByGlob(join(eleventyConfig.directories.input, 'components/**/*.md'))
+      .filter(page => page.data.description)
+      .map(page => {
+        const { description, eleventyNavigation: nav = {}, title } = page.data,
+          slug = page.fileSlug,
+          tagName = page.data.tagName ?? `sl-${slug}`;
+
+        let status = allComponents.find(c => c.tagName === tagName)?.status ?? null;
+        if (!status) {
+          try {
+            const packageJsonPath = resolve(repoRoot, 'packages/components', slug, 'package.json');
+            status = JSON.parse(readFileSync(packageJsonPath, 'utf-8')).status ?? null;
+          } catch {
+            console.warn(`No package.json found for component page "${slug}".`);
+          }
+        }
+
+        return {
+          category: nav.parent === 'Components' ? nav.key : nav.parent,
+          description,
+          status,
+          tagName,
+          title,
+          url: page.url
+        };
+      })
+      .sort((a, b) => a.title.localeCompare(b.title));
   });
 
   eleventyConfig.addTransform('component', function (content) {

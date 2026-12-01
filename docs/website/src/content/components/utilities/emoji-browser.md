@@ -1,5 +1,6 @@
 ---
 title: Emoji browser
+description: Lets the user browse and pick an emoji.
 layout: component
 eleventyNavigation:
   key: Emoji browser

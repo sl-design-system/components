@@ -1,5 +1,6 @@
 ---
 title: Message dialog
+description: A dialog for short messages and confirmations.
 layout: component
 eleventyNavigation:
   key: Message dialog

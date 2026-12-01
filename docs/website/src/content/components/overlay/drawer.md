@@ -1,5 +1,6 @@
 ---
 title: Drawer
+description: A panel that slides in from the side of the screen.
 layout: component
 eleventyNavigation:
   key: Drawer

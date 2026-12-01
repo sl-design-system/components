@@ -1,5 +1,6 @@
 ---
 title: Button bar
+description: Groups buttons together in a bar separated by whitespace.
 layout: component
 issueNumber: 2315
 storybook: actions-button-bar--basic

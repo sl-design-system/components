@@ -1,5 +1,6 @@
 ---
 title: Inline message
+description: Displays a message within the content of the page.
 layout: component
 eleventyNavigation:
   key: Inline message

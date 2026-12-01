@@ -1,5 +1,6 @@
 ---
 title: Popover
+description: A floating overlay that appears on top of other elements.
 layout: component
 eleventyNavigation:
   key: Popover

@@ -1,5 +1,6 @@
 ---
 title: Scrollbar
+description: A custom scrollbar, for when the native one won’t do.
 layout: component
 eleventyNavigation:
   key: Scrollbar

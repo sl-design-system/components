@@ -1,5 +1,6 @@
 ---
 title: Radio group
+description: Lets the user pick exactly one option from a small set.
 layout: component
 eleventyNavigation:
   key: Radio group

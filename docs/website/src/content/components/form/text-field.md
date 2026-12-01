@@ -1,5 +1,6 @@
 ---
 title: Text field
+description: A field for entering a single line of text.
 layout: component
 eleventyNavigation:
   key: Text field

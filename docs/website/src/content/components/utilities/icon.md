@@ -1,5 +1,6 @@
 ---
 title: Icon
+description: Shows an icon from Font Awesome or a custom set.
 layout: component
 eleventyNavigation:
   key: Icon

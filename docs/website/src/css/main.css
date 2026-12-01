@@ -29,6 +29,12 @@ body {
   @media (width >= 1024px) {
     grid-template-areas: 'sidebar content toc';
     grid-template-columns: 280px 1fr 220px;
+
+    /* Pages without a table of contents give its column to the content */
+    &:not(:has(doc-page-toc)) {
+      grid-template-areas: 'sidebar content';
+      grid-template-columns: 280px 1fr;
+    }
   }
 }
 
@@ -396,5 +402,180 @@ doc-page-toc {
     &:hover {
       opacity: 1;
     }
+  }
+}
+
+.visually-hidden {
+  block-size: 1px;
+  clip-path: inset(50%);
+  inline-size: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+}
+
+/* Components overview */
+.content:has(.components-overview-header) {
+  max-inline-size: 70rem;
+}
+
+.components-overview-header {
+  border-block-end: var(--sl-size-borderWidth-default) solid var(--sl-color-border-plain);
+  margin-block-end: var(--sl-size-400);
+  padding-block: var(--sl-size-200) var(--sl-size-500);
+  text-align: center;
+
+  h1 {
+    margin-block-end: var(--sl-size-100);
+  }
+
+  .intro p {
+    color: var(--sl-color-foreground-subtlest);
+    font-size: 17px;
+    line-height: 25px;
+    margin: 0 auto var(--sl-size-300);
+    max-inline-size: 520px;
+  }
+
+  sl-search-field {
+    border-radius: var(--sl-size-borderRadius-full);
+    margin-inline: auto;
+    max-inline-size: 560px;
+    text-align: start;
+  }
+}
+
+.components-overview-filters {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sl-size-150) var(--sl-size-200);
+  margin-block-end: var(--sl-size-400);
+
+  sl-toggle-group {
+    flex: 1 1 auto;
+    max-inline-size: 100%;
+    overflow-x: auto;
+  }
+
+  sl-toggle-button {
+    flex: none;
+  }
+
+  .count {
+    margin-inline-start: var(--sl-size-075);
+    opacity: 0.7;
+  }
+
+  sl-select {
+    flex: 0 1 200px;
+    min-inline-size: 160px;
+  }
+}
+
+.content .component-cards {
+  display: grid;
+  gap: var(--sl-size-300);
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  li {
+    display: flex;
+    margin: 0;
+
+    &[hidden] {
+      display: none;
+    }
+  }
+}
+
+a[href].component-card {
+  background: var(--sl-elevation-surface-base-default);
+  border: var(--sl-size-borderWidth-default) solid var(--sl-color-border-plain);
+  border-radius: var(--sl-size-borderRadius-xl);
+  color: var(--sl-color-foreground-plain);
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sl-size-075);
+  outline: var(--sl-size-outlineWidth-default) solid transparent;
+  outline-offset: var(--sl-size-outlineOffset-default);
+  padding: var(--sl-size-250);
+  text-decoration: none;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: 150ms ease;
+    transition-property: border-color, box-shadow, outline-color, translate;
+  }
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--sl-color-border-bold);
+    box-shadow:
+      0 0 0 var(--sl-size-borderWidth-default) var(--sl-color-border-bold),
+      var(--sl-elevation-shadow-overlay);
+    color: var(--sl-color-foreground-plain);
+    translate: 0 -2px;
+  }
+
+  &:focus-visible {
+    outline-color: var(--sl-color-border-focused);
+  }
+
+  .component-card-heading {
+    align-items: center;
+    display: flex;
+    gap: var(--sl-size-100);
+    justify-content: space-between;
+  }
+
+  .component-card-name {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 24px;
+  }
+
+  .content & code.component-card-tag {
+    background: none;
+    color: var(--sl-color-foreground-subtlest);
+    padding: 0;
+  }
+
+  .component-card-description {
+    -webkit-box-orient: vertical;
+    color: var(--sl-color-foreground-subtlest);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    margin-block-start: var(--sl-size-050);
+    overflow: hidden;
+  }
+}
+
+.components-overview-empty {
+  padding: var(--sl-size-600) var(--sl-size-300);
+  text-align: center;
+
+  .content & p {
+    color: var(--sl-color-foreground-subtlest);
+    margin-block: 0 var(--sl-size-250);
+
+    &.heading {
+      color: var(--sl-color-foreground-plain);
+      font-size: 16px;
+      font-weight: 600;
+      margin-block-end: var(--sl-size-050);
+    }
+  }
+}
+
+.content p.components-overview-request {
+  color: var(--sl-color-foreground-subtlest);
+  margin-block: var(--sl-size-700) 0;
+  text-align: center;
+
+  a {
+    font-weight: 500;
   }
 }

@@ -1,5 +1,6 @@
 ---
 title: Listbox
+description: A list of options to choose from, used by select and combobox.
 layout: component
 eleventyNavigation:
   key: Listbox

@@ -1,4 +1,5 @@
 import { ArrayListDataSource, FetchListDataSource } from '@sl-design-system/data-source';
+import { type MenuButton } from '@sl-design-system/menu';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -464,6 +465,52 @@ describe('sl-grid grand totals row', () => {
 
       expect(el.grandTotalsFormat).to.equal('percentage');
       expect(getCells()[2]).to.equal('60%');
+    });
+
+    it('should return focus to the format button after selecting an option with the keyboard', async () => {
+      const menuButton = el.renderRoot.querySelector<MenuButton>(
+        'tr[part~="grand-totals-row"] sl-menu-button'
+      )!;
+
+      menuButton.button.focus();
+      await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}{Enter}');
+      await wait(el);
+
+      expect(el.grandTotalsFormat).to.equal('percentage');
+      expect(menuButton.menu).not.to.match(':popover-open');
+      expect(el.shadowRoot?.activeElement).to.equal(menuButton);
+      expect(menuButton.shadowRoot?.activeElement).to.equal(menuButton.button);
+    });
+
+    it('should return focus to the format button after closing the menu with Escape', async () => {
+      const menuButton = el.renderRoot.querySelector<MenuButton>(
+        'tr[part~="grand-totals-row"] sl-menu-button'
+      )!;
+
+      menuButton.button.focus();
+      await userEvent.keyboard('{ArrowDown}');
+      expect(menuButton.menu).to.match(':popover-open');
+      await userEvent.keyboard('{Escape}');
+      await wait(el);
+
+      expect(el.grandTotalsFormat).to.be.undefined;
+      expect(menuButton.menu).not.to.match(':popover-open');
+      expect(el.shadowRoot?.activeElement).to.equal(menuButton);
+      expect(menuButton.shadowRoot?.activeElement).to.equal(menuButton.button);
+    });
+
+    it('should not move focus when an unfocused menu item is selected programmatically', async () => {
+      const item = el.renderRoot.querySelectorAll<HTMLElement>(
+        'tr[part~="grand-totals-row"] sl-menu-item'
+      )[2];
+
+      el.tabIndex = -1;
+      el.focus();
+      item.click();
+      await wait(el);
+
+      expect(el.grandTotalsFormat).to.equal('percentage');
+      expect(document.activeElement).to.equal(el);
     });
 
     it('should have an accessible name for the menu', () => {

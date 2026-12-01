@@ -3,6 +3,7 @@ import {
   type ListDataSourceDataItem,
   ListDataSourcePlaceholder
 } from '@sl-design-system/data-source';
+import { type MenuButton } from '@sl-design-system/menu';
 import {
   type EventEmitter,
   type PathKeys,
@@ -677,11 +678,16 @@ export class GridColumn<T = any> extends LitElement {
 
     // The menu item group stops the `sl-select` event, so the menu button never gets a chance
     // to close the menu. Close it here, once the selection has been made.
-    const menuButton = (event.target as HTMLElement).closest('sl-menu-button') as
-      | (HTMLElement & { menu?: HTMLElement })
-      | null;
+    const menuButton = (event.target as HTMLElement).closest<MenuButton>('sl-menu-button');
 
-    menuButton?.menu?.hidePopover();
+    if (menuButton?.menu) {
+      const restoreFocus = menuButton.menu.matches(':focus-within');
+
+      menuButton.menu.hidePopover();
+      if (restoreFocus) {
+        menuButton.button.focus();
+      }
+    }
   }
 
   #renderUnavailableGrandTotals(): TemplateResult {

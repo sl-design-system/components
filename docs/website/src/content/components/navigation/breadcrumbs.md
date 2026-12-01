@@ -28,6 +28,9 @@ on small screens, collapses the middle of the trail to save space.
   <sl-breadcrumbs>
     <a href="javascript:void(0)">Products</a>
     <a href="javascript:void(0)">Books</a>
+    <a href="javascript:void(0)">Fiction</a>
+    <a href="javascript:void(0)">Fantasy</a>
+    <a href="javascript:void(0)">The Hobbit</a>
   </sl-breadcrumbs>
   <doc-component-anatomy-item slot="list" selector=".home" heading="Home link" optional>
     Takes the user to the home page; can be left out with <code>no-home</code>.
@@ -35,7 +38,10 @@ on small screens, collapses the middle of the trail to save space.
   <doc-component-anatomy-item slot="list" selector="sl-icon[name=breadcrumb-separator]" heading="Separator">
     Divides the levels of the trail.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector="a:first-of-type" heading="Link">
+  <doc-component-anatomy-item slot="list" selector=".more-menu sl-button" heading="Overflow menu" optional>
+    Collects the levels that don't fit when the trail is long; opens a menu with those links.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item slot="list" selector="a:nth-last-of-type(2)" heading="Link">
     Takes the user to a parent level of the current page.
   </doc-component-anatomy-item>
   <doc-component-anatomy-item slot="list" selector="a:last-of-type" heading="Current page">

@@ -208,7 +208,15 @@ dl {
   }
 
   a {
+    /* Same hover/active treatment as a ghost `<sl-button>` */
+    --_bg-opacity: var(--sl-opacity-interactive-plain-idle);
+
     align-items: center;
+    background: color-mix(
+      in srgb,
+      transparent,
+      var(--sl-color-background-secondary-interactive-plain) calc(100% * var(--_bg-opacity))
+    );
     block-size: var(--sl-size-450);
     border-radius: var(--sl-size-borderRadius-default);
     color: var(--sl-color-foreground-plain);
@@ -217,8 +225,13 @@ dl {
     justify-content: center;
 
     &:hover {
-      background: var(--sl-color-background-secondary-subtlest-hover);
+      --_bg-opacity: var(--sl-opacity-interactive-plain-hover);
+
       color: var(--sl-color-foreground-plain);
+    }
+
+    &:active {
+      --_bg-opacity: var(--sl-opacity-interactive-plain-active);
     }
 
     &:focus-visible {
@@ -263,8 +276,16 @@ dl {
     text-decoration: none;
 
     &:hover {
-      background: var(--sl-color-background-secondary-subtlest-hover);
       color: var(--sl-color-foreground-plain);
+
+      span {
+        text-decoration: underline;
+      }
+    }
+
+    &:focus-visible {
+      outline: var(--sl-size-outlineWidth-default) solid var(--sl-color-border-focused);
+      outline-offset: calc(var(--sl-size-outlineWidth-default) * -1);
     }
   }
 }

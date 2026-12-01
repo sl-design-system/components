@@ -24,6 +24,7 @@
   <link rel="stylesheet" href="/css/main.css">
 </head>
 <body>
+  {% block body %}
   <div class="site-layout">
     {% if hasSidebar %}
     <doc-sidebar>
@@ -51,6 +52,7 @@
     <doc-page-toc></doc-page-toc>
     {% endif %}
   </div>
+  {% endblock %}
 
   <script type="module" src="/js/main.js"></script>
 </body>

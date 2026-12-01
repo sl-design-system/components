@@ -52,7 +52,8 @@ export class Search extends ScopedElementsMixin(LitElement) {
   #loadPromise?: Promise<void>;
 
   #onKeydown = (event: KeyboardEvent): void => {
-    if (event.key === 'k' && (event.metaKey || event.ctrlKey)) {
+    // Skip hidden instances (such as one in a closed menu), so only one dialog opens
+    if (event.key === 'k' && (event.metaKey || event.ctrlKey) && this.checkVisibility()) {
       event.preventDefault();
       this.#open();
     }
@@ -88,7 +89,7 @@ export class Search extends ScopedElementsMixin(LitElement) {
     const isMac = navigator.platform.includes('Mac');
 
     return html`
-      <button @click=${this.#open} type="button">
+      <button @click=${this.#open} aria-label="Search documentation" type="button">
         <sl-icon name="far-magnifying-glass"></sl-icon>
         <span>Search</span>
         <kbd>${isMac ? '⌘' : 'Ctrl+'}K</kbd>

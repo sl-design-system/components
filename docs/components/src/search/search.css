@@ -1,6 +1,7 @@
 /* stylelint-disable custom-property-pattern */
 
 :host {
+  container-type: inline-size;
   display: block;
 }
 
@@ -159,4 +160,20 @@ sl-search-field {
 .result-path {
   color: var(--sl-color-foreground-subtle);
   font: var(--sl-text-body-sm);
+}
+
+/* When there is no room for the text, show only the icon */
+@container (inline-size < 120px) {
+  button {
+    aspect-ratio: 1;
+    background: transparent;
+    border-color: transparent;
+    justify-content: center;
+    padding: 0;
+
+    span,
+    kbd {
+      display: none;
+    }
+  }
 }

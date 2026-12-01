@@ -82,6 +82,12 @@ export default async function (eleventyConfig) {
   // The component page's URL plus the front matter links (Figma, Storybook) shown in its header
   eleventyConfig.addNunjucksGlobal('getComponentPage', packageName => componentPageMap.get(packageName) ?? null);
 
+  // The number of stable component packages, shown on the homepage
+  eleventyConfig.addNunjucksGlobal(
+    'getStableComponentCount',
+    () => new Set(allComponents.filter(c => c.status === 'stable').map(c => c.packageName)).size
+  );
+
   eleventyConfig.addCollection('componentPages', function (collectionApi) {
     const componentPages = collectionApi.getFilteredByGlob(
       join(eleventyConfig.directories.input, 'components/**/*.md')

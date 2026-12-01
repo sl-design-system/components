@@ -30,7 +30,7 @@ In most cases you only need the `label` and `hint` attributes; the form field ge
     <sl-text-field value="jane_doe!"></sl-text-field>
     <sl-error>Remove the special characters.</sl-error>
   </sl-form-field>
-  <doc-component-anatomy-item slot="list" selector="sl-label" heading="Label">
+  <doc-component-anatomy-item slot="list" selector="sl-label label" heading="Label">
     Tells users what information the field asks for.
   </doc-component-anatomy-item>
   <doc-component-anatomy-item slot="list" selector="sl-hint" heading="Hint" optional>

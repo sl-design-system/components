@@ -49,14 +49,15 @@ const ANCHOR_INSET = 4;
  * ```html
  * <doc-component-anatomy>
  *   <sl-button>…</sl-button>
- *   <doc-component-anatomy-item slot="list" selector="::part(button)" heading="Container">
+ *   <doc-component-anatomy-item selector="::part(button)" heading="Container">
  *     Gives the button its shape, fill and clickable area.
  *   </doc-component-anatomy-item>
  * </doc-component-anatomy>
  * ```
  *
  * @slot - The component to annotate. Only the first element is used.
- * @slot list - `<doc-component-anatomy-item>` elements, one per part.
+ * @slot list - `<doc-component-anatomy-item>` elements, one per part. Items put themselves in this
+ *   slot, so you don't need to set `slot="list"`.
  * @csspart canvas - The dot grid around the component.
  * @csspart legend - The table with the description of each part.
  */

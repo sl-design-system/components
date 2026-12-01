@@ -22,13 +22,13 @@ The tag's text goes in the default slot.
 
 <doc-component-anatomy>
   <sl-tag removable size="lg">Design</sl-tag>
-  <doc-component-anatomy-item slot="list" selector="::part(label)" heading="Label">
+  <doc-component-anatomy-item selector="::part(label)" heading="Label">
     The keyword, filter or selection the tag represents.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector="::part(button)" heading="Remove button" optional>
+  <doc-component-anatomy-item selector="::part(button)" heading="Remove button" optional>
     Lets users clear the tag.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector="" heading="Container">
+  <doc-component-anatomy-item selector="" heading="Container">
     Gives the tag its compact shape and background.
   </doc-component-anatomy-item>
 </doc-component-anatomy>

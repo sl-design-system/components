@@ -54,19 +54,19 @@ read each item — its id, label, level, and whether it is expandable, expanded 
       { "id": 3, "level": 2, "label": "VWO" },
       { "id": 4, "level": 0, "label": "Location B", "expandable": true }
     ]'></sl-tree>
-  <doc-component-anatomy-item slot="list" selector="sl-tree-node sl-icon" heading="Icon" optional>
+  <doc-component-anatomy-item selector="sl-tree-node sl-icon" heading="Icon" optional>
     Shows what kind of item the node is, and whether a folder is open.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector="sl-tree-node span" heading="Label">
+  <doc-component-anatomy-item selector="sl-tree-node span" heading="Label">
     The name of the item.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector="sl-tree-node[expanded]" heading="Parent node">
+  <doc-component-anatomy-item selector="sl-tree-node[expanded]" heading="Parent node">
     A node with children, which users expand or collapse with the chevron in front of it.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector="sl-tree-node[aria-selected='true']" heading="Selected node">
+  <doc-component-anatomy-item selector="sl-tree-node[aria-selected='true']" heading="Selected node">
     Highlights the node the user has chosen.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector="sl-tree-node:last-child" heading="Collapsed node">
+  <doc-component-anatomy-item selector="sl-tree-node:last-child" heading="Collapsed node">
     A node whose children are hidden until the user expands it.
   </doc-component-anatomy-item>
 </doc-component-anatomy>

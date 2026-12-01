@@ -32,10 +32,10 @@ Place `<sl-tag>` elements in the default slot.
     <sl-tag>Accessibility</sl-tag>
     <sl-tag>Testing</sl-tag>
   </sl-tag-list>
-  <doc-component-anatomy-item slot="list" selector=".stack" heading="Counter" optional>
+  <doc-component-anatomy-item selector=".stack" heading="Counter" optional>
     Shows how many tags are hidden because they don't fit.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector="sl-tag:last-child" heading="Tag">
+  <doc-component-anatomy-item selector="sl-tag:last-child" heading="Tag">
     One of the tags in the list.
   </doc-component-anatomy-item>
 </doc-component-anatomy>

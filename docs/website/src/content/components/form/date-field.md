@@ -25,13 +25,13 @@ messages.
 
 <doc-component-anatomy>
   <sl-date-field value="2024-01-15" aria-label="Date of birth"></sl-date-field>
-  <doc-component-anatomy-item slot="list" selector=".parts" heading="Date segments">
+  <doc-component-anatomy-item selector=".parts" heading="Date segments">
     The day, month and year, which users can type or change with the arrow keys.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector="sl-field-button" heading="Calendar button">
+  <doc-component-anatomy-item selector="sl-field-button" heading="Calendar button">
     Opens a calendar to pick the date from.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector=":host" heading="Container">
+  <doc-component-anatomy-item selector=":host" heading="Container">
     Gives the field its border, background and clickable area.
   </doc-component-anatomy-item>
 </doc-component-anatomy>

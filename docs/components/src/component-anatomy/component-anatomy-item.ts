@@ -75,6 +75,11 @@ export class ComponentAnatomyItem extends LitElement {
     super.connectedCallback();
 
     this.internals.role = 'listitem';
+
+    // Put the item in the legend of <doc-component-anatomy>, so authors don't have to
+    if (!this.hasAttribute('slot')) {
+      this.slot = 'list';
+    }
   }
 
   override updated(changes: PropertyValues<this>): void {

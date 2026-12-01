@@ -60,16 +60,16 @@ so you toggle it by calling `togglePopover()` (or `showPopover()` / `hidePopover
       <p style="margin: 0;">I can hold text, actions, or other rich content.</p>
     </sl-popover>
   </div>
-  <doc-component-anatomy-item slot="list" selector="sl-button" heading="Anchor">
+  <doc-component-anatomy-item selector="sl-button" heading="Anchor">
     The element the popover belongs to, usually the button that opens it.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector="[part='arrow']" heading="Arrow">
+  <doc-component-anatomy-item selector="[part='arrow']" heading="Arrow">
     Points at the anchor, so it's clear what the popover belongs to.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector="sl-popover p" heading="Content">
+  <doc-component-anatomy-item selector="sl-popover p" heading="Content">
     Extra information or actions; it can be rich and interactive.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector="sl-popover" heading="Container">
+  <doc-component-anatomy-item selector="sl-popover" heading="Container">
     Raises the content above the page, with a border and shadow.
   </doc-component-anatomy-item>
 </doc-component-anatomy>

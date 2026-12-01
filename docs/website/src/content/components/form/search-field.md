@@ -22,16 +22,16 @@ Always give the field an accessible name with `aria-label` (or a label via
 
 <doc-component-anatomy>
   <sl-search-field aria-label="Search" value="Design system" style="inline-size: 320px"></sl-search-field>
-  <doc-component-anatomy-item slot="list" selector="slot[name='prefix'] sl-icon" heading="Search icon">
+  <doc-component-anatomy-item selector="slot[name='prefix'] sl-icon" heading="Search icon">
     Shows at a glance that the field is for searching.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector="input" heading="Input">
+  <doc-component-anatomy-item selector="input" heading="Input">
     The search text users type, or the placeholder while it is empty.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector="button" heading="Clear button">
+  <doc-component-anatomy-item selector="button" heading="Clear button">
     Clears the search text in one click; it only appears when there is a value.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector=":host" heading="Container">
+  <doc-component-anatomy-item selector=":host" heading="Container">
     Gives the field its border, background and clickable area.
   </doc-component-anatomy-item>
 </doc-component-anatomy>

@@ -34,13 +34,13 @@ export const Basic: Story = {
         <span>Save changes</span>
       </sl-button>
 
-      <doc-component-anatomy-item slot="list" selector="span" heading="Text label" optional>
+      <doc-component-anatomy-item selector="span" heading="Text label" optional>
         Tells users what happens when they click or tap the button.
       </doc-component-anatomy-item>
-      <doc-component-anatomy-item slot="list" selector="::part(button)" heading="Container">
+      <doc-component-anatomy-item selector="::part(button)" heading="Container">
         Gives the button its shape, fill and clickable area.
       </doc-component-anatomy-item>
-      <doc-component-anatomy-item slot="list" selector="sl-icon" heading="Icon" optional>
+      <doc-component-anatomy-item selector="sl-icon" heading="Icon" optional>
         A visual cue that adds context to the label.
       </doc-component-anatomy-item>
     </doc-component-anatomy>
@@ -56,13 +56,13 @@ export const Overlapping: Story = {
         <span>Save</span>
       </sl-button>
 
-      <doc-component-anatomy-item slot="list" selector="sl-icon" heading="Icon">
+      <doc-component-anatomy-item selector="sl-icon" heading="Icon">
         A visual cue that adds context to the label.
       </doc-component-anatomy-item>
-      <doc-component-anatomy-item slot="list" selector="span" heading="Text label">
+      <doc-component-anatomy-item selector="span" heading="Text label">
         Tells users what happens when they click or tap the button.
       </doc-component-anatomy-item>
-      <doc-component-anatomy-item slot="list" selector=":host" heading="Button">
+      <doc-component-anatomy-item selector=":host" heading="Button">
         The button as a whole.
       </doc-component-anatomy-item>
     </doc-component-anatomy>
@@ -76,13 +76,13 @@ export const TextField: Story = {
         <sl-icon name="far-magnifying-glass" slot="prefix"></sl-icon>
       </sl-text-field>
 
-      <doc-component-anatomy-item slot="list" selector="sl-icon" heading="Prefix" optional>
+      <doc-component-anatomy-item selector="sl-icon" heading="Prefix" optional>
         Content shown before the input, such as an icon.
       </doc-component-anatomy-item>
-      <doc-component-anatomy-item slot="list" selector="input" heading="Input">
+      <doc-component-anatomy-item selector="input" heading="Input">
         Where the user types.
       </doc-component-anatomy-item>
-      <doc-component-anatomy-item slot="list" heading="Container">
+      <doc-component-anatomy-item heading="Container">
         The border and background around the field.
       </doc-component-anatomy-item>
     </doc-component-anatomy>
@@ -97,10 +97,10 @@ export const Unresolved: Story = {
     <doc-component-anatomy>
       <sl-button variant="primary">Save changes</sl-button>
 
-      <doc-component-anatomy-item slot="list" selector="::part(button)" heading="Container">
+      <doc-component-anatomy-item selector="::part(button)" heading="Container">
         Gives the button its shape, fill and clickable area.
       </doc-component-anatomy-item>
-      <doc-component-anatomy-item slot="list" selector="sl-icon" heading="Icon" optional>
+      <doc-component-anatomy-item selector="sl-icon" heading="Icon" optional>
         A visual cue that adds context to the label.
       </doc-component-anatomy-item>
     </doc-component-anatomy>

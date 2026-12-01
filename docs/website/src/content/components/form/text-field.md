@@ -28,16 +28,16 @@ messages.
     <span slot="prefix">https://</span>
     <span slot="suffix">.com</span>
   </sl-text-field>
-  <doc-component-anatomy-item slot="list" selector="[slot='prefix']" heading="Prefix" optional>
+  <doc-component-anatomy-item selector="[slot='prefix']" heading="Prefix" optional>
     Adds an icon or text before the input to give it context.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector="input" heading="Input">
+  <doc-component-anatomy-item selector="input" heading="Input">
     The text users type, or the placeholder while it is empty.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector="[slot='suffix']" heading="Suffix" optional>
+  <doc-component-anatomy-item selector="[slot='suffix']" heading="Suffix" optional>
     Adds an icon or text after the input, such as a unit.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector=":host" heading="Container">
+  <doc-component-anatomy-item selector=":host" heading="Container">
     Gives the field its border, background and clickable area.
   </doc-component-anatomy-item>
 </doc-component-anatomy>

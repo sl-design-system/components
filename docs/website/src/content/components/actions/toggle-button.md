@@ -34,10 +34,10 @@ Users typically expect to see a switch when enabling or disabling features or se
     <sl-icon name="far-gear" slot="default"></sl-icon>
     <sl-icon name="fas-gear" slot="pressed"></sl-icon>
   </sl-toggle-button>
-  <doc-component-anatomy-item slot="list" selector="sl-icon[slot='default']" heading="Icon">
+  <doc-component-anatomy-item selector="sl-icon[slot='default']" heading="Icon">
     Represents the action, and swaps to a distinct icon when the button is pressed.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector="::part(wrapper)" heading="Container">
+  <doc-component-anatomy-item selector="::part(wrapper)" heading="Container">
     Gives the button its shape and clickable area, and fills in to show the pressed state.
   </doc-component-anatomy-item>
 </doc-component-anatomy>

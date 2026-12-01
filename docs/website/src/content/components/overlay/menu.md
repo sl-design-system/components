@@ -87,19 +87,19 @@ Avoid nesting more than two levels of submenus; exceeding three levels in total 
       </sl-menu-item>
     </sl-menu-item-group>
   </sl-menu>
-  <doc-component-anatomy-item slot="list" selector="sl-icon" heading="Icon" optional>
+  <doc-component-anatomy-item selector="sl-icon" heading="Icon" optional>
     Helps users recognize the action at a glance.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector="sl-menu-item" heading="Menu item">
+  <doc-component-anatomy-item selector="sl-menu-item" heading="Menu item">
     A single action the user can choose.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector="hr" heading="Divider" optional>
+  <doc-component-anatomy-item selector="hr" heading="Divider" optional>
     Visually separates unrelated actions.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector=".heading" heading="Group" optional>
+  <doc-component-anatomy-item selector=".heading" heading="Group" optional>
     Collects related items under a heading.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" heading="Container">
+  <doc-component-anatomy-item heading="Container">
     Holds the menu items on a raised surface with a border and shadow.
   </doc-component-anatomy-item>
 </doc-component-anatomy>

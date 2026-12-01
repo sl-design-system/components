@@ -41,9 +41,9 @@ class TestTarget extends LitElement {
 /** A stand-in for a component nested inside the target, with a part in its own shadow root. */
 class TestNested extends LitElement {
   override render(): TemplateResult {
-    return html`<span
-      class="deep"
-      style="display: inline-block; inline-size: 8px; block-size: 8px"></span>`;
+    return html`
+      <span class="deep" style="display: inline-block; inline-size: 8px; block-size: 8px"></span>
+    `;
   }
 }
 
@@ -88,13 +88,13 @@ describe('doc-component-anatomy', () => {
             <span>Label</span>
           </test-anatomy-target>
 
-          <doc-component-anatomy-item slot="list" selector="span" heading="Text label" optional>
+          <doc-component-anatomy-item selector="span" heading="Text label" optional>
             The label.
           </doc-component-anatomy-item>
-          <doc-component-anatomy-item slot="list" selector="::part(button)" heading="Container">
+          <doc-component-anatomy-item selector="::part(button)" heading="Container">
             The container.
           </doc-component-anatomy-item>
-          <doc-component-anatomy-item slot="list" selector=".icon" heading="Icon"
+          <doc-component-anatomy-item selector=".icon" heading="Icon"
             >The icon.</doc-component-anatomy-item
           >
         </doc-component-anatomy>
@@ -163,7 +163,6 @@ describe('doc-component-anatomy', () => {
 
     it('should renumber when an item is added', async () => {
       const item = document.createElement('doc-component-anatomy-item') as ComponentAnatomyItem;
-      item.slot = 'list';
       item.selector = ':host';
       el.prepend(item);
       await settle(el);
@@ -182,14 +181,39 @@ describe('doc-component-anatomy', () => {
     });
   });
 
+  describe('list slot', () => {
+    it('should put items in the list slot', async () => {
+      el = await fixture(html`
+        <doc-component-anatomy>
+          <test-anatomy-target><span>Label</span></test-anatomy-target>
+          <doc-component-anatomy-item selector="span"></doc-component-anatomy-item>
+        </doc-component-anatomy>
+      `);
+      await settle(el);
+
+      const item = el.querySelector<ComponentAnatomyItem>('doc-component-anatomy-item')!,
+        slot = el.renderRoot.querySelector<HTMLSlotElement>('slot[name="list"]')!;
+
+      expect(item.getAttribute('slot')).to.equal('list');
+      expect(slot.assignedElements()).to.deep.equal([item]);
+      expect(markersOf(el)).to.deep.equal(['1']);
+    });
+
+    it('should keep an explicit slot', async () => {
+      const item = await fixture<ComponentAnatomyItem>(
+        html`<doc-component-anatomy-item slot="other"></doc-component-anatomy-item>`
+      );
+
+      expect(item.getAttribute('slot')).to.equal('other');
+    });
+  });
+
   describe('selectors', () => {
     const resolve = async (selector?: string) => {
       el = await fixture(html`
         <doc-component-anatomy>
           <test-anatomy-target><span>Label</span></test-anatomy-target>
-          <doc-component-anatomy-item
-            slot="list"
-            .selector=${selector}></doc-component-anatomy-item>
+          <doc-component-anatomy-item .selector=${selector}></doc-component-anatomy-item>
         </doc-component-anatomy>
       `);
       await settle(el);
@@ -221,7 +245,7 @@ describe('doc-component-anatomy', () => {
       el = await fixture(html`
         <doc-component-anatomy>
           <test-anatomy-target><test-anatomy-nested></test-anatomy-nested></test-anatomy-target>
-          <doc-component-anatomy-item slot="list" selector=".deep"></doc-component-anatomy-item>
+          <doc-component-anatomy-item selector=".deep"></doc-component-anatomy-item>
         </doc-component-anatomy>
       `);
       await settle(el);
@@ -240,7 +264,7 @@ describe('doc-component-anatomy', () => {
               class="deep"
               style="display: inline-block; inline-size: 40px; block-size: 8px"></span>
           </test-anatomy-target>
-          <doc-component-anatomy-item slot="list" selector=".deep"></doc-component-anatomy-item>
+          <doc-component-anatomy-item selector=".deep"></doc-component-anatomy-item>
         </doc-component-anatomy>
       `);
       await settle(el);
@@ -270,7 +294,6 @@ describe('doc-component-anatomy', () => {
         <doc-component-anatomy>
           <test-anatomy-target><span>Label</span></test-anatomy-target>
           <doc-component-anatomy-item
-            slot="list"
             selector=".missing"
             heading="Missing"></doc-component-anatomy-item>
         </doc-component-anatomy>
@@ -314,10 +337,7 @@ describe('doc-component-anatomy', () => {
       el = await fixture(html`
         <doc-component-anatomy>
           <test-anatomy-target><span>Label</span></test-anatomy-target>
-          <doc-component-anatomy-item
-            slot="list"
-            selector=".late"
-            heading="Late"></doc-component-anatomy-item>
+          <doc-component-anatomy-item selector=".late" heading="Late"></doc-component-anatomy-item>
         </doc-component-anatomy>
       `);
       await settle(el);
@@ -346,8 +366,8 @@ describe('doc-component-anatomy', () => {
             <span class="a" style="display: inline-block; inline-size: 4px; block-size: 4px"></span>
             <span class="b" style="display: inline-block; inline-size: 4px; block-size: 4px"></span>
           </test-anatomy-target>
-          <doc-component-anatomy-item slot="list" selector=".a"></doc-component-anatomy-item>
-          <doc-component-anatomy-item slot="list" selector=".b"></doc-component-anatomy-item>
+          <doc-component-anatomy-item selector=".a"></doc-component-anatomy-item>
+          <doc-component-anatomy-item selector=".b"></doc-component-anatomy-item>
         </doc-component-anatomy>
       `);
 
@@ -387,13 +407,13 @@ describe('doc-component-anatomy', () => {
       el = await fixture(html`
         <doc-component-anatomy>
           <test-anatomy-target><span>Label</span></test-anatomy-target>
-          <doc-component-anatomy-item slot="list" selector="span" heading="Text label"
+          <doc-component-anatomy-item selector="span" heading="Text label"
             >The label.</doc-component-anatomy-item
           >
-          <doc-component-anatomy-item slot="list" selector="::part(button)" heading="Container">
+          <doc-component-anatomy-item selector="::part(button)" heading="Container">
             The container.
           </doc-component-anatomy-item>
-          <doc-component-anatomy-item slot="list" selector=".missing" heading="Missing"
+          <doc-component-anatomy-item selector=".missing" heading="Missing"
             >Missing.</doc-component-anatomy-item
           >
         </doc-component-anatomy>

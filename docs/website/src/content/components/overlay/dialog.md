@@ -47,20 +47,20 @@ and slots for action buttons. For simple alert/confirm messages, the
     <sl-button slot="primary-actions">Cancel</sl-button>
     <sl-button slot="primary-actions" variant="primary">Delete</sl-button>
   </sl-dialog>
-  <doc-component-anatomy-item slot="list" selector="[slot='title']" heading="Title">
+  <doc-component-anatomy-item selector="[slot='title']" heading="Title">
     Tells users what the dialog is about.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector=".sl-close" heading="Close button" optional>
+  <doc-component-anatomy-item selector=".sl-close" heading="Close button" optional>
     Lets users dismiss the dialog without taking any of the actions.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector="::part(body)" heading="Body">
+  <doc-component-anatomy-item selector="::part(body)" heading="Body">
     Holds the content of the dialog, such as a message or a short form.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector="::part(footer-bar)" heading="Actions">
+  <doc-component-anatomy-item selector="::part(footer-bar)" heading="Actions">
     A button bar that lines up the buttons that complete or cancel the task at the end of the
     dialog, with the most important one last.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector="::part(dialog)" heading="Container">
+  <doc-component-anatomy-item selector="::part(dialog)" heading="Container">
     Raises the dialog above the page, which is dimmed behind it while the dialog is open.
   </doc-component-anatomy-item>
 </doc-component-anatomy>

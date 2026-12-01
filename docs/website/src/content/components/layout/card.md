@@ -29,19 +29,19 @@ can be laid out horizontally or vertically.
     <span slot="body">Discover the allure of Copenhagen's waterfront gem.</span>
     <sl-button slot="actions" variant="primary">Read more</sl-button>
   </sl-card>
-  <doc-component-anatomy-item slot="list" selector="[slot=media]" heading="Media" optional>
+  <doc-component-anatomy-item selector="[slot=media]" heading="Media" optional>
     An image or other media that illustrates the content.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector="span:not([slot])" heading="Title">
+  <doc-component-anatomy-item selector="span:not([slot])" heading="Title">
     Names the content of the card.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector="[slot=body]" heading="Body" optional>
+  <doc-component-anatomy-item selector="[slot=body]" heading="Body" optional>
     A short description of the content.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector="[slot=actions]" heading="Actions" optional>
+  <doc-component-anatomy-item selector="[slot=actions]" heading="Actions" optional>
     A button or button bar at the bottom of the card.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector="" heading="Container">
+  <doc-component-anatomy-item selector="" heading="Container">
     Groups the media and content into a single unit.
   </doc-component-anatomy-item>
 </doc-component-anatomy>

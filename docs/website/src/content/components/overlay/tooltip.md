@@ -39,13 +39,13 @@ controls, `aria-labelledby`) that matches the tooltip's `id`.
 
 <doc-component-anatomy>
   <sl-tooltip id="anatomy-tooltip"><span>Saves your changes</span></sl-tooltip>
-  <doc-component-anatomy-item slot="list" selector="span" heading="Text">
+  <doc-component-anatomy-item selector="span" heading="Text">
     A short, supplementary hint.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector=".arrow" heading="Arrow">
+  <doc-component-anatomy-item selector=".arrow" heading="Arrow">
     Points at the element the tooltip describes.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" heading="Container">
+  <doc-component-anatomy-item heading="Container">
     Sets the text apart from the page with a dark background.
   </doc-component-anatomy-item>
 </doc-component-anatomy>

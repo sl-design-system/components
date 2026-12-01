@@ -22,13 +22,13 @@ The label goes in the default slot.
 
 <doc-component-anatomy>
   <sl-checkbox checked>Email me about product updates</sl-checkbox>
-  <doc-component-anatomy-item slot="list" selector="::part(svg)" heading="Check mark">
+  <doc-component-anatomy-item selector="::part(svg)" heading="Check mark">
     Shows that the option is selected.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector="::part(inner)" heading="Box">
+  <doc-component-anatomy-item selector="::part(inner)" heading="Box">
     The control users click or tap to switch the option on or off.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector="::part(label)" heading="Label">
+  <doc-component-anatomy-item selector="::part(label)" heading="Label">
     Describes the option the checkbox turns on or off.
   </doc-component-anatomy-item>
 </doc-component-anatomy>

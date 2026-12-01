@@ -34,16 +34,16 @@ declaratively through the `options` property for very large, data-driven lists.
     <hr />
     <sl-option>Carrot</sl-option>
   </sl-listbox>
-  <doc-component-anatomy-item slot="list" selector="sl-option-group" heading="Group" optional>
+  <doc-component-anatomy-item selector="sl-option-group" heading="Group" optional>
     Collects related options under a label.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector="sl-option" heading="Option">
+  <doc-component-anatomy-item selector="sl-option" heading="Option">
     A single choice; a check mark shows when it is selected.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector="hr" heading="Divider" optional>
+  <doc-component-anatomy-item selector="hr" heading="Divider" optional>
     Visually separates options or groups.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" heading="Container">
+  <doc-component-anatomy-item heading="Container">
     Holds the options and scrolls when they don't fit.
   </doc-component-anatomy-item>
 </doc-component-anatomy>

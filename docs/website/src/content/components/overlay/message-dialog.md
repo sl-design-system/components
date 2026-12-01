@@ -54,16 +54,16 @@ the user's attention right away, prefer a non-blocking
         { "text": "Delete", "variant": "primary" }
       ]
     }'></sl-message-dialog>
-  <doc-component-anatomy-item slot="list" selector="h1" heading="Title">
+  <doc-component-anatomy-item selector="h1" heading="Title">
     Tells users what the message is about.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector="p" heading="Message">
+  <doc-component-anatomy-item selector="p" heading="Message">
     Explains what happened or what the user is about to do.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector="sl-button-bar" heading="Buttons">
+  <doc-component-anatomy-item selector="sl-button-bar" heading="Buttons">
     Lets users dismiss the dialog or confirm the action, with the most important button last.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector="::part(dialog)" heading="Container">
+  <doc-component-anatomy-item selector="::part(dialog)" heading="Container">
     Raises the dialog above the page, which is dimmed behind it while the dialog is open.
   </doc-component-anatomy-item>
 </doc-component-anatomy>

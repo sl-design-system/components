@@ -28,19 +28,19 @@ Put the main content in the default slot, and an optional heading in the `title`
     <span slot="title">Heads up</span>
     The main content of the message.
   </sl-inline-message>
-  <doc-component-anatomy-item slot="list" selector="::part(icon)" heading="Icon">
+  <doc-component-anatomy-item selector="::part(icon)" heading="Icon">
     Shows the tone of the message at a glance.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector="::part(title)" heading="Title" optional>
+  <doc-component-anatomy-item selector="::part(title)" heading="Title" optional>
     A short heading that summarizes the message.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector="sl-button" heading="Close button" optional>
+  <doc-component-anatomy-item selector="sl-button" heading="Close button" optional>
     Lets users dismiss the message.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector="::part(content)" heading="Content">
+  <doc-component-anatomy-item selector="::part(content)" heading="Content">
     The main body of the message.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector="" heading="Container">
+  <doc-component-anatomy-item selector="" heading="Container">
     Holds the message in the layout and colors it to match its variant.
   </doc-component-anatomy-item>
 </doc-component-anatomy>

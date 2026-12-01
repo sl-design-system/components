@@ -26,19 +26,19 @@ The paginator emits an `sl-page-change` event with the new page index whenever t
 
 <doc-component-anatomy>
   <sl-paginator total-items="200" page-size="10" page="1" style="inline-size: 480px;"></sl-paginator>
-  <doc-component-anatomy-item slot="list" selector=".nav" heading="Previous button">
+  <doc-component-anatomy-item selector=".nav" heading="Previous button">
     Goes back one page.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector=".page:not(.current)" heading="Page">
+  <doc-component-anatomy-item selector=".page:not(.current)" heading="Page">
     Jumps directly to that page.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector=".current" heading="Current page">
+  <doc-component-anatomy-item selector=".current" heading="Current page">
     Highlights the page the user is on.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector="sl-menu-button" heading="Overflow menu" optional>
+  <doc-component-anatomy-item selector="sl-menu-button" heading="Overflow menu" optional>
     Lists the pages that don't fit, when there are too many to show.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector=".nav:last-of-type" heading="Next button">
+  <doc-component-anatomy-item selector=".nav:last-of-type" heading="Next button">
     Goes forward one page.
   </doc-component-anatomy-item>
 </doc-component-anatomy>

@@ -43,13 +43,13 @@ Toggle groups are best suited for immediate, in-page state changes. If the selec
     <sl-toggle-button pressed>Medium</sl-toggle-button>
     <sl-toggle-button>Hard</sl-toggle-button>
   </sl-toggle-group>
-  <doc-component-anatomy-item slot="list" selector="sl-toggle-button:not([pressed])" heading="Option">
+  <doc-component-anatomy-item selector="sl-toggle-button:not([pressed])" heading="Option">
     A toggle button for one of the choices in the group.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector="sl-toggle-button[pressed]" heading="Selected option">
+  <doc-component-anatomy-item selector="sl-toggle-button[pressed]" heading="Selected option">
     The active choice, filled in and marked with a check.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector="" heading="Container">
+  <doc-component-anatomy-item selector="" heading="Container">
     Connects the buttons into a single row with a shared border.
   </doc-component-anatomy-item>
 </doc-component-anatomy>

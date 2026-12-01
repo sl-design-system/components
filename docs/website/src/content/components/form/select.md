@@ -33,13 +33,13 @@ Provide the choices as `<sl-option>` elements in the default slot, and group the
     <sl-option value="be"><span>Belgium</span></sl-option>
     <sl-option value="de"><span>Germany</span></sl-option>
   </sl-select>
-  <doc-component-anatomy-item slot="list" selector="[slot='selected-content'] > span" heading="Selected option">
+  <doc-component-anatomy-item selector="[slot='selected-content'] > span" heading="Selected option">
     Shows the option the user chose, or the placeholder when nothing is selected.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector="button" heading="Clear button" optional>
+  <doc-component-anatomy-item selector="button" heading="Clear button" optional>
     Resets the selection; only shown when the select is clearable and has a value.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector="sl-select-button" heading="Container">
+  <doc-component-anatomy-item selector="sl-select-button" heading="Container">
     Opens the list of options and shows the dropdown indicator.
   </doc-component-anatomy-item>
 </doc-component-anatomy>

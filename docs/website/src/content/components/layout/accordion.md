@@ -27,13 +27,13 @@ the default slot.
   <sl-accordion-item summary="What is a design system?" open style="inline-size: 400px;">
     A collection of reusable components and guidelines.
   </sl-accordion-item>
-  <doc-component-anatomy-item slot="list" selector="::part(icon)" heading="Indicator">
+  <doc-component-anatomy-item selector="::part(icon)" heading="Indicator">
     Shows whether the section is expanded or collapsed.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector="::part(summary)" heading="Header">
+  <doc-component-anatomy-item selector="::part(summary)" heading="Header">
     Shows the summary of the section and toggles it when clicked.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector="::part(panel)" heading="Content">
+  <doc-component-anatomy-item selector="::part(panel)" heading="Content">
     Holds the content that is revealed when the section is expanded.
   </doc-component-anatomy-item>
 </doc-component-anatomy>

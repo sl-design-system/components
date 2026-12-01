@@ -38,19 +38,19 @@ Mark the initial tab with `selected`, and disable a tab with `disabled`.
       <sl-badge color="red" emphasis="bold" slot="badge">8</sl-badge>
     </sl-tab>
   </sl-tab-group>
-  <doc-component-anatomy-item slot="list" selector="sl-icon[slot=icon]" heading="Icon" optional>
+  <doc-component-anatomy-item selector="sl-icon[slot=icon]" heading="Icon" optional>
     A visual cue that supports the label of the tab.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector="sl-tab[selected]" heading="Selected tab">
+  <doc-component-anatomy-item selector="sl-tab[selected]" heading="Selected tab">
     The tab whose content is currently shown.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector="sl-badge" heading="Badge" optional>
+  <doc-component-anatomy-item selector="sl-badge" heading="Badge" optional>
     Draws attention to a count or status related to the tab.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector=".indicator" heading="Selection indicator">
+  <doc-component-anatomy-item selector=".indicator" heading="Selection indicator">
     Marks the selected tab and moves when another tab is selected.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector="::part(tablist)" heading="Tab list">
+  <doc-component-anatomy-item selector="::part(tablist)" heading="Tab list">
     Holds the tabs in a row; the tabs scroll when they don't all fit.
   </doc-component-anatomy-item>
 </doc-component-anatomy>

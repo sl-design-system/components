@@ -65,6 +65,7 @@ export const templates = {
   'sl.grid.grandTotals.format.fraction': 'Frazioni',
   'sl.grid.grandTotals.format.percentage': 'Percentuale',
   'sl.grid.grandTotals.formatMenu': 'Formato del riepilogo',
+  'sl.grid.grandTotals.notApplicable': 'Non applicabile',
   'sl.grid.grandTotals.onTheGrid': 'nella tabella',
   'sl.grid.grandTotals.pageTotal': 'Totale della pagina',
   'sl.grid.inActivatedRow': str`Nella riga attivata ${0}`,

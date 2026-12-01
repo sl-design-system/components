@@ -65,6 +65,7 @@ export const templates = {
   'sl.grid.grandTotals.format.fraction': 'Ułamki',
   'sl.grid.grandTotals.format.percentage': 'Procent',
   'sl.grid.grandTotals.formatMenu': 'Format podsumowania',
+  'sl.grid.grandTotals.notApplicable': 'Nie dotyczy',
   'sl.grid.grandTotals.onTheGrid': 'w tabeli',
   'sl.grid.grandTotals.pageTotal': 'Suma strony',
   'sl.grid.inActivatedRow': str`W aktywowanym wierszu ${0}`,

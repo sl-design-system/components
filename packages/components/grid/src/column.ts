@@ -510,14 +510,14 @@ export class GridColumn<T = any> extends LitElement {
     } else if (typeof this.grandTotals === 'string') {
       return this.grandTotals;
     } else if (!this.grandTotalsType) {
-      return '-';
+      return this.#renderUnavailableGrandTotals();
     }
 
     const format = this.getGrandTotalsFormat(),
       value = formatGrandTotals(totals, this.grandTotalsType, format, this.#getLocale());
 
     if (value === '-') {
-      return value;
+      return this.#renderUnavailableGrandTotals();
     }
 
     const prefix =
@@ -682,5 +682,14 @@ export class GridColumn<T = any> extends LitElement {
       | null;
 
     menuButton?.menu?.hidePopover();
+  }
+
+  #renderUnavailableGrandTotals(): TemplateResult {
+    return html`
+      <span aria-hidden="true">-</span>
+      <span class="visually-hidden"
+        >${msg('Not applicable', { id: 'sl.grid.grandTotals.notApplicable' })}</span
+      >
+    `;
   }
 }

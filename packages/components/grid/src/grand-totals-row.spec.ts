@@ -2,6 +2,7 @@ import { ArrayListDataSource, FetchListDataSource } from '@sl-design-system/data
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { type Grid } from './grid.js';
 import './register.js';
 
@@ -34,6 +35,7 @@ describe('sl-grid grand totals row', () => {
       const clone = cell.cloneNode(true) as HTMLElement;
 
       clone.querySelectorAll('sl-menu-button').forEach(menu => menu.remove());
+      clone.querySelectorAll('.visually-hidden').forEach(text => text.remove());
 
       return clone.textContent?.replace(/\s+/g, ' ').trim() ?? '';
     });
@@ -96,6 +98,112 @@ describe('sl-grid grand totals row', () => {
       const cell = el.renderRoot.querySelector('tr[part~="grand-totals-row"] td')!;
 
       expect(getComputedStyle(cell).backgroundColor).not.to.equal('rgba(0, 0, 0, 0)');
+    });
+  });
+
+  describe('focus visibility', () => {
+    const renderGrid = (scrolling: 'grid' | 'ancestor' | 'page', shadowControl = false) => html`
+      <div
+        style=${
+          scrolling === 'ancestor'
+            ? 'height: 220px; overflow-y: auto'
+            : scrolling === 'page'
+              ? 'margin-top: calc(100vh - 220px)'
+              : ''
+        }>
+        <sl-grid
+          style=${scrolling === 'grid' ? 'height: 220px; overflow-y: auto' : ''}
+          .items=${Array.from({ length: 30 }, (_, index) => ({
+            name: `Student ${index}`,
+            grade: index
+          }))}>
+          <sl-grid-column
+            path="name"
+            grand-totals-type="text"
+            .renderer=${({ name }: Student) =>
+              shadowControl
+                ? html`<sl-button>${name}</sl-button>`
+                : html`<button>${name}</button>`}></sl-grid-column>
+        </sl-grid>
+      </div>
+    `;
+
+    const focusUnderFooter = async (
+      container: HTMLElement,
+      scrolling: 'grid' | 'ancestor' | 'page',
+      shadowControl = false,
+      tallFooter = false
+    ): Promise<HTMLElement> => {
+      el = container.querySelector<Grid<Student>>('sl-grid')!;
+      await wait(el);
+      await expect.poll(() => getComputedStyle(el.table).visibility).to.equal('visible');
+
+      if (tallFooter) {
+        el.tfoot.querySelector<HTMLElement>('td')!.style.minBlockSize = '100px';
+      }
+
+      const scroller =
+          scrolling === 'grid'
+            ? el
+            : scrolling === 'ancestor'
+              ? container
+              : document.scrollingElement!,
+        selector = shadowControl ? 'sl-button' : 'button',
+        rows = el.tbody.querySelectorAll('tr'),
+        control = rows[6].querySelector<HTMLElement>(selector)!,
+        footer = el.tfoot;
+
+      rows[5].querySelector<HTMLElement>(selector)!.focus();
+      scroller.scrollTop +=
+        control.getBoundingClientRect().top - footer.getBoundingClientRect().top - 5;
+      expect(control.getBoundingClientRect().top).to.be.greaterThan(
+        footer.getBoundingClientRect().top
+      );
+      expect(control.getBoundingClientRect().bottom).to.be.lessThan(
+        footer.getBoundingClientRect().bottom
+      );
+      await userEvent.tab();
+      expect(el.shadowRoot!.activeElement).to.equal(control);
+
+      return control;
+    };
+
+    it('should reveal a focused control behind totals in a scrollable grid', async () => {
+      const container = await fixture<HTMLElement>(renderGrid('grid')),
+        control = await focusUnderFooter(container, 'grid');
+
+      await expect
+        .poll(() => control.getBoundingClientRect().bottom)
+        .to.be.lessThanOrEqual(el.tfoot.getBoundingClientRect().top);
+    });
+
+    it('should reveal a focused control behind totals in a scrollable ancestor', async () => {
+      const container = await fixture<HTMLElement>(renderGrid('ancestor', true)),
+        control = await focusUnderFooter(container, 'ancestor', true),
+        focused = control.shadowRoot!.activeElement!;
+
+      await expect
+        .poll(() => focused.getBoundingClientRect().bottom)
+        .to.be.lessThanOrEqual(el.tfoot.getBoundingClientRect().top);
+    });
+
+    it('should reveal a focused control behind totals when the page scrolls', async () => {
+      const container = await fixture<HTMLElement>(renderGrid('page')),
+        control = await focusUnderFooter(container, 'page');
+
+      await expect
+        .poll(() => control.getBoundingClientRect().bottom)
+        .to.be.lessThanOrEqual(el.tfoot.getBoundingClientRect().top);
+    });
+
+    it('should account for a taller totals row', async () => {
+      const container = await fixture<HTMLElement>(renderGrid('grid')),
+        control = await focusUnderFooter(container, 'grid', false, true);
+
+      expect(el.tfoot.getBoundingClientRect().height).to.be.greaterThan(90);
+      await expect
+        .poll(() => control.getBoundingClientRect().bottom)
+        .to.be.lessThanOrEqual(el.tfoot.getBoundingClientRect().top);
     });
   });
 
@@ -196,6 +304,43 @@ describe('sl-grid grand totals row', () => {
       await wait(el);
 
       expect(getCells()).to.deep.equal(['-', '30']);
+    });
+
+    it('should announce unavailable totals instead of the visible dash', async () => {
+      el = await fixture(html`
+        <sl-grid>
+          <sl-grid-column path="name"></sl-grid-column>
+          <sl-grid-column path="grade" grand-totals-type="number"></sl-grid-column>
+        </sl-grid>
+      `);
+      el.items = students;
+      await wait(el);
+
+      const cells = el.renderRoot.querySelectorAll('tr[part~="grand-totals-row"] td'),
+        dash = cells[0].querySelector('[aria-hidden="true"]'),
+        text = cells[0].querySelector<HTMLElement>('.visually-hidden')!;
+
+      expect(dash?.textContent).to.equal('-');
+      expect(text.textContent).to.equal('Not applicable');
+      expect(getComputedStyle(text).clipPath).to.equal('inset(50%)');
+      expect(cells[1].querySelector('.visually-hidden')).not.to.exist;
+    });
+
+    it('should preserve a custom dash as provided', async () => {
+      el = await fixture(html`
+        <sl-grid>
+          <sl-grid-column path="name" .grandTotals=${'-'}></sl-grid-column>
+          <sl-grid-column path="grade" grand-totals-type="number"></sl-grid-column>
+        </sl-grid>
+      `);
+      el.items = students;
+      await wait(el);
+
+      const cell = el.renderRoot.querySelector('tr[part~="grand-totals-row"] td')!;
+
+      expect(cell.textContent?.trim()).to.equal('-');
+      expect(cell.querySelector('[aria-hidden="true"]')).not.to.exist;
+      expect(cell.querySelector('.visually-hidden')).not.to.exist;
     });
   });
 
@@ -524,6 +669,10 @@ describe('sl-grid grand totals row', () => {
       await wait(el);
 
       expect(getCells()).to.deep.equal(['-']);
+      const cell = el.renderRoot.querySelector('tr[part~="grand-totals-row"] td')!;
+
+      expect(cell.querySelector('[aria-hidden="true"]')?.textContent).to.equal('-');
+      expect(cell.querySelector('.visually-hidden')?.textContent).to.equal('Not applicable');
     });
   });
 

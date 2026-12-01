@@ -1061,6 +1061,17 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
   }
 
   #onFocusIn(event: FocusEvent): void {
+    const target = event.target,
+      focused = event.composedPath()[0];
+
+    if (
+      target instanceof HTMLElement &&
+      focused instanceof Element &&
+      this.tfoot?.querySelector('[part~="grand-totals-row"]')
+    ) {
+      requestAnimationFrame(() => this.#revealFocusedControl(target, focused));
+    }
+
     // Skip the focus announcement if it was triggered by a click that is already announced
     if (this.#skipNextFocusAnnounce) {
       this.#skipNextFocusAnnounce = false;
@@ -1086,6 +1097,49 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
         true
       );
     }
+  }
+
+  #revealFocusedControl(target: HTMLElement, focused: Element): void {
+    const footer = this.tfoot;
+
+    if (
+      !target.isConnected ||
+      !focused.isConnected ||
+      this.shadowRoot?.activeElement !== target ||
+      !footer?.querySelector('[part~="grand-totals-row"]')
+    ) {
+      return;
+    }
+
+    const controlRect = focused.getBoundingClientRect(),
+      footerRect = footer.getBoundingClientRect();
+
+    if (
+      controlRect.bottom <= footerRect.top ||
+      controlRect.top >= footerRect.bottom ||
+      controlRect.right <= footerRect.left ||
+      controlRect.left >= footerRect.right
+    ) {
+      return;
+    }
+
+    let ancestor: Element | null = footer;
+
+    while (ancestor) {
+      const root = ancestor.getRootNode();
+      ancestor = ancestor.parentElement ?? (root instanceof ShadowRoot ? root.host : null);
+
+      if (
+        ancestor instanceof HTMLElement &&
+        /(auto|scroll|hidden|overlay)/.test(getComputedStyle(ancestor).overflowY) &&
+        ancestor.scrollHeight > ancestor.clientHeight
+      ) {
+        ancestor.scrollBy({ top: controlRect.bottom - footerRect.top + 2, behavior: 'instant' });
+        return;
+      }
+    }
+
+    window.scrollBy({ top: controlRect.bottom - footerRect.top + 2, behavior: 'instant' });
   }
 
   #onDataSourceUpdate = () => {

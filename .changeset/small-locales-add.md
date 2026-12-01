@@ -9,5 +9,6 @@ Add translations for the grid grand totals row in Dutch (`nl`), Polish (`pl`), I
 - `sl.grid.grandTotals.format.fraction`
 - `sl.grid.grandTotals.format.percentage`
 - `sl.grid.grandTotals.formatMenu`
+- `sl.grid.grandTotals.notApplicable`
 - `sl.grid.grandTotals.pageTotal`
 - `sl.grid.grandTotals.onTheGrid`

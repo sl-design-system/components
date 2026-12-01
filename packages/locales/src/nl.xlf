@@ -582,6 +582,10 @@
   <source>on the Grid</source>
   <target>in de tabel</target>
 </trans-unit>
+<trans-unit id="sl.grid.grandTotals.notApplicable">
+  <source>Not applicable</source>
+  <target>Niet van toepassing</target>
+</trans-unit>
 </body>
 </file>
 </xliff>

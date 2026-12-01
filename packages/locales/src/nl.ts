@@ -65,6 +65,7 @@ export const templates = {
   'sl.grid.grandTotals.format.fraction': 'Breuken',
   'sl.grid.grandTotals.format.percentage': 'Percentage',
   'sl.grid.grandTotals.formatMenu': 'Weergave van totalen',
+  'sl.grid.grandTotals.notApplicable': 'Niet van toepassing',
   'sl.grid.grandTotals.onTheGrid': 'in de tabel',
   'sl.grid.grandTotals.pageTotal': 'Paginatotaal',
   'sl.grid.inActivatedRow': str`In geactiveerde rij ${0}`,

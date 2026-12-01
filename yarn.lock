@@ -7162,6 +7162,7 @@ __metadata:
   dependencies:
     "@11ty/eleventy": "npm:^4.0.0-alpha.7"
     "@11ty/eleventy-navigation": "npm:^1.0.5"
+    "@fortawesome/free-brands-svg-icons": "npm:^7.2.0"
     "@fortawesome/pro-regular-svg-icons": "npm:^7.2.0"
     "@pwrs/cem": "npm:0.10.3"
     "@webcomponents/scoped-custom-element-registry": "npm:^0.0.10"

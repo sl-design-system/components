@@ -14,6 +14,7 @@ import {
   faCode,
   faCopy,
   faFileLines,
+  faFloppyDisk,
   faGear,
   faItalic,
   faList,
@@ -90,6 +91,8 @@ import { setup } from '@sl-design-system/sanoma-learning';
 import { Code } from '@sl-design-system/doc-components/code/code.js';
 import { Code as CodeBlock } from '@sl-design-system/doc-components/code-block/code-block.js';
 import { CodeExample } from '@sl-design-system/doc-components/code-example/code-example.js';
+import { ComponentAnatomy } from '@sl-design-system/doc-components/component-anatomy/component-anatomy.js';
+import { ComponentAnatomyItem } from '@sl-design-system/doc-components/component-anatomy/component-anatomy-item.js';
 import { CopyButton } from '@sl-design-system/doc-components/copy-button/copy-button.js';
 import { Heading } from '@sl-design-system/doc-components/heading/heading.js';
 import { InstallInfo } from '@sl-design-system/doc-components/install-info/install-info.js';
@@ -116,6 +119,7 @@ Icon.register(
   faBold,
   faClipboard,
   faCopy,
+  faFloppyDisk,
   faGear,
   faItalic,
   faList,
@@ -143,6 +147,8 @@ Icon.register(
 customElements.define('doc-code', Code);
 customElements.define('doc-code-block', CodeBlock);
 customElements.define('doc-code-example', CodeExample);
+customElements.define('doc-component-anatomy', ComponentAnatomy);
+customElements.define('doc-component-anatomy-item', ComponentAnatomyItem);
 customElements.define('doc-copy-button', CopyButton);
 customElements.define('doc-heading', Heading);
 customElements.define('doc-install-info', InstallInfo);

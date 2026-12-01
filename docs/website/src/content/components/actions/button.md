@@ -22,6 +22,24 @@ Buttons are used to trigger specific actions or functions. For example, you can 
 Do not disable a button by default and leave it up to the user to figure out why the action is unavailable. Instead, provide an explanation using a tooltip or by including helper text next to the button.
 :::
 
+### Anatomy
+
+<doc-component-anatomy>
+  <sl-button size="lg" variant="primary">
+    <sl-icon name="far-floppy-disk"></sl-icon>
+    <span>Save changes</span>
+  </sl-button>
+  <doc-component-anatomy-item slot="list" selector="span" heading="Text label" optional>
+    Tells users what happens when they click or tap the button.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item slot="list" selector="::part(button)" heading="Container">
+    Gives the button its shape, fill and clickable area.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item slot="list" selector="sl-icon" heading="Icon" optional>
+    A visual cue that adds context to the label.
+  </doc-component-anatomy-item>
+</doc-component-anatomy>
+
 ## Examples
 
 ### Variants

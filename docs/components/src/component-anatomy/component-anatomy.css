@@ -1,0 +1,109 @@
+:host {
+  --_highlight-color: var(--sl-color-background-selected-bold);
+
+  container: doc-component-anatomy / inline-size;
+  display: block;
+}
+
+.canvas {
+  background-color: var(--sl-color-background-accent-grey-subtlest);
+  background-image: radial-gradient(var(--sl-color-border-plain) 1px, transparent 1px);
+  background-position: var(--sl-size-100) var(--sl-size-100);
+  background-size: var(--sl-size-200) var(--sl-size-200);
+  border: var(--sl-size-borderWidth-default) solid var(--sl-color-border-plain);
+  border-radius: var(--sl-size-050);
+  overflow: hidden;
+  padding-inline: var(--sl-size-200);
+}
+
+.stage {
+  display: flex;
+  justify-content: center;
+
+  /* Leaves room for the markers above and below the component. */
+  padding-block: var(--sl-size-800);
+  position: relative;
+}
+
+.overlay {
+  color: var(--sl-color-foreground-bold);
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+}
+
+.lines {
+  block-size: 100%;
+  fill: none;
+  inline-size: 100%;
+  inset: 0;
+  overflow: visible;
+  position: absolute;
+  stroke: currentcolor;
+  stroke-width: 1;
+
+  /* A line is also highlighted while its marker is hovered, through rules generated per marker. */
+  .highlighted {
+    stroke: var(--_highlight-color);
+    stroke-width: 2;
+  }
+}
+
+.marker {
+  background: var(--sl-color-foreground-bold);
+  block-size: var(--sl-size-300);
+  border-radius: 50%;
+  color: var(--sl-color-foreground-inverted-bold);
+  display: grid;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--sl-text-new-typeset-fontWeight-semiBold);
+  inline-size: var(--sl-size-300);
+  inset: 0 auto auto 0;
+
+  /* Center the marker on its coordinates */
+  margin: calc(var(--sl-size-300) / -2) 0 0 calc(var(--sl-size-300) / -2);
+  place-items: center;
+  pointer-events: auto;
+  position: absolute;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      background 0.15s ease-in-out,
+      scale 0.15s ease-in-out;
+  }
+
+  &:hover,
+  &.highlighted {
+    background: var(--_highlight-color);
+    scale: 1.15;
+  }
+}
+
+.legend {
+  display: grid;
+  grid-template-columns: auto max-content 1fr auto;
+  margin-block-start: var(--sl-size-200);
+  overflow-x: auto;
+}
+
+.header {
+  display: grid;
+  font-weight: var(--sl-text-new-typeset-fontWeight-semiBold);
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+
+  span {
+    padding: var(--sl-size-100) var(--sl-size-200);
+  }
+}
+
+@container doc-component-anatomy (inline-size < 30rem) {
+  .legend {
+    grid-template-columns: auto 1fr;
+  }
+
+  .header {
+    display: none;
+  }
+}

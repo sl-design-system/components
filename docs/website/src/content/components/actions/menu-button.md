@@ -35,6 +35,29 @@ Use a menu button instead of a [button bar](/categories/components/actions/butto
 
 Prefer a button bar or toolbar when actions are primary, frequently used, or benefit from being immediately visible and comparable to one another.
 
+### Anatomy
+
+<doc-component-anatomy>
+  <sl-menu-button size="lg">
+    <sl-icon name="far-gear" slot="button"></sl-icon>
+    <span slot="button">Settings</span>
+    <sl-menu-item>Rename...</sl-menu-item>
+    <sl-menu-item>Delete...</sl-menu-item>
+  </sl-menu-button>
+  <doc-component-anatomy-item slot="list" selector="sl-icon[slot='button']" heading="Icon" optional>
+    A visual cue for the kind of actions in the menu.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item slot="list" selector="span[slot='button']" heading="Text label" optional>
+    Tells users what the menu is about.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item slot="list" selector="sl-icon[name='angle-down']" heading="Chevron" optional>
+    Signals that the button opens a menu; it is left out when the button only has an icon.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item slot="list" selector="::part(button)" heading="Container">
+    The button that opens and closes the menu.
+  </doc-component-anatomy-item>
+</doc-component-anatomy>
+
 ## Examples
 
 ### Button content

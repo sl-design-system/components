@@ -18,6 +18,24 @@ clear button, and emits a debounced `sl-search` event as the user types (and imm
 Always give the field an accessible name with `aria-label` (or a label via
 [`<sl-form-field>`](/components/form/form-field)).
 
+### Anatomy
+
+<doc-component-anatomy>
+  <sl-search-field aria-label="Search" value="Design system" style="inline-size: 320px"></sl-search-field>
+  <doc-component-anatomy-item slot="list" selector="slot[name='prefix'] sl-icon" heading="Search icon">
+    Shows at a glance that the field is for searching.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item slot="list" selector="input" heading="Input">
+    The search text users type, or the placeholder while it is empty.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item slot="list" selector="button" heading="Clear button">
+    Clears the search text in one click; it only appears when there is a value.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item slot="list" selector=":host" heading="Container">
+    Gives the field its border, background and clickable area.
+  </doc-component-anatomy-item>
+</doc-component-anatomy>
+
 ## Examples
 
 ### Basic

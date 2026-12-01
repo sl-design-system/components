@@ -25,6 +25,27 @@ shows the initials instead.
   picture-url="https://sanomalearning.design/avatars/lynn.png"></sl-avatar>
 ```
 
+### Anatomy
+
+<doc-component-anatomy>
+  <sl-avatar display-name="Lynn Smith" size="lg">
+    <sl-badge slot="badge" color="green" emphasis="bold" size="sm"></sl-badge>
+    <span>Teacher</span>
+  </sl-avatar>
+  <doc-component-anatomy-item slot="list" selector="::part(picture)" heading="Picture">
+    Shows the user's photo, or their initials when no photo is available.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item slot="list" selector="sl-badge" heading="Badge" optional>
+    Overlays a status indicator on the picture.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item slot="list" selector="::part(name)" heading="Name" optional>
+    The display name of the user.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item slot="list" selector="span" heading="Subheading" optional>
+    Adds extra context about the user, such as their role.
+  </doc-component-anatomy-item>
+</doc-component-anatomy>
+
 ## Examples
 
 ### Sizes

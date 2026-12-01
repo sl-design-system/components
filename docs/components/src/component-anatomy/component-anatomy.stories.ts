@@ -108,5 +108,5 @@ export const Unresolved: Story = {
 };
 
 export const Narrow: Story = {
-  render: () => html` <div style="max-inline-size: 360px">${Basic.render!({}, {} as never)}</div> `
+  render: () => html`<div style="max-inline-size: 360px">${Basic.render!({}, {} as never)}</div>`
 };

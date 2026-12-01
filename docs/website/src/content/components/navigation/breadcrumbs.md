@@ -22,6 +22,27 @@ hierarchy. By default it prepends a link to the home page.
 Provide the trail as plain `<a>` elements in the default slot; the component adds the separators and,
 on small screens, collapses the middle of the trail to save space.
 
+### Anatomy
+
+<doc-component-anatomy>
+  <sl-breadcrumbs>
+    <a href="javascript:void(0)">Products</a>
+    <a href="javascript:void(0)">Books</a>
+  </sl-breadcrumbs>
+  <doc-component-anatomy-item slot="list" selector=".home" heading="Home link" optional>
+    Takes the user to the home page; can be left out with <code>no-home</code>.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item slot="list" selector="sl-icon[name=breadcrumb-separator]" heading="Separator">
+    Divides the levels of the trail.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item slot="list" selector="a:first-of-type" heading="Link">
+    Takes the user to a parent level of the current page.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item slot="list" selector="a:last-of-type" heading="Current page">
+    Shows where the user is in the hierarchy.
+  </doc-component-anatomy-item>
+</doc-component-anatomy>
+
 ## Examples
 
 ### Basic

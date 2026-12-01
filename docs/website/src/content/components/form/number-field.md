@@ -20,6 +20,24 @@ increment, optional step buttons, and locale-aware formatting for currencies, pe
 Wrap it in an [`<sl-form-field>`](/components/form/form-field) to add a label, hint and validation
 messages.
 
+### Anatomy
+
+<doc-component-anatomy>
+  <sl-number-field step-buttons="edges" value="3" min="0" max="10" aria-label="Quantity"></sl-number-field>
+  <doc-component-anatomy-item slot="list" selector="sl-field-button.minus" heading="Step down button" optional>
+    Lowers the value by one step.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item slot="list" selector="input" heading="Input">
+    Shows the formatted number and lets users type a value.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item slot="list" selector="sl-field-button.plus" heading="Step up button" optional>
+    Raises the value by one step.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item slot="list" selector=":host" heading="Container">
+    Gives the field its border, background and clickable area.
+  </doc-component-anatomy-item>
+</doc-component-anatomy>
+
 ## Examples
 
 ### Min, max and step

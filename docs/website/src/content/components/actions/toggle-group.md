@@ -35,6 +35,25 @@ Avoid using toggle groups for unrelated actions. If the buttons perform actions 
 
 Toggle groups are best suited for immediate, in-page state changes. If the selection needs to persist across sessions or navigation, use checkboxes, radio buttons, or a settings menu instead.
 
+### Anatomy
+
+<doc-component-anatomy>
+  <sl-toggle-group>
+    <sl-toggle-button>Easy</sl-toggle-button>
+    <sl-toggle-button pressed>Medium</sl-toggle-button>
+    <sl-toggle-button>Hard</sl-toggle-button>
+  </sl-toggle-group>
+  <doc-component-anatomy-item slot="list" selector="sl-toggle-button:not([pressed])" heading="Option">
+    A toggle button for one of the choices in the group.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item slot="list" selector="sl-toggle-button[pressed]" heading="Selected option">
+    The active choice, filled in and marked with a check.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item slot="list" selector="" heading="Container">
+    Connects the buttons into a single row with a shared border.
+  </doc-component-anatomy-item>
+</doc-component-anatomy>
+
 ## Examples
 
 ### Fill

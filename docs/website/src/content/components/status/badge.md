@@ -20,6 +20,24 @@ The `variant` attribute is deprecated. Use the `color` attribute instead — exi
 mapped to the matching color.
 :::
 
+### Anatomy
+
+<doc-component-anatomy>
+  <sl-badge color="green" emphasis="bold" size="lg">
+    <sl-icon name="check"></sl-icon>
+    <span>Approved</span>
+  </sl-badge>
+  <doc-component-anatomy-item slot="list" selector="sl-icon" heading="Icon" optional>
+    A visual cue that reinforces the status.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item slot="list" selector="span" heading="Label">
+    The short status, category or count the badge highlights.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item slot="list" selector="" heading="Container">
+    Gives the badge its compact shape and color.
+  </doc-component-anatomy-item>
+</doc-component-anatomy>
+
 ## Examples
 
 ### Colors

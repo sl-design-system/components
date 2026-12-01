@@ -21,6 +21,29 @@ and error handling consistent.
 In most cases you only need the `label` and `hint` attributes; the form field generates the
 `<sl-label>`, `<sl-hint>` and error elements for you.
 
+### Anatomy
+
+<doc-component-anatomy>
+  <sl-form-field style="inline-size: 320px">
+    <sl-label>Username</sl-label>
+    <sl-hint>Use letters and numbers only.</sl-hint>
+    <sl-text-field value="jane_doe!"></sl-text-field>
+    <sl-error>Remove the special characters.</sl-error>
+  </sl-form-field>
+  <doc-component-anatomy-item slot="list" selector="sl-label" heading="Label">
+    Tells users what information the field asks for.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item slot="list" selector="sl-hint" heading="Hint" optional>
+    Gives extra guidance on what to enter.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item slot="list" selector="sl-text-field" heading="Form control">
+    The control where users enter or choose the value.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item slot="list" selector="sl-error" heading="Error message" optional>
+    Explains what is wrong with the value and how to fix it.
+  </doc-component-anatomy-item>
+</doc-component-anatomy>
+
 ## Examples
 
 ### Label and hint

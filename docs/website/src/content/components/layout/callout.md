@@ -21,6 +21,27 @@ information that should stay visible, such as a tip or an important note within 
 
 Put the main content in the default slot and an optional heading in the `title` slot.
 
+### Anatomy
+
+<doc-component-anatomy>
+  <sl-callout variant="info" style="inline-size: 400px;">
+    <span slot="title">Good to know</span>
+    You can combine a title with body content for more detailed callouts.
+  </sl-callout>
+  <doc-component-anatomy-item slot="list" selector="::part(icon)" heading="Icon">
+    Reflects the variant; can be replaced through the <code>icon</code> slot.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item slot="list" selector="::part(title)" heading="Title" optional>
+    A short heading that summarises the message.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item slot="list" selector="::part(content)" heading="Content">
+    The main message of the callout.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item slot="list" selector="" heading="Container">
+    Gives the callout its background and tone, based on the variant.
+  </doc-component-anatomy-item>
+</doc-component-anatomy>
+
 ## Examples
 
 ### Variants

@@ -67,6 +67,39 @@ Do not use a menu as the primary means of navigation. Hiding core features in a 
 
 Avoid nesting more than two levels of submenus; exceeding three levels in total overwhelms users and makes navigation difficult.
 
+### Anatomy
+
+<doc-component-anatomy>
+  <sl-menu style="display: flex; margin: 0; opacity: 1; position: static;">
+    <sl-menu-item>
+      <sl-icon name="far-pen"></sl-icon>
+      Rename...
+    </sl-menu-item>
+    <hr />
+    <sl-menu-item-group heading="Design System">
+      <sl-menu-item>
+        <sl-icon name="far-book"></sl-icon>
+        Documentation
+      </sl-menu-item>
+    </sl-menu-item-group>
+  </sl-menu>
+  <doc-component-anatomy-item slot="list" selector="sl-icon" heading="Icon" optional>
+    Helps users recognize the action at a glance.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item slot="list" selector="sl-menu-item" heading="Menu item">
+    A single action the user can choose.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item slot="list" selector="hr" heading="Divider" optional>
+    Visually separates unrelated actions.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item slot="list" selector="sl-menu-item-group" heading="Group" optional>
+    Collects related items under a heading.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item slot="list" heading="Container">
+    Holds the menu items on a raised surface with a border and shadow.
+  </doc-component-anatomy-item>
+</doc-component-anatomy>
+
 ## Examples
 
 ### Icons

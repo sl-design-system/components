@@ -21,6 +21,27 @@ address or URL. For longer text, use a [text area](/components/form/text-area); 
 Wrap it in an [`<sl-form-field>`](/components/form/form-field) to add a label, hint and validation
 messages.
 
+### Anatomy
+
+<doc-component-anatomy>
+  <sl-text-field value="example" style="inline-size: 320px">
+    <span slot="prefix">https://</span>
+    <span slot="suffix">.com</span>
+  </sl-text-field>
+  <doc-component-anatomy-item slot="list" selector="[slot='prefix']" heading="Prefix" optional>
+    Adds an icon or text before the input to give it context.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item slot="list" selector="input" heading="Input">
+    The text users type, or the placeholder while it is empty.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item slot="list" selector="[slot='suffix']" heading="Suffix" optional>
+    Adds an icon or text after the input, such as a unit.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item slot="list" selector=":host" heading="Container">
+    Gives the field its border, background and clickable area.
+  </doc-component-anatomy-item>
+</doc-component-anatomy>
+
 ## Examples
 
 ### Types

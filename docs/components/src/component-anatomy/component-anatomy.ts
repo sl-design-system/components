@@ -34,7 +34,13 @@ interface Marker {
   /** Where the line touches the part, relative to the stage. */
   anchorX: number;
   anchorY: number;
+  /** Horizontal extent of the part, relative to the stage. */
+  partLeft: number;
+  partRight: number;
 }
+
+/** Keeps the end of a line this far from the left and right edges of its part. */
+const ANCHOR_INSET = 4;
 
 /**
  * Shows the anatomy of a component: the component on a dot grid, with numbered markers and lines
@@ -379,7 +385,9 @@ export class ComponentAnatomy extends LitElement {
           x: anchorX,
           y: side === 'above' ? t.top - MARKER_OFFSET : t.bottom + MARKER_OFFSET,
           anchorX,
-          anchorY: side === 'above' ? r.top : r.bottom
+          anchorY: side === 'above' ? r.top : r.bottom,
+          partLeft: r.left,
+          partRight: r.right
         } satisfies Marker
       ];
     });
@@ -409,6 +417,18 @@ export class ComponentAnatomy extends LitElement {
       const limit = i === markers.length - 1 ? max : markers[i + 1].x - MARKER_SPACING;
 
       markers[i].x = Math.max(MARKER_SIZE / 2, Math.min(markers[i].x, limit));
+    }
+
+    // If a marker moved but is still above or below its part, drop the line straight down
+    // instead of bending it back to the part's center. Lines of wide parts that share a center
+    // (e.g. full-width rows) would otherwise run on top of each other.
+    for (const marker of markers) {
+      const inset = Math.min(ANCHOR_INSET, (marker.partRight - marker.partLeft) / 2);
+
+      marker.anchorX = Math.min(
+        Math.max(marker.x, marker.partLeft + inset),
+        marker.partRight - inset
+      );
     }
   }
 

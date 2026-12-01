@@ -21,6 +21,23 @@ sections that the user can expand and collapse, keeping long pages manageable.
 Each section is an `<sl-accordion-item>` with a `summary` (the clickable header) and its content in
 the default slot.
 
+### Anatomy
+
+<doc-component-anatomy>
+  <sl-accordion-item summary="What is a design system?" open style="inline-size: 400px;">
+    A collection of reusable components and guidelines.
+  </sl-accordion-item>
+  <doc-component-anatomy-item slot="list" selector="::part(icon)" heading="Indicator">
+    Shows whether the section is expanded or collapsed.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item slot="list" selector="::part(summary)" heading="Header">
+    Shows the summary of the section and toggles it when clicked.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item slot="list" selector="::part(panel)" heading="Content">
+    Holds the content that is revealed when the section is expanded.
+  </doc-component-anatomy-item>
+</doc-component-anatomy>
+
 ## Examples
 
 ### Basic

@@ -72,22 +72,19 @@ the user's attention right away, prefer a non-blocking
 
 ### Alert
 
-`MessageDialog.alert()` shows a message with a single OK button. It resolves when the user
-dismisses it.
+`MessageDialog.alert()` shows a message with a single OK button, and an optional title. It resolves
+when the user dismisses it.
 
 ```html {.example}
-<sl-button data-message-dialog='{ "method": "alert", "args": ["Your changes have been saved.", "Success"] }'>
-  Show alert
-</sl-button>
-```
+<sl-button id="alert-button">Show alert</sl-button>
 
-```js
-import { MessageDialog } from '@sl-design-system/message-dialog';
+<script type="module">
+  import { MessageDialog } from '@sl-design-system/message-dialog';
 
-await MessageDialog.alert('Your changes have been saved.');
-
-// With a custom title
-await MessageDialog.alert('Your changes have been saved.', 'Success');
+  document.querySelector('#alert-button').addEventListener('click', async () => {
+    await MessageDialog.alert('Your changes have been saved.', 'Success');
+  });
+</script>
 ```
 
 ### Confirm
@@ -96,43 +93,43 @@ await MessageDialog.alert('Your changes have been saved.', 'Success');
 indicating the user's choice.
 
 ```html {.example}
-<sl-button data-message-dialog='{ "method": "confirm", "args": ["Are you sure you want to delete this item?", "Delete item"] }'>
-  Show confirm
-</sl-button>
-```
+<sl-button id="confirm-button">Show confirm</sl-button>
 
-```js
-import { MessageDialog } from '@sl-design-system/message-dialog';
+<script type="module">
+  import { MessageDialog } from '@sl-design-system/message-dialog';
 
-const confirmed = await MessageDialog.confirm('Are you sure you want to delete this item?', 'Delete item');
+  document.querySelector('#confirm-button').addEventListener('click', async () => {
+    const confirmed = await MessageDialog.confirm('Are you sure you want to delete this item?', 'Delete item');
 
-if (confirmed) {
-  // proceed with the deletion
-}
+    if (confirmed) {
+      // proceed with the deletion
+    }
+  });
+</script>
 ```
 
 ### Custom dialogs
 
 For full control over the message, title and buttons, use `MessageDialog.show()` with a
-configuration object.
+configuration object. It resolves to the `value` of the button the user clicked.
 
 ```html {.example}
-<sl-button data-message-dialog='{ "method": "show", "args": [{ "title": "Unsaved changes", "message": "You have unsaved changes. What would you like to do?", "buttons": [{ "text": "Discard", "value": "discard", "variant": "danger" }, { "text": "Keep editing", "value": "keep", "variant": "primary" }] }] }'>
-  Show custom dialog
-</sl-button>
-```
+<sl-button id="custom-dialog-button">Show custom dialog</sl-button>
 
-```js
-import { MessageDialog } from '@sl-design-system/message-dialog';
+<script type="module">
+  import { MessageDialog } from '@sl-design-system/message-dialog';
 
-const result = await MessageDialog.show({
-  title: 'Unsaved changes',
-  message: 'You have unsaved changes. What would you like to do?',
-  buttons: [
-    { text: 'Discard', value: 'discard', variant: 'danger' },
-    { text: 'Keep editing', value: 'keep', variant: 'primary' }
-  ]
-});
+  document.querySelector('#custom-dialog-button').addEventListener('click', async () => {
+    const result = await MessageDialog.show({
+      title: 'Unsaved changes',
+      message: 'You have unsaved changes. What would you like to do?',
+      buttons: [
+        { text: 'Discard', value: 'discard', variant: 'danger' },
+        { text: 'Keep editing', value: 'keep', variant: 'primary' }
+      ]
+    });
+  });
+</script>
 ```
 
 ## API

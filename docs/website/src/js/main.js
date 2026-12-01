@@ -113,19 +113,6 @@ setup();
 // Icons used in the documentation templates
 Icon.register(faBug, faCircleExclamation, faCode, faFileLines, faFolder, faFolderOpen);
 
-// Lets a button open a message dialog without a script:
-// `data-message-dialog='{ "method": "confirm", "args": ["Are you sure?", "Delete item"] }'`
-// calls `MessageDialog.confirm('Are you sure?', 'Delete item')`.
-document.addEventListener('click', event => {
-  const trigger = event.target.closest?.('[data-message-dialog]');
-
-  if (trigger) {
-    const { method, args = [] } = JSON.parse(trigger.dataset.messageDialog);
-
-    void MessageDialog[method](...args);
-  }
-});
-
 // Lets a page show a message dialog without a script: `<sl-message-dialog data-config='{...}'>`.
 document.querySelectorAll('sl-message-dialog[data-config]').forEach(dialog => {
   dialog.config = JSON.parse(dialog.dataset.config);
@@ -195,3 +182,7 @@ customElements.define('doc-open-issue-count', OpenIssueCount);
 customElements.define('doc-page-toc', PageToc);
 customElements.define('doc-sidebar', Sidebar);
 customElements.define('doc-site-nav', SiteNav);
+
+// Re-exported so page scripts can `import { MessageDialog } from '@sl-design-system/message-dialog'`;
+// the import map in base.njk points that specifier at this bundle.
+export { MessageDialog };

@@ -77,6 +77,14 @@ dialog {
     }
   }
 
+  /*
+   * The dark theme's `--sl-color-blanket-plain` is based on `grey-900`, which is white in the
+   * dark palette, so it lightens the page instead of dimming it. Dim with black until it's fixed.
+   */
+  :host-context([data-color-scheme='dark']) &[open]::backdrop {
+    background: color-mix(in srgb, black calc(var(--sl-opacity-moderate) * 100%), transparent);
+  }
+
   &::backdrop {
     opacity: 0;
     transition: opacity 0.2s ease-in-out;

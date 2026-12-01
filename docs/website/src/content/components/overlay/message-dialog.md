@@ -75,6 +75,12 @@ the user's attention right away, prefer a non-blocking
 `MessageDialog.alert()` shows a message with a single OK button. It resolves when the user
 dismisses it.
 
+```html {.example}
+<sl-button data-message-dialog='{ "method": "alert", "args": ["Your changes have been saved.", "Success"] }'>
+  Show alert
+</sl-button>
+```
+
 ```js
 import { MessageDialog } from '@sl-design-system/message-dialog';
 
@@ -88,6 +94,12 @@ await MessageDialog.alert('Your changes have been saved.', 'Success');
 
 `MessageDialog.confirm()` shows a message with OK and Cancel buttons and resolves to a boolean
 indicating the user's choice.
+
+```html {.example}
+<sl-button data-message-dialog='{ "method": "confirm", "args": ["Are you sure you want to delete this item?", "Delete item"] }'>
+  Show confirm
+</sl-button>
+```
 
 ```js
 import { MessageDialog } from '@sl-design-system/message-dialog';
@@ -103,6 +115,12 @@ if (confirmed) {
 
 For full control over the message, title and buttons, use `MessageDialog.show()` with a
 configuration object.
+
+```html {.example}
+<sl-button data-message-dialog='{ "method": "show", "args": [{ "title": "Unsaved changes", "message": "You have unsaved changes. What would you like to do?", "buttons": [{ "text": "Discard", "value": "discard", "variant": "danger" }, { "text": "Keep editing", "value": "keep", "variant": "primary" }] }] }'>
+  Show custom dialog
+</sl-button>
+```
 
 ```js
 import { MessageDialog } from '@sl-design-system/message-dialog';

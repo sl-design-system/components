@@ -90,6 +90,7 @@ import '@sl-design-system/toggle-button/register.js';
 import '@sl-design-system/toggle-group/register.js';
 import '@sl-design-system/tooltip/register.js';
 import { setup } from '@sl-design-system/sanoma-learning';
+import { MessageDialog } from '@sl-design-system/message-dialog';
 import { FlatTreeDataSource } from '@sl-design-system/tree';
 import { Code } from '@sl-design-system/doc-components/code/code.js';
 import { Code as CodeBlock } from '@sl-design-system/doc-components/code-block/code-block.js';
@@ -111,6 +112,19 @@ setup();
 
 // Icons used in the documentation templates
 Icon.register(faBug, faCircleExclamation, faCode, faFileLines, faFolder, faFolderOpen);
+
+// Lets a button open a message dialog without a script:
+// `data-message-dialog='{ "method": "confirm", "args": ["Are you sure?", "Delete item"] }'`
+// calls `MessageDialog.confirm('Are you sure?', 'Delete item')`.
+document.addEventListener('click', event => {
+  const trigger = event.target.closest?.('[data-message-dialog]');
+
+  if (trigger) {
+    const { method, args = [] } = JSON.parse(trigger.dataset.messageDialog);
+
+    void MessageDialog[method](...args);
+  }
+});
 
 // Lets a page show a message dialog without a script: `<sl-message-dialog data-config='{...}'>`.
 document.querySelectorAll('sl-message-dialog[data-config]').forEach(dialog => {

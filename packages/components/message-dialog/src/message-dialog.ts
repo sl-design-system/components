@@ -48,7 +48,6 @@ export interface MessageDialogButton<T = any> {
  * // Dialog has been closed or cancelled at this point
  * ```
  *
- * @csspart dialog - The dialog element.
  * @customElement sl-message-dialog
  */
 @localized()
@@ -168,7 +167,6 @@ export class MessageDialog<T = any> extends ScopedElementsMixin(LitElement) {
         @click=${this.#onClick}
         @keydown=${this.#onKeydown}
         aria-labelledby="title"
-        part="dialog"
         role="alertdialog">
         <h1 id="title">${title}</h1>
         <p>${message}</p>

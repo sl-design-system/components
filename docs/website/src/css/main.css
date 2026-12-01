@@ -6,6 +6,11 @@ html {
   background: var(--sl-elevation-surface-base-default);
   color: var(--sl-color-foreground-plain);
   font: var(--sl-text-new-body-md);
+
+  /* Keep anchor targets clear of the sticky top bar on small screens. */
+  @media (width < 640px) {
+    scroll-padding-block-start: calc(var(--sl-size-700) + var(--sl-size-200));
+  }
 }
 
 body {
@@ -45,6 +50,10 @@ doc-sidebar {
   min-inline-size: 0;
   padding: var(--sl-size-400);
 
+  @media (width < 640px) {
+    padding: var(--sl-size-300) var(--sl-size-200) var(--sl-size-600);
+  }
+
   h1 {
     font-family: the-message, sans-serif;
     font-size: 42px;
@@ -52,6 +61,11 @@ doc-sidebar {
     line-height: 56px;
     margin: 0;
     text-box-trim: trim-both;
+
+    @media (width < 640px) {
+      font-size: 36px;
+      line-height: 44px;
+    }
   }
 
   p {
@@ -101,6 +115,15 @@ doc-sidebar {
     border-collapse: collapse;
     inline-size: 100%;
     margin-block-end: var(--sl-size-300);
+
+    /* Wide tables scroll sideways instead of overflowing the page. */
+    @media (width < 640px) {
+      display: block;
+      overflow-x: auto;
+
+      /* Contain positioned children, such as copy buttons, in the scroll area. */
+      position: relative;
+    }
 
     th {
       font-weight: 600;
@@ -301,7 +324,15 @@ doc-code-example {
   margin-block-end: var(--sl-size-300);
 }
 
-doc-page-toc {
+doc-page-toc[collapsible] {
+  margin-block-end: var(--sl-size-300);
+
+  @media (width >= 1024px) {
+    display: none;
+  }
+}
+
+doc-page-toc:not([collapsible]) {
   align-self: start;
   display: none;
   grid-area: toc;

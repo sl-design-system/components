@@ -1,9 +1,22 @@
-import { type ScopedElementsMap, ScopedElementsMixin } from '@open-wc/scoped-elements/lit-element.js';
+import { faChevronDown } from '@fortawesome/pro-regular-svg-icons';
+import {
+  type ScopedElementsMap,
+  ScopedElementsMixin
+} from '@open-wc/scoped-elements/lit-element.js';
 import { Icon } from '@sl-design-system/icon';
-import { type CSSResultGroup, LitElement, type PropertyValues, type TemplateResult, html, nothing } from 'lit';
+import {
+  type CSSResultGroup,
+  LitElement,
+  type PropertyValues,
+  type TemplateResult,
+  html,
+  nothing
+} from 'lit';
 import { property, state } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import styles from './page-toc.css' with { type: 'css' };
+
+Icon.register(faChevronDown);
 
 interface TocEntry {
   id: string;
@@ -56,6 +69,12 @@ export class PageToc extends ScopedElementsMixin(LitElement) {
 
   /** @internal The title of the page, taken from the h1. */
   @state() pageTitle?: string;
+
+  /**
+   * Show the table of contents as an "On this page" disclosure, for small screens where there is no
+   * room for it next to the content.
+   */
+  @property({ type: Boolean, reflect: true }) collapsible?: boolean;
 
   /** The selector for the main content area. */
   @property() target = 'main';
@@ -111,46 +130,69 @@ export class PageToc extends ScopedElementsMixin(LitElement) {
     this.entries = entries;
   }
 
-  render(): TemplateResult {
+  render(): TemplateResult | typeof nothing {
+    if (this.collapsible) {
+      return this.entries.length
+        ? html`
+            <details>
+              <summary>
+                On this page
+                <sl-icon name="far-chevron-down"></sl-icon>
+              </summary>
+              <nav aria-label="On this page">${this.#renderList()}</nav>
+            </details>
+          `
+        : nothing;
+    }
+
     return html`
       <nav aria-labelledby="page-toc">
         <h2 id="page-toc">${this.pageTitle}</h2>
         ${this.entries.length
           ? html`
               <span class="active"></span>
-              <ul>
-                ${this.entries.map(
-                  entry => html`
-                    <li>
-                      <a aria-current=${ifDefined(entry.id === this.activeId ? true : undefined)} href="#${entry.id}">
-                        ${entry.text}
-                      </a>
-
-                      ${entry.children.length
-                        ? html`
-                            <ul>
-                              ${entry.children.map(
-                                child => html`
-                                  <li>
-                                    <a
-                                      aria-current=${ifDefined(child.id === this.activeId ? true : undefined)}
-                                      href="#${child.id}"
-                                    >
-                                      ${child.text}
-                                    </a>
-                                  </li>
-                                `
-                              )}
-                            </ul>
-                          `
-                        : nothing}
-                    </li>
-                  `
-                )}
-              </ul>
+              ${this.#renderList()}
             `
           : nothing}
       </nav>
+    `;
+  }
+
+  #renderList(): TemplateResult {
+    return html`
+      <ul>
+        ${this.entries.map(
+          entry => html`
+            <li>
+              <a
+                aria-current=${ifDefined(entry.id === this.activeId ? true : undefined)}
+                href="#${entry.id}">
+                ${entry.text}
+              </a>
+
+              ${entry.children.length
+                ? html`
+                    <ul>
+                      ${entry.children.map(
+                        child => html`
+                          <li>
+                            <a
+                              aria-current=${ifDefined(
+                                child.id === this.activeId ? true : undefined
+                              )}
+                              href="#${child.id}">
+                              ${child.text}
+                            </a>
+                          </li>
+                        `
+                      )}
+                    </ul>
+                  `
+                : nothing}
+            </li>
+          `
+        )}
+      </ul>
     `;
   }
 }

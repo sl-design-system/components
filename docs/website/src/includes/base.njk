@@ -40,6 +40,10 @@
 
       {% block beforeContent %}{% endblock %}
 
+      {% if hasTableOfContents and inlineToc !== false %}
+      <doc-page-toc collapsible></doc-page-toc>
+      {% endif %}
+
       {% block content %}
       {{ content | safe }}
       {% endblock %}

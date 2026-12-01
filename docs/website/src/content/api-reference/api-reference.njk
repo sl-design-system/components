@@ -2,6 +2,8 @@
 {
   layout: 'docs',
   hasGeneratedTitle: false,
+  // The header is part of the content, so the "On this page" menu is placed below
+  inlineToc: false,
   pagination: {
     data: 'customElements',
     size: 1,
@@ -42,6 +44,8 @@
 {% if component.summary %}
 <p class="summary">{{ component.summary | safe }}</p>
 {% endif %}
+
+<doc-page-toc collapsible></doc-page-toc>
 
 <pre><code class="language-javascript">import { {{ element.name }} } from '{{ component.packageName }}';</code></pre>
 

@@ -93,9 +93,97 @@ dialog {
   overflow: hidden;
 }
 
-sl-search-field {
+/* Icon-only button, e.g. in the top bar on small screens. */
+button.compact {
+  background: transparent;
+  block-size: calc(var(--sl-size-500) + var(--sl-size-050));
+  border: 0;
+  inline-size: calc(var(--sl-size-500) + var(--sl-size-050));
+  justify-content: center;
+  outline-offset: calc(var(--sl-size-borderWidth-focusRing) * -1);
+  padding: 0;
+
+  &:hover {
+    background: color-mix(
+      in srgb,
+      transparent,
+      var(--sl-color-background-secondary-interactive-plain)
+        calc(100% * var(--sl-opacity-interactive-plain-hover))
+    );
+  }
+
+  sl-icon {
+    font-size: var(--sl-size-250);
+  }
+}
+
+.field {
+  align-items: center;
+  display: flex;
   flex: none;
+  gap: var(--sl-size-050);
   margin: var(--sl-size-200);
+}
+
+sl-search-field {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.cancel {
+  display: none;
+}
+
+/* Small screens: the search takes over the whole screen. */
+@media (width < 640px) {
+  dialog {
+    block-size: 100dvh;
+    inline-size: 100dvw;
+    margin: 0;
+    max-block-size: none;
+    max-inline-size: none;
+  }
+
+  .container {
+    block-size: 100%;
+    border-radius: 0;
+    max-block-size: none;
+  }
+
+  .field {
+    border-block-end: var(--sl-size-borderWidth-default) solid var(--sl-color-border-plain);
+    margin: 0;
+    padding: var(--sl-size-100) var(--sl-size-050) var(--sl-size-100) var(--sl-size-150);
+  }
+
+  .cancel {
+    background: transparent;
+    border: 0;
+    border-radius: var(--sl-size-borderRadius-default);
+    color: var(--sl-color-foreground-accent-blue-bold);
+    cursor: pointer;
+    display: inline-flex;
+    flex: none;
+    font: inherit;
+    font-weight: var(--sl-text-typeset-fontWeight-semibold);
+    inline-size: auto;
+    min-block-size: calc(var(--sl-size-500) + var(--sl-size-050));
+    outline-offset: calc(var(--sl-size-borderWidth-focusRing) * -1);
+    padding: 0 var(--sl-size-150);
+  }
+
+  .message {
+    padding-block-start: var(--sl-size-200);
+  }
+
+  .results {
+    padding: var(--sl-size-100) 0 var(--sl-size-200);
+
+    li {
+      border-block-end: var(--sl-size-borderWidth-default) solid var(--sl-color-border-plain);
+      border-radius: 0;
+    }
+  }
 }
 
 .message {

@@ -1,3 +1,5 @@
+/* stylelint-disable custom-property-pattern */
+
 :host {
   background: var(--sl-elevation-surface-raised-sunken);
   block-size: 100dvh;
@@ -7,6 +9,17 @@
   inset-block-start: 0;
   overflow: hidden;
   position: sticky;
+}
+
+/* Small screens: a top bar with search and a menu button. */
+@media (width < 640px) {
+  :host {
+    block-size: auto;
+    border-block-end: var(--sl-size-borderWidth-default) solid var(--sl-color-border-plain);
+    border-inline-end: 0;
+    overflow: visible;
+    z-index: 1;
+  }
 }
 
 :host-context([data-color-scheme='dark']) .logo-light {
@@ -31,6 +44,24 @@ header {
     display: block;
     inline-size: auto;
   }
+
+  @media (width < 640px) {
+    align-items: center;
+    block-size: var(--sl-size-700);
+    box-sizing: border-box;
+    display: flex;
+    flex: none;
+    gap: var(--sl-size-050);
+    padding: 0 var(--sl-size-100) 0 var(--sl-size-200);
+
+    a {
+      flex: 1;
+    }
+
+    img {
+      block-size: var(--sl-size-300);
+    }
+  }
 }
 
 .logo-dark {
@@ -39,6 +70,10 @@ header {
 
 doc-search {
   padding-inline: var(--sl-size-300);
+
+  &[compact] {
+    padding-inline: 0;
+  }
 }
 
 doc-site-nav {
@@ -49,7 +84,6 @@ doc-site-nav {
 
 footer {
   align-items: center;
-  /* stylelint-disable-next-line custom-property-pattern */
   border-block-start: var(--sl-size-borderWidth-default) solid var(--sl-color-border-plain);
   display: flex;
   justify-content: space-between;
@@ -59,6 +93,8 @@ footer {
     align-items: center;
     color: var(--sl-color-foreground-plain);
     display: inline-flex;
+    gap: var(--sl-size-100);
+    min-block-size: calc(var(--sl-size-500) + var(--sl-size-050));
     text-decoration: none;
 
     &:hover {
@@ -68,5 +104,112 @@ footer {
 
   sl-icon {
     inline-size: var(--sl-size-300);
+  }
+}
+
+.icon-button {
+  align-items: center;
+  background: transparent;
+  block-size: calc(var(--sl-size-500) + var(--sl-size-050));
+  border: 0;
+  border-radius: var(--sl-size-borderRadius-default);
+  color: var(--sl-color-foreground-plain);
+  cursor: pointer;
+  display: inline-flex;
+  flex: none;
+  inline-size: calc(var(--sl-size-500) + var(--sl-size-050));
+  justify-content: center;
+  outline: transparent solid var(--sl-size-borderWidth-focusRing);
+  outline-offset: calc(var(--sl-size-borderWidth-focusRing) * -1);
+  padding: 0;
+
+  &:hover {
+    background: color-mix(
+      in srgb,
+      transparent,
+      var(--sl-color-background-secondary-interactive-plain)
+        calc(100% * var(--sl-opacity-interactive-plain-hover))
+    );
+  }
+
+  &:active {
+    background: color-mix(
+      in srgb,
+      transparent,
+      var(--sl-color-background-secondary-interactive-plain)
+        calc(100% * var(--sl-opacity-interactive-plain-active))
+    );
+  }
+
+  &:focus-visible {
+    outline-color: var(--sl-color-border-focused);
+  }
+
+  sl-icon {
+    font-size: var(--sl-size-250);
+  }
+}
+
+/* The full-screen menu on small screens. */
+dialog {
+  background: var(--sl-elevation-surface-base-default);
+  block-size: 100dvh;
+  border: 0;
+  box-sizing: border-box;
+  color: var(--sl-color-foreground-plain);
+  inline-size: 100dvw;
+  margin: 0;
+  max-block-size: none;
+  max-inline-size: none;
+  padding: 0;
+
+  &[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  &::backdrop {
+    background: transparent;
+  }
+
+  header {
+    border-block-end: var(--sl-size-borderWidth-default) solid var(--sl-color-border-plain);
+  }
+
+  doc-site-nav {
+    padding: 0 var(--sl-size-200) var(--sl-size-200);
+  }
+
+  footer {
+    flex: none;
+    padding: var(--sl-size-100) var(--sl-size-200);
+  }
+}
+
+.search-button {
+  align-items: center;
+  background: var(--sl-color-background-input-plain);
+  block-size: var(--sl-size-600);
+  border: var(--sl-size-borderWidth-default) solid var(--sl-color-border-input);
+  border-radius: var(--sl-size-borderRadius-default);
+  box-sizing: border-box;
+  color: var(--sl-color-foreground-subtlest);
+  cursor: pointer;
+  display: flex;
+  flex: none;
+  font: inherit;
+  gap: var(--sl-size-100);
+  margin: var(--sl-size-150) var(--sl-size-200);
+  outline: transparent solid var(--sl-size-borderWidth-focusRing);
+  outline-offset: var(--sl-size-outlineOffset-default);
+  padding-inline: calc(var(--sl-size-150) - var(--sl-size-borderWidth-default));
+
+  &:focus-visible {
+    outline-color: var(--sl-color-border-focused);
+  }
+
+  sl-icon {
+    color: var(--sl-color-foreground-plain);
+    font-size: var(--sl-size-200);
   }
 }

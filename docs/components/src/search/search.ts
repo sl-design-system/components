@@ -6,7 +6,7 @@ import {
 import { Icon } from '@sl-design-system/icon';
 import { SearchField, type SlSearchEvent } from '@sl-design-system/search-field';
 import { type CSSResultGroup, LitElement, type TemplateResult, html, nothing } from 'lit';
-import { query, state } from 'lit/decorators.js';
+import { property, query, state } from 'lit/decorators.js';
 import MiniSearch, { type SearchResult } from 'minisearch';
 import styles from './search.css' with { type: 'css' };
 
@@ -54,11 +54,14 @@ export class Search extends ScopedElementsMixin(LitElement) {
   #onKeydown = (event: KeyboardEvent): void => {
     if (event.key === 'k' && (event.metaKey || event.ctrlKey)) {
       event.preventDefault();
-      this.#open();
+      this.show();
     }
   };
 
   @query('dialog') dialog?: HTMLDialogElement;
+
+  /** Show only a search icon as the button, for tight spaces such as a top bar. */
+  @property({ type: Boolean, reflect: true }) compact?: boolean;
 
   /** Index of the currently highlighted result, or -1 if none. */
   @state() activeIndex = -1;
@@ -88,27 +91,45 @@ export class Search extends ScopedElementsMixin(LitElement) {
     const isMac = navigator.platform.includes('Mac');
 
     return html`
-      <button @click=${this.#open} type="button">
-        <sl-icon name="far-magnifying-glass"></sl-icon>
-        <span>Search</span>
-        <kbd>${isMac ? '⌘' : 'Ctrl+'}K</kbd>
-      </button>
+      ${this.compact
+        ? html`
+            <button
+              @click=${this.show}
+              aria-label="Search docs"
+              aria-haspopup="dialog"
+              class="compact"
+              type="button">
+              <sl-icon name="far-magnifying-glass"></sl-icon>
+            </button>
+          `
+        : html`
+            <button @click=${this.show} aria-haspopup="dialog" type="button">
+              <sl-icon name="far-magnifying-glass"></sl-icon>
+              <span>Search</span>
+              <kbd>${isMac ? '⌘' : 'Ctrl+'}K</kbd>
+            </button>
+          `}
 
       <dialog
         @click=${this.#onBackdropClick}
         @keydown=${this.#onDialogKeydown}
         aria-label="Search documentation">
         <div class="container">
-          <!-- eslint-disable-next-line lit-a11y/aria-activedescendant-has-tabindex -->
-          <sl-search-field
-            @sl-search=${this.#onSearch}
-            aria-label="Search documentation"
-            aria-activedescendant=${this.activeIndex >= 0 ? `result-${this.activeIndex}` : nothing}
-            aria-controls="search-results"
-            placeholder="Search documentation..."
-            role="combobox"
-            aria-expanded="true"
-            aria-autocomplete="list"></sl-search-field>
+          <div class="field">
+            <!-- eslint-disable-next-line lit-a11y/aria-activedescendant-has-tabindex -->
+            <sl-search-field
+              @sl-search=${this.#onSearch}
+              aria-label="Search documentation"
+              aria-activedescendant=${this.activeIndex >= 0
+                ? `result-${this.activeIndex}`
+                : nothing}
+              aria-controls="search-results"
+              placeholder="Search documentation..."
+              role="combobox"
+              aria-expanded="true"
+              aria-autocomplete="list"></sl-search-field>
+            <button @click=${this.#close} class="cancel" type="button">Cancel</button>
+          </div>
 
           ${this.#renderResults()}
         </div>
@@ -154,7 +175,12 @@ export class Search extends ScopedElementsMixin(LitElement) {
     `;
   }
 
-  #open(): void {
+  /** Opens the search dialog and focuses the search field. */
+  show(): void {
+    if (this.dialog?.open) {
+      return;
+    }
+
     this.dialog?.showModal();
     this.activeIndex = -1;
 
@@ -242,6 +268,10 @@ export class Search extends ScopedElementsMixin(LitElement) {
 
     // Highlight the first result so Enter navigates to the top match.
     this.activeIndex = this.results.length > 0 ? 0 : -1;
+  }
+
+  #close(): void {
+    this.dialog?.close();
   }
 
   #select(index: number): void {

@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Use dynamic import from dist to avoid CSS module resolution issues in browser tests
 // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-const { Search: SearchClass } = await import('@sl-design-system/doc-components/search/search');
+const { Search: SearchClass } = await import('@sl-design-system/doc-components/search/search.js');
 
 try {
   // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
@@ -57,7 +57,44 @@ describe('doc-search', () => {
     });
   });
 
+  describe('compact', () => {
+    beforeEach(async () => {
+      el = await fixture(html`<doc-search compact></doc-search>`);
+    });
+
+    it('should render an icon-only button with an accessible name', () => {
+      const button = el.renderRoot.querySelector('button')!;
+
+      expect(button).to.have.attribute('aria-label', 'Search docs');
+      expect(button.querySelector('span')).not.to.exist;
+      expect(button.querySelector('kbd')).not.to.exist;
+    });
+
+    it('should open the dialog when clicked', () => {
+      el.renderRoot.querySelector('button')!.click();
+
+      expect(el.renderRoot.querySelector('dialog')!.open).to.be.true;
+    });
+  });
+
+  describe('show', () => {
+    it('should open the dialog', () => {
+      (el as LitElement & { show(): void }).show();
+
+      expect(el.renderRoot.querySelector('dialog')!.open).to.be.true;
+    });
+  });
+
   describe('dialog', () => {
+    it('should close when the cancel button is clicked', () => {
+      const dialog = el.renderRoot.querySelector('dialog')!;
+      dialog.showModal();
+
+      el.renderRoot.querySelector<HTMLButtonElement>('button.cancel')!.click();
+
+      expect(dialog.open).to.be.false;
+    });
+
     it('should render a dialog', () => {
       const dialog = el.renderRoot.querySelector('dialog');
 

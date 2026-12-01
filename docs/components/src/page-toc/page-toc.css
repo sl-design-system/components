@@ -75,3 +75,55 @@ a {
     color: var(--sl-color-foreground-primary-bold);
   }
 }
+
+/* "On this page" disclosure for small screens. */
+:host([collapsible]) {
+  padding-inline: 0;
+}
+
+details {
+  border: var(--sl-size-borderWidth-default) solid var(--sl-color-border-plain);
+  border-radius: var(--sl-size-borderRadius-default);
+
+  &[open] sl-icon {
+    transform: rotate(180deg);
+  }
+
+  nav {
+    border-block-start: var(--sl-size-borderWidth-default) solid var(--sl-color-border-plain);
+    padding-block-end: var(--sl-size-100);
+  }
+
+  a {
+    align-items: center;
+    display: flex;
+    min-block-size: calc(var(--sl-size-500) + var(--sl-size-050));
+    padding-block: 0;
+  }
+}
+
+summary {
+  align-items: center;
+  border-radius: var(--sl-size-borderRadius-default);
+  cursor: pointer;
+  display: flex;
+  font-weight: var(--sl-text-new-typeset-fontWeight-semiBold);
+  justify-content: space-between;
+  list-style: none;
+  min-block-size: calc(var(--sl-size-500) + var(--sl-size-050));
+  outline: transparent solid var(--sl-size-borderWidth-focusRing);
+  outline-offset: calc(var(--sl-size-borderWidth-focusRing) * -1);
+  padding-inline: var(--sl-size-200);
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  &:focus-visible {
+    outline-color: var(--sl-color-border-focused);
+  }
+
+  sl-icon {
+    transition: transform 0.15s ease;
+  }
+}

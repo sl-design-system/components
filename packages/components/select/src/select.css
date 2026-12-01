@@ -64,12 +64,11 @@ button {
     }
 
     sl-icon[name='circle-xmark-solid'] {
-      opacity: var(--sl-opacity-bold); /* var(--sl-opacity-interactive-reversed-hover); */
+      opacity: var(--sl-opacity-bold);
     }
   }
 
   &:active sl-icon[name='circle-xmark-solid'] {
-    /* opacity: var(--sl-opacity-interactive-reversed-active); */
     color: var(--sl-color-foreground-subtlest);
   }
 
@@ -82,7 +81,6 @@ button {
     grid-area: 1 / 1;
     inline-size: var(--sl-size-200);
     justify-content: center;
-    /* opacity: var(--sl-opacity-interactive-reversed-idle); */
 
     &[name='circle-xmark-solid'] {
       opacity: 0;

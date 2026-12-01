@@ -28,7 +28,7 @@ import {
   faTrash,
   faUnderline
 } from '@fortawesome/pro-regular-svg-icons';
-import { faFigma, faGithub } from '@fortawesome/free-brands-svg-icons';
+import { faFigma, faGithub, faStorybook } from '@fortawesome/free-brands-svg-icons';
 import {
   faAlignJustify as fasAlignJustify,
   faAlignLeft as fasAlignLeft,
@@ -103,7 +103,7 @@ import { SiteNav } from '@sl-design-system/doc-components/site-nav/site-nav.js';
 setup();
 
 // Icons used in the documentation templates
-Icon.register(faCode, faEllipsis, faFigma, faFileLines, faGithub);
+Icon.register(faCode, faEllipsis, faFigma, faFileLines, faGithub, faStorybook);
 
 // Icons used in the code examples
 Icon.register(

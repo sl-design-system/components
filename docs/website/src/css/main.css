@@ -269,11 +269,6 @@ dl {
   }
 }
 
-.storybook-icon {
-  block-size: 18px;
-  inline-size: 18px;
-}
-
 doc-code-example {
   margin-block-end: var(--sl-size-300);
 }

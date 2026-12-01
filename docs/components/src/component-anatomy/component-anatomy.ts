@@ -280,6 +280,11 @@ export class ComponentAnatomy extends LitElement {
     if (target) {
       this.#mutationObserver.observe(target, { childList: true, subtree: true });
       this.#resizeObserver.observe(target);
+
+      // Components can render parts later, e.g. a virtualized list adding rows after its first update
+      if (target.shadowRoot) {
+        this.#mutationObserver.observe(target.shadowRoot, { childList: true, subtree: true });
+      }
     }
 
     for (const item of this.#items) {

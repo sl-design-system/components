@@ -263,6 +263,35 @@ describe('doc-component-anatomy', () => {
     });
   });
 
+  describe('parts rendered later', () => {
+    it('should resolve a part that is added to the shadow root after the first render', async () => {
+      el = await fixture(html`
+        <doc-component-anatomy>
+          <test-anatomy-target><span>Label</span></test-anatomy-target>
+          <doc-component-anatomy-item
+            slot="list"
+            selector=".late"
+            heading="Late"></doc-component-anatomy-item>
+        </doc-component-anatomy>
+      `);
+      await settle(el);
+
+      const item = el.querySelector<ComponentAnatomyItem>('doc-component-anatomy-item')!;
+      expect(item.resolved).to.be.false;
+
+      const late = document.createElement('span');
+      late.className = 'late';
+      late.style.cssText = 'display: inline-block; inline-size: 8px; block-size: 8px';
+      el.querySelector('test-anatomy-target')!
+        .shadowRoot!.querySelector('[part="button"]')!
+        .append(late);
+      await settle(el);
+
+      expect(item.resolved).to.be.true;
+      expect(markersOf(el)).to.deep.equal(['1']);
+    });
+  });
+
   describe('overlapping markers', () => {
     beforeEach(async () => {
       el = await fixture(html`

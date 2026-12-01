@@ -15,6 +15,8 @@ import {
   faCopy,
   faFileLines,
   faFloppyDisk,
+  faFolder,
+  faFolderOpen,
   faGear,
   faItalic,
   faList,
@@ -88,6 +90,7 @@ import '@sl-design-system/toggle-button/register.js';
 import '@sl-design-system/toggle-group/register.js';
 import '@sl-design-system/tooltip/register.js';
 import { setup } from '@sl-design-system/sanoma-learning';
+import { FlatTreeDataSource } from '@sl-design-system/tree';
 import { Code } from '@sl-design-system/doc-components/code/code.js';
 import { Code as CodeBlock } from '@sl-design-system/doc-components/code-block/code-block.js';
 import { CodeExample } from '@sl-design-system/doc-components/code-example/code-example.js';
@@ -107,7 +110,22 @@ import { SiteNav } from '@sl-design-system/doc-components/site-nav/site-nav.js';
 setup();
 
 // Icons used in the documentation templates
-Icon.register(faBug, faCircleExclamation, faCode, faFileLines);
+Icon.register(faBug, faCircleExclamation, faCode, faFileLines, faFolder, faFolderOpen);
+
+// Lets a page give a tree its data without a script: `<sl-tree data-items='[...]'>`, where each
+// item is `{ id, label, level, expandable?, expanded?, selected? }`. Expandable items get a folder
+// icon, the others a file icon.
+document.querySelectorAll('sl-tree[data-items]').forEach(tree => {
+  tree.dataSource = new FlatTreeDataSource(JSON.parse(tree.dataset.items), {
+    getIcon: (item, expanded) => (item.expandable ? (expanded ? 'far-folder-open' : 'far-folder') : 'far-file-lines'),
+    getId: item => item.id,
+    getLabel: item => item.label,
+    getLevel: item => item.level,
+    isExpandable: item => !!item.expandable,
+    isExpanded: item => !!item.expanded,
+    isSelected: item => !!item.selected
+  });
+});
 
 // Icons used in the code examples
 Icon.register(

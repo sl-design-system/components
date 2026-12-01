@@ -200,10 +200,6 @@ dl {
   }
 }
 
-.content p.package-name {
-  color: var(--sl-color-foreground-subtlest);
-  font-size: 0.875em;
-}
 
 .component-resources {
   align-items: center;

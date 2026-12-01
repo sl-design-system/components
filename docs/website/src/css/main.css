@@ -831,6 +831,7 @@ a.explore-card {
     align-items: center;
     color: var(--sl-color-foreground-plain);
     display: inline-flex;
+    gap: 0.25em;
     min-block-size: 44px;
 
     @media (width >= 640px) {

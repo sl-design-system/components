@@ -74,7 +74,9 @@ so you toggle it by calling `togglePopover()` (or `showPopover()` / `hidePopover
   </doc-component-anatomy-item>
 </doc-component-anatomy>
 
-## Position
+## Examples
+
+### Position
 
 Use the `position` attribute to place the popover relative to its anchor. Besides `top`, `right`,
 `bottom` and `left`, each side also has `-start` and `-end` variants.
@@ -83,7 +85,7 @@ Use the `position` attribute to place the popover relative to its anchor. Beside
 <sl-popover anchor="trigger" position="right-start">…</sl-popover>
 ```
 
-## Rich content
+### Rich content
 
 Because the popover is non-modal and accepts any markup, you can include headings, paragraphs and
 interactive controls such as buttons.

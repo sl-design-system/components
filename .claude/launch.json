@@ -1,0 +1,23 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "docs-website",
+      "runtimeExecutable": "yarn",
+      "runtimeArgs": ["workspace", "@sl-design-system/website-v2", "start", "--port=8081"],
+      "port": 8081
+    },
+    {
+      "name": "storybook",
+      "runtimeExecutable": "yarn",
+      "runtimeArgs": ["start"],
+      "port": 6006
+    },
+    {
+      "name": "website-legacy",
+      "runtimeExecutable": "yarn",
+      "runtimeArgs": ["workspace", "@sl-design-system/website", "start"],
+      "port": 8000
+    }
+  ]
+}

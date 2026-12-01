@@ -56,7 +56,7 @@ and slots for action buttons. For simple alert/confirm messages, the
   <doc-component-anatomy-item slot="list" selector="::part(body)" heading="Body">
     Holds the content of the dialog, such as a message or a short form.
   </doc-component-anatomy-item>
-  <doc-component-anatomy-item slot="list" selector="::part(footer)" heading="Actions">
+  <doc-component-anatomy-item slot="list" selector="[part='footer'] sl-button-bar" heading="Actions">
     The buttons that complete or cancel the task, with the most important one last.
   </doc-component-anatomy-item>
   <doc-component-anatomy-item slot="list" selector="::part(dialog)" heading="Container">

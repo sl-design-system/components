@@ -181,6 +181,10 @@ customElements.define('doc-page-toc', PageToc);
 customElements.define('doc-sidebar', Sidebar);
 customElements.define('doc-site-nav', SiteNav);
 
-// Re-exported so page scripts can `import { MessageDialog } from '@sl-design-system/message-dialog'`;
-// the import map in base.njk points that specifier at this bundle.
+// Lets example scripts in pages use `import { MessageDialog } from '@sl-design-system/message-dialog'`,
+// so the code shown is what users write. Browsers can't resolve bare package names, and the site
+// only serves this one bundle, so the import map in base.njk maps the name to this file and the
+// export below provides the class. Importing it from here also reuses the already registered
+// element instead of loading a second copy. To support another package in page scripts, add both
+// an export here and an entry in the import map.
 export { MessageDialog };

@@ -4,10 +4,14 @@
   /*
    * The sunken surface is a translucent overlay, so put it on top of the opaque
    * base surface. Otherwise content shows through the sticky top bar on small screens.
+   * The menu's header uses the same surface, so the top bar doesn't change color
+   * when the menu opens.
    */
-  background:
+  --_surface:
     linear-gradient(var(--sl-elevation-surface-raised-sunken) 0 0),
     var(--sl-elevation-surface-base-default);
+
+  background: var(--_surface);
   block-size: 100dvh;
   border-inline-end: var(--sl-size-borderWidth-default) solid var(--sl-color-border-plain);
   display: flex;
@@ -179,6 +183,7 @@ dialog {
   }
 
   header {
+    background: var(--_surface);
     border-block-end: var(--sl-size-borderWidth-default) solid var(--sl-color-border-plain);
   }
 

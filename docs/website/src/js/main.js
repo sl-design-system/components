@@ -112,6 +112,11 @@ setup();
 // Icons used in the documentation templates
 Icon.register(faBug, faCircleExclamation, faCode, faFileLines, faFolder, faFolderOpen);
 
+// Lets a page show a message dialog without a script: `<sl-message-dialog data-config='{...}'>`.
+document.querySelectorAll('sl-message-dialog[data-config]').forEach(dialog => {
+  dialog.config = JSON.parse(dialog.dataset.config);
+});
+
 // Lets a page give a tree its data without a script: `<sl-tree data-items='[...]'>`, where each
 // item is `{ id, label, level, expandable?, expanded?, selected? }`. Expandable items get a folder
 // icon, the others a file icon.

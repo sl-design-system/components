@@ -19,6 +19,47 @@ in your markup, you call a static method that shows the dialog and returns a pro
 
 For richer, custom modals, use the [dialog](/components/overlay/dialog) component instead.
 
+## Anatomy
+
+<style>
+  /* Show this closed message dialog inline in the page, instead of in the top layer. */
+  #anatomy-message-dialog::part(dialog) {
+    box-shadow: var(--sl-elevation-shadow-overlay);
+    display: flex;
+    margin: 0;
+    max-inline-size: 100%;
+    opacity: 1;
+    position: static;
+    scale: 1;
+  }
+</style>
+
+<doc-component-anatomy>
+  <sl-message-dialog
+    id="anatomy-message-dialog"
+    style="display: block;"
+    data-config='{
+      "title": "Delete item",
+      "message": "Are you sure you want to delete this item? This action cannot be undone.",
+      "buttons": [
+        { "text": "Cancel", "fill": "outline", "variant": "primary" },
+        { "text": "Delete", "variant": "primary" }
+      ]
+    }'></sl-message-dialog>
+  <doc-component-anatomy-item slot="list" selector="h1" heading="Title">
+    Tells users what the message is about.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item slot="list" selector="p" heading="Message">
+    Explains what happened or what the user is about to do.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item slot="list" selector="sl-button-bar" heading="Buttons">
+    Lets users dismiss the dialog or confirm the action, with the most important button last.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item slot="list" selector="::part(dialog)" heading="Container">
+    Raises the dialog above the page, which is dimmed behind it while the dialog is open.
+  </doc-component-anatomy-item>
+</doc-component-anatomy>
+
 ## Alert
 
 `MessageDialog.alert()` shows a message with a single OK button. It resolves when the user

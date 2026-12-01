@@ -61,6 +61,7 @@ export const templates = {
   'sl.grid.cancelSelection': 'Anuluj wybór',
   'sl.grid.filterByValue': str`Filtruj według ${0}`,
   'sl.grid.grandTotals.average': 'śr.',
+  'sl.grid.grandTotals.averageFull': 'średnia',
   'sl.grid.grandTotals.format.count': 'Liczba',
   'sl.grid.grandTotals.format.fraction': 'Ułamki',
   'sl.grid.grandTotals.format.percentage': 'Procent',

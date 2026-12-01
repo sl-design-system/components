@@ -558,6 +558,10 @@
   <source>avg.</source>
   <target>śr.</target>
 </trans-unit>
+<trans-unit id="sl.grid.grandTotals.averageFull">
+  <source>average</source>
+  <target>średnia</target>
+</trans-unit>
 <trans-unit id="sl.grid.grandTotals.format.count">
   <source>Count</source>
   <target>Liczba</target>

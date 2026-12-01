@@ -558,6 +558,10 @@
   <source>avg.</source>
   <target>gem.</target>
 </trans-unit>
+<trans-unit id="sl.grid.grandTotals.averageFull">
+  <source>average</source>
+  <target>gemiddelde</target>
+</trans-unit>
 <trans-unit id="sl.grid.grandTotals.format.count">
   <source>Count</source>
   <target>Aantal</target>

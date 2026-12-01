@@ -22,6 +22,7 @@ import {
 } from 'lit';
 import { property, state } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
+import { ref } from 'lit/directives/ref.js';
 import {
   type GridGrandTotals,
   type GridGrandTotalsFormat,
@@ -95,6 +96,29 @@ let nextHeaderCellId = 0;
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export class GridColumn<T = any> extends LitElement {
+  #averageObserver?: ResizeObserver;
+
+  #observeAverage = (element?: Element): void => {
+    this.#averageObserver?.disconnect();
+
+    const measurement = element?.querySelector('.grand-totals-average-measure');
+    if (element && measurement) {
+      this.#averageObserver ??= new ResizeObserver(entries => {
+        const container = entries[0]?.target.closest('.grand-totals-average'),
+          full = container?.querySelector('.grand-totals-average-measure');
+
+        if (container && full) {
+          container.toggleAttribute(
+            'data-abbreviated',
+            full.getBoundingClientRect().width > container.getBoundingClientRect().width
+          );
+        }
+      });
+      this.#averageObserver.observe(element);
+      this.#averageObserver.observe(measurement);
+    }
+  };
+
   /** The parent grid. */
   #grid?: Grid<T>;
 
@@ -289,6 +313,7 @@ export class GridColumn<T = any> extends LitElement {
   }
 
   override disconnectedCallback(): void {
+    this.#averageObserver?.disconnect();
     this.#grid?.removeEventListener('sl-grid-state-change', this.#onStateChanged);
     this.#grid = undefined;
 
@@ -476,11 +501,18 @@ export class GridColumn<T = any> extends LitElement {
     const classes = this.getClasses(),
       parts = ['grand-totals', ...this.getParts()],
       content = this.renderGrandTotalsContent(totals),
+      average = msg('average', { id: 'sl.grid.grandTotals.averageFull' }),
       // Truncate long text, like in the data cells, and show the full text in a tooltip
       display =
-        this.ellipsizeText && typeof content === 'string'
-          ? html`<sl-ellipsize-text>${content}</sl-ellipsize-text>`
-          : content;
+        this.grandTotals === undefined &&
+        this.grandTotalsType === 'number' &&
+        this.getGrandTotalsFormat() === 'average' &&
+        typeof content === 'string' &&
+        content.startsWith(`${average} `)
+          ? this.#renderAdaptiveAverage(content, average)
+          : this.ellipsizeText && typeof content === 'string'
+            ? html`<sl-ellipsize-text>${content}</sl-ellipsize-text>`
+            : content;
 
     return html`
       <td
@@ -522,7 +554,7 @@ export class GridColumn<T = any> extends LitElement {
     }
 
     const prefix =
-        format === 'average' ? `${msg('avg.', { id: 'sl.grid.grandTotals.average' })} ` : '',
+        format === 'average' ? `${msg('average', { id: 'sl.grid.grandTotals.averageFull' })} ` : '',
       suffix = this.grandTotalsLabel ? ` ${this.grandTotalsLabel}${this.#getScopeLabel()}` : '';
 
     return `${prefix}${value}${suffix}`;
@@ -688,6 +720,24 @@ export class GridColumn<T = any> extends LitElement {
         menuButton.button.focus();
       }
     }
+  }
+
+  #renderAdaptiveAverage(content: string, average: string): TemplateResult {
+    const abbreviated = `${msg('avg.', { id: 'sl.grid.grandTotals.average' })}${content.slice(average.length)}`,
+      display = (text: string) =>
+        this.ellipsizeText ? html`<sl-ellipsize-text>${text}</sl-ellipsize-text>` : text;
+
+    return html`
+      <span
+        ${ref(this.#observeAverage)}
+        class="grand-totals-average"
+        style="text-align: ${this.align ?? 'start'}">
+        <span class="visually-hidden">${content}</span>
+        <span aria-hidden="true" class="grand-totals-average-full">${display(content)}</span>
+        <span aria-hidden="true" class="grand-totals-average-short">${display(abbreviated)}</span>
+        <span aria-hidden="true" class="grand-totals-average-measure">${content}</span>
+      </span>
+    `;
   }
 
   #renderUnavailableGrandTotals(): TemplateResult {

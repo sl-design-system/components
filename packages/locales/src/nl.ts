@@ -61,6 +61,7 @@ export const templates = {
   'sl.grid.cancelSelection': 'Annuleer selectie',
   'sl.grid.filterByValue': str`Filter op ${0}`,
   'sl.grid.grandTotals.average': 'gem.',
+  'sl.grid.grandTotals.averageFull': 'gemiddelde',
   'sl.grid.grandTotals.format.count': 'Aantal',
   'sl.grid.grandTotals.format.fraction': 'Breuken',
   'sl.grid.grandTotals.format.percentage': 'Percentage',

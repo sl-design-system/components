@@ -638,6 +638,38 @@ tr[part~='grand-totals-row'] {
       min-inline-size: 0;
     }
 
+    .grand-totals-with-menu > span:first-child:has(.grand-totals-average) {
+      flex: 1 1 0;
+    }
+
+    .grand-totals-average {
+      display: block;
+      flex: 1 1 0;
+      inline-size: 100%;
+      min-inline-size: 0;
+      position: relative;
+    }
+
+    .grand-totals-average-measure {
+      inline-size: max-content;
+      position: absolute;
+      visibility: hidden;
+      white-space: nowrap;
+    }
+
+    .grand-totals-average-full {
+      display: block;
+    }
+
+    .grand-totals-average-short,
+    .grand-totals-average[data-abbreviated] .grand-totals-average-full {
+      display: none;
+    }
+
+    .grand-totals-average[data-abbreviated] .grand-totals-average-short {
+      display: block;
+    }
+
     sl-menu-button {
       margin-block: calc(var(--_body-cell-padding-block) * -1);
     }

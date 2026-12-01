@@ -558,6 +558,10 @@
   <source>avg.</source>
   <target>prom.</target>
 </trans-unit>
+<trans-unit id="sl.grid.grandTotals.averageFull">
+  <source>average</source>
+  <target>promedio</target>
+</trans-unit>
 <trans-unit id="sl.grid.grandTotals.format.count">
   <source>Count</source>
   <target>Recuento</target>

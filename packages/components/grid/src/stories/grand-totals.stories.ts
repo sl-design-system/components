@@ -34,6 +34,10 @@ export const Basic: Story = {
       totals row is shown at the bottom by default and stays visible while you scroll.
     </p>
     <p>
+      Average totals show the full word "average" when it fits, or an abbreviation in narrower
+      columns. Screen readers always receive the full word.
+    </p>
+    <p>
       There is no <code>grand-totals-type</code> for every kind of total. For example, the "Class"
       column shows how many different classes there are, which can't be calculated from its values
       by the grid. For such cases, set the <code>grandTotals</code> property on the column to your

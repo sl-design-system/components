@@ -1,9 +1,12 @@
+import { configureLocalization } from '@lit/localize';
 import { ArrayListDataSource, FetchListDataSource } from '@sl-design-system/data-source';
+import { templates as polishTemplates } from '@sl-design-system/locales/pl.js';
 import { type MenuButton } from '@sl-design-system/menu';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
+import { type GridColumn } from './column.js';
 import { type Grid } from './grid.js';
 import './register.js';
 
@@ -35,6 +38,16 @@ describe('sl-grid grand totals row', () => {
       // The text of the format menu is not part of the total
       const clone = cell.cloneNode(true) as HTMLElement;
 
+      cell.querySelectorAll('.grand-totals-average').forEach((average, index) => {
+        const visible = average.querySelector(
+            average.hasAttribute('data-abbreviated')
+              ? '.grand-totals-average-short'
+              : '.grand-totals-average-full'
+          ),
+          cloneAverage = clone.querySelectorAll('.grand-totals-average')[index];
+
+        cloneAverage?.replaceWith(document.createTextNode(visible?.textContent ?? ''));
+      });
       clone.querySelectorAll('sl-menu-button').forEach(menu => menu.remove());
       clone.querySelectorAll('.visually-hidden').forEach(text => text.remove());
 
@@ -395,7 +408,139 @@ describe('sl-grid grand totals row', () => {
       column.grandTotalsFormat = 'average';
       await wait(el);
 
-      expect(getCells()).to.deep.equal(['-', 'avg. 6']);
+      expect(getCells()[0]).to.equal('-');
+      expect(getCells()[1]).to.match(/^(average|avg\.)\s*6/);
+    });
+  });
+
+  describe('adaptive average label', () => {
+    beforeEach(async () => {
+      el = await fixture(html`
+        <sl-grid style="width: 240px" .items=${students}>
+          <sl-grid-column
+            width="40"
+            path="grade"
+            grand-totals-type="number"
+            grand-totals-format="average"></sl-grid-column>
+        </sl-grid>
+      `);
+      await wait(el);
+    });
+
+    it('should use the full word when it fits and abbreviate when the column narrows', async () => {
+      const average = el.renderRoot.querySelector<HTMLElement>('.grand-totals-average')!,
+        measurement = average.querySelector<HTMLElement>('.grand-totals-average-measure')!;
+
+      await expect.poll(() => average.hasAttribute('data-abbreviated')).toBe(false);
+      expect(measurement.getBoundingClientRect().width).to.be.at.most(
+        average.getBoundingClientRect().width
+      );
+      expect(getCells()).to.deep.equal(['average 6']);
+
+      const padding = el.getBoundingClientRect().width - average.getBoundingClientRect().width,
+        fullWidth = measurement.getBoundingClientRect().width;
+
+      el.style.width = `${padding + fullWidth - 1}px`;
+      await expect.poll(() => average.hasAttribute('data-abbreviated')).toBe(true);
+      expect(measurement.getBoundingClientRect().width).to.be.greaterThan(
+        average.getBoundingClientRect().width
+      );
+      expect(getCells()).to.deep.equal(['avg. 6']);
+      expect(average.querySelector('.visually-hidden')?.textContent).to.equal('average 6');
+
+      el.style.width = `${padding + fullWidth + 1}px`;
+      await expect.poll(() => average.hasAttribute('data-abbreviated')).toBe(false);
+      expect(getCells()).to.deep.equal(['average 6']);
+    });
+
+    it('should reconsider the available space when the total label changes', async () => {
+      const average = el.renderRoot.querySelector<HTMLElement>('.grand-totals-average')!,
+        column = el.querySelector<GridColumn<Student>>('sl-grid-column')!;
+
+      await expect.poll(() => average.hasAttribute('data-abbreviated')).toBe(false);
+      column.grandTotalsLabel = 'students with a grade in the selected school year';
+      await wait(el);
+
+      await expect.poll(() => average.hasAttribute('data-abbreviated')).toBe(true);
+      expect(getCells()).to.deep.equal([
+        'avg. 6 students with a grade in the selected school year'
+      ]);
+
+      column.grandTotalsLabel = undefined;
+      await wait(el);
+      await expect.poll(() => average.hasAttribute('data-abbreviated')).toBe(false);
+    });
+
+    it('should account for the format menu and preserve ellipsizing', async () => {
+      el.ellipsizeText = true;
+      el.querySelector<GridColumn<Student>>('sl-grid-column')!.grandTotalsMenu = true;
+      await wait(el);
+
+      const average = el.renderRoot.querySelector<HTMLElement>('.grand-totals-average')!,
+        measurement = average.querySelector<HTMLElement>('.grand-totals-average-measure')!;
+
+      await expect.poll(() => average.hasAttribute('data-abbreviated')).toBe(false);
+      expect(average.querySelector('.grand-totals-average-full sl-ellipsize-text')).to.exist;
+
+      el.style.width = '105px';
+      await expect.poll(() => average.hasAttribute('data-abbreviated')).toBe(true);
+      expect(measurement.getBoundingClientRect().width).to.be.greaterThan(
+        average.getBoundingClientRect().width
+      );
+      expect(
+        average.querySelector('.grand-totals-average-short sl-ellipsize-text')?.textContent
+      ).to.equal('avg. 6');
+      expect(el.renderRoot.querySelector('sl-menu-button')).to.exist;
+    });
+
+    it('should keep adapting after moving the totals row to the top', async () => {
+      el.grandTotalsPosition = 'top';
+      await wait(el);
+
+      const average = el.thead.querySelector<HTMLElement>('.grand-totals-average')!;
+
+      el.style.width = '80px';
+      await expect.poll(() => average.hasAttribute('data-abbreviated')).toBe(true);
+      expect(getCells()).to.deep.equal(['avg. 6']);
+    });
+
+    it('should keep adapting after the grid is reconnected', async () => {
+      const parent = el.parentElement!;
+
+      el.remove();
+      parent.append(el);
+      await wait(el);
+
+      const average = el.renderRoot.querySelector<HTMLElement>('.grand-totals-average')!;
+
+      el.style.width = '80px';
+      await expect.poll(() => average.hasAttribute('data-abbreviated')).toBe(true);
+    });
+
+    it('should use the full Polish word for screen readers even when abbreviated visually', async () => {
+      const { setLocale } = configureLocalization({
+        sourceLocale: 'en',
+        targetLocales: ['pl'],
+        loadLocale: () => Promise.resolve({ templates: polishTemplates })
+      });
+
+      try {
+        await setLocale('pl');
+        await wait(el);
+        const average = el.renderRoot.querySelector<HTMLElement>('.grand-totals-average')!;
+
+        await expect.poll(() => getCells()[0]).toBe('średnia 6');
+        el.style.width = '80px';
+        await expect.poll(() => average.hasAttribute('data-abbreviated')).toBe(true);
+        expect(getCells()).to.deep.equal(['śr. 6']);
+        expect(average.querySelector('.visually-hidden')?.textContent).to.equal('średnia 6');
+        expect(average.querySelector('.grand-totals-average-short')).to.have.attribute(
+          'aria-hidden',
+          'true'
+        );
+      } finally {
+        await setLocale('en');
+      }
     });
   });
 
@@ -420,7 +565,7 @@ describe('sl-grid grand totals row', () => {
     });
 
     it('should show averages with a label', () => {
-      expect(getCells()[1]).to.match(/^avg\.\s*6/);
+      expect(getCells()[1]).to.match(/^(average|avg\.)\s*6/);
     });
 
     it('should apply the grid format to boolean columns without a fixed format', async () => {

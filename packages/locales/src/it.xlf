@@ -558,6 +558,10 @@
   <source>avg.</source>
   <target>media</target>
 </trans-unit>
+<trans-unit id="sl.grid.grandTotals.averageFull">
+  <source>average</source>
+  <target>media</target>
+</trans-unit>
 <trans-unit id="sl.grid.grandTotals.format.count">
   <source>Count</source>
   <target>Conteggio</target>

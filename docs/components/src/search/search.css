@@ -1,6 +1,7 @@
 /* stylelint-disable custom-property-pattern */
 
 :host {
+  container-type: inline-size;
   display: block;
 }
 
@@ -74,6 +75,14 @@ dialog {
         opacity: 0;
       }
     }
+  }
+
+  /*
+   * The dark theme's `--sl-color-blanket-plain` is based on `grey-900`, which is white in the
+   * dark palette, so it lightens the page instead of dimming it. Dim with black until it's fixed.
+   */
+  :host-context([data-color-scheme='dark']) &[open]::backdrop {
+    background: color-mix(in srgb, black calc(var(--sl-opacity-moderate) * 100%), transparent);
   }
 
   &::backdrop {
@@ -159,4 +168,20 @@ sl-search-field {
 .result-path {
   color: var(--sl-color-foreground-subtle);
   font: var(--sl-text-body-sm);
+}
+
+/* When there is no room for the text, show only the icon */
+@container (inline-size < 120px) {
+  button {
+    aspect-ratio: 1;
+    background: transparent;
+    border-color: transparent;
+    justify-content: center;
+    padding: 0;
+
+    span,
+    kbd {
+      display: none;
+    }
+  }
 }

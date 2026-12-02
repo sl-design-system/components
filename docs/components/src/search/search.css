@@ -60,17 +60,27 @@ button {
   }
 }
 
+/*
+ * The dialog covers the whole viewport, so it catches all scrolling: as a scroll container with
+ * `overscroll-behavior: contain` the page behind it doesn't scroll. The panel is the `.container`.
+ */
 dialog {
   background: transparent;
+  block-size: 100dvh;
   border: 0;
-  inline-size: min(680px, calc(100dvw - var(--sl-size-600)));
-  margin: 12vh auto auto;
-  max-block-size: 76dvh;
-  overflow: visible;
-  padding: 0;
+  box-sizing: border-box;
+  inline-size: 100dvw;
+  margin: 0;
+  max-block-size: none;
+  max-inline-size: none;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 12vh var(--sl-size-300) var(--sl-size-300);
 
   &[open] {
+    align-items: flex-start;
     display: flex;
+    justify-content: center;
 
     &::backdrop {
       backdrop-filter: blur(3px);
@@ -105,7 +115,7 @@ dialog {
   box-shadow: var(--sl-elevation-shadow-overlay);
   display: flex;
   flex-direction: column;
-  inline-size: 100%;
+  inline-size: min(680px, 100%);
   max-block-size: 76dvh;
   overflow: hidden;
 }
@@ -175,6 +185,7 @@ button.cancel {
   flex: 1;
   min-block-size: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding-block-end: var(--sl-size-150);
 }
 
@@ -221,6 +232,11 @@ button.cancel {
   padding: 0;
 }
 
+/* Without section headings, keep the results clear of the filters (or the field on small screens). */
+.results {
+  padding-block-start: var(--sl-size-100);
+}
+
 [role='option'],
 .jump a {
   align-items: center;
@@ -238,21 +254,6 @@ button.cancel {
 
   &.active {
     background: var(--sl-color-background-selected-subtlest);
-  }
-}
-
-.recent [role='option'] {
-  padding-block: var(--sl-size-100);
-
-  .option-text {
-    align-items: baseline;
-    flex-direction: row;
-    gap: var(--sl-size-100);
-  }
-
-  .tile {
-    block-size: var(--sl-size-400);
-    inline-size: var(--sl-size-400);
   }
 }
 
@@ -312,6 +313,10 @@ mark {
   font: var(--sl-text-body-sm);
 }
 
+.option-meta {
+  color: var(--sl-color-foreground-subtlest);
+}
+
 .option-description {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -319,7 +324,7 @@ mark {
 }
 
 /* The path is shown in the results only on small screens; the category is on the right. */
-.options:not(.recent) .option-path {
+.options .option-path {
   display: none;
 }
 
@@ -416,11 +421,7 @@ kbd {
 /* Small screens: the search takes over the whole screen. */
 @media (width < 640px) {
   dialog {
-    block-size: 100dvh;
-    inline-size: 100dvw;
-    margin: 0;
-    max-block-size: none;
-    max-inline-size: none;
+    padding: 0;
   }
 
   .container {
@@ -465,7 +466,7 @@ kbd {
     }
   }
 
-  .options:not(.recent) {
+  .options {
     .option-title {
       color: var(--sl-color-foreground-accent-blue-bold);
     }
@@ -484,8 +485,7 @@ kbd {
     }
   }
 
-  /* Recent pages and the "Jump to" links are a single column, title above path. */
-  .recent [role='option'],
+  /* The "Jump to" links are a single column, title above description. */
   .jump a {
     align-items: center;
     min-block-size: 56px;

@@ -169,7 +169,10 @@ export default async function (eleventyConfig) {
       getTitle: doc =>
         doc.querySelector('h1.element-title')?.textContent ??
         (doc.querySelector('title')?.textContent ?? '').replace(/\s*\|\s*SL Design System\s*$/, ''),
-      getDescription: doc => doc.querySelector('main.content p')?.textContent ?? '',
+      // The page's `description` front matter, else its first paragraph
+      getDescription: doc =>
+        doc.querySelector('meta[name="description"]')?.getAttribute('content') ||
+        (doc.querySelector('main.content p')?.textContent ?? ''),
       getContent: doc => doc.querySelector('main.content')?.textContent ?? '',
       // The component page's status badge (stable, preview or draft); the API reference has none
       getStatus: doc => {

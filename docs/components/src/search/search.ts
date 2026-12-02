@@ -80,7 +80,7 @@ const SEARCH_FIELDS = ['t', 'h', 'c'];
 const RECENT_KEY = 'sl-docs-recent-searches';
 
 /** The number of recently opened pages to remember. */
-const RECENT_MAX = 5;
+const RECENT_MAX = 3;
 
 /** Below this width the search takes over the whole screen. */
 const SMALL_SCREEN = '(width < 640px)';
@@ -205,7 +205,7 @@ export class Search extends ScopedElementsMixin(LitElement) {
 
   @query('dialog') dialog?: HTMLDialogElement;
 
-  @query('sl-search-field') searchField?: HTMLElement;
+  @query('sl-search-field') searchField?: SearchField;
 
   /** Show only a search icon as the button, for tight spaces such as a top bar. */
   @property({ type: Boolean, reflect: true }) compact?: boolean;
@@ -234,13 +234,11 @@ export class Search extends ScopedElementsMixin(LitElement) {
   /** Whether the screen is small, so the search takes over the whole screen. */
   @state() small = this.#mediaQuery.matches;
 
-  /** The results that match the filter, in the order they are shown: grouped, then ranked. */
+  /** The results that match the filter, most relevant first. */
   get visibleResults(): SearchResultItem[] {
-    const order = GROUPS.map(group => group.id);
-
-    return this.results
-      .filter(result => this.small || this.filter === 'all' || groupOf(result) === this.filter)
-      .sort((a, b) => order.indexOf(groupOf(a)) - order.indexOf(groupOf(b)));
+    return this.results.filter(
+      result => this.small || this.filter === 'all' || groupOf(result) === this.filter
+    );
   }
 
   /** The options the arrow keys move through: the results, or the recent pages when empty. */
@@ -349,18 +347,7 @@ export class Search extends ScopedElementsMixin(LitElement) {
                 class="options recent"
                 id="search-options"
                 role="listbox">
-                ${this.recent.map((item, index) =>
-                  this.#renderOption(
-                    item,
-                    index,
-                    html`
-                      <span class="option-title ${groupOf(item) === 'api-reference' ? 'code' : ''}">
-                        ${item.title}
-                      </span>
-                      <span class="option-path">${this.#pathOf(item)}</span>
-                    `
-                  )
-                )}
+                ${this.recent.map((item, index) => this.#renderResult(item, index))}
               </ul>
             `
           : nothing
@@ -397,7 +384,10 @@ export class Search extends ScopedElementsMixin(LitElement) {
 
     const filters = [
       { id: 'all' as const, label: 'All', count: this.results.length },
-      ...GROUPS.map(group => ({ ...group, count: counts.get(group.id) ?? 0 }))
+      // Only offer the groups that have results
+      ...GROUPS.map(group => ({ ...group, count: counts.get(group.id) ?? 0 })).filter(
+        group => group.count > 0
+      )
     ];
 
     return html`
@@ -408,14 +398,14 @@ export class Search extends ScopedElementsMixin(LitElement) {
         class="filters"
         fill="outline"
         shape="pill"
-        size="sm">
+        size="md">
         ${filters.map(
           filter => html`
-            <sl-toggle-button
-              .pressed=${live(this.filter === filter.id)}
-              ?disabled=${filter.count === 0}
-              data-filter=${filter.id}>
-              ${filter.label} <sl-badge>${filter.count}</sl-badge>
+            <sl-toggle-button .pressed=${live(this.filter === filter.id)} data-filter=${filter.id}>
+              ${filter.label}
+              <sl-badge emphasis=${this.filter === filter.id ? 'bold' : nothing}>
+                ${filter.count}
+              </sl-badge>
             </sl-toggle-button>
           `
         )}
@@ -427,58 +417,53 @@ export class Search extends ScopedElementsMixin(LitElement) {
     const results = this.visibleResults;
 
     return html`
-      <ul aria-label="Search results" class="options" id="search-options" role="listbox">
-        ${results.map((result, index) => {
-          const group = groupOf(result),
-            previous = results[index - 1];
-
-          return html`
-            ${
-              !previous || groupOf(previous) !== group
-                ? html`<li class="heading" role="presentation">${groupLabel(group)}</li>`
-                : nothing
-            }
-            ${this.#renderOption(
-              result,
-              index,
-              html`
-                <span class="option-heading">
-                  <span class="option-title ${group === 'api-reference' ? 'code' : ''}">
-                    ${this.#highlight(result.title)}
-                  </span>
-                  ${
-                    result.status
-                      ? html`
-                          <sl-badge
-                            color=${
-                              result.status === 'stable'
-                                ? 'green'
-                                : result.status === 'preview'
-                                  ? 'blue'
-                                  : 'grey'
-                            }>
-                            ${result.status.charAt(0).toUpperCase() + result.status.slice(1)}
-                          </sl-badge>
-                        `
-                      : nothing
-                  }
-                </span>
-                ${
-                  result.description
-                    ? html`<span class="option-description">${result.description}</span>`
-                    : nothing
-                }
-                <span class="option-path">${this.#pathOf(result)}</span>
-              `,
-              html`
-                <span class="option-meta">${result.category || groupLabel(group)}</span>
-                <span class="option-open">Open <kbd>↵</kbd></span>
-              `
-            )}
-          `;
-        })}
+      <ul aria-label="Search results" class="options results" id="search-options" role="listbox">
+        ${results.map((result, index) => this.#renderResult(result, index))}
       </ul>
     `;
+  }
+
+  /** A result, or a recent page: icon, title, status, description and where it lives. */
+  #renderResult(result: SearchResultItem, index: number): TemplateResult {
+    const group = groupOf(result);
+
+    return this.#renderOption(
+      result,
+      index,
+      html`
+        <span class="option-heading">
+          <span class="option-title ${group === 'api-reference' ? 'code' : ''}">
+            ${this.#highlight(result.title)}
+          </span>
+          ${
+            result.status
+              ? html`
+                  <sl-badge
+                    color=${
+                      result.status === 'stable'
+                        ? 'green'
+                        : result.status === 'preview'
+                          ? 'blue'
+                          : 'grey'
+                    }>
+                    ${result.status.charAt(0).toUpperCase() + result.status.slice(1)}
+                  </sl-badge>
+                `
+              : nothing
+          }
+        </span>
+        ${
+          result.description
+            ? html`<span class="option-description">${result.description}</span>`
+            : nothing
+        }
+        <span class="option-path">${this.#pathOf(result)}</span>
+      `,
+      html`
+        <span class="option-meta">${result.category || groupLabel(group)}</span>
+        <span class="option-open">Open <kbd>↵</kbd></span>
+      `
+    );
   }
 
   #renderOption(
@@ -544,14 +529,20 @@ export class Search extends ScopedElementsMixin(LitElement) {
       return;
     }
 
+    // Start each search afresh: an empty field shows the recent pages and the "Jump to" links
+    this.searchField?.clear();
+    this.query = '';
+    this.results = [];
+    this.filter = 'all';
+    this.activeIndex = -1;
+
     this.recent = this.#loadRecent();
     this.dialog?.showModal();
-    this.activeIndex = this.query ? (this.visibleResults.length ? 0 : -1) : -1;
 
     void this.#loadIndex();
 
     requestAnimationFrame(() => {
-      this.renderRoot.querySelector<HTMLElement>('sl-search-field')?.focus();
+      this.searchField?.focus();
     });
   }
 
@@ -572,6 +563,9 @@ export class Search extends ScopedElementsMixin(LitElement) {
           fields: SEARCH_FIELDS
         });
         this.#map = data.map;
+
+        // Show the recent pages as they are now, not as they were when they were opened
+        this.recent = this.#loadRecent();
       } catch {
         // Leave the index undefined; searches will simply return no results.
       } finally {
@@ -590,6 +584,8 @@ export class Search extends ScopedElementsMixin(LitElement) {
         ? (recent as SearchResultItem[])
             .filter(item => item?.url && item?.title)
             .slice(0, RECENT_MAX)
+            // Use the page's current data from the index, once it's loaded
+            .map(item => this.#map.find(page => page.url === item.url) ?? item)
         : [];
     } catch {
       return [];
@@ -597,10 +593,10 @@ export class Search extends ScopedElementsMixin(LitElement) {
   }
 
   #saveRecent(item: SearchResultItem): void {
-    const { title, url, icon, section, category } = item,
+    const { title, description, url, icon, section, category, status } = item,
       recent = [
-        { title, url, icon, section, category, description: '' },
-        ...this.#loadRecent().filter(page => page.url !== url)
+        { title, description, url, icon, section, category, status },
+        ...this.#loadRecent().filter(page => page.url !== item.url)
       ].slice(0, RECENT_MAX);
 
     try {
@@ -615,6 +611,12 @@ export class Search extends ScopedElementsMixin(LitElement) {
   }
 
   #search(query: string): void {
+    // The search field emits again on Enter: keep the results and the highlighted one, so Enter
+    // opens the result the user navigated to instead of the first one
+    if (query.trim() === this.query && this.results.length) {
+      return;
+    }
+
     this.query = query.trim();
 
     if (!this.query || !this.#index) {
@@ -695,21 +697,10 @@ export class Search extends ScopedElementsMixin(LitElement) {
   }
 
   #onBackdropClick(event: MouseEvent): void {
-    const dialog = this.dialog;
-
-    if (!dialog || dialog !== event.composedPath()[0]) {
-      return;
-    }
-
-    const rect = dialog.getBoundingClientRect();
-
-    if (
-      event.clientY < rect.top ||
-      event.clientY > rect.bottom ||
-      event.clientX < rect.left ||
-      event.clientX > rect.right
-    ) {
-      dialog.close();
+    // The dialog covers the viewport around the panel: a click on the dialog itself, not on
+    // anything inside it, is a click outside the panel
+    if (this.dialog && event.composedPath()[0] === this.dialog) {
+      this.dialog.close();
     }
   }
 

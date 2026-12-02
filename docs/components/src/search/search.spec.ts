@@ -83,6 +83,50 @@ describe('doc-search', () => {
 
       expect(el.renderRoot.querySelector('dialog')!.open).to.be.true;
     });
+
+    it('should show the 3 most recent pages like search results', async () => {
+      const pages = [1, 2, 3, 4, 5].map(n => ({
+        title: `Page ${n}`,
+        description: `Description ${n}`,
+        url: `/components/actions/page-${n}`,
+        icon: '',
+        section: 'components',
+        category: 'Actions',
+        status: 'stable'
+      }));
+      localStorage.setItem('sl-docs-recent-searches', JSON.stringify(pages));
+
+      (el as LitElement & { show(): void }).show();
+      await el.updateComplete;
+
+      const options = Array.from(el.renderRoot.querySelectorAll('.recent [role="option"]'));
+      expect(
+        options.map(option => option.querySelector('.option-title')?.textContent?.trim())
+      ).to.deep.equal(['Page 1', 'Page 2', 'Page 3']);
+      expect(options[0].querySelector('sl-badge')).to.exist;
+      expect(options[0].querySelector('.option-description')?.textContent).to.equal(
+        'Description 1'
+      );
+
+      localStorage.removeItem('sl-docs-recent-searches');
+    });
+
+    it('should clear the previous search', async () => {
+      const search = el as LitElement & { show(): void; query: string; results: unknown[] },
+        field = el.renderRoot.querySelector<HTMLElement & { value: string }>('sl-search-field')!;
+
+      field.value = 'button';
+      search.query = 'button';
+      search.results = [{ title: 'Button', description: '', url: '/button', icon: '' }];
+      await el.updateComplete;
+
+      search.show();
+      await el.updateComplete;
+
+      expect(field.value).to.equal('');
+      expect(search.query).to.equal('');
+      expect(el.renderRoot.querySelector('.jump')).to.exist;
+    });
   });
 
   describe('dialog', () => {
@@ -210,20 +254,13 @@ describe('doc-search', () => {
       await el.updateComplete;
     });
 
-    it('should group the results by section', () => {
-      const headings = Array.from(el.renderRoot.querySelectorAll('.options .heading')).map(h =>
-        h.textContent?.trim()
-      );
-
-      expect(headings).to.deep.equal(['Components', 'API reference']);
-    });
-
-    it('should show the components before the API reference', () => {
+    it('should show the results in order of relevance, without section headings', () => {
       const titles = Array.from(
         el.renderRoot.querySelectorAll('[role="option"] .option-title')
       ).map(t => t.textContent?.replace(/\s+/g, ''));
 
-      expect(titles).to.deep.equal(['Button', 'Buttonbar', '<sl-button>']);
+      expect(titles).to.deep.equal(['<sl-button>', 'Button', 'Buttonbar']);
+      expect(el.renderRoot.querySelector('.options .heading')).not.to.exist;
     });
 
     it('should highlight the query in the title', () => {
@@ -239,17 +276,24 @@ describe('doc-search', () => {
       expect(badge?.textContent?.trim()).to.equal('Stable');
     });
 
-    it('should show a filter for each section with its count', () => {
+    it('should show a filter for each section with results, with its count', () => {
       const filters = Array.from(el.renderRoot.querySelectorAll('sl-toggle-button')).map(b =>
         b.textContent?.replace(/\s+/g, ' ').trim()
       );
 
-      expect(filters).to.deep.equal([
-        'All 3',
-        'Components 2',
-        'API reference 1',
-        'Design tokens 0',
-        'Guides 0'
+      expect(filters).to.deep.equal(['All 3', 'Components 2', 'API reference 1']);
+    });
+
+    it('should make the badge of the selected filter bold', async () => {
+      (el as SearchElement).filter = 'components';
+      await el.updateComplete;
+
+      const badges = Array.from(el.renderRoot.querySelectorAll('sl-toggle-button sl-badge'));
+
+      expect(badges.map(badge => badge.getAttribute('emphasis'))).to.deep.equal([
+        null,
+        'bold',
+        null
       ]);
     });
 
@@ -258,6 +302,17 @@ describe('doc-search', () => {
       await el.updateComplete;
 
       expect(el.renderRoot.querySelectorAll('[role="option"]').length).to.equal(1);
+    });
+
+    it('should keep the highlighted result when the same query is searched again', () => {
+      const search = el as SearchElement;
+      search.activeIndex = 2;
+
+      el.renderRoot
+        .querySelector('sl-search-field')!
+        .dispatchEvent(new CustomEvent('sl-search', { detail: 'butt' }));
+
+      expect(search.activeIndex).to.equal(2);
     });
 
     it('should show the number of results in the footer', () => {

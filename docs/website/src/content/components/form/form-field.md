@@ -1,5 +1,6 @@
 ---
 title: Form field
+description: Provides a label, hint and error message for a form control.
 layout: component
 eleventyNavigation:
   key: Form field

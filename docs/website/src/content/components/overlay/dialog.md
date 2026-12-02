@@ -1,5 +1,6 @@
 ---
 title: Dialog
+description: A modal window for focused tasks or decisions.
 layout: component
 eleventyNavigation:
   key: Dialog

@@ -1,5 +1,6 @@
 ---
 title: Tag list
+description: A list of tags.
 layout: component
 eleventyNavigation:
   key: Tag list

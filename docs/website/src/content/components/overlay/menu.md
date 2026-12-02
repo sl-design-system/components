@@ -1,5 +1,6 @@
 ---
 title: Menu
+description: A list of actions, used as a context menu or dropdown menu.
 layout: component
 issueNumber: 2315
 storybook: actions-menu-menu--basic

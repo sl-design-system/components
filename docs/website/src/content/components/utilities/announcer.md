@@ -1,5 +1,6 @@
 ---
 title: Announcer
+description: Announces live messages to screen readers.
 layout: component
 eleventyNavigation:
   key: Announcer

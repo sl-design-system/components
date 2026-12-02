@@ -1,5 +1,6 @@
 ---
 title: Checkbox
+description: Lets the user select one or more options, or toggle a single option.
 layout: component
 eleventyNavigation:
   key: Checkbox

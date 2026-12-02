@@ -1,5 +1,6 @@
 ---
 title: Search field
+description: A text field for entering search terms.
 layout: component
 eleventyNavigation:
   key: Search field

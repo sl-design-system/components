@@ -1,5 +1,6 @@
 ---
 title: Badge
+description: Displays a small amount of information, such as a status or a count.
 layout: component
 eleventyNavigation:
   key: Badge

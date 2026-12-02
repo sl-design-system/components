@@ -1,5 +1,6 @@
 ---
 title: Avatar
+description: Shows a picture, initials or an icon to recognize a person or object.
 layout: component
 eleventyNavigation:
   key: Avatar

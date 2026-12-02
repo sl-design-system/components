@@ -1,5 +1,6 @@
 ---
 title: Breadcrumbs
+description: Shows a trail of links to where the user is in the hierarchy.
 layout: component
 eleventyNavigation:
   key: Breadcrumbs

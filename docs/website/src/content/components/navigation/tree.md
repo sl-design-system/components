@@ -1,5 +1,6 @@
 ---
 title: Tree
+description: Shows a hierarchical list whose items can be expanded and collapsed.
 layout: component
 eleventyNavigation:
   key: Tree

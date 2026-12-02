@@ -1,5 +1,6 @@
 ---
 title: Time field
+description: Lets the user enter a time, with an input for each unit.
 layout: component
 eleventyNavigation:
   key: Time field

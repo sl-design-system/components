@@ -117,6 +117,15 @@ export class SiteNav extends LitElement {
       return;
     }
 
+    // Only content pages can swap in new content; let other pages (such as the homepage) and
+    // reloads (see below) do a normal page load
+    if (
+      !insideStorybook &&
+      (event.navigationType === 'reload' || !document.querySelector('main.content'))
+    ) {
+      return;
+    }
+
     // Capture old active item before removing
     const oldActiveItem = this.querySelector<NavItem>('doc-nav-item[active]');
 
@@ -158,6 +167,10 @@ export class SiteNav extends LitElement {
           currentContent.innerHTML = newContent.innerHTML;
 
           document.querySelectorAll<PageToc>('doc-page-toc').forEach(toc => toc.refresh());
+        } else {
+          // The destination has a different layout (such as the homepage), so load it in full.
+          // The URL is already the destination's, so a reload does that.
+          location.reload();
         }
       }
     });

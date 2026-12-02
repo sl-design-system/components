@@ -23,14 +23,35 @@ export class ThemeSwitch extends ScopedElementsMixin(LitElement) {
   /** The current color scheme. */
   @property({ reflect: true, attribute: 'color-scheme' }) colorScheme: ColorScheme = 'light';
 
+  /** Keeps every switch on the page in sync when one of them changes the color scheme. */
+  #observer = new MutationObserver(() => {
+    const scheme = document.documentElement.getAttribute('data-color-scheme');
+    if (scheme === 'light' || scheme === 'dark') {
+      this.colorScheme = scheme;
+    }
+  });
+
   connectedCallback(): void {
     super.connectedCallback();
 
     if (!this.hasAttribute('color-scheme')) {
-      this.colorScheme = this.#getPreferredColorScheme();
+      const current = document.documentElement.getAttribute('data-color-scheme');
+      this.colorScheme =
+        current === 'light' || current === 'dark' ? current : this.#getPreferredColorScheme();
     }
 
     this.#applyColorScheme();
+
+    this.#observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-color-scheme']
+    });
+  }
+
+  disconnectedCallback(): void {
+    this.#observer.disconnect();
+
+    super.disconnectedCallback();
   }
 
   render(): TemplateResult {

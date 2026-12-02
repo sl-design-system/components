@@ -1,5 +1,6 @@
 ---
 title: Grid
+description: Displays data in rows and columns, with sorting, filtering, selection and more.
 layout: docs
 eleventyNavigation:
   key: Grid

@@ -52,11 +52,36 @@ export class Search extends ScopedElementsMixin(LitElement) {
   #loadPromise?: Promise<void>;
 
   #onKeydown = (event: KeyboardEvent): void => {
-    if (event.key === 'k' && (event.metaKey || event.ctrlKey)) {
-      event.preventDefault();
-      this.show();
+    if (event.key !== 'k' || !(event.metaKey || event.ctrlKey) || event.defaultPrevented) {
+      return;
     }
+
+    // Only one instance may open its dialog: skip hidden ones (such as one in a closed menu)
+    // and ones behind an open modal (such as the header search when the menu is open)
+    const modal = document.querySelector('dialog:modal');
+    if (!this.checkVisibility() || (modal && !this.#isInside(modal))) {
+      return;
+    }
+
+    event.preventDefault();
+    this.show();
   };
+
+  /**
+   * Whether this element is inside `ancestor`, also when in the shadow root of one of its
+   * descendants.
+   */
+  #isInside(ancestor: Element): boolean {
+    let node: Node | null = this;
+    while (node) {
+      if (ancestor.contains(node)) {
+        return true;
+      }
+      const root: Node = node.getRootNode();
+      node = root instanceof ShadowRoot ? root.host : null;
+    }
+    return false;
+  }
 
   @query('dialog') dialog?: HTMLDialogElement;
 
@@ -105,7 +130,11 @@ export class Search extends ScopedElementsMixin(LitElement) {
             </button>
           `
         : html`
-            <button @click=${this.show} aria-haspopup="dialog" type="button">
+            <button
+              @click=${this.show}
+              aria-haspopup="dialog"
+              aria-label="Search documentation"
+              type="button">
               <sl-icon name="far-magnifying-glass"></sl-icon>
               <span>Search</span>
               <kbd>${isMac ? '⌘' : 'Ctrl+'}K</kbd>

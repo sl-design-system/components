@@ -1,5 +1,6 @@
 ---
 title: Toggle group
+description: Visually groups toggle buttons together.
 layout: component
 issueNumber: 2315
 storybook: actions-toggle-group--basic

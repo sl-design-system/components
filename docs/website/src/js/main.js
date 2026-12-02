@@ -7,7 +7,9 @@ import {
   faAlignLeft,
   faAlignRight,
   faArrowUpShortWide,
+  faBars,
   faBold,
+  faChevronRight,
   faClipboard,
   faCode,
   faCopy,
@@ -29,7 +31,8 @@ import {
   faTableCells,
   faTableRows,
   faTrash,
-  faUnderline
+  faUnderline,
+  faXmark
 } from '@fortawesome/pro-regular-svg-icons';
 import { faFigma, faGithub, faStorybook } from '@fortawesome/free-brands-svg-icons';
 import {
@@ -101,16 +104,31 @@ import { CopyButton } from '@sl-design-system/doc-components/copy-button/copy-bu
 import { Heading } from '@sl-design-system/doc-components/heading/heading.js';
 import { InstallInfo } from '@sl-design-system/doc-components/install-info/install-info.js';
 import { PageToc } from '@sl-design-system/doc-components/page-toc/page-toc.js';
+import { Search } from '@sl-design-system/doc-components/search/search.js';
 import { Sidebar } from '@sl-design-system/doc-components/sidebar/sidebar.js';
 import { NavGroup } from '@sl-design-system/doc-components/site-nav/nav-group.js';
 import { NavItem } from '@sl-design-system/doc-components/site-nav/nav-item.js';
 import { SiteNav } from '@sl-design-system/doc-components/site-nav/site-nav.js';
+import { ThemeSwitch } from '@sl-design-system/doc-components/theme-switch/theme-switch.js';
+import './components-overview.js';
 
 // Register the theme's system icons (e.g. the infotip's `info` icon) and config.
 setup();
 
 // Icons used in the documentation templates
-Icon.register(faCode, faEllipsis, faFigma, faFileLines, faFolder, faFolderOpen, faGithub, faStorybook);
+Icon.register(
+  faBars,
+  faChevronRight,
+  faCode,
+  faEllipsis,
+  faFigma,
+  faFileLines,
+  faFolder,
+  faFolderOpen,
+  faGithub,
+  faStorybook,
+  faXmark
+);
 
 // Lets a page show a message dialog without a script: `<sl-message-dialog data-config='{...}'>`.
 document.querySelectorAll('sl-message-dialog[data-config]').forEach(dialog => {
@@ -178,8 +196,10 @@ customElements.define('doc-install-info', InstallInfo);
 customElements.define('doc-nav-group', NavGroup);
 customElements.define('doc-nav-item', NavItem);
 customElements.define('doc-page-toc', PageToc);
+customElements.define('doc-search', Search);
 customElements.define('doc-sidebar', Sidebar);
 customElements.define('doc-site-nav', SiteNav);
+customElements.define('doc-theme-switch', ThemeSwitch);
 
 // Lets example scripts in pages use `import { MessageDialog } from '@sl-design-system/message-dialog'`,
 // so the code shown is what users write. Browsers can't resolve bare package names, and the site

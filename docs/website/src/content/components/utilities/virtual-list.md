@@ -1,5 +1,6 @@
 ---
 title: Virtual list
+description: Renders long lists efficiently by only drawing the visible items.
 layout: component
 eleventyNavigation:
   key: Virtual list

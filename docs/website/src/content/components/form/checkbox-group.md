@@ -1,5 +1,6 @@
 ---
 title: Checkbox group
+description: Groups related checkboxes under a shared label.
 layout: component
 eleventyNavigation:
   key: Checkbox group

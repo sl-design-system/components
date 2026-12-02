@@ -1,0 +1,73 @@
+{% set hasSidebar = true %}
+{% set hasGeneratedTitle = false %}
+{% extends "../includes/base.njk" %}
+
+{% block header %}
+<header class="components-overview-header">
+  <h1 class="title">{{ title }}</h1>
+  <div class="intro">{{ content | safe }}</div>
+  <sl-search-field id="component-search" size="lg" aria-label="Find a component" placeholder="Find a component"></sl-search-field>
+</header>
+{% endblock %}
+
+{% block content %}
+{% set cards = collections.componentCatalog %}
+{% set cardsByStatus = cards | groupby('status') %}
+{% set statuses = [
+  { value: 'all', label: 'All', count: cards | length },
+  { value: 'stable', label: 'Stable', count: cardsByStatus.stable | length },
+  { value: 'preview', label: 'Preview', count: cardsByStatus.preview | length },
+  { value: 'draft', label: 'Draft', count: cardsByStatus.draft | length }
+] %}
+
+<div class="components-overview-filters">
+  <sl-toggle-group id="component-status" shape="pill" aria-label="Status">
+    {% for status in statuses %}
+    <sl-toggle-button data-status="{{ status.value }}"{% if loop.first %} pressed{% endif %}>
+      {{ status.label }} <span class="count" data-count="{{ status.value }}">{{ status.count }}</span>
+    </sl-toggle-button>
+    {% endfor %}
+  </sl-toggle-group>
+
+  <sl-select id="component-category" aria-label="Category" value="all">
+    <sl-option value="all">All categories</sl-option>
+    {% for category, _ in cards | groupby('category') | dictsort %}
+    <sl-option value="{{ category }}">{{ category }}</sl-option>
+    {% endfor %}
+  </sl-select>
+
+  <p id="component-results" class="visually-hidden" role="status"></p>
+</div>
+
+<ul class="component-cards">
+  {% for card in cards %}
+  <li data-name="{{ card.title | lower }}" data-tag="{{ card.tagName }}" data-category="{{ card.category }}" data-status="{{ card.status }}">
+    <a class="component-card" href="{{ card.url }}">
+      <span class="component-card-heading">
+        <span class="component-card-name">{{ card.title }}</span>
+        {% if card.status %}
+        <sl-badge
+          {% if card.status === 'stable' %}color="green"{% endif %}
+          {% if card.status === 'preview' %}color="blue"{% endif %}
+          {% if card.status === 'draft' %}color="grey"{% endif %}
+        >{{ card.status | capitalize }}</sl-badge>
+        {% endif %}
+      </span>
+      <code class="component-card-tag">&lt;{{ card.tagName }}&gt;</code>
+      <span class="component-card-description">{{ card.description }}</span>
+    </a>
+  </li>
+  {% endfor %}
+</ul>
+
+<div class="components-overview-empty" hidden>
+  <p class="heading">No components match your search</p>
+  <p>Try a different name, or clear the filters.</p>
+  <sl-button id="component-clear-filters">Clear search and filters</sl-button>
+</div>
+
+<p class="components-overview-request">
+  Can’t find the component you need?
+  <a href="https://github.com/sl-design-system/components/issues/new">Request a component</a>
+</p>
+{% endblock %}

@@ -1,5 +1,6 @@
 ---
 title: Infotip
+description: An info button that opens a popover with extra information.
 layout: docs
 eleventyNavigation:
   key: Infotip

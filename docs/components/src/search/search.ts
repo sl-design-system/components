@@ -611,9 +611,10 @@ export class Search extends ScopedElementsMixin(LitElement) {
   }
 
   #search(query: string): void {
-    // The search field emits again on Enter: keep the results and the highlighted one, so Enter
-    // opens the result the user navigated to instead of the first one
-    if (query.trim() === this.query && this.results.length) {
+    // The search field emits again on Enter: keep the highlighted option (a result, or a recent
+    // page when the field is empty), so Enter opens the one the user navigated to. A query
+    // typed before the index loaded has no results yet, so that one is searched again.
+    if (query.trim() === this.query && (!this.query || this.results.length)) {
       return;
     }
 

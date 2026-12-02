@@ -111,6 +111,29 @@ describe('doc-search', () => {
       localStorage.removeItem('sl-docs-recent-searches');
     });
 
+    it('should keep the highlighted recent page when the empty field emits on Enter', async () => {
+      localStorage.setItem(
+        'sl-docs-recent-searches',
+        JSON.stringify([
+          { title: 'Tree', description: '', url: '/tree', icon: '' },
+          { title: 'Date field', description: '', url: '/date-field', icon: '' }
+        ])
+      );
+
+      const search = el as LitElement & { show(): void; activeIndex: number };
+      search.show();
+      await el.updateComplete;
+
+      search.activeIndex = 1;
+      el.renderRoot
+        .querySelector('sl-search-field')!
+        .dispatchEvent(new CustomEvent('sl-search', { detail: '' }));
+
+      expect(search.activeIndex).to.equal(1);
+
+      localStorage.removeItem('sl-docs-recent-searches');
+    });
+
     it('should clear the previous search', async () => {
       const search = el as LitElement & { show(): void; query: string; results: unknown[] },
         field = el.renderRoot.querySelector<HTMLElement & { value: string }>('sl-search-field')!;

@@ -567,7 +567,7 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
       }
       <table
         aria-colcount=${this.#headerRows.at(-1)?.length || 0}
-        aria-rowcount=${this.dataSource?.items.length || 0}
+        aria-rowcount=${this.#headerRowCount + this.#bodyRowCount + Number(this.#hasGrandTotals)}
         part="table"
         style=${
           !this.#initialColumnWidthsReady &&
@@ -610,8 +610,8 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
                   ${
                     this.scrollbar
                       ? html`
-                          <tr class="scrollbar">
-                            <td>
+                          <tr class="scrollbar" role="presentation">
+                            <td role="presentation">
                               <sl-scrollbar scroller="tbody"></sl-scrollbar>
                             </td>
                           </tr>
@@ -701,15 +701,15 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
     `;
   }
 
-  renderHeaderRow(columns: GridColumn[]): TemplateResult {
-    const rowCount = columns.reduce((acc, column) => Math.max(acc, column.headerRowCount), 0);
+  renderHeaderRow(columns: Array<GridColumn<T>>): TemplateResult {
+    const rowCount = this.#countHeaderRows([columns]),
+      precedingRows = this.#headerRows.slice(0, Math.max(0, this.#headerRows.indexOf(columns))),
+      offset = this.#countHeaderRows(precedingRows);
 
-    // Intentionally, `aria-rowindex` is not a global position in the table: header rows and body
-    // rows each start counting at 1. NVDA announced the wrong row index otherwise (see #3377).
     return html`
       ${Array.from({ length: rowCount }).map(
         (_, rowIndex) => html`
-          <tr aria-rowindex=${rowIndex + 1} role="row">
+          <tr aria-rowindex=${offset + rowIndex + 1} role="row">
             ${repeat(
               columns,
               col => col,
@@ -744,9 +744,13 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
           ? columns.find(col => !col.hidden && (col.grandTotalsType || col.grandTotals))
           : undefined;
 
-    // Like the header rows, the row index of the grand totals row starts counting at 1 (see #3377)
     return html`
-      <tr aria-rowindex="1" part="grand-totals-row" role="row">
+      <tr
+        aria-rowindex=${
+          this.#headerRowCount + (this.grandTotalsPosition === 'top' ? 0 : this.#bodyRowCount) + 1
+        }
+        part="grand-totals-row"
+        role="row">
         ${columns.map(col =>
           col.renderGrandTotals(totals.get(col), {
             menu: explicitMenu ? col.grandTotalsMenu : col === menuColumn
@@ -797,7 +801,7 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
         @dragover=${(event: DragEvent) => this.#onDragOver(event, item)}
         @dragend=${(event: DragEvent) => this.#onDragEnd(event, item)}
         @drop=${(event: DragEvent) => this.#onDrop(event, item)}
-        aria-rowindex=${index + 1}
+        aria-rowindex=${this.#bodyRowOffset + index + 1}
         aria-selected=${ariaSelected}
         index=${index}
         role="row"
@@ -830,7 +834,7 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
         @dragstart=${(event: DragEvent) => this.#onDragStart(event, item)}
         @dragend=${(event: DragEvent) => this.#onDragEnd(event, item)}
         @drop=${(event: DragEvent) => this.#onGroupDrop(event, item)}
-        aria-rowindex=${index + 1}
+        aria-rowindex=${this.#bodyRowOffset + index + 1}
         .draggable=${groupDraggable}
         role="row"
         part="group"
@@ -1049,8 +1053,7 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
           ? this.activeRow === item.data
           : !!this.dataSource?.isSelected(item);
 
-    const headerRowCount = this.thead?.querySelectorAll('tr').length ?? 0,
-      rowNumber = index + headerRowCount;
+    const rowNumber = index + this.#bodyRowOffset;
 
     announce(
       isSelected
@@ -1087,8 +1090,7 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
     const index = row.getAttribute('aria-rowindex');
 
     if (index) {
-      const headerRowCount = this.thead?.querySelectorAll('tr').length ?? 0,
-        rowNumber = Number(index) + headerRowCount;
+      const rowNumber = Number(index);
 
       // Use 'assertive' so the user knows right away which row they are in
       announce(
@@ -1856,6 +1858,28 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
     return columns
       .filter(col => !col.hidden)
       .reduce((acc, col) => acc + this.#getColumnWidth(col), 0);
+  }
+
+  #countHeaderRows(rows: Array<Array<GridColumn<T>>>): number {
+    return rows.reduce(
+      (total, columns) =>
+        total + columns.reduce((count, column) => Math.max(count, column.headerRowCount), 0),
+      0
+    );
+  }
+
+  get #headerRowCount(): number {
+    return this.#countHeaderRows(this.#headerRows);
+  }
+
+  get #bodyRowCount(): number {
+    return this.#headerRows.length ? (this.dataSource?.items.length ?? 0) : 0;
+  }
+
+  get #bodyRowOffset(): number {
+    return (
+      this.#headerRowCount + Number(this.grandTotalsPosition === 'top' && this.#hasGrandTotals)
+    );
   }
 
   /** Whether at least one column has grand totals configured. */

@@ -75,8 +75,138 @@ describe('sl-grid grand totals row', () => {
       expect(el.renderRoot.querySelector('thead tr[part~="grand-totals-row"]')).not.to.exist;
     });
 
+    it('should number the header, body and footer rows in table order', () => {
+      const rows = el.renderRoot.querySelectorAll('tr[role="row"]');
+
+      expect(el.table.getAttribute('aria-rowcount')).to.equal('7');
+      expect(Array.from(rows, row => row.getAttribute('aria-rowindex'))).to.deep.equal([
+        '1',
+        '2',
+        '3',
+        '4',
+        '5',
+        '6',
+        '7'
+      ]);
+    });
+
+    it('should number top totals between the header and body rows', async () => {
+      el.grandTotalsPosition = 'top';
+      await wait(el);
+
+      const rows = el.renderRoot.querySelectorAll('tr[role="row"]');
+
+      expect(el.table.getAttribute('aria-rowcount')).to.equal('7');
+      expect(el.thead.querySelector('tr[part~="grand-totals-row"]')).to.have.attribute(
+        'aria-rowindex',
+        '2'
+      );
+      expect(Array.from(rows, row => row.getAttribute('aria-rowindex'))).to.deep.equal([
+        '1',
+        '2',
+        '3',
+        '4',
+        '5',
+        '6',
+        '7'
+      ]);
+    });
+
+    it('should count the header and totals when there are no data rows', async () => {
+      el.items = [];
+      await wait(el);
+
+      expect(el.table.getAttribute('aria-rowcount')).to.equal('2');
+      expect(el.tfoot.querySelector('tr[part~="grand-totals-row"]')).to.have.attribute(
+        'aria-rowindex',
+        '2'
+      );
+    });
+
     it('should show the totals per column type', () => {
       expect(getCells()).to.deep.equal(['5 students', '30', '3 / 5']);
+    });
+
+    describe('row numbering', () => {
+      it('should count grouped and filter header rows before the body and totals', async () => {
+        el = await fixture(html`
+          <sl-grid .items=${students}>
+            <sl-grid-column-group header="Student">
+              <sl-grid-filter-column path="name" grand-totals-type="text"></sl-grid-filter-column>
+              <sl-grid-column path="grade" grand-totals-type="number"></sl-grid-column>
+            </sl-grid-column-group>
+          </sl-grid>
+        `);
+        await wait(el);
+
+        const rows = el.renderRoot.querySelectorAll('tr[role="row"]');
+
+        expect(el.table.getAttribute('aria-rowcount')).to.equal('9');
+        expect(Array.from(rows, row => row.getAttribute('aria-rowindex'))).to.deep.equal([
+          '1',
+          '2',
+          '3',
+          '4',
+          '5',
+          '6',
+          '7',
+          '8',
+          '9'
+        ]);
+      });
+
+      it('should use the logical row count and positions for virtualized rows', async () => {
+        const scroller = await fixture<HTMLDivElement>(html`
+          <div style="block-size: 220px; overflow: auto">
+            <sl-grid
+              .items=${Array.from({ length: 100 }, (_, index) => ({
+                name: `Student ${index}`
+              }))}>
+              <sl-grid-column path="name" grand-totals-type="text"></sl-grid-column>
+            </sl-grid>
+          </div>
+        `);
+        el = scroller.querySelector<Grid<Student>>('sl-grid')!;
+        await wait(el);
+        scroller.scrollTop = 1000;
+        await expect
+          .poll(() =>
+            Math.max(
+              ...Array.from(el.tbody.querySelectorAll('tr'), row =>
+                Number(row.getAttribute('index'))
+              )
+            )
+          )
+          .toBeGreaterThan(20);
+
+        const rows = Array.from(el.tbody.querySelectorAll('tr'));
+
+        expect(el.table.getAttribute('aria-rowcount')).to.equal('102');
+        expect(el.tfoot.querySelector('tr[part~="grand-totals-row"]')).to.have.attribute(
+          'aria-rowindex',
+          '102'
+        );
+        rows.forEach(row =>
+          expect(Number(row.getAttribute('aria-rowindex'))).to.equal(
+            Number(row.getAttribute('index')) + 2
+          )
+        );
+      });
+
+      it('should exclude the horizontal scrollbar from the table row count', async () => {
+        el = await fixture(html`
+          <sl-grid style="inline-size: 200px" .items=${students}>
+            <sl-grid-column path="name" width="200" grand-totals-type="text"></sl-grid-column>
+            <sl-grid-column path="grade" width="200"></sl-grid-column>
+          </sl-grid>
+        `);
+        await wait(el);
+
+        expect(el.tfoot.querySelector('tr.scrollbar')).to.exist;
+        expect(el.table.getAttribute('aria-rowcount')).to.equal('7');
+        expect(el.tfoot.querySelector('tr.scrollbar')).to.have.attribute('role', 'presentation');
+        expect(el.tfoot.querySelector('tr.scrollbar td')).to.have.attribute('role', 'presentation');
+      });
     });
 
     it('should have a grand totals part on each cell', () => {
@@ -718,6 +848,21 @@ describe('sl-grid grand totals row', () => {
 
     it('should calculate the totals over all pages', () => {
       expect(getCells()).to.deep.equal(['5 students (on the Grid)', '30']);
+    });
+
+    it('should count and number the rows on the current page', async () => {
+      ds.setPage(2);
+      ds.update();
+      await wait(el);
+
+      const rows = el.renderRoot.querySelectorAll('tr[role="row"]');
+
+      expect(el.table.getAttribute('aria-rowcount')).to.equal('3');
+      expect(Array.from(rows, row => row.getAttribute('aria-rowindex'))).to.deep.equal([
+        '1',
+        '2',
+        '3'
+      ]);
     });
 
     it('should not change the totals when the page changes', async () => {

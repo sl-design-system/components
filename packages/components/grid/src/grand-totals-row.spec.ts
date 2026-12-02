@@ -961,6 +961,67 @@ describe('sl-grid grand totals row', () => {
   });
 
   describe('fetch data source', () => {
+    it('should show dashes for page-scoped totals while the page has placeholders', async () => {
+      const grandTotals = {
+        name: { evaluated: 0, nonEmpty: 4, sum: 0, totalRecords: 4, trueCount: 0 },
+        present: { evaluated: 0, nonEmpty: 4, sum: 0, totalRecords: 4, trueCount: 2 }
+      };
+      const ds = new FetchListDataSource<Student>({
+        size: 4,
+        pageSize: 2,
+        pagination: true,
+        fetchPage: ({ page }) =>
+          page === 0
+            ? Promise.resolve({ items: [students[0]], totalItems: 4, grandTotals })
+            : new Promise(() => {})
+      });
+
+      void ds.items[0];
+      await expect.poll(() => ds.grandTotals).toEqual(grandTotals);
+
+      el = await fixture(html`
+        <sl-grid .dataSource=${ds} grand-totals-scope="page">
+          <sl-grid-column path="name" grand-totals-type="text"></sl-grid-column>
+          <sl-grid-column
+            path="present"
+            grand-totals-type="boolean"
+            grand-totals-format="count"></sl-grid-column>
+        </sl-grid>
+      `);
+      await wait(el);
+
+      expect(getCells()).to.deep.equal(['-', '-']);
+
+      ds.setPage(1);
+      ds.update();
+      await wait(el);
+
+      expect(ds.grandTotals).to.deep.equal(grandTotals);
+      expect(getCells()).to.deep.equal(['-', '-']);
+    });
+
+    it('should show zero page-scoped totals for an empty page', async () => {
+      const ds = new FetchListDataSource<Student>({
+        size: 0,
+        pageSize: 2,
+        pagination: true,
+        fetchPage: () => new Promise(() => {})
+      });
+
+      el = await fixture(html`
+        <sl-grid .dataSource=${ds} grand-totals-scope="page">
+          <sl-grid-column path="name" grand-totals-type="text"></sl-grid-column>
+          <sl-grid-column
+            path="present"
+            grand-totals-type="boolean"
+            grand-totals-format="count"></sl-grid-column>
+        </sl-grid>
+      `);
+      await wait(el);
+
+      expect(getCells()).to.deep.equal(['0', '0']);
+    });
+
     it('should use the totals returned by the fetch callback', async () => {
       const ds = new FetchListDataSource<Student>({
         pageSize: 2,
@@ -1044,6 +1105,46 @@ describe('sl-grid grand totals row', () => {
 
       el.tbody.scrollLeft = 80;
       await new Promise(resolve => setTimeout(resolve, 100));
+
+      expect(el.tfoot.scrollLeft).to.equal(el.tbody.scrollLeft);
+    });
+
+    it('should sync the footer when grand totals are enabled after horizontal scrolling', async () => {
+      el = await fixture(html`
+        <sl-grid style="inline-size: 200px">
+          <sl-grid-column path="name" width="200"></sl-grid-column>
+          <sl-grid-column path="grade" width="200"></sl-grid-column>
+        </sl-grid>
+      `);
+      el.items = students;
+      await wait(el);
+
+      el.tbody.scrollLeft = 80;
+      await new Promise(resolve => setTimeout(resolve, 100));
+      expect(el.tfoot.scrollLeft).not.to.equal(el.tbody.scrollLeft);
+
+      el.querySelector('sl-grid-column')!.grandTotalsType = 'text';
+      await wait(el);
+
+      expect(el.tfoot.scrollLeft).to.equal(el.tbody.scrollLeft);
+    });
+
+    it('should sync the footer when grand totals move from top to bottom', async () => {
+      el = await fixture(html`
+        <sl-grid grand-totals-position="top" style="inline-size: 200px">
+          <sl-grid-column path="name" width="200" grand-totals-type="text"></sl-grid-column>
+          <sl-grid-column path="grade" width="200"></sl-grid-column>
+        </sl-grid>
+      `);
+      el.items = students;
+      await wait(el);
+
+      el.tbody.scrollLeft = 80;
+      await new Promise(resolve => setTimeout(resolve, 100));
+      expect(el.tfoot.scrollLeft).not.to.equal(el.tbody.scrollLeft);
+
+      el.grandTotalsPosition = 'bottom';
+      await wait(el);
 
       expect(el.tfoot.scrollLeft).to.equal(el.tbody.scrollLeft);
     });

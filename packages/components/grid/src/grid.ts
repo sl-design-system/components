@@ -542,6 +542,14 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
     this.#setColumnAccessibility(this.#columnDefinitions);
   }
 
+  override updated(changes: PropertyValues<this>): void {
+    super.updated(changes);
+
+    if (this.#hasBottomGrandTotals && this.tfoot) {
+      this.#syncScrollLeft(this.tbody, this.tfoot);
+    }
+  }
+
   override render(): TemplateResult {
     return html`
       <slot
@@ -1906,13 +1914,16 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
   #calculateGrandTotals(columns: Array<GridColumn<T>>): Map<GridColumn<T>, GridGrandTotals> {
     const dataSource = this.dataSource,
       totals = new Map<GridColumn<T>, GridGrandTotals>(),
+      pageItems =
+        this.grandTotalsScope === 'page' && dataSource?.pagination ? dataSource.items : undefined,
+      pageHasPlaceholders =
+        pageItems?.some(
+          item =>
+            isListDataSourceDataItem(item) && (item.data as unknown) === ListDataSourcePlaceholder
+        ) ?? false,
       // Only read `items` when paginated: without pagination the items of a remote data source
       // span the whole dataset, and reading them would fetch every unloaded page
-      rows = (
-        this.grandTotalsScope === 'page' && dataSource?.pagination
-          ? dataSource.items
-          : dataSource?.filteredItems
-      )
+      rows = (pageItems ?? dataSource?.filteredItems)
         ?.filter((item): item is ListDataSourceDataItem<T> => isListDataSourceDataItem(item))
         .filter(item => (item.data as unknown) !== ListDataSourcePlaceholder)
         .map(item => item.data);
@@ -1923,9 +1934,11 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
       }
 
       const path = col.path as string,
-        result = rows
-          ? calculateGrandTotals(rows.map(row => getValueByPath(row, col.path!)))
-          : (dataSource?.grandTotals?.[path] as GridGrandTotals | undefined);
+        result = pageHasPlaceholders
+          ? undefined
+          : rows
+            ? calculateGrandTotals(rows.map(row => getValueByPath(row, col.path!)))
+            : (dataSource?.grandTotals?.[path] as GridGrandTotals | undefined);
 
       if (result) {
         totals.set(col, result);

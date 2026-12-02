@@ -167,7 +167,7 @@ export class FetchListDataSource<T = any> extends ListDataSource<T> {
   /** The raw totals for the grand totals row, as returned by the latest fetch. */
   #grandTotals?: Record<string, unknown>;
 
-  /** The key of the filters the current `#grandTotals` were fetched for. */
+  /** The key of the fetch callback and dataset options for the current `#grandTotals`. */
   #grandTotalsKey?: readonly unknown[];
 
   /** The callback for retrieving data. */
@@ -334,10 +334,10 @@ export class FetchListDataSource<T = any> extends ListDataSource<T> {
   }
 
   update(emitEvent = true): void {
-    // The totals only apply to the filters they were fetched for. Drop them when the filters have
-    // changed, so they are not shown next to rows of a different query (or after a failed fetch).
+    // Drop totals when the fetch callback or dataset options change, so they are not shown next to
+    // rows from a different query (or after a failed fetch). Page options do not affect totals.
     if (this.#grandTotals) {
-      const key = this.#getFiltersKey(Array.from(this.filters.values())),
+      const key = this.#getGrandTotalsKey(),
         previous = this.#grandTotalsKey;
 
       if (
@@ -601,12 +601,10 @@ export class FetchListDataSource<T = any> extends ListDataSource<T> {
           // it also needs to be recreated when a group refetches pages it already had a size for.
           let recreateProxy = this.pagination || !this.#groups.has(FetchListDataSourceDummyGroup);
 
-          // The totals depend on the filters, not on the page; the latest response wins. A response
-          // without totals clears them, so stale totals are never shown for different filters.
+          // The totals do not depend on the page; the latest response wins. A response without
+          // totals clears them, so stale totals are never shown for a different query.
           this.#grandTotals = res.grandTotals;
-          this.#grandTotalsKey = res.grandTotals
-            ? this.#getFiltersKey(options.filters ?? [])
-            : undefined;
+          this.#grandTotalsKey = res.grandTotals ? this.#getGrandTotalsKey() : undefined;
 
           if (res.totalItems !== undefined) {
             group.size = Number(res.totalItems);
@@ -750,9 +748,19 @@ export class FetchListDataSource<T = any> extends ListDataSource<T> {
     return selectionChanged;
   }
 
-  /** Returns a comparable key for the given filters. */
-  #getFiltersKey(filters: Array<DataSourceFilter<T>>): readonly unknown[] {
-    return this.#getFetchOptionsKey({ filters, group: undefined, page: 0, pageSize: 0 });
+  /** Returns a comparable key for the fetch callback and its non-pagination options. */
+  #getGrandTotalsKey(): readonly unknown[] {
+    const group = this.#groups.values().next().value!,
+      options = this.getFetchOptions(group, 0, this.pageSize),
+      datasetOptions: Record<string, unknown> = {};
+
+    for (const key of Object.keys(options)) {
+      if (key !== 'page' && key !== 'pageSize') {
+        datasetOptions[key] = options[key];
+      }
+    }
+
+    return [this.fetchPage, ...this.#getFetchOptionsKey(datasetOptions)];
   }
 
   /**
@@ -760,7 +768,7 @@ export class FetchListDataSource<T = any> extends ListDataSource<T> {
    * symbols keep their identity. Unsupported objects and accessors conservatively prevent request
    * reuse rather than risk accepting stale data.
    */
-  #getFetchOptionsKey(options: FetchListDataSourceCallbackOptions<T>): readonly unknown[] {
+  #getFetchOptionsKey(options: unknown): readonly unknown[] {
     const key: unknown[] = [],
       seen = new Map<object, number>();
 

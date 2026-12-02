@@ -556,7 +556,7 @@
 </trans-unit>
 <trans-unit id="sl.grid.grandTotals.average">
   <source>avg.</source>
-  <target>media</target>
+  <target>med.</target>
 </trans-unit>
 <trans-unit id="sl.grid.grandTotals.averageFull">
   <source>average</source>

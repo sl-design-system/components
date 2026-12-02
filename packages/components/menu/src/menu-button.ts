@@ -81,6 +81,8 @@ export class MenuButton extends ForwardAriaMixin(ScopedElementsMixin(LitElement)
    */
   #popoverJustClosed = false;
 
+  #shouldRestoreFocusOnClose = false;
+
   /** @internal The button. */
   @query('sl-button') button!: Button;
 
@@ -246,6 +248,10 @@ export class MenuButton extends ForwardAriaMixin(ScopedElementsMixin(LitElement)
       // Prevents the Escape key event from bubbling up, so that pressing 'Escape' inside the menu
       // does not close parent containers (such as dialogs).
       event.stopPropagation();
+      this.#shouldRestoreFocusOnClose =
+        event.composedPath().find(el => el instanceof Menu) === this.menu &&
+        this.menu.matches(':popover-open') &&
+        this.menu.matches(':focus-within');
     }
   }
 
@@ -279,11 +285,16 @@ export class MenuButton extends ForwardAriaMixin(ScopedElementsMixin(LitElement)
   #onToggle(event: ToggleEvent): void {
     this.toggleEvent.emit(event.newState === 'open');
 
-    if (event.newState === 'closed') {
-      this.#popoverJustClosed = false;
+    if (event.newState === 'open') {
+      this.#shouldRestoreFocusOnClose = false;
+    } else {
+      const shouldRestoreFocus =
+        this.#shouldRestoreFocusOnClose || (!event.source && this.menu.matches(':focus-within'));
 
-      // Only focus the button again if there is no source, aka Escape was pressed
-      if (!event.source && this.menu.matches(':focus-within')) {
+      this.#popoverJustClosed = false;
+      this.#shouldRestoreFocusOnClose = false;
+
+      if (shouldRestoreFocus) {
         this.button.focus();
       }
     }

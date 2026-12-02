@@ -1,5 +1,6 @@
 import { configureLocalization } from '@lit/localize';
 import { ArrayListDataSource, FetchListDataSource } from '@sl-design-system/data-source';
+import { templates as italianTemplates } from '@sl-design-system/locales/it.js';
 import { templates as polishTemplates } from '@sl-design-system/locales/pl.js';
 import { type MenuButton } from '@sl-design-system/menu';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
@@ -668,6 +669,36 @@ describe('sl-grid grand totals row', () => {
           'aria-hidden',
           'true'
         );
+      } finally {
+        await setLocale('en');
+      }
+    });
+
+    it('should use the short Italian average label when space is limited', async () => {
+      const { setLocale } = configureLocalization({
+        sourceLocale: 'en',
+        targetLocales: ['it'],
+        loadLocale: () => Promise.resolve({ templates: italianTemplates })
+      });
+
+      try {
+        await setLocale('it');
+        await wait(el);
+
+        const average = el.renderRoot.querySelector<HTMLElement>('.grand-totals-average')!,
+          measurement = average.querySelector<HTMLElement>('.grand-totals-average-measure')!;
+
+        await expect.poll(() => getCells()[0]).toBe('media 6');
+        const padding = el.getBoundingClientRect().width - average.getBoundingClientRect().width,
+          fullWidth = measurement.getBoundingClientRect().width;
+
+        el.style.width = `${padding + fullWidth - 1}px`;
+        await expect.poll(() => average.hasAttribute('data-abbreviated')).toBe(true);
+        expect(getCells()).to.deep.equal(['med. 6']);
+        const range = document.createRange();
+        range.selectNodeContents(average.querySelector('.grand-totals-average-short')!);
+        expect(range.getClientRects()).to.have.length(1);
+        expect(average.querySelector('.visually-hidden')?.textContent).to.equal('media 6');
       } finally {
         await setLocale('en');
       }

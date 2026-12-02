@@ -5,6 +5,11 @@
   display: block;
 }
 
+/* The compact button is always icon only, and size containment would collapse it to 0 width. */
+:host([compact]) {
+  container-type: normal;
+}
+
 button {
   align-items: center;
   background: var(--sl-color-background-input-plain);

@@ -1,5 +1,6 @@
 ---
 title: Button
+description: Buttons are used to trigger an action or event.
 layout: component
 issueNumber: 2315
 storybook: actions-button--basic

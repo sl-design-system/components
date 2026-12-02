@@ -1,5 +1,6 @@
 ---
 title: Skeleton
+description: A placeholder shown while content is loading.
 layout: component
 eleventyNavigation:
   key: Skeleton

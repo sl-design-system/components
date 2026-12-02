@@ -1,5 +1,7 @@
 ---
 title: Tabs
+description: Organizes content into panels, showing one panel at a time.
+tagName: sl-tab-group
 layout: docs
 eleventyNavigation:
   key: Tabs

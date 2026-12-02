@@ -1,5 +1,6 @@
 ---
 title: Menu button
+description: Combines a button and a menu and wires them up together.
 layout: component
 issueNumber: 2315
 storybook: actions-menu-menu-button--basic

@@ -1,5 +1,6 @@
 ---
 title: Panel
+description: A container that can be collapsed and expanded.
 layout: component
 eleventyNavigation:
   key: Panel

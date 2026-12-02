@@ -1,5 +1,6 @@
 ---
 title: Ellipsize text
+description: Adds an ellipsis to text that overflows its container.
 layout: component
 eleventyNavigation:
   key: Ellipsize text

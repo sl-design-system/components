@@ -1,5 +1,6 @@
 ---
 title: Text area
+description: A field for entering multiple lines of text.
 layout: component
 eleventyNavigation:
   key: Text area

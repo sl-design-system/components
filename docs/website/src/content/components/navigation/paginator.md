@@ -1,5 +1,6 @@
 ---
 title: Paginator
+description: Lets the user move between the pages of a long list.
 layout: component
 eleventyNavigation:
   key: Paginator

@@ -1,5 +1,6 @@
 ---
 title: Select
+description: Lets the user choose one option from a dropdown list.
 layout: component
 eleventyNavigation:
   key: Select

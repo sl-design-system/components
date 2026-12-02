@@ -1,5 +1,6 @@
 ---
 title: Combobox
+description: A text field with a list of options to filter and select from.
 layout: component
 eleventyNavigation:
   key: Combobox

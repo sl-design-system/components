@@ -1,5 +1,6 @@
 ---
 title: Accordion
+description: A vertically stacked set of sections that can be expanded and collapsed.
 layout: component
 eleventyNavigation:
   key: Accordion

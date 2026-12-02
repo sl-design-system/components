@@ -1,5 +1,6 @@
 ---
 title: Date field
+description: Lets the user type a date or pick one from a calendar.
 layout: component
 eleventyNavigation:
   key: Date field

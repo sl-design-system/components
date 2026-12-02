@@ -104,6 +104,7 @@ describe('doc-search', () => {
       (el as LitElement & { results: unknown[]; activeIndex: number }).results = [
         { title: 'Button', description: '', url: '/button', icon: '' }
       ];
+      (el as LitElement & { query: string }).query = 'button';
       (el as LitElement & { activeIndex: number }).activeIndex = 0;
 
       cancel.dispatchEvent(event);
@@ -141,10 +142,17 @@ describe('doc-search', () => {
       expect(results.length).to.equal(0);
     });
 
-    it('should show a prompt message before a query is entered', () => {
-      const message = el.renderRoot.querySelector('.message');
+    it('should show the jump to links before a query is entered', () => {
+      const links = el.renderRoot.querySelectorAll('.jump a');
 
-      expect(message).to.exist;
+      expect(links.length).to.be.greaterThan(0);
+      expect(links[0]).to.have.attribute('href', '/introduction/getting-started');
+    });
+
+    it('should show the cancel button', () => {
+      const cancel = el.renderRoot.querySelector<HTMLButtonElement>('button.cancel')!;
+
+      expect(getComputedStyle(cancel).display).not.to.equal('none');
     });
 
     it('should close when the Escape key is pressed', () => {
@@ -157,6 +165,105 @@ describe('doc-search', () => {
       dialog.close();
 
       expect(dialog.open).to.be.false;
+    });
+  });
+
+  describe('results', () => {
+    type SearchElement = LitElement & {
+      query: string;
+      filter: string;
+      results: unknown[];
+      activeIndex: number;
+    };
+
+    beforeEach(async () => {
+      const search = el as SearchElement;
+      search.query = 'butt';
+      search.results = [
+        {
+          title: '<sl-button>',
+          description: '',
+          url: '/api-reference/sl-button',
+          icon: '',
+          section: 'api-reference'
+        },
+        {
+          title: 'Button',
+          description: 'Triggers an action.',
+          url: '/components/actions/button',
+          icon: '',
+          section: 'components',
+          category: 'Actions',
+          status: 'stable'
+        },
+        {
+          title: 'Button bar',
+          description: '',
+          url: '/components/actions/button-bar',
+          icon: '',
+          section: 'components',
+          category: 'Actions',
+          status: 'preview'
+        }
+      ];
+      search.activeIndex = 0;
+      await el.updateComplete;
+    });
+
+    it('should group the results by section', () => {
+      const headings = Array.from(el.renderRoot.querySelectorAll('.options .heading')).map(h =>
+        h.textContent?.trim()
+      );
+
+      expect(headings).to.deep.equal(['Components', 'API reference']);
+    });
+
+    it('should show the components before the API reference', () => {
+      const titles = Array.from(
+        el.renderRoot.querySelectorAll('[role="option"] .option-title')
+      ).map(t => t.textContent?.replace(/\s+/g, ''));
+
+      expect(titles).to.deep.equal(['Button', 'Buttonbar', '<sl-button>']);
+    });
+
+    it('should highlight the query in the title', () => {
+      const mark = el.renderRoot.querySelector('[role="option"] mark');
+
+      expect(mark?.textContent).to.equal('Butt');
+    });
+
+    it('should show the status of a component', () => {
+      const badge = el.renderRoot.querySelector('[role="option"] sl-badge');
+
+      expect(badge).to.have.attribute('color', 'green');
+      expect(badge?.textContent?.trim()).to.equal('Stable');
+    });
+
+    it('should show a filter for each section with its count', () => {
+      const filters = Array.from(el.renderRoot.querySelectorAll('sl-toggle-button')).map(b =>
+        b.textContent?.replace(/\s+/g, ' ').trim()
+      );
+
+      expect(filters).to.deep.equal([
+        'All 3',
+        'Components 2',
+        'API reference 1',
+        'Design tokens 0',
+        'Guides 0'
+      ]);
+    });
+
+    it('should only show the results of the selected filter', async () => {
+      (el as SearchElement).filter = 'api-reference';
+      await el.updateComplete;
+
+      expect(el.renderRoot.querySelectorAll('[role="option"]').length).to.equal(1);
+    });
+
+    it('should show the number of results in the footer', () => {
+      expect(el.renderRoot.querySelector('.footer .count')?.textContent?.trim()).to.equal(
+        '3 results'
+      );
     });
   });
 

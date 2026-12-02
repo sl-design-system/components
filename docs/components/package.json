@@ -55,9 +55,12 @@
   },
   "dependencies": {
     "@open-wc/scoped-elements": "^3.0.6",
+    "@sl-design-system/badge": "workspace:^",
     "@sl-design-system/icon": "workspace:^",
     "@sl-design-system/search-field": "workspace:^",
     "@sl-design-system/switch": "workspace:^",
+    "@sl-design-system/toggle-button": "workspace:^",
+    "@sl-design-system/toggle-group": "workspace:^",
     "minisearch": "^7.2.0",
     "prismjs": "^1.30.0"
   },

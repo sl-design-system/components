@@ -1,16 +1,48 @@
-import { faMagnifyingGlass } from '@fortawesome/pro-regular-svg-icons';
+import {
+  faBook,
+  faCircleQuestion,
+  faCode,
+  faFileLines,
+  faGrid2,
+  faMagnifyingGlass,
+  faPalette,
+  faRocket
+} from '@fortawesome/pro-regular-svg-icons';
 import {
   type ScopedElementsMap,
   ScopedElementsMixin
 } from '@open-wc/scoped-elements/lit-element.js';
+import { Badge } from '@sl-design-system/badge';
 import { Icon } from '@sl-design-system/icon';
 import { SearchField, type SlSearchEvent } from '@sl-design-system/search-field';
+import { ToggleButton } from '@sl-design-system/toggle-button';
+import { ToggleGroup } from '@sl-design-system/toggle-group';
 import { type CSSResultGroup, LitElement, type TemplateResult, html, nothing } from 'lit';
 import { property, query, state } from 'lit/decorators.js';
+import { live } from 'lit/directives/live.js';
 import MiniSearch, { type SearchResult } from 'minisearch';
 import styles from './search.css' with { type: 'css' };
 
-Icon.register(faMagnifyingGlass);
+Icon.register(
+  faBook,
+  faCode,
+  faCircleQuestion,
+  faFileLines,
+  faGrid2,
+  faMagnifyingGlass,
+  faPalette,
+  faRocket
+);
+
+/** The groups results are shown in, in this order. Pages in any other section are guides. */
+type SearchGroup = 'components' | 'api-reference' | 'design-tokens' | 'guides';
+
+const GROUPS: Array<{ id: SearchGroup; label: string }> = [
+  { id: 'components', label: 'Components' },
+  { id: 'api-reference', label: 'API reference' },
+  { id: 'design-tokens', label: 'Design tokens' },
+  { id: 'guides', label: 'Guides' }
+];
 
 /** A single result as rendered in the listbox. */
 interface SearchResultItem {
@@ -18,6 +50,20 @@ interface SearchResultItem {
   description: string;
   url: string;
   /** Icon name (e.g. `far-bolt`) inherited from the page's category. */
+  icon: string;
+  /** The top-level section of the site the page is in, e.g. `components`. */
+  section?: string;
+  /** The title of the page's parent, e.g. "Actions" for the button page. */
+  category?: string;
+  /** The component's status: `stable`, `preview` or `draft`. */
+  status?: string;
+}
+
+/** A link in the "Jump to" grid that is shown before anything is typed. */
+export interface SearchJumpLink {
+  title: string;
+  description: string;
+  url: string;
   icon: string;
 }
 
@@ -30,12 +76,80 @@ interface SearchData {
 /** The fields the index is built with; must match the Eleventy search plugin. */
 const SEARCH_FIELDS = ['t', 'h', 'c'];
 
+/** The `localStorage` key for the pages most recently opened from search. */
+const RECENT_KEY = 'sl-docs-recent-searches';
+
+/** The number of recently opened pages to remember. */
+const RECENT_MAX = 3;
+
+/** Below this width the search takes over the whole screen. */
+const SMALL_SCREEN = '(width < 640px)';
+
+const DEFAULT_JUMP_LINKS: SearchJumpLink[] = [
+  {
+    title: 'Getting started',
+    description: 'Figma library and installation',
+    url: '/introduction/getting-started',
+    icon: 'far-rocket'
+  },
+  {
+    title: 'Components',
+    description: 'All components by category',
+    url: '/components',
+    icon: 'far-grid-2'
+  },
+  {
+    title: 'Design tokens',
+    description: 'Colors, type and spacing',
+    url: '/design-tokens',
+    icon: 'far-palette'
+  },
+  {
+    title: 'API reference',
+    description: 'Attributes, events and slots',
+    url: '/api-reference',
+    icon: 'far-code'
+  },
+  {
+    title: 'Documentation',
+    description: 'How these docs are organized',
+    url: '/introduction/documentation',
+    icon: 'far-book'
+  },
+  {
+    title: 'FAQ',
+    description: 'Frequently asked questions',
+    url: '/introduction/faq',
+    icon: 'far-circle-question'
+  }
+];
+
+function groupOf(item: SearchResultItem): SearchGroup {
+  return GROUPS.find(group => group.id === item.section)?.id ?? 'guides';
+}
+
+/** The icon of a result; the API reference has no category icon, so it gets a code icon. */
+function iconOf(item: SearchResultItem): string {
+  return groupOf(item) === 'api-reference' ? 'far-code' : item.icon || 'far-file-lines';
+}
+
+function groupLabel(group: SearchGroup): string {
+  return GROUPS.find(({ id }) => id === group)?.label ?? '';
+}
+
+function escapeRegExp(string: string): string {
+  return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 export class Search extends ScopedElementsMixin(LitElement) {
   /** @internal */
   static get scopedElements(): ScopedElementsMap {
     return {
+      'sl-badge': Badge,
       'sl-icon': Icon,
-      'sl-search-field': SearchField
+      'sl-search-field': SearchField,
+      'sl-toggle-button': ToggleButton,
+      'sl-toggle-group': ToggleGroup
     };
   }
 
@@ -50,6 +164,12 @@ export class Search extends ScopedElementsMixin(LitElement) {
 
   /** Tracks the in-flight or completed load of the search index. */
   #loadPromise?: Promise<void>;
+
+  #mediaQuery = window.matchMedia(SMALL_SCREEN);
+
+  #onMediaChange = (): void => {
+    this.small = this.#mediaQuery.matches;
+  };
 
   #onKeydown = (event: KeyboardEvent): void => {
     if (event.key !== 'k' || !(event.metaKey || event.ctrlKey) || event.defaultPrevented) {
@@ -85,31 +205,57 @@ export class Search extends ScopedElementsMixin(LitElement) {
 
   @query('dialog') dialog?: HTMLDialogElement;
 
-  @query('sl-search-field') searchField?: HTMLElement;
+  @query('sl-search-field') searchField?: SearchField;
 
   /** Show only a search icon as the button, for tight spaces such as a top bar. */
   @property({ type: Boolean, reflect: true }) compact?: boolean;
 
-  /** Index of the currently highlighted result, or -1 if none. */
+  /** The links shown under "Jump to" before anything is typed. */
+  @property({ attribute: false }) jumpLinks: SearchJumpLink[] = DEFAULT_JUMP_LINKS;
+
+  /** Index of the currently highlighted option (a result, or a recent page), or -1 if none. */
   @state() activeIndex = -1;
+
+  /** The group the results are filtered by. */
+  @state() filter: SearchGroup | 'all' = 'all';
 
   /** The current query string. */
   @state() query = '';
 
-  /** The current result list. */
+  /** Pages recently opened from search, newest first. */
+  @state() recent: SearchResultItem[] = [];
+
+  /** All results for the query, ranked best first. */
   @state() results: SearchResultItem[] = [];
 
   /** Whether the index is still being loaded. */
   @state() loading = false;
 
+  /** Whether the screen is small, so the search takes over the whole screen. */
+  @state() small = this.#mediaQuery.matches;
+
+  /** The results that match the filter, most relevant first. */
+  get visibleResults(): SearchResultItem[] {
+    return this.results.filter(
+      result => this.small || this.filter === 'all' || groupOf(result) === this.filter
+    );
+  }
+
+  /** The options the arrow keys move through: the results, or the recent pages when empty. */
+  get #options(): SearchResultItem[] {
+    return this.query ? this.visibleResults : this.recent;
+  }
+
   override connectedCallback(): void {
     super.connectedCallback();
 
     document.addEventListener('keydown', this.#onKeydown);
+    this.#mediaQuery.addEventListener('change', this.#onMediaChange);
   }
 
   override disconnectedCallback(): void {
     document.removeEventListener('keydown', this.#onKeydown);
+    this.#mediaQuery.removeEventListener('change', this.#onMediaChange);
 
     super.disconnectedCallback();
   }
@@ -118,31 +264,34 @@ export class Search extends ScopedElementsMixin(LitElement) {
     const isMac = navigator.platform.includes('Mac');
 
     return html`
-      ${this.compact
-        ? html`
-            <button
-              @click=${this.show}
-              aria-label="Search docs"
-              aria-haspopup="dialog"
-              class="compact"
-              type="button">
-              <sl-icon name="far-magnifying-glass"></sl-icon>
-            </button>
-          `
-        : html`
-            <button
-              @click=${this.show}
-              aria-haspopup="dialog"
-              aria-label="Search documentation"
-              type="button">
-              <sl-icon name="far-magnifying-glass"></sl-icon>
-              <span>Search</span>
-              <kbd>${isMac ? '⌘' : 'Ctrl+'}K</kbd>
-            </button>
-          `}
+      ${
+        this.compact
+          ? html`
+              <button
+                @click=${this.show}
+                aria-label="Search docs"
+                aria-haspopup="dialog"
+                class="compact"
+                type="button">
+                <sl-icon name="far-magnifying-glass"></sl-icon>
+              </button>
+            `
+          : html`
+              <button
+                @click=${this.show}
+                aria-haspopup="dialog"
+                aria-label="Search documentation"
+                type="button">
+                <sl-icon name="far-magnifying-glass"></sl-icon>
+                <span>Search</span>
+                <kbd>${isMac ? '⌘' : 'Ctrl+'}K</kbd>
+              </button>
+            `
+      }
 
       <dialog
         @click=${this.#onBackdropClick}
+        @close=${this.#onClose}
         @keydown=${this.#onDialogKeydown}
         aria-label="Search documentation">
         <div class="container">
@@ -151,59 +300,227 @@ export class Search extends ScopedElementsMixin(LitElement) {
             <sl-search-field
               @sl-search=${this.#onSearch}
               aria-label="Search documentation"
-              aria-activedescendant=${this.activeIndex >= 0
-                ? `result-${this.activeIndex}`
-                : nothing}
-              aria-controls="search-results"
-              placeholder="Search documentation..."
+              aria-activedescendant=${
+                this.activeIndex >= 0 ? `option-${this.activeIndex}` : nothing
+              }
+              aria-controls="search-options"
+              placeholder=${this.small ? 'Search the docs' : 'Search components, tokens and guides'}
               role="combobox"
               aria-expanded="true"
               aria-autocomplete="list"></sl-search-field>
             <button @click=${this.#close} class="cancel" type="button">Cancel</button>
           </div>
 
-          ${this.#renderResults()}
+          <div class="body">${this.#renderBody()}</div>
+
+          ${this.small ? nothing : this.#renderFooter()}
         </div>
       </dialog>
     `;
   }
 
-  #renderResults(): TemplateResult {
+  #renderBody(): TemplateResult {
     if (this.loading) {
       return html`<p class="message">Loading search index…</p>`;
     }
 
     if (!this.query) {
-      return html`<p class="message">Start typing to search the documentation.</p>`;
+      return this.#renderStart();
     }
 
     if (this.results.length === 0) {
       return html`<p class="message">No results found for “${this.query}”.</p>`;
     }
 
+    return html`${this.small ? nothing : this.#renderFilters()}${this.#renderResults()}`;
+  }
+
+  /** Before anything is typed: the recently opened pages and links to the main sections. */
+  #renderStart(): TemplateResult {
     return html`
-      <ul class="results" role="listbox" id="search-results" aria-label="Search results">
-        ${this.results.map(
-          (result, index) => html`
-            <li
-              id="result-${index}"
-              role="option"
-              class=${index === this.activeIndex ? 'active' : nothing}
-              aria-selected=${index === this.activeIndex || nothing}
-              @click=${() => this.#select(index)}>
-              <sl-icon name=${result.icon || 'far-file-lines'}></sl-icon>
-              <div class="result-content">
-                <span class="result-title">${result.title}</span>
-                ${result.description
-                  ? html`<span class="result-description">${result.description}</span>`
-                  : nothing}
-                <span class="result-path">${result.url.replace(/^\//, '')}</span>
-              </div>
-            </li>
+      ${
+        this.recent.length
+          ? html`
+              <h2 class="heading" id="recent-heading">Recent</h2>
+              <ul
+                aria-labelledby="recent-heading"
+                class="options recent"
+                id="search-options"
+                role="listbox">
+                ${this.recent.map((item, index) => this.#renderResult(item, index))}
+              </ul>
+            `
+          : nothing
+      }
+
+      <h2 class="heading" id="jump-heading">Jump to</h2>
+      <nav aria-labelledby="jump-heading">
+        <ul class="jump">
+          ${this.jumpLinks.map(
+            link => html`
+              <li>
+                <a href=${link.url}>
+                  <span class="tile"><sl-icon name=${link.icon}></sl-icon></span>
+                  <span class="option-text">
+                    <span class="option-title">${link.title}</span>
+                    <span class="option-path">${link.description}</span>
+                  </span>
+                </a>
+              </li>
+            `
+          )}
+        </ul>
+      </nav>
+    `;
+  }
+
+  /** Filter chips with the number of results in each group. */
+  #renderFilters(): TemplateResult {
+    const counts = new Map<SearchGroup, number>();
+    this.results.forEach(result => {
+      const group = groupOf(result);
+      counts.set(group, (counts.get(group) ?? 0) + 1);
+    });
+
+    const filters = [
+      { id: 'all' as const, label: 'All', count: this.results.length },
+      // Only offer the groups that have results
+      ...GROUPS.map(group => ({ ...group, count: counts.get(group.id) ?? 0 })).filter(
+        group => group.count > 0
+      )
+    ];
+
+    return html`
+      <sl-toggle-group
+        @sl-toggle=${this.#onFilterToggle}
+        aria-label="Filter results"
+        chips
+        class="filters"
+        fill="outline"
+        shape="pill"
+        size="md">
+        ${filters.map(
+          filter => html`
+            <sl-toggle-button .pressed=${live(this.filter === filter.id)} data-filter=${filter.id}>
+              ${filter.label}
+              <sl-badge emphasis=${this.filter === filter.id ? 'bold' : nothing}>
+                ${filter.count}
+              </sl-badge>
+            </sl-toggle-button>
           `
         )}
+      </sl-toggle-group>
+    `;
+  }
+
+  #renderResults(): TemplateResult {
+    const results = this.visibleResults;
+
+    return html`
+      <ul aria-label="Search results" class="options results" id="search-options" role="listbox">
+        ${results.map((result, index) => this.#renderResult(result, index))}
       </ul>
     `;
+  }
+
+  /** A result, or a recent page: icon, title, status, description and where it lives. */
+  #renderResult(result: SearchResultItem, index: number): TemplateResult {
+    const group = groupOf(result);
+
+    return this.#renderOption(
+      result,
+      index,
+      html`
+        <span class="option-heading">
+          <span class="option-title ${group === 'api-reference' ? 'code' : ''}">
+            ${this.#highlight(result.title)}
+          </span>
+          ${
+            result.status
+              ? html`
+                  <sl-badge
+                    color=${
+                      result.status === 'stable'
+                        ? 'green'
+                        : result.status === 'preview'
+                          ? 'blue'
+                          : 'grey'
+                    }>
+                    ${result.status.charAt(0).toUpperCase() + result.status.slice(1)}
+                  </sl-badge>
+                `
+              : nothing
+          }
+        </span>
+        ${
+          result.description
+            ? html`<span class="option-description">${result.description}</span>`
+            : nothing
+        }
+        <span class="option-path">${this.#pathOf(result)}</span>
+      `,
+      html`
+        <span class="option-meta">${result.category || groupLabel(group)}</span>
+        <span class="option-open">Open <kbd>↵</kbd></span>
+      `
+    );
+  }
+
+  #renderOption(
+    item: SearchResultItem,
+    index: number,
+    content: TemplateResult,
+    trailing?: TemplateResult
+  ): TemplateResult {
+    return html`
+      <li
+        @click=${() => this.#select(item)}
+        @pointermove=${() => (this.activeIndex = index)}
+        aria-selected=${index === this.activeIndex ? 'true' : 'false'}
+        class=${index === this.activeIndex ? 'active' : nothing}
+        id="option-${index}"
+        role="option">
+        <span class="tile"><sl-icon name=${iconOf(item)}></sl-icon></span>
+        <span class="option-text">${content}</span>
+        ${trailing ? html`<span class="option-trailing" aria-hidden="true">${trailing}</span>` : nothing}
+      </li>
+    `;
+  }
+
+  #renderFooter(): TemplateResult {
+    const count = this.query ? this.visibleResults.length : 0;
+
+    return html`
+      <div class="footer">
+        <span><kbd>↑</kbd><kbd>↓</kbd> navigate</span>
+        <span><kbd>↵</kbd> open</span>
+        <span><kbd>esc</kbd> close</span>
+        <span class="count" role="status">
+          ${this.query && !this.loading ? `${count} ${count === 1 ? 'result' : 'results'}` : ''}
+        </span>
+      </div>
+    `;
+  }
+
+  /** Where a page lives, e.g. "Components › Actions". */
+  #pathOf(item: SearchResultItem): string {
+    const group = groupLabel(groupOf(item));
+
+    return item.category && item.category !== group ? `${group} › ${item.category}` : group;
+  }
+
+  /** Marks the parts of `text` that match a term of the query. */
+  #highlight(text: string): Array<string | TemplateResult> {
+    const terms = this.query.split(/\s+/).filter(Boolean).map(escapeRegExp);
+    if (!terms.length) {
+      return [text];
+    }
+
+    // Splitting on a capturing group puts the matches at the odd indices
+    return text
+      .split(new RegExp(`(${terms.join('|')})`, 'i'))
+      .map((part, index) => (index % 2 === 1 ? html`<mark>${part}</mark>` : part))
+      .filter(part => part !== '');
   }
 
   /** Opens the search dialog and focuses the search field. */
@@ -212,20 +529,27 @@ export class Search extends ScopedElementsMixin(LitElement) {
       return;
     }
 
-    this.dialog?.showModal();
+    // Start each search afresh: an empty field shows the recent pages and the "Jump to" links
+    this.searchField?.clear();
+    this.query = '';
+    this.results = [];
+    this.filter = 'all';
     this.activeIndex = -1;
+
+    this.recent = this.#loadRecent();
+    this.dialog?.showModal();
 
     void this.#loadIndex();
 
     requestAnimationFrame(() => {
-      this.renderRoot.querySelector<HTMLElement>('sl-search-field')?.focus();
+      this.searchField?.focus();
     });
   }
 
   /** Lazily fetches and parses the search index, building the MiniSearch instance once. */
   async #loadIndex(): Promise<void> {
     if (this.#index || this.#loadPromise) {
-      return this.#loadPromise;
+      return await this.#loadPromise;
     }
 
     this.loading = true;
@@ -239,6 +563,9 @@ export class Search extends ScopedElementsMixin(LitElement) {
           fields: SEARCH_FIELDS
         });
         this.#map = data.map;
+
+        // Show the recent pages as they are now, not as they were when they were opened
+        this.recent = this.#loadRecent();
       } catch {
         // Leave the index undefined; searches will simply return no results.
       } finally {
@@ -246,7 +573,37 @@ export class Search extends ScopedElementsMixin(LitElement) {
       }
     })();
 
-    return this.#loadPromise;
+    await this.#loadPromise;
+  }
+
+  #loadRecent(): SearchResultItem[] {
+    try {
+      const recent = JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]') as unknown;
+
+      return Array.isArray(recent)
+        ? (recent as SearchResultItem[])
+            .filter(item => item?.url && item?.title)
+            .slice(0, RECENT_MAX)
+            // Use the page's current data from the index, once it's loaded
+            .map(item => this.#map.find(page => page.url === item.url) ?? item)
+        : [];
+    } catch {
+      return [];
+    }
+  }
+
+  #saveRecent(item: SearchResultItem): void {
+    const { title, description, url, icon, section, category, status } = item,
+      recent = [
+        { title, description, url, icon, section, category, status },
+        ...this.#loadRecent().filter(page => page.url !== item.url)
+      ].slice(0, RECENT_MAX);
+
+    try {
+      localStorage.setItem(RECENT_KEY, JSON.stringify(recent));
+    } catch {
+      // Storage may be unavailable (such as in a private window); recent pages just aren't kept.
+    }
   }
 
   #onSearch(event: SlSearchEvent): void {
@@ -254,6 +611,13 @@ export class Search extends ScopedElementsMixin(LitElement) {
   }
 
   #search(query: string): void {
+    // The search field emits again on Enter: keep the highlighted option (a result, or a recent
+    // page when the field is empty), so Enter opens the one the user navigated to. A query
+    // typed before the index loaded has no results yet, so that one is searched again.
+    if (query.trim() === this.query && (!this.query || this.results.length)) {
+      return;
+    }
+
     this.query = query.trim();
 
     if (!this.query || !this.#index) {
@@ -276,9 +640,7 @@ export class Search extends ScopedElementsMixin(LitElement) {
           return 3;
         } else if (title.startsWith(queryLower)) {
           return 2;
-        } else if (
-          new RegExp(`\\b${queryLower.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`).test(title)
-        ) {
+        } else if (new RegExp(`\\b${escapeRegExp(queryLower)}`).test(title)) {
           return 1;
         } else {
           return 0;
@@ -297,40 +659,49 @@ export class Search extends ScopedElementsMixin(LitElement) {
       .map(match => this.#map[match.id])
       .filter((page): page is SearchResultItem => !!page?.url);
 
+    // Show all results again when the filtered group has none for the new query
+    if (this.filter !== 'all' && !this.results.some(result => groupOf(result) === this.filter)) {
+      this.filter = 'all';
+    }
+
     // Highlight the first result so Enter navigates to the top match.
-    this.activeIndex = this.results.length > 0 ? 0 : -1;
+    this.activeIndex = this.visibleResults.length > 0 ? 0 : -1;
+  }
+
+  #onFilterToggle(event: CustomEvent<boolean>): void {
+    const button = (event.target as HTMLElement).closest<HTMLElement>('[data-filter]');
+
+    // Keep exactly one filter pressed: pressing the active one again doesn't clear it
+    if (event.detail && button?.dataset.filter) {
+      this.filter = button.dataset.filter as SearchGroup | 'all';
+    }
+
+    this.activeIndex = this.visibleResults.length > 0 ? 0 : -1;
+    this.requestUpdate();
   }
 
   #close(): void {
     this.dialog?.close();
   }
 
-  #select(index: number): void {
-    const result = this.results[index];
-    if (!result) {
-      return;
+  #onClose(event: Event): void {
+    // Ignore `close` events bubbling up from elements inside the dialog
+    if (event.target === this.dialog) {
+      this.activeIndex = -1;
     }
+  }
 
+  #select(item: SearchResultItem): void {
+    this.#saveRecent(item);
     this.dialog?.close();
-    window.location.href = result.url;
+    window.location.href = item.url;
   }
 
   #onBackdropClick(event: MouseEvent): void {
-    const dialog = this.dialog;
-
-    if (!dialog || dialog !== event.composedPath()[0]) {
-      return;
-    }
-
-    const rect = dialog.getBoundingClientRect();
-
-    if (
-      event.clientY < rect.top ||
-      event.clientY > rect.bottom ||
-      event.clientX < rect.left ||
-      event.clientX > rect.right
-    ) {
-      dialog.close();
+    // The dialog covers the viewport around the panel: a click on the dialog itself, not on
+    // anything inside it, is a click outside the panel
+    if (this.dialog && event.composedPath()[0] === this.dialog) {
+      this.dialog.close();
     }
   }
 
@@ -341,28 +712,30 @@ export class Search extends ScopedElementsMixin(LitElement) {
       return;
     }
 
-    // Only navigate results from the search field, so Enter on Cancel still cancels.
-    if (this.results.length === 0 || event.target !== this.searchField) {
+    const options = this.#options;
+
+    // Only navigate options from the search field, so Enter on Cancel still cancels.
+    if (options.length === 0 || !this.searchField?.contains(event.target as Node)) {
       return;
     }
 
     if (event.key === 'ArrowDown') {
       event.preventDefault();
-      this.activeIndex = this.activeIndex < this.results.length - 1 ? this.activeIndex + 1 : 0;
+      this.activeIndex = this.activeIndex < options.length - 1 ? this.activeIndex + 1 : 0;
       this.#scrollActiveIntoView();
     } else if (event.key === 'ArrowUp') {
       event.preventDefault();
-      this.activeIndex = this.activeIndex > 0 ? this.activeIndex - 1 : this.results.length - 1;
+      this.activeIndex = this.activeIndex > 0 ? this.activeIndex - 1 : options.length - 1;
       this.#scrollActiveIntoView();
-    } else if (event.key === 'Enter' && this.activeIndex >= 0) {
+    } else if (event.key === 'Enter' && this.activeIndex >= 0 && options[this.activeIndex]) {
       event.preventDefault();
-      this.#select(this.activeIndex);
+      this.#select(options[this.activeIndex]);
     }
   }
 
   #scrollActiveIntoView(): void {
-    this.renderRoot
-      .querySelectorAll('.results li')
-      [this.activeIndex]?.scrollIntoView({ block: 'nearest' });
+    void this.updateComplete.then(() => {
+      this.renderRoot.querySelector('[role="option"].active')?.scrollIntoView({ block: 'nearest' });
+    });
   }
 }

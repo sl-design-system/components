@@ -7803,7 +7803,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@sl-design-system/badge@npm:^1.1.7, @sl-design-system/badge@workspace:packages/components/badge":
+"@sl-design-system/badge@npm:^1.1.7, @sl-design-system/badge@workspace:^, @sl-design-system/badge@workspace:packages/components/badge":
   version: 0.0.0-use.local
   resolution: "@sl-design-system/badge@workspace:packages/components/badge"
   dependencies:
@@ -8041,9 +8041,12 @@ __metadata:
   dependencies:
     "@open-wc/scoped-elements": "npm:^3.0.6"
     "@roenlie/vite-plugin-import-css-sheet": "npm:^0.0.7"
+    "@sl-design-system/badge": "workspace:^"
     "@sl-design-system/icon": "workspace:^"
     "@sl-design-system/search-field": "workspace:^"
     "@sl-design-system/switch": "workspace:^"
+    "@sl-design-system/toggle-button": "workspace:^"
+    "@sl-design-system/toggle-group": "workspace:^"
     "@storybook/addon-a11y": "npm:^10.3.5"
     "@storybook/addon-docs": "npm:^10.3.5"
     "@storybook/addon-vitest": "npm:^10.3.5"
@@ -8911,7 +8914,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@sl-design-system/toggle-button@npm:^2.0.1, @sl-design-system/toggle-button@workspace:packages/components/toggle-button":
+"@sl-design-system/toggle-button@npm:^2.0.1, @sl-design-system/toggle-button@workspace:^, @sl-design-system/toggle-button@workspace:packages/components/toggle-button":
   version: 0.0.0-use.local
   resolution: "@sl-design-system/toggle-button@workspace:packages/components/toggle-button"
   dependencies:
@@ -8927,7 +8930,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@sl-design-system/toggle-group@npm:^1.1.0, @sl-design-system/toggle-group@workspace:packages/components/toggle-group":
+"@sl-design-system/toggle-group@npm:^1.1.0, @sl-design-system/toggle-group@workspace:^, @sl-design-system/toggle-group@workspace:packages/components/toggle-group":
   version: 0.0.0-use.local
   resolution: "@sl-design-system/toggle-group@workspace:packages/components/toggle-group"
   dependencies:

@@ -23,6 +23,7 @@ export function searchPlugin(options = {}) {
     getHeadings: doc =>
       [...doc.querySelectorAll('h1, h2, h3, h4, h5, h6, doc-heading')].map(heading => heading.textContent ?? ''),
     getContent: doc => doc.querySelector('body')?.textContent ?? '',
+    getStatus: () => '',
     ...options
   };
 
@@ -99,11 +100,30 @@ export function searchPlugin(options = {}) {
         description: collapseWhitespace(options.getDescription(doc)),
         headings: options.getHeadings(doc).map(collapseWhitespace).join(' '),
         content: collapseWhitespace(options.getContent(doc)),
+        status: collapseWhitespace(options.getStatus(doc)).toLowerCase(),
         url: rawUrl
       });
 
       return content;
     });
+
+    /**
+     * The top-level section of a page (e.g. `components` or `api-reference`), so results can be
+     * grouped and filtered by it.
+     */
+    function resolveSection(url) {
+      return url.split('/').filter(Boolean)[0] ?? '';
+    }
+
+    /**
+     * The title of the page one level up, if it isn't the section itself. For example "Actions" for
+     * `/components/actions/button`, so a result can show where it lives.
+     */
+    function resolveCategory(url) {
+      const segments = url.split('/').filter(Boolean);
+
+      return segments.length > 2 ? (pagesToIndex.get(`/${segments.slice(0, -1).join('/')}`)?.title ?? '') : '';
+    }
 
     eleventyConfig.on('eleventy.after', async ({ directories }) => {
       const outputFilename = join(directories.output, 'search.json');
@@ -118,7 +138,15 @@ export function searchPlugin(options = {}) {
       let id = 0;
       for (const [, page] of pagesToIndex) {
         searchIndex.add({ id, t: page.title, h: page.headings, c: page.content });
-        map[id] = { title: page.title, description: page.description, url: page.url, icon: resolveIcon(page.url) };
+        map[id] = {
+          title: page.title,
+          description: page.description,
+          url: page.url,
+          icon: resolveIcon(page.url),
+          section: resolveSection(page.url),
+          category: resolveCategory(page.url),
+          ...(page.status ? { status: page.status } : {})
+        };
         id++;
       }
 

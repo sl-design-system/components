@@ -165,9 +165,21 @@ export default async function (eleventyConfig) {
   eleventyConfig.addPlugin(
     searchPlugin({
       selectorsToIgnore: ['doc-code-example', 'doc-page-toc', 'pre'],
-      getTitle: doc => (doc.querySelector('title')?.textContent ?? '').replace(/\s*\|\s*SL Design System\s*$/, ''),
-      getDescription: doc => doc.querySelector('main.content p')?.textContent ?? '',
-      getContent: doc => doc.querySelector('main.content')?.textContent ?? ''
+      // The API reference shows the tag name (`<sl-button>`) as its title
+      getTitle: doc =>
+        doc.querySelector('h1.element-title')?.textContent ??
+        (doc.querySelector('title')?.textContent ?? '').replace(/\s*\|\s*SL Design System\s*$/, ''),
+      // The page's `description` front matter, else its first paragraph
+      getDescription: doc =>
+        doc.querySelector('meta[name="description"]')?.getAttribute('content') ||
+        (doc.querySelector('main.content p')?.textContent ?? ''),
+      getContent: doc => doc.querySelector('main.content')?.textContent ?? '',
+      // The component page's status badge (stable, preview or draft); the API reference has none
+      getStatus: doc => {
+        const status = doc.querySelector('.component-header sl-badge')?.textContent.trim().toLowerCase() ?? '';
+
+        return !doc.querySelector('h1.element-title') && ['stable', 'preview', 'draft'].includes(status) ? status : '';
+      }
     })
   );
 

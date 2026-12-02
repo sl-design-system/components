@@ -16,6 +16,7 @@
   --sl-computed-compact-desktop-space-adaptive-125: 12px;
   --sl-computed-compact-desktop-space-adaptive-150: 12px;
   --sl-computed-compact-desktop-space-adaptive-200: 20px;
+  --sl-computed-compact-desktop-space-adaptive-250: 24px;
   --sl-computed-compact-desktop-space-adaptive-300: 28px;
   --sl-computed-compact-desktop-space-adaptive-400: 36px;
   --sl-computed-compact-desktop-space-adaptive-500: 44px;
@@ -31,6 +32,7 @@
   --sl-computed-compact-mobile-space-adaptive-125: 8px;
   --sl-computed-compact-mobile-space-adaptive-150: 12px;
   --sl-computed-compact-mobile-space-adaptive-200: 12px;
+  --sl-computed-compact-mobile-space-adaptive-250: 16px;
   --sl-computed-compact-mobile-space-adaptive-300: 20px;
   --sl-computed-compact-mobile-space-adaptive-400: 28px;
   --sl-computed-compact-mobile-space-adaptive-500: 32px;
@@ -46,6 +48,7 @@
   --sl-computed-compact-tablet-space-adaptive-125: 10px;
   --sl-computed-compact-tablet-space-adaptive-150: 12px;
   --sl-computed-compact-tablet-space-adaptive-200: 16px;
+  --sl-computed-compact-tablet-space-adaptive-250: 20px;
   --sl-computed-compact-tablet-space-adaptive-300: 24px;
   --sl-computed-compact-tablet-space-adaptive-400: 32px;
   --sl-computed-compact-tablet-space-adaptive-500: 40px;
@@ -61,6 +64,7 @@
   --sl-computed-default-desktop-space-adaptive-125: 16px;
   --sl-computed-default-desktop-space-adaptive-150: 20px;
   --sl-computed-default-desktop-space-adaptive-200: 24px;
+  --sl-computed-default-desktop-space-adaptive-250: 32px;
   --sl-computed-default-desktop-space-adaptive-300: 36px;
   --sl-computed-default-desktop-space-adaptive-400: 48px;
   --sl-computed-default-desktop-space-adaptive-500: 60px;
@@ -76,6 +80,7 @@
   --sl-computed-default-mobile-space-adaptive-125: 12px;
   --sl-computed-default-mobile-space-adaptive-150: 12px;
   --sl-computed-default-mobile-space-adaptive-200: 20px;
+  --sl-computed-default-mobile-space-adaptive-250: 24px;
   --sl-computed-default-mobile-space-adaptive-300: 28px;
   --sl-computed-default-mobile-space-adaptive-400: 36px;
   --sl-computed-default-mobile-space-adaptive-500: 44px;
@@ -91,6 +96,7 @@
   --sl-computed-default-tablet-space-adaptive-125: 14px;
   --sl-computed-default-tablet-space-adaptive-150: 16px;
   --sl-computed-default-tablet-space-adaptive-200: 20px;
+  --sl-computed-default-tablet-space-adaptive-250: 28px;
   --sl-computed-default-tablet-space-adaptive-300: 32px;
   --sl-computed-default-tablet-space-adaptive-400: 44px;
   --sl-computed-default-tablet-space-adaptive-500: 52px;
@@ -378,6 +384,7 @@
   --sl-computed-relaxed-desktop-space-adaptive-125: 18px;
   --sl-computed-relaxed-desktop-space-adaptive-150: 24px;
   --sl-computed-relaxed-desktop-space-adaptive-200: 32px;
+  --sl-computed-relaxed-desktop-space-adaptive-250: 36px;
   --sl-computed-relaxed-desktop-space-adaptive-300: 44px;
   --sl-computed-relaxed-desktop-space-adaptive-400: 60px;
   --sl-computed-relaxed-desktop-space-adaptive-500: 76px;
@@ -393,6 +400,7 @@
   --sl-computed-relaxed-mobile-space-adaptive-125: 14px;
   --sl-computed-relaxed-mobile-space-adaptive-150: 16px;
   --sl-computed-relaxed-mobile-space-adaptive-200: 24px;
+  --sl-computed-relaxed-mobile-space-adaptive-250: 28px;
   --sl-computed-relaxed-mobile-space-adaptive-300: 32px;
   --sl-computed-relaxed-mobile-space-adaptive-400: 44px;
   --sl-computed-relaxed-mobile-space-adaptive-500: 56px;
@@ -408,6 +416,7 @@
   --sl-computed-relaxed-tablet-space-adaptive-125: 16px;
   --sl-computed-relaxed-tablet-space-adaptive-150: 20px;
   --sl-computed-relaxed-tablet-space-adaptive-200: 28px;
+  --sl-computed-relaxed-tablet-space-adaptive-250: 32px;
   --sl-computed-relaxed-tablet-space-adaptive-300: 40px;
   --sl-computed-relaxed-tablet-space-adaptive-400: 52px;
   --sl-computed-relaxed-tablet-space-adaptive-500: 64px;

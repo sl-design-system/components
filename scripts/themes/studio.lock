@@ -3,7 +3,7 @@
 # Commit this file to version control.
 
 version = 2
-generated_at = "2026-11-25T15:36:57Z"
+generated_at = "2026-12-02T09:58:12Z"
 cli_version = "dev"
 dependencies = []
 
@@ -228,10 +228,10 @@ dependencies = []
   preset_id = "898af612-5ca5-43b7-9cf7-c826a742b36d"
   advisory_name = "core-css"
   source_ref_type = "branch"
-  source_ref_name = "change-brandlightcolorbackgroundaccentgreyinteractivebold-in-magister"
-  preset_hash = "sha256:87f13765b65f74b487cf36e61b7d28a842dc2432fec999b0798af256fe819c5e"
-  output_hash = "sha256:938ab2314fc03df81d51b2c92efc5f08b51fe3f0d15fbc63703eb087758205f1"
-  updated_at = "2026-11-25T15:36:57Z"
+  source_ref_name = "main"
+  preset_hash = "sha256:0b7e0f0526862a68031328e8005301a230b2cc96643e7e967f13209f31f7db4f"
+  output_hash = "sha256:ffc13c17f57080aebd677824b08106d9843375910dd052997e7caf91e15344ce"
+  updated_at = "2026-12-02T09:58:12Z"
 
   [[exports.files]]
     path = "brand/bingel-dc.css"
@@ -343,38 +343,38 @@ dependencies = []
 
   [[exports.files]]
     path = "density/compact.css"
-    hash = "sha256:7559e7fdfe2af4e4c7229d603457684ccc3dbf96c71203746e60df35f59f0dc3"
-    size = 4468
+    hash = "sha256:f6179498e79e6b1a91fc11bec9873c229904cca8471ae3845710d0211f00b5eb"
+    size = 4761
     tokens = 0
 
   [[exports.files]]
     path = "density/default.css"
-    hash = "sha256:73562d34b32a017fd9dfe2d8e1ff1ccb580cd9e1a2ed6d36d93e16cccfe5b98e"
-    size = 4465
+    hash = "sha256:0e821635bd638ccc1521faea2668e3aa9d53c48dc2b45ab17bc24a9483500c8e"
+    size = 4738
     tokens = 0
 
   [[exports.files]]
     path = "density/relaxed.css"
-    hash = "sha256:74ac74cd12ffe228b991a19c2be8ca100bf4bc91608aad20c4b37566052a1cd2"
-    size = 4468
+    hash = "sha256:a77288e395293c599caffa35c490004a439b88bdd22af5dec7385720d00b7667"
+    size = 4761
     tokens = 0
 
   [[exports.files]]
     path = "device/desktop.css"
-    hash = "sha256:dc259372754f179a7e78101bd011da5a88f48eb1a669b8a1b5dbb2f340f8d426"
-    size = 16476
+    hash = "sha256:cadd32f9886d348e51150aae16fdc21c761901ca6423c5dffd7371d5a6eb85c2"
+    size = 16559
     tokens = 0
 
   [[exports.files]]
     path = "device/mobile.css"
-    hash = "sha256:2a68f47bef6f099236a51235b697d021ba105aa98ebcf3902b52f35a0673cbaf"
-    size = 16746
+    hash = "sha256:ed3940f0135fe5f142c5cf50bf49f347e635d337bc57c4167601948e06fe10b1"
+    size = 16830
     tokens = 0
 
   [[exports.files]]
     path = "device/tablet.css"
-    hash = "sha256:eaff7d539ed312152e2dcc7979d9b135782e74b30077515937acc80b6af333e0"
-    size = 16747
+    hash = "sha256:83e5f55bdba1189af9c8c9aebb49eda57139fb0cc985e8078be96c451aac9c89"
+    size = 16831
     tokens = 0
 
   [[exports.files]]
@@ -409,34 +409,34 @@ dependencies = []
 
   [[exports.files]]
     path = "system/default.css"
-    hash = "sha256:eae9f3e701809c841b88074c2dd84f8ad3838be39b27856c557816fdd555398a"
-    size = 21542
+    hash = "sha256:b4c3dd9d320b2b28ce2d630708d42dac1fafde36045e918412107720560ed9d5"
+    size = 21639
     tokens = 0
 
   [[exports.files]]
     path = "user-group/advanced.css"
-    hash = "sha256:a608286b69049256d13fc6d5f9bb62bf971f7dde1b0e706ef7c9f678ef5cf53f"
-    size = 36399
+    hash = "sha256:972979b0d8d9c0d456b2c755e6dca67dac47845e3d9c04ce5b44aec7858f2625"
+    size = 36915
     tokens = 0
 
   [[exports.files]]
     path = "user-group/developing.css"
-    hash = "sha256:8532717adfa0a3d14fc4847f57908086de76a8f45ed8b9608a8de2933b406849"
-    size = 36460
+    hash = "sha256:b18153b98482078fa48b271bef812ae3159bf89512e26ddb429efd21c18ce08a"
+    size = 36976
     tokens = 0
 
   [[exports.files]]
     path = "user-group/early.css"
-    hash = "sha256:65206d4d1536f5d38c67dd29a581d2f69025dcd487a37994f72aeb443002068a"
-    size = 36341
+    hash = "sha256:0af1047953fd78e1cf30bdb588c9ac183934b3f08ffdda505908eb95c853bac2"
+    size = 36857
     tokens = 0
 
   [[exports.files]]
     path = "user-group/poweruser.css"
-    hash = "sha256:3eca94a3abc2b1c868d3d3eb1c5da8d7bf3e383f0106a9a00dc9a52b4c15234f"
-    size = 36406
+    hash = "sha256:74bf98d31aef76dc299db70e1a24523367d049aacd73f737eba89f0bc8351e09"
+    size = 36922
     tokens = 0
 
 [integrity]
-  lockfile_hash = "sha256:971b841814e66b7d278b6c95c51c4619244c8bb11ae276f5d084bc4d915a9b53"
+  lockfile_hash = "sha256:532d2dca814874cdbfc485a9a943cd8e26e656cf2720f3109bd1db8aefc6d522"
   algorithm = "sha256"

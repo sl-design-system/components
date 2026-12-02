@@ -31,7 +31,7 @@ export interface GridGrandTotals {
   trueCount: number;
 }
 
-const FORMATS: Record<GridGrandTotalsType, GridGrandTotalsFormat[]> = {
+const FORMATS_BY_TYPE: Record<GridGrandTotalsType, GridGrandTotalsFormat[]> = {
   boolean: ['fraction', 'count', 'percentage'],
   number: ['sum', 'average'],
   text: ['count']
@@ -39,12 +39,12 @@ const FORMATS: Record<GridGrandTotalsType, GridGrandTotalsFormat[]> = {
 
 /** Returns the formats that are available for the given grand totals type. */
 export function getGrandTotalsFormats(type: GridGrandTotalsType): GridGrandTotalsFormat[] {
-  return [...FORMATS[type]];
+  return [...FORMATS_BY_TYPE[type]];
 }
 
 /** Returns the default format for the given grand totals type. */
 export function getDefaultGrandTotalsFormat(type: GridGrandTotalsType): GridGrandTotalsFormat {
-  return FORMATS[type][0];
+  return FORMATS_BY_TYPE[type][0];
 }
 
 /**
@@ -55,7 +55,9 @@ export function resolveGrandTotalsFormat(
   type: GridGrandTotalsType,
   format?: GridGrandTotalsFormat
 ): GridGrandTotalsFormat {
-  return format && FORMATS[type].includes(format) ? format : getDefaultGrandTotalsFormat(type);
+  return format && FORMATS_BY_TYPE[type].includes(format)
+    ? format
+    : getDefaultGrandTotalsFormat(type);
 }
 
 /** Returns the numeric value, or `undefined` if the value cannot be evaluated as a number. */

@@ -1072,7 +1072,7 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
       focused instanceof Element &&
       this.tfoot?.querySelector('[part~="grand-totals-row"]')
     ) {
-      requestAnimationFrame(() => this.#revealFocusedControl(target, focused));
+      requestAnimationFrame(() => this.#scrollFocusedControlAboveFooter(target, focused));
     }
 
     // Skip the focus announcement if it was triggered by a click that is already announced
@@ -1101,7 +1101,7 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
     }
   }
 
-  #revealFocusedControl(target: HTMLElement, focused: Element): void {
+  #scrollFocusedControlAboveFooter(target: HTMLElement, focused: Element): void {
     const footer = this.tfoot;
 
     if (

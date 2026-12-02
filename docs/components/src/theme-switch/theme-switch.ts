@@ -1,5 +1,8 @@
 import { faMoonStars, faSunBright } from '@fortawesome/pro-solid-svg-icons';
-import { type ScopedElementsMap, ScopedElementsMixin } from '@open-wc/scoped-elements/lit-element.js';
+import {
+  type ScopedElementsMap,
+  ScopedElementsMixin
+} from '@open-wc/scoped-elements/lit-element.js';
 import { Icon } from '@sl-design-system/icon';
 import { Switch } from '@sl-design-system/switch';
 import { LitElement, type TemplateResult, html } from 'lit';
@@ -37,8 +40,7 @@ export class ThemeSwitch extends ScopedElementsMixin(LitElement) {
         ?checked=${this.colorScheme === 'dark'}
         aria-label="Switch between light and dark mode"
         icon-on="fas-moon-stars"
-        icon-off="fas-sun-bright"
-      ></sl-switch>
+        icon-off="fas-sun-bright"></sl-switch>
     `;
   }
 
@@ -57,6 +59,12 @@ export class ThemeSwitch extends ScopedElementsMixin(LitElement) {
   }
 
   #getPreferredColorScheme(): ColorScheme {
+    // Keep the scheme already applied to the page, so a re-rendered switch doesn't reset it.
+    const current = document.documentElement.getAttribute('data-color-scheme');
+    if (current === 'light' || current === 'dark') {
+      return current;
+    }
+
     return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   }
 }

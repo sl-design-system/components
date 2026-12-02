@@ -157,7 +157,7 @@ export class SiteNav extends LitElement {
           document.title = doc.title;
           currentContent.innerHTML = newContent.innerHTML;
 
-          document.querySelector<PageToc>('doc-page-toc')?.refresh();
+          document.querySelectorAll<PageToc>('doc-page-toc').forEach(toc => toc.refresh());
         }
       }
     });

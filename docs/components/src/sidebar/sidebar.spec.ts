@@ -124,6 +124,18 @@ describe('doc-sidebar', () => {
       expect(dialog.open).to.be.false;
     });
 
+    it('should close the menu after an in-app navigation', async () => {
+      const dialog = el.renderRoot.querySelector('dialog')!,
+        closed = new Promise(resolve => dialog.addEventListener('close', resolve, { once: true }));
+
+      el.renderRoot.querySelector<HTMLButtonElement>('button[aria-label="Open menu"]')!.click();
+      navigation.dispatchEvent(new Event('navigatesuccess'));
+      await closed;
+
+      expect(dialog.open).to.be.false;
+      expect(document.documentElement.style.overflow).to.equal('');
+    });
+
     it('should label the GitHub link with visible text', () => {
       const link = el.renderRoot.querySelector('dialog footer a');
 

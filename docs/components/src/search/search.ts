@@ -60,6 +60,8 @@ export class Search extends ScopedElementsMixin(LitElement) {
 
   @query('dialog') dialog?: HTMLDialogElement;
 
+  @query('sl-search-field') searchField?: HTMLElement;
+
   /** Show only a search icon as the button, for tight spaces such as a top bar. */
   @property({ type: Boolean, reflect: true }) compact?: boolean;
 
@@ -310,7 +312,8 @@ export class Search extends ScopedElementsMixin(LitElement) {
       return;
     }
 
-    if (this.results.length === 0) {
+    // Only navigate results from the search field, so Enter on Cancel still cancels.
+    if (this.results.length === 0 || event.target !== this.searchField) {
       return;
     }
 

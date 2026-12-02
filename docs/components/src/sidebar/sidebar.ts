@@ -41,6 +41,11 @@ export class Sidebar extends ScopedElementsMixin(LitElement) {
     }
   };
 
+  /** In-app navigation only swaps the page content, so close the menu over it. */
+  #onNavigateSuccess = (): void => {
+    this.menu?.close();
+  };
+
   /** @internal The full-screen menu on small screens. */
   @query('dialog') menu?: HTMLDialogElement;
 
@@ -51,10 +56,12 @@ export class Sidebar extends ScopedElementsMixin(LitElement) {
     super.connectedCallback();
 
     this.#mediaQuery.addEventListener('change', this.#onMediaChange);
+    navigation.addEventListener('navigatesuccess', this.#onNavigateSuccess);
   }
 
   override disconnectedCallback(): void {
     this.#mediaQuery.removeEventListener('change', this.#onMediaChange);
+    navigation.removeEventListener('navigatesuccess', this.#onNavigateSuccess);
 
     super.disconnectedCallback();
   }

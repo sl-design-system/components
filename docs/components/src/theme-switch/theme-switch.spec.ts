@@ -58,6 +58,19 @@ describe('doc-theme-switch', () => {
     });
   });
 
+  describe('existing color scheme', () => {
+    beforeEach(async () => {
+      document.documentElement.setAttribute('data-color-scheme', 'dark');
+
+      el = await fixture(html`<doc-theme-switch></doc-theme-switch>`);
+    });
+
+    it('should keep the color scheme already applied to the document', () => {
+      expect(el.colorScheme).to.equal('dark');
+      expect(document.documentElement).to.have.attribute('data-color-scheme', 'dark');
+    });
+  });
+
   describe('light mode', () => {
     beforeEach(async () => {
       el = await fixture(html`<doc-theme-switch color-scheme="light"></doc-theme-switch>`);

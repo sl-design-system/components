@@ -95,6 +95,22 @@ describe('doc-search', () => {
       expect(dialog.open).to.be.false;
     });
 
+    it('should not select a result when Enter is pressed on the cancel button', () => {
+      const dialog = el.renderRoot.querySelector('dialog')!,
+        cancel = el.renderRoot.querySelector<HTMLButtonElement>('button.cancel')!,
+        event = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+
+      dialog.showModal();
+      (el as LitElement & { results: unknown[]; activeIndex: number }).results = [
+        { title: 'Button', description: '', url: '/button', icon: '' }
+      ];
+      (el as LitElement & { activeIndex: number }).activeIndex = 0;
+
+      cancel.dispatchEvent(event);
+
+      expect(event.defaultPrevented).to.be.false;
+    });
+
     it('should render a dialog', () => {
       const dialog = el.renderRoot.querySelector('dialog');
 

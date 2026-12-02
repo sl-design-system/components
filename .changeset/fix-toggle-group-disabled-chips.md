@@ -1,5 +1,5 @@
 ---
-'@sl-design-system/toggle-group': patch
+'@sl-design-system/toggle-button': patch
 ---
 
-Fix disabled styling of toggle group with `chips` and `solid` fill.
+Fix disabled background styling for toggle buttons, including `aria-disabled` buttons.

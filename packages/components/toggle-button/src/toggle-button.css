@@ -192,6 +192,10 @@ button {
   }
 }
 
+:host(:not([fill='outline'])) button:is(:disabled, [aria-disabled='true']) {
+  --_bg-color: var(--sl-color-background-disabled);
+}
+
 @media (prefers-reduced-motion: no-preference) {
   button:where(:active, :focus-visible, :hover) {
     transition-duration: var(--_transition-duration);

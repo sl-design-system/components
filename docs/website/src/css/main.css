@@ -989,9 +989,8 @@ a.explore-card {
     flex: none;
   }
 
-  .count {
+  sl-badge {
     margin-inline-start: var(--sl-size-075);
-    opacity: 0.7;
   }
 
   sl-select {

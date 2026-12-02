@@ -1,7 +1,6 @@
 import { importCssSheet } from '@sl-design-system/rolldown-plugin-css-sheet';
 import { storybookTest } from '@storybook/addon-vitest/vitest-plugin';
 import { playwright } from '@vitest/browser-playwright';
-import { importCSSSheet } from '@roenlie/vite-plugin-import-css-sheet';
 import { defineConfig } from 'vitest/config';
 import { defaultClientConditions } from 'vite';
 
@@ -56,7 +55,6 @@ export default defineConfig({
       },
       {
         extends: true,
-        plugins: [importCSSSheet()],
         test: {
           name: 'docs',
           include: ['docs/components/**/*.spec.ts'],

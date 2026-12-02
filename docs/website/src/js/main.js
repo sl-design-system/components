@@ -131,25 +131,35 @@ Icon.register(
   faXmark
 );
 
-// Lets a page show a message dialog without a script: `<sl-message-dialog data-config='{...}'>`.
-document.querySelectorAll('sl-message-dialog[data-config]').forEach(dialog => {
-  dialog.config = JSON.parse(dialog.dataset.config);
-});
-
-// Lets a page give a tree its data without a script: `<sl-tree data-items='[...]'>`, where each
-// item is `{ id, label, level, expandable?, expanded?, selected? }`. Expandable items get a folder
-// icon, the others a file icon.
-document.querySelectorAll('sl-tree[data-items]').forEach(tree => {
-  tree.dataSource = new FlatTreeDataSource(JSON.parse(tree.dataset.items), {
-    getIcon: (item, expanded) => (item.expandable ? (expanded ? 'far-folder-open' : 'far-folder') : 'far-file-lines'),
-    getId: item => item.id,
-    getLabel: item => item.label,
-    getLevel: item => item.level,
-    isExpandable: item => !!item.expandable,
-    isExpanded: item => !!item.expanded,
-    isSelected: item => !!item.selected
+/**
+ * Sets up the elements in `root` that get their configuration from data attributes, so pages can
+ * show them without a script. Runs for the first page, and again for the content that
+ * `<doc-site-nav>` swaps in when navigating to another page.
+ */
+function setUpContent(root) {
+  // Lets a page show a message dialog without a script: `<sl-message-dialog data-config='{...}'>`.
+  root.querySelectorAll('sl-message-dialog[data-config]').forEach(dialog => {
+    dialog.config = JSON.parse(dialog.dataset.config);
   });
-});
+
+  // Lets a page give a tree its data without a script: `<sl-tree data-items='[...]'>`, where each
+  // item is `{ id, label, level, expandable?, expanded?, selected? }`. Expandable items get a folder
+  // icon, the others a file icon.
+  root.querySelectorAll('sl-tree[data-items]').forEach(tree => {
+    tree.dataSource = new FlatTreeDataSource(JSON.parse(tree.dataset.items), {
+      getIcon: (item, expanded) => (item.expandable ? (expanded ? 'far-folder-open' : 'far-folder') : 'far-file-lines'),
+      getId: item => item.id,
+      getLabel: item => item.label,
+      getLevel: item => item.level,
+      isExpandable: item => !!item.expandable,
+      isExpanded: item => !!item.expanded,
+      isSelected: item => !!item.selected
+    });
+  });
+}
+
+setUpContent(document);
+document.addEventListener('doc-content-change', event => setUpContent(event.target));
 
 // Icons used in the code examples
 Icon.register(

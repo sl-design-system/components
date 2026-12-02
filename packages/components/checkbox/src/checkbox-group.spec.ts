@@ -1,15 +1,41 @@
 import { type SlFormControlEvent } from '@sl-design-system/form';
 import '@sl-design-system/form/register.js';
+import '@sl-design-system/infotip/register.js';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { LitElement, type TemplateResult, html } from 'lit';
 import { spy } from 'sinon';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import '../register.js';
 import { CheckboxGroup } from './checkbox-group.js';
+import './register.js';
 
 describe('sl-checkbox-group', () => {
   let el: CheckboxGroup;
+
+  describe('initialization before connection', () => {
+    it('should support synchronous form validation before being connected', async () => {
+      el = document.createElement('sl-checkbox-group');
+      el.name = 'options';
+      el.formValue = ['1'];
+
+      // Angular reactive forms can validate immediately after writing the initial value.
+      expect(el.isConnected).to.be.false;
+      expect(el.valid).to.be.true;
+      expect(el.validationMessage).to.equal('');
+      expect(el.formControlElement).to.equal(el);
+
+      el.innerHTML = `
+        <sl-checkbox value="0">Option 1</sl-checkbox>
+        <sl-checkbox value="1">Option 2</sl-checkbox>
+      `;
+      await fixture(el);
+
+      expect(el.formValue).to.deep.equal(['1']);
+      await expect.poll(() => el.boxes?.map(box => box.checked)).toEqual([false, true]);
+      expect(el.boxes?.every(box => box.name === 'options')).to.be.true;
+      expect(el.valid).to.be.true;
+    });
+  });
 
   describe('defaults', () => {
     beforeEach(async () => {
@@ -155,6 +181,27 @@ describe('sl-checkbox-group', () => {
       expect(onUpdateState).to.have.been.calledTwice;
     });
 
+    it('should not emit sl-blur or become touched when focus moves between checkboxes within the group', () => {
+      const checkboxes = el.querySelectorAll('sl-checkbox'),
+        input1 = checkboxes[0]?.querySelector('input'),
+        input2 = checkboxes[1]?.querySelector('input'),
+        onBlur = spy();
+
+      el.addEventListener('sl-blur', onBlur);
+
+      input1?.focus();
+
+      input2?.focus();
+
+      expect(el.touched).not.to.be.true;
+      expect(onBlur).not.to.have.been.called;
+
+      input2?.blur();
+
+      expect(el.touched).to.be.true;
+      expect(onBlur).to.have.been.calledOnce;
+    });
+
     it('should focus the first checkbox after calling focus()', () => {
       el.focus();
 
@@ -254,6 +301,59 @@ describe('sl-checkbox-group', () => {
       expect(el.boxes?.[0].checked).to.be.true;
       expect(el.boxes?.[1].checked).to.be.true;
     });
+
+    it('should navigate checkbox -> infotip -> next checkbox', async () => {
+      el = await fixture(html`
+        <sl-checkbox-group>
+          <sl-checkbox value="0"
+            >Option 1<sl-infotip slot="infotip">More info option 1</sl-infotip></sl-checkbox
+          >
+          <sl-checkbox value="1">Option 2</sl-checkbox>
+        </sl-checkbox-group>
+      `);
+
+      const firstCheckboxInput = el.querySelectorAll('sl-checkbox input')[0],
+        firstInfotip = el.querySelectorAll('sl-infotip')[0],
+        secondCheckboxInput = el.querySelectorAll('sl-checkbox input')[1];
+
+      el.focus();
+      expect(document.activeElement).to.equal(firstCheckboxInput);
+
+      await userEvent.keyboard('{ArrowDown}');
+      expect(document.activeElement).to.equal(firstInfotip);
+
+      await userEvent.keyboard('{ArrowDown}');
+      expect(document.activeElement).to.equal(secondCheckboxInput);
+    });
+
+    it('should skip infotips of disabled checkboxes during roving navigation', async () => {
+      el = await fixture(html`
+        <sl-checkbox-group>
+          <sl-checkbox value="0"
+            >Option 1<sl-infotip slot="infotip">More info option 1</sl-infotip></sl-checkbox
+          >
+          <sl-checkbox disabled value="1"
+            >Option 2<sl-infotip slot="infotip">More info option 2</sl-infotip></sl-checkbox
+          >
+          <sl-checkbox value="2">Option 3</sl-checkbox>
+        </sl-checkbox-group>
+      `);
+
+      const firstCheckboxInput = el.querySelectorAll('sl-checkbox input')[0],
+        firstInfotip = el.querySelectorAll('sl-infotip')[0],
+        secondInfotip = el.querySelectorAll('sl-infotip')[1],
+        thirdCheckboxInput = el.querySelectorAll('sl-checkbox input')[2];
+
+      el.focus();
+      expect(document.activeElement).to.equal(firstCheckboxInput);
+
+      await userEvent.keyboard('{ArrowDown}');
+      expect(document.activeElement).to.equal(firstInfotip);
+
+      await userEvent.keyboard('{ArrowDown}');
+      expect(document.activeElement).to.equal(thirdCheckboxInput);
+      expect(document.activeElement).not.to.equal(secondInfotip);
+    });
   });
 
   describe('implicit value', () => {
@@ -313,6 +413,62 @@ describe('sl-checkbox-group', () => {
       await new Promise(resolve => setTimeout(resolve));
 
       expect(el.valid).to.be.true;
+    });
+
+    it('should show invalid on blur after mouse unchecking the last checkbox in a validate-on-blur form', async () => {
+      const form = await fixture(html`
+        <sl-form validate-on-blur>
+          <sl-checkbox-group required>
+            <sl-checkbox value="0">Option 1</sl-checkbox>
+            <sl-checkbox value="1">Option 2</sl-checkbox>
+          </sl-checkbox-group>
+        </sl-form>
+      `);
+
+      const group = form.querySelector<CheckboxGroup>('sl-checkbox-group')!,
+        checkbox = group.querySelector('sl-checkbox')!;
+
+      await userEvent.click(checkbox);
+      await group.updateComplete;
+      await new Promise(resolve => setTimeout(resolve, 100));
+      expect(group.validity.valid).to.be.true;
+      expect(group).not.to.have.attribute('show-validity');
+
+      await userEvent.click(checkbox);
+      await group.updateComplete;
+      await new Promise(resolve => setTimeout(resolve, 100));
+
+      expect(group.validity.valid).to.be.false;
+      expect(group).not.to.have.attribute('show-validity');
+
+      await userEvent.click(document.body);
+      await new Promise(resolve => requestAnimationFrame(resolve));
+      await group.updateComplete;
+
+      expect(group).to.have.attribute('show-validity', 'invalid');
+    });
+
+    it('should not force invalid state immediately outside a validate-on-blur form', async () => {
+      const standaloneGroup = await fixture<CheckboxGroup>(html`
+        <sl-checkbox-group required>
+          <sl-checkbox value="0">Option 1</sl-checkbox>
+          <sl-checkbox value="1">Option 2</sl-checkbox>
+        </sl-checkbox-group>
+      `);
+
+      const checkbox = standaloneGroup.querySelector('sl-checkbox')!;
+
+      await userEvent.click(checkbox);
+      await standaloneGroup.updateComplete;
+      await new Promise(resolve => setTimeout(resolve, 100));
+      expect(standaloneGroup.valid).to.be.true;
+
+      await userEvent.click(checkbox);
+      await standaloneGroup.updateComplete;
+      await new Promise(resolve => setTimeout(resolve, 100));
+
+      expect(standaloneGroup.valid).to.be.false;
+      expect(standaloneGroup).not.to.have.attribute('show-validity');
     });
 
     it('should be invalid when the initial value does not match any of the options', async () => {

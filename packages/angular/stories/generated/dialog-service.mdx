@@ -15,12 +15,12 @@ The **DialogService** provides an API for programmatically opening and managing 
 
 ### Main Methods
 
-
 #### `showModal<T, R>(config: DialogConfig<T>): DialogRef<R>`
 
-Opens a dialog with a custom Angular component. 
+Opens a dialog with a custom Angular component.
 
 **Configuration:**
+
 - `component` (required) - The Angular component class to render.
 - `data` (optional) - Data to pass to the component via `@Inject('DIALOG_DATA')`.
 
@@ -68,6 +68,7 @@ dialogRef.afterClosed().subscribe(result => {
 Closes all currently opened dialogs at once. This could be useful when you need to close multiple dialogs simultaneously.
 
 **Parameters:**
+
 - `result` - Optional result value to pass to all dialogs. This value will be emitted to all `afterClosed()` subscribers.
 
 **Example:**
@@ -114,20 +115,23 @@ dialogRef.afterClosed().subscribe(result => {
 Closes the dialog with an optional result value. The result will be emitted to all `afterClosed()` subscribers.
 
 **Parameters:**
+
 - `result` - Optional result value to pass to subscribers
 
 **Example:**
 
 ```typescript
 // In the dialog component:
-@Component({ /* ... */ })
+@Component({
+  /* ... */
+})
 export class MyDialogComponent {
   constructor(public dialogRef: DialogRef<string>) {}
-  
+
   save() {
     this.dialogRef.close('saved');
   }
-  
+
   cancel() {
     this.dialogRef.close('cancelled');
   }
@@ -183,7 +187,7 @@ this.dialogService.showModal<MyDialogComponent, string>({
 interface DialogConfig<T> extends Partial<DialogProps> {
   /** Angular component to render in the dialog */
   component: Type<T>;
-  
+
   /** Data to pass to the component via @Inject('DIALOG_DATA') */
   data?: unknown;
 }
@@ -195,7 +199,7 @@ The `DialogConfig` extends `Partial<DialogProps>`, which includes all public pro
 
 ## Dialog Service Example
 
-This example demonstrates using the <strong>DialogService</strong> to programmatically open and manage dialogs in Angular applications. The service works with any Angular component as dialog content.<br/><br/>The dialog component receives data through @Inject(DIALOG_DATA), allowing you to pass configuration and content to your dialogs. Use DialogRef to control the dialog and return results when closing.<br/><br/>This example shows basic dialogs with and without close buttons. See the next example for implementing forms inside dialogs.
+This example demonstrates using the <strong>DialogService</strong> to programmatically open and manage dialogs in Angular applications. The service works with any Angular component as dialog content.<br aria-hidden="true" /><br aria-hidden="true" />The dialog component receives data through @Inject(DIALOG_DATA), allowing you to pass configuration and content to your dialogs. Use DialogRef to control the dialog and return results when closing.<br aria-hidden="true" /><br aria-hidden="true" />This example shows basic dialogs with and without close buttons. See the next example for implementing forms inside dialogs.
 
 
 ```typescript
@@ -271,7 +275,76 @@ The examples above use the following custom component(s):
   <p>{{ data.message }}</p>
   <div>Example content.</div>
   <sl-button (click)="dialogRef.close('cancelled')" slot="primary-actions">Cancel</sl-button>
-  <sl-button (click)="dialogRef.close('confirmed')" slot="primary-actions" variant="primary">Confirm</sl-button>`
+  <sl-button (click)="dialogRef.close('confirmed')" slot="primary-actions" variant="primary">
+    Confirm
+  </sl-button>`
+})
+export class ExampleDialogComponent {
+
+  constructor(
+    public dialogRef: DialogRef<string>,
+    @Inject('DIALOG_DATA') public data: { title: string; message: string }
+  ) {}
+
+}
+```
+
+## Mobile Without Body Animation
+
+Pass <code>disableBodyAnimation: true</code> to <strong>DialogService.showModal()</strong> to disable body scaling and translation on mobile. The dialog still animates and retains modal behavior and scroll locking.
+
+
+```typescript
+import { DialogRef, DialogService } from '@sl-design-system/angular';
+import { ButtonComponent } from '@sl-design-system/angular/button';
+import { DialogComponent } from '@sl-design-system/angular/dialog';
+import { FormComponent, FormFieldComponent } from '@sl-design-system/angular/form';
+import { TextAreaDirective, TextFieldDirective } from '@sl-design-system/angular/forms';
+import { TextAreaComponent } from '@sl-design-system/angular/text-area';
+import { TextFieldComponent } from '@sl-design-system/angular/text-field';
+
+@Component({
+  selector: 'sla-dialog-service-without-body-animation',
+  template: `<h3>Dialog Service without body animation</h3>
+  <p>Open a mobile dialog without scaling or translating the page behind it.</p>
+  <sl-button (click)="openDialog()">Open dialog</sl-button>`,
+  imports: [ButtonComponent]
+})
+export class DialogServiceWithoutBodyAnimationComponent {
+
+  constructor(private dialogService: DialogService) {}
+
+  openDialog(): void {
+    this.dialogService.showModal<ExampleDialogComponent, string>({
+      component: ExampleDialogComponent,
+      data: {
+        title: 'Dialog without body animation',
+        message:
+          'The dialog slides in from the bottom while the page behind it stays in place. This is useful in hybrid mobile apps where part of the interface is native.'
+      },
+      disableBodyAnimation: true
+    });
+  }
+
+}
+```
+
+**Referenced Components:**
+
+The examples above use the following custom component(s):
+
+
+```typescript
+@Component({
+  standalone: true,
+  imports: [ButtonComponent, CommonModule],
+  template: `<h1 slot="title">{{ data.title }}</h1>
+  <p>{{ data.message }}</p>
+  <div>Example content.</div>
+  <sl-button (click)="dialogRef.close('cancelled')" slot="primary-actions">Cancel</sl-button>
+  <sl-button (click)="dialogRef.close('confirmed')" slot="primary-actions" variant="primary">
+    Confirm
+  </sl-button>`
 })
 export class ExampleDialogComponent {
 
@@ -298,19 +371,50 @@ import { TextAreaComponent } from '@sl-design-system/angular/text-area';
 import { TextFieldComponent } from '@sl-design-system/angular/text-field';
 
 @Component({
+  selector: 'sla-dialog-form-example',
+  template: `<h3>Dialog Service with form example</h3>
+  <p>Open a dialog with a form inside using the DialogService.</p>
+  <sl-button (click)="openFormDialog()">Open Form Dialog</sl-button>`,
+  imports: [CommonModule, ButtonComponent]
+})
+export class DialogFormExampleComponent {
+
+  formResult: DialogFormResult = {
+    textField: '',
+    textArea: ''
+  };
+
+  constructor(public dialogService: DialogService) {}
+
+  openFormDialog(): void {
+    const dialogRef = this.dialogService.showModal<DialogFormComponent, DialogFormResult>({
+      component: DialogFormComponent,
+      data: {
+        title: 'Form in a dialog',
+        details: 'This is a short description of the form dialog.'
+      }
+    });
+
+    dialogRef.afterClosed().subscribe(result => {
+      if (result) {
+        console.log('Form dialog closed with result:', result);
+        this.formResult = result;
+      }
+    });
+  }
+
+}
+```
+
+**Referenced Components:**
+
+The examples above use the following custom component(s):
+
+
+```typescript
+@Component({
   selector: 'sla-dialog-form',
-  template: `<h1 slot="title">{{ data.title }}</h1>
-  <span>{{ data.details }}</span>
-  <sl-form #form>
-    <sl-form-field label="Text field">
-      <sl-text-field [(ngModel)]="formGroup.textField" required></sl-text-field>
-    </sl-form-field>
-    <sl-form-field label="Text area">
-      <sl-text-area [(ngModel)]="formGroup.textArea"></sl-text-area>
-    </sl-form-field>
-  </sl-form>
-  <sl-button slot="primary-actions" (click)="dialogRef.close()">Cancel</sl-button>
-  <sl-button slot="primary-actions" variant="primary" (click)="submitForm()">Save</sl-button>`,
+  standalone: true,
   imports: [
     ButtonComponent,
     CommonModule,
@@ -322,7 +426,19 @@ import { TextFieldComponent } from '@sl-design-system/angular/text-field';
     TextAreaDirective,
     TextFieldComponent,
     TextFieldDirective
-]
+],
+  template: `<h1 slot="title">{{ data.title }}</h1>
+  <span>{{ data.details }}</span>
+  <sl-form #form>
+    <sl-form-field label="Text field">
+      <sl-text-field [(ngModel)]="formGroup.textField" required></sl-text-field>
+    </sl-form-field>
+    <sl-form-field label="Text area">
+      <sl-text-area [(ngModel)]="formGroup.textArea"></sl-text-area>
+    </sl-form-field>
+  </sl-form>
+  <sl-button slot="primary-actions" (click)="dialogRef.close()">Cancel</sl-button>
+  <sl-button slot="primary-actions" variant="primary" (click)="submitForm()">Save</sl-button>`
 })
 export class DialogFormComponent {
 

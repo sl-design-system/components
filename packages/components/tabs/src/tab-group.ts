@@ -20,7 +20,8 @@ import {
   nothing
 } from 'lit';
 import { property, state } from 'lit/decorators.js';
-import styles from './tab-group.scss.js';
+import { ifDefined } from 'lit/directives/if-defined.js';
+import styles from './tab-group.css' with { type: 'css' };
 import { TabPanel } from './tab-panel.js';
 import { Tab } from './tab.js';
 
@@ -86,7 +87,7 @@ let nextUniqueId = 0;
 @localized()
 export class TabGroup extends ScopedElementsMixin(LitElement) {
   /** @internal */
-  static get scopedElements(): ScopedElementsMap {
+  static override get scopedElements(): ScopedElementsMap {
     return {
       'sl-icon': Icon,
       'sl-menu-button': MenuButton,
@@ -305,25 +306,27 @@ export class TabGroup extends ScopedElementsMixin(LitElement) {
               </div>
             </div>
           </div>
-          ${this.showMenu
-            ? html`
-                <sl-menu-button
-                  @keydown=${this.#onKeydown}
-                  aria-label=${msg('Show all', { id: 'sl.tabs.showAll' })}
-                  fill="ghost">
-                  <sl-icon name="ellipsis" slot="button"></sl-icon>
-                  ${this.menuItems?.map(
-                    menuItem => html`
-                      <sl-menu-item
-                        @click=${() => this.#onMenuItemClick(menuItem.tab)}
-                        ?disabled=${menuItem.disabled}>
-                        ${menuItem.title}
-                      </sl-menu-item>
-                    `
-                  )}
-                </sl-menu-button>
-              `
-            : nothing}
+          ${
+            this.showMenu
+              ? html`
+                  <sl-menu-button
+                    @keydown=${this.#onKeydown}
+                    aria-label=${msg('Show all', { id: 'sl.tabs.showAll' })}
+                    fill="ghost">
+                    <sl-icon name="ellipsis" slot="button"></sl-icon>
+                    ${this.menuItems?.map(
+                      menuItem => html`
+                        <sl-menu-item
+                          @click=${() => this.#onMenuItemClick(menuItem.tab)}
+                          aria-disabled=${ifDefined(menuItem.disabled ? 'true' : undefined)}>
+                          ${menuItem.title}
+                        </sl-menu-item>
+                      `
+                    )}
+                  </sl-menu-button>
+                `
+              : nothing
+          }
         </div>
       </div>
       <div part="panels">
@@ -354,13 +357,25 @@ export class TabGroup extends ScopedElementsMixin(LitElement) {
   }
 
   #onKeydown(event: KeyboardEvent & { target: HTMLElement }): void {
-    if (['Enter', ' '].includes(event.key)) {
-      this.#updateSelectedTab(<Tab>event.target);
-      this.#scrollToTabPanelStart();
+    if (!['Enter', ' '].includes(event.key)) {
+      return;
     }
+
+    const tab = event.target.closest('sl-tab');
+
+    if (!(tab instanceof Tab)) {
+      return;
+    }
+
+    this.#updateSelectedTab(tab);
+    this.#scrollToTabPanelStart();
   }
 
   #onMenuItemClick(tab: Tab): void {
+    if (tab.disabled) {
+      return;
+    }
+
     if (tab.href) {
       tab.renderRoot.querySelector('a')?.click();
     }

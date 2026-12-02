@@ -1,12 +1,13 @@
 import { spy } from 'sinon';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { FlatTreeDataSource } from './flat-tree-data-source.js';
+import { FlatTreeDataSource, type FlatTreeDataSourceOptions } from './flat-tree-data-source.js';
 
 type TestItem = {
   id: number | string;
   name: string;
   level: number;
   expandable: boolean;
+  disabled?: boolean;
   expanded?: boolean;
   selected?: boolean;
 };
@@ -41,6 +42,30 @@ describe('FlatTreeDataSource', () => {
 
     it('should have the correct size', () => {
       expect(ds.size).to.equal(2);
+    });
+
+    it('should enable nodes by default', () => {
+      expect(ds.items.every(node => node.disabled === false)).to.be.true;
+    });
+
+    it('should map the disabled state of child nodes', () => {
+      ds = new FlatTreeDataSource(
+        [
+          { id: 1, level: 0, disabled: false },
+          { id: 2, level: 1, disabled: true }
+        ],
+        {
+          getId: ({ id }) => id,
+          getLabel: ({ id }) => String(id),
+          getLevel: ({ level }) => level,
+          isDisabled: ({ disabled }) => disabled,
+          isExpandable: ({ level }) => level === 0,
+          isExpanded: () => true
+        }
+      );
+      ds.update();
+
+      expect(ds.items.map(node => node.disabled)).to.deep.equal([false, true]);
     });
 
     it('should have the correct number of items', () => {
@@ -294,7 +319,7 @@ describe('FlatTreeDataSource', () => {
       loadChildrenSpy = spy((node: TestItem) => {
         if (node.id === 1) {
           return Promise.resolve([
-            { id: 11, name: 'Child 1.1', level: 1, expandable: false },
+            { id: 11, name: 'Child 1.1', level: 1, expandable: false, disabled: true },
             { id: 12, name: 'Child 1.2', level: 1, expandable: false }
           ]);
         } else if (node.id === 3) {
@@ -318,6 +343,7 @@ describe('FlatTreeDataSource', () => {
           isExpanded: ({ expanded }) => expanded ?? false,
           isSelected: ({ selected }) => selected ?? false,
           loadChildren: loadChildrenSpy as (node: TestItem) => Promise<TestItem[]>,
+          isDisabled: ({ disabled }) => !!disabled,
           multiple: true
         }
       );
@@ -359,6 +385,52 @@ describe('FlatTreeDataSource', () => {
       expect(parentNode.childrenLoading).to.be.undefined;
       expect(ds.items).to.have.length(5); // Now includes the 2 loaded children
     });
+
+    it('should map the disabled state of lazy-loaded children', async () => {
+      const parentNode = ds.items[0];
+
+      ds.expand(parentNode);
+      await parentNode.childrenLoading;
+
+      expect(parentNode.disabled).to.be.false;
+      expect(parentNode.children?.map(child => child.disabled)).to.deep.equal([true, false]);
+      expect(ds.items.find(node => node.id === 11)?.disabled).to.be.true;
+    });
+
+    it.each([false, true])(
+      'should preserve disabled lazy-loaded selection=%s under a selected parent',
+      async selected => {
+        loadChildrenSpy = spy(() =>
+          Promise.resolve([
+            { id: 11, name: 'Disabled', level: 1, expandable: false, disabled: true, selected },
+            { id: 12, name: 'Enabled', level: 1, expandable: false }
+          ])
+        );
+        ds = new FlatTreeDataSource<TestItem>(
+          [{ id: 1, name: 'Parent', level: 0, expandable: true }],
+          {
+            getId: ({ id }) => id,
+            getLabel: ({ name }) => name,
+            getLevel: ({ level }) => level,
+            isExpandable: ({ expandable }) => expandable,
+            isDisabled: ({ disabled }) => !!disabled,
+            isSelected: ({ selected }) => !!selected,
+            loadChildren: loadChildrenSpy as (node: TestItem) => Promise<TestItem[]>,
+            multiple: true
+          }
+        );
+        ds.select(ds.nodes[0]);
+        ds.expand(ds.nodes[0]);
+        await ds.nodes[0].childrenLoading;
+
+        const [disabled, enabled] = ds.nodes[0].children!;
+
+        expect(disabled.selected).to.equal(selected);
+        expect(ds.selection.has(disabled)).to.equal(selected);
+        expect(enabled.selected).to.be.true;
+        expect(ds.selection.has(enabled)).to.be.true;
+      }
+    );
 
     it('should not call loadChildren again if children are already loaded', async () => {
       const parentNode = ds.items[0];
@@ -427,7 +499,7 @@ describe('FlatTreeDataSource', () => {
           getLevel: ({ level }) => level,
           isExpandable: ({ expandable }) => expandable,
           isExpanded: ({ expanded }) => expanded ?? false,
-          loadChildren: errorSpy as (node: TestItem) => Promise<TestItem[]>
+          loadChildren: errorSpy
         }
       );
       errorDs.update();
@@ -447,7 +519,7 @@ describe('FlatTreeDataSource', () => {
       expect(parentNode.childrenLoading).to.be.instanceof(Promise);
     });
 
-    it('should select all lazy loaded children when parent is already selected', async () => {
+    it('should select enabled lazy-loaded children when parent is already selected', async () => {
       const parentNode = ds.items[0];
 
       // Select the parent node before expanding
@@ -465,13 +537,10 @@ describe('FlatTreeDataSource', () => {
       const children = parentNode.children!;
       expect(children).to.have.length(2);
 
-      // When a selected parent is expanded and lazy-loads children, all children
-      // should automatically be selected to maintain consistent selection state
-      expect(children[0].selected).to.be.true; // Child 1.1 should be selected
-      expect(children[1].selected).to.be.true; // Child 1.2 should also be selected
+      expect(children[0].selected).to.be.false;
+      expect(children[1].selected).to.be.true;
 
-      // All children should be in the selection
-      expect(ds.selection.has(children[0])).to.be.true;
+      expect(ds.selection.has(children[0])).to.be.false;
       expect(ds.selection.has(children[1])).to.be.true;
     });
   });
@@ -542,6 +611,169 @@ describe('FlatTreeDataSource', () => {
       ds.update();
 
       expect(parent.selected).to.be.true;
+    });
+  });
+
+  describe('selectable', () => {
+    /*
+      Parent (selectable)
+      ├─ Sub A (selectable)
+      │  ├─ Leaf 1 (not selectable)
+      │  └─ Leaf 2 (not selectable)
+      └─ Sub B (selectable)
+         └─ Leaf 3 (not selectable)
+    */
+    const items: TestItem[] = [
+      { id: 1, name: 'Parent', level: 0, expandable: true },
+      { id: 11, name: 'Sub A', level: 1, expandable: true },
+      { id: 111, name: 'Leaf 1', level: 2, expandable: false },
+      { id: 112, name: 'Leaf 2', level: 2, expandable: false },
+      { id: 12, name: 'Sub B', level: 1, expandable: true },
+      { id: 121, name: 'Leaf 3', level: 2, expandable: false }
+    ];
+
+    // Only the expandable nodes (the parent nodes) are selectable, the leaf nodes are not.
+    const createDataSource = (overrides: Partial<FlatTreeDataSourceOptions<TestItem>> = {}) =>
+      new FlatTreeDataSource<TestItem>(items, {
+        getId: ({ id }) => id,
+        getLabel: ({ name }) => name,
+        getLevel: ({ level }) => level,
+        isExpandable: ({ expandable }) => expandable,
+        isExpanded: () => true,
+        isSelectable: ({ expandable }) => expandable,
+        multiple: true,
+        ...overrides
+      });
+
+    it('should mark all nodes as selectable by default', () => {
+      ds = new FlatTreeDataSource<TestItem>(items, {
+        getId: ({ id }) => id,
+        getLabel: ({ name }) => name,
+        getLevel: ({ level }) => level,
+        isExpandable: ({ expandable }) => expandable,
+        isExpanded: () => true,
+        multiple: true
+      });
+      ds.update();
+
+      expect(ds.items.every(n => n.selectable === true)).to.be.true;
+    });
+
+    it('should mark all nodes as selectable by default in single-select mode', () => {
+      ds = new FlatTreeDataSource<TestItem>(items, {
+        getId: ({ id }) => id,
+        getLabel: ({ name }) => name,
+        getLevel: ({ level }) => level,
+        isExpandable: ({ expandable }) => expandable,
+        isExpanded: () => true,
+        isSelected: ({ id }) => id === 111
+      });
+      ds.update();
+
+      // All nodes selectable by default (no isSelectable, single-select mode).
+      expect(ds.items.every(n => n.selectable === true)).to.be.true;
+
+      // The initial isSelected state must be honored for selectable nodes.
+      const leaf = ds.items.find(n => n.id === 111)!;
+      expect(leaf.selected).to.be.true;
+      expect(ds.selection.has(leaf)).to.be.true;
+    });
+
+    it('should reflect the isSelectable mapping on the nodes', () => {
+      ds = createDataSource();
+      ds.update();
+
+      const selectable = ds.items.map(n => n.selectable);
+
+      // Parent, Sub A, Leaf 1, Leaf 2, Sub B, Leaf 3
+      expect(selectable).to.deep.equal([true, true, false, false, true, false]);
+    });
+
+    it('should not select non-selectable nodes based on isSelected', () => {
+      ds = createDataSource({ isSelected: () => true });
+      ds.update();
+
+      const leaf = ds.items.find(n => n.id === 111)!;
+
+      expect(leaf.selected).to.be.false;
+      expect(ds.selection.has(leaf)).to.be.false;
+    });
+
+    it('should not select a node that is not selectable', () => {
+      ds = createDataSource();
+      ds.update();
+
+      const leaf = ds.items.find(n => n.id === 111)!;
+      ds.select(leaf);
+
+      expect(leaf.selected).not.to.be.true;
+      expect(ds.selection.has(leaf)).to.be.false;
+    });
+
+    it('should only select the selectable children when selecting a parent', () => {
+      ds = createDataSource();
+      ds.update();
+
+      const parent = ds.items.find(n => n.id === 1)!;
+      ds.select(parent);
+
+      const subA = ds.items.find(n => n.id === 11)!,
+        subB = ds.items.find(n => n.id === 12)!,
+        leaves = ds.items.filter(n => [111, 112, 121].includes(n.id as number));
+
+      expect(parent.selected).to.be.true;
+      expect(subA.selected).to.be.true;
+      expect(subB.selected).to.be.true;
+      expect(leaves.every(n => !n.selected)).to.be.true;
+
+      // Only the three selectable nodes should be in the selection.
+      expect(ds.selection.size).to.equal(3);
+    });
+
+    it('should keep a node selected when all of its children are non-selectable', () => {
+      ds = createDataSource();
+      ds.update();
+
+      const subA = ds.items.find(n => n.id === 11)!;
+      ds.select(subA);
+
+      // syncSelection runs on update; Sub A has only non-selectable children, so its
+      // selection state must be preserved rather than derived from its children.
+      ds.update();
+
+      expect(subA.selected).to.be.true;
+      expect(ds.selection.has(subA)).to.be.true;
+    });
+
+    it('should derive the parent state from its selectable children only', () => {
+      ds = createDataSource();
+      ds.update();
+
+      const parent = ds.items.find(n => n.id === 1)!,
+        subA = ds.items.find(n => n.id === 11)!;
+
+      ds.select(subA);
+
+      expect(parent.selected).to.be.false;
+      expect(parent.indeterminate).to.be.true;
+
+      const subB = ds.items.find(n => n.id === 12)!;
+      ds.select(subB);
+
+      expect(parent.selected).to.be.true;
+      expect(parent.indeterminate).to.be.false;
+    });
+
+    it('should only select selectable nodes when calling selectAll', () => {
+      ds = createDataSource();
+      ds.update();
+
+      ds.selectAll();
+
+      const leaves = ds.items.filter(n => [111, 112, 121].includes(n.id as number));
+
+      expect(leaves.every(n => !n.selected)).to.be.true;
+      expect(ds.selection.size).to.equal(3);
     });
   });
 });

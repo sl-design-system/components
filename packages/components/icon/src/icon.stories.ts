@@ -1,12 +1,12 @@
+import { faNarwhal as fadrNarwhal } from '@fortawesome/duotone-regular-svg-icons';
 import { faNarwhal as fadNarwhal } from '@fortawesome/pro-duotone-svg-icons';
 import { faPinata as falPinata } from '@fortawesome/pro-light-svg-icons';
 import { far } from '@fortawesome/pro-regular-svg-icons';
 import { faPinata as fasPinata } from '@fortawesome/pro-solid-svg-icons';
-import { faPinata as fatPinata } from '@fortawesome/pro-thin-svg-icons';
 import { type Meta, type StoryObj } from '@storybook/web-components-vite';
 import { html } from 'lit';
-import '../register.js';
 import { Icon, type IconSize } from './icon.js';
+import './register.js';
 
 interface Props extends Pick<Icon, 'label' | 'name' | 'size'> {
   icons: string[];
@@ -251,11 +251,11 @@ export const RegisterAdditionalIcons: Story = {
     Icon.register(...Object.values(far));
 
     // load a single icon:
-    Icon.register(fatPinata);
-    Icon.register(fatPinata);
+    Icon.register(falPinata);
+    Icon.register(falPinata);
 
     // load multiple icons at once:
-    Icon.register(falPinata, fasPinata, fadNarwhal);
+    Icon.register(falPinata, fasPinata, fadNarwhal, fadrNarwhal);
 
     return html`
       <style>
@@ -269,9 +269,9 @@ export const RegisterAdditionalIcons: Story = {
         <sl-icon name="fas-pinata"></sl-icon>
         <sl-icon name="far-pinata"></sl-icon>
         <sl-icon name="fal-pinata"></sl-icon>
-        <sl-icon name="fat-pinata"></sl-icon>
         <sl-icon name="far-narwhal"></sl-icon>
         <sl-icon name="fad-narwhal"></sl-icon>
+        <sl-icon name="fadr-narwhal"></sl-icon>
       </section>
       <h2>Referring to a non-existing icon:</h2>
       <p>When the icon is not yet registered, or you are using a wrong name</p>

@@ -53,8 +53,11 @@ export class FlatTreeDataSource<T = any> extends TreeDataSource<T> {
 
           // If the parent is selected and we have multiple selection enabled,
           // ensure all lazy-loaded children are also selected
-          if (this.multiple && node.selected) {
+          if (this.multiple && node.selected && !childNode.disabled) {
             childNode.selected = true;
+          }
+
+          if (childNode.selected) {
             this.selection.add(childNode);
           }
 
@@ -72,8 +75,10 @@ export class FlatTreeDataSource<T = any> extends TreeDataSource<T> {
       getId: options.getId ?? (item => item),
       getLabel: options.getLabel ?? (() => ''),
       getLevel: options.getLevel ?? (() => 0),
+      isDisabled: options.isDisabled,
       isExpandable: options.isExpandable ?? (() => false),
       isExpanded: options.isExpanded,
+      isSelectable: options.isSelectable,
       isSelected: options.isSelected
     };
 
@@ -144,18 +149,23 @@ export class FlatTreeDataSource<T = any> extends TreeDataSource<T> {
       getId,
       getLabel,
       getLevel,
+      isDisabled,
       isExpandable,
       isExpanded,
+      isSelectable,
       isSelected
     } = this.#mapping;
 
-    const expandable = isExpandable(item);
+    const expandable = isExpandable(item),
+      // Nodes are selectable by default; only an explicit `isSelectable` returning false opts out.
+      selectable = isSelectable?.(item) ?? true;
 
     const treeNode: TreeDataSourceNode<T> = {
       id: getId(item),
       childrenCount: getChildrenCount?.(item),
       dataNode: item,
       description: getAriaDescription?.(item),
+      disabled: isDisabled?.(item) ?? false,
       expandable,
       expanded: (expandable && isExpanded?.(item)) ?? false,
       expandedIcon: expandable ? getIcon?.(item, true) : undefined,
@@ -164,7 +174,8 @@ export class FlatTreeDataSource<T = any> extends TreeDataSource<T> {
       lastNodeInLevel,
       level: getLevel(item),
       parent,
-      selected: isSelected?.(item),
+      selectable,
+      selected: selectable ? isSelected?.(item) : false,
       type: 'node'
     };
 

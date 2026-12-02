@@ -10,10 +10,6 @@
   <source>Loading</source>
   <target>Cargando</target>
 </trans-unit>
-<trans-unit id="sl.tag.removalInstructions">
-  <source>Press the delete or backspace key to remove this item</source>
-  <target>Pulsa la tecla Supr o Retroceso para eliminar este elemento</target>
-</trans-unit>
 <trans-unit id="sl.common.selected">
   <source>Selected</source>
   <target>Seleccionado</target>
@@ -123,12 +119,12 @@
   <target>Año siguiente, <x id="0" equiv-text="${currentYear + 1}"/></target>
 </trans-unit>
 <trans-unit id="sl.calendar.previousYears">
-  <source>Go back 12 years</source>
-  <target>Retroceder 12 años</target>
+  <source>Go back <x id="0" equiv-text="${this.years.length}"/> years</source>
+  <target>Retroceder <x id="0" equiv-text="${this.years.length}"/> años</target>
 </trans-unit>
 <trans-unit id="sl.calendar.nextYears">
-  <source>Go forward 12 years</source>
-  <target>Avanzar 12 años</target>
+  <source>Go forward <x id="0" equiv-text="${this.years.length}"/> years</source>
+  <target>Avanzar <x id="0" equiv-text="${this.years.length}"/> años</target>
 </trans-unit>
 <trans-unit id="sl.grid.sortDescending">
   <source>Sort descending</source>
@@ -174,6 +170,10 @@
   <source>List of hidden elements</source>
   <target>Lista de elementos ocultados</target>
 </trans-unit>
+<trans-unit id="sl.tagList.navigationInstructions">
+  <source>Use arrow keys to move between removable tags.</source>
+  <target>Usa las teclas de flecha para moverte entre etiquetas eliminables.</target>
+</trans-unit>
 <trans-unit id="sl.combobox.selectedOptions">
   <source>Selected options</source>
   <target>Opciones seleccionadas</target>
@@ -181,6 +181,14 @@
 <trans-unit id="sl.radioGroup.validation.valueMissing">
   <source>Please select an option.</source>
   <target>Selecciona una opción.</target>
+</trans-unit>
+<trans-unit id="sl.toggleGroup.selectOne">
+  <source>Select one</source>
+  <target>Selecciona una opción.</target>
+</trans-unit>
+<trans-unit id="sl.toggleGroup.selectOneOrMore">
+  <source>Select one or more</source>
+  <target>Selecciona una o más opciones.</target>
 </trans-unit>
 <trans-unit id="sl.tabs.showAll">
   <source>Show all</source>
@@ -234,6 +242,10 @@
   <source><x id="0" equiv-text="${itemLabel}"/> per page:</source>
   <target><x id="0" equiv-text="${itemLabel}"/> por página:</target>
 </trans-unit>
+<trans-unit id="sl.paginator.itemsPerPageAriaLabel">
+  <source><x id="0" equiv-text="${itemLabel}"/> per page</source>
+  <target><x id="0" equiv-text="${itemLabel}"/> por página</target>
+</trans-unit>
 <trans-unit id="sl.paginator.itemsPerPageOption">
   <source><x id="0" equiv-text="${sizeLabel}"/> per page</source>
   <target><x id="0" equiv-text="${itemLabelLowercase}"/> por página</target>
@@ -250,9 +262,9 @@
   <source>Select page number</source>
   <target>Seleccionar número de página</target>
 </trans-unit>
-<trans-unit id="sl.paginator.currentPage">
-  <source><x id="0" equiv-text="${this.page}"/>, page</source>
-  <target><x id="0" equiv-text="${this.page}"/>, página</target>
+<trans-unit id="sl.paginator.page">
+  <source>Page</source>
+  <target>Página</target>
 </trans-unit>
 <trans-unit id="sl.paginator.pageOption">
   <source><x id="0" equiv-text="${index + 1}"/>, page</source>
@@ -454,6 +466,10 @@
   <source>No later than <x id="0" equiv-text="${format(this.max, this.locale, this.#helperTextFormatOptions)}"/></source>
   <target>No más tarde de <x id="0" equiv-text="${format(this.max, this.locale, this.#helperTextFormatOptions)}"/></target>
 </trans-unit>
+<trans-unit id="sl.tag.remove">
+  <source>Remove tag '<x id="0" equiv-text="${this.label}"/>'</source>
+  <target>Eliminar etiqueta '<x id="0" equiv-text="${this.label}"/>'</target>
+</trans-unit>
 <trans-unit id="sl.combobox.options">
   <source>Options</source>
   <target>Opciones</target>
@@ -461,6 +477,106 @@
 <trans-unit id="sl.infotip.moreInformation">
   <source>More information</source>
   <target>Más información</target>
+</trans-unit>
+<trans-unit id="sl.infotip.moreInformationAbout">
+  <source>More information about <x id="0" equiv-text="${describes}"/></source>
+  <target>Más información sobre <x id="0" equiv-text="${describes}"/></target>
+</trans-unit>
+<trans-unit id="sl.grid.rowActivated">
+  <source>Row <x id="0" equiv-text="${rowNumber}"/> activated</source>
+  <target>Fila <x id="0" equiv-text="${rowNumber}"/> activada</target>
+</trans-unit>
+<trans-unit id="sl.grid.rowDeactivated">
+  <source>Row <x id="0" equiv-text="${rowNumber}"/> deactivated</source>
+  <target>Fila <x id="0" equiv-text="${rowNumber}"/> desactivada</target>
+</trans-unit>
+<trans-unit id="sl.grid.inActivatedRow">
+  <source>In activated row <x id="0" equiv-text="${rowNumber}"/></source>
+  <target>En la fila activada <x id="0" equiv-text="${rowNumber}"/></target>
+</trans-unit>
+<trans-unit id="sl.textArea.charCountTooMany_one">
+  <source><x id="0" equiv-text="${over}"/> character too many</source>
+  <target><x id="0" equiv-text="${over}"/> carácter demasiado</target>
+</trans-unit>
+<trans-unit id="sl.textArea.charCountTooMany_few">
+  <source><x id="0" equiv-text="${over}"/> characters too many</source>
+  <target><x id="0" equiv-text="${over}"/> caracteres demasiados</target>
+</trans-unit>
+<trans-unit id="sl.textArea.charCountTooMany_other">
+  <source><x id="0" equiv-text="${over}"/> characters too many</source>
+  <target><x id="0" equiv-text="${over}"/> caracteres demasiados</target>
+</trans-unit>
+<trans-unit id="sl.textArea.charCountRemaining_one">
+  <source><x id="0" equiv-text="${remaining}"/> character remaining</source>
+  <target><x id="0" equiv-text="${remaining}"/> carácter restante</target>
+</trans-unit>
+<trans-unit id="sl.textArea.charCountRemaining_few">
+  <source><x id="0" equiv-text="${remaining}"/> characters remaining</source>
+  <target><x id="0" equiv-text="${remaining}"/> caracteres restantes</target>
+</trans-unit>
+<trans-unit id="sl.textArea.charCountRemaining_other">
+  <source><x id="0" equiv-text="${remaining}"/> characters remaining</source>
+  <target><x id="0" equiv-text="${remaining}"/> caracteres restantes</target>
+</trans-unit>
+<trans-unit id="sl.textArea.validation.tooLong_one">
+  <source>Please remove at least <x id="0" equiv-text="${over}"/> character.</source>
+  <target>Elimina al menos <x id="0" equiv-text="${over}"/> carácter.</target>
+</trans-unit>
+<trans-unit id="sl.textArea.validation.tooLong_few">
+  <source>Please remove at least <x id="0" equiv-text="${over}"/> characters.</source>
+  <target>Elimina al menos <x id="0" equiv-text="${over}"/> caracteres.</target>
+</trans-unit>
+<trans-unit id="sl.textArea.validation.tooLong_other">
+  <source>Please remove at least <x id="0" equiv-text="${over}"/> characters.</source>
+  <target>Elimina al menos <x id="0" equiv-text="${over}"/> caracteres.</target>
+</trans-unit>
+<trans-unit id="link.opens-in-new-tab">
+  <source>opens in a new tab</source>
+  <target>se abre en una nueva pestaña</target>
+</trans-unit>
+<trans-unit id="sl.calendar.rangeStartSelected">
+  <source><x id="0" equiv-text="${format(date, this.locale, { day: 'numeric', month: 'long', year: 'numeric' })}"/> selected. Select second date.</source>
+  <target><x id="0" equiv-text="${format(date, this.locale, { day: 'numeric', month: 'long', year: 'numeric' })}"/> seleccionada. Selecciona una segunda fecha.</target>
+</trans-unit>
+<trans-unit id="sl.calendar.rangeSelected">
+  <source>You selected range from <x id="0" equiv-text="${format(range[0], this.locale, { day: 'numeric', month: 'long', year: 'numeric' })}"/> to <x id="1" equiv-text="${format(range[1], this.locale, { day: 'numeric', month: 'long', year: 'numeric' })}"/>.</source>
+  <target>Has seleccionado un intervalo desde <x id="0" equiv-text="${format(range[0], this.locale, { day: 'numeric', month: 'long', year: 'numeric' })}"/> hasta <x id="1" equiv-text="${format(range[1], this.locale, { day: 'numeric', month: 'long', year: 'numeric' })}"/>.</target>
+</trans-unit>
+<trans-unit id="sl.calendar.rangeStart">
+  <source>Start of range</source>
+  <target>Inicio del intervalo</target>
+</trans-unit>
+<trans-unit id="sl.calendar.rangeEnd">
+  <source>End of range</source>
+  <target>Fin del intervalo</target>
+</trans-unit>
+<trans-unit id="sl.grid.selectGroupLabel">
+  <source>Select group</source>
+  <target>Seleccionar grupo</target>
+</trans-unit>
+<trans-unit id="sl.grid.sortingAscending">
+  <source><x id="0" equiv-text="${columnName}"/> sorting ascending</source>
+  <target><x id="0" equiv-text="${columnName}"/>, orden ascendente</target>
+</trans-unit>
+<trans-unit id="sl.grid.sortingDescending">
+  <source><x id="0" equiv-text="${columnName}"/> sorting descending</source>
+  <target><x id="0" equiv-text="${columnName}"/>, orden descendente</target>
+</trans-unit>
+<trans-unit id="sl.grid.sortingRemoved">
+  <source><x id="0" equiv-text="${columnName}"/> sorting removed</source>
+  <target><x id="0" equiv-text="${columnName}"/>, ordenación eliminada</target>
+</trans-unit>
+<trans-unit id="sl.grid.sortAscendingByColumn">
+  <source>Sort ascending by <x id="0" equiv-text="${columnName}"/></source>
+  <target>Ordenar por <x id="0" equiv-text="${columnName}"/> en orden ascendente</target>
+</trans-unit>
+<trans-unit id="sl.grid.sortDescendingByColumn">
+  <source>Sort descending by <x id="0" equiv-text="${columnName}"/></source>
+  <target>Ordenar por <x id="0" equiv-text="${columnName}"/> en orden descendente</target>
+</trans-unit>
+<trans-unit id="sl.grid.removeSortByColumn">
+  <source>Remove sorting for <x id="0" equiv-text="${columnName}"/></source>
+  <target>Quitar la ordenación por <x id="0" equiv-text="${columnName}"/></target>
 </trans-unit>
 </body>
 </file>

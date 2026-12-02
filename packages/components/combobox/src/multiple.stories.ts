@@ -16,6 +16,7 @@ type Props = Pick<
   | 'filterResults'
   | 'groupSelected'
   | 'placeholder'
+  | 'shape'
   | 'selectOnly'
   | 'value'
 > & {
@@ -39,6 +40,7 @@ export default {
     filterResults: false,
     label: 'Component',
     hint: '',
+    maxWidth: '500px',
     placeholder: '',
     selectOnly: false,
     virtualList: false
@@ -47,6 +49,10 @@ export default {
     autocomplete: {
       control: 'inline-radio',
       options: ['off', 'inline', 'list', 'both']
+    },
+    shape: {
+      control: 'inline-radio',
+      options: ['rect', 'pill']
     },
     options: {
       table: { disable: true }
@@ -66,6 +72,7 @@ export default {
     optionValuePath,
     options,
     placeholder,
+    shape,
     selectOnly,
     value,
     virtualList
@@ -87,16 +94,21 @@ export default {
             option-label-path=${ifDefined(optionLabelPath)}
             option-value-path=${ifDefined(optionValuePath)}
             placeholder=${ifDefined(placeholder)}
-            style=${`max-width: ${maxWidth ?? 'none'}`}>
-            ${virtualList
-              ? nothing
-              : html`
-                  <sl-listbox>
-                    ${Array.isArray(options)
-                      ? options.map(o => html`<sl-option>${o}</sl-option>`)
-                      : options?.()}
-                  </sl-listbox>
-                `}
+            shape=${ifDefined(shape)}
+            style=${`max-width: ${maxWidth || '500px'}`}>
+            ${
+              virtualList
+                ? nothing
+                : html`
+                    <sl-listbox>
+                      ${
+                        Array.isArray(options)
+                          ? options.map(o => html`<sl-option>${o}</sl-option>`)
+                          : options?.()
+                      }
+                    </sl-listbox>
+                  `
+            }
           </sl-combobox>
         </sl-form-field>
       </sl-form>
@@ -122,6 +134,33 @@ export const Disabled: Story = {
     ...Basic.args,
     disabled: true,
     value: ['Button bar', 'Checkbox']
+  }
+};
+
+export const ValidateOnBlur: Story = {
+  render: () => {
+    const onClick = (event: Event & { target: HTMLElement }): void => {
+      event.target.closest('sl-form')?.reportValidity();
+    };
+
+    return html`
+      <p>
+        This form uses <code>validate-on-blur</code>. Select values and remove them, then leave the
+        field to see the required validation on blur.
+      </p>
+      <sl-form validate-on-blur>
+        <sl-form-field label="Components" hint="Required field">
+          <sl-combobox multiple required>
+            <sl-listbox>
+              ${components.map(component => html`<sl-option>${component}</sl-option>`)}
+            </sl-listbox>
+          </sl-combobox>
+        </sl-form-field>
+        <sl-button-bar>
+          <sl-button @click=${onClick}>Report validity</sl-button>
+        </sl-button-bar>
+      </sl-form>
+    `;
   }
 };
 
@@ -223,7 +262,6 @@ export const Selected: Story = {
 export const Stacked: Story = {
   args: {
     ...Basic.args,
-    maxWidth: '700px',
     value: [
       'Switch',
       'Card',
@@ -240,6 +278,14 @@ export const Stacked: Story = {
 export const Value: Story = {
   args: {
     ...Basic.args,
+    value: ['Button bar', 'Checkbox']
+  }
+};
+
+export const Pill: Story = {
+  args: {
+    ...Basic.args,
+    shape: 'pill',
     value: ['Button bar', 'Checkbox']
   }
 };

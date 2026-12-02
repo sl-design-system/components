@@ -1,11 +1,11 @@
 import { type Meta, type StoryObj } from '@storybook/web-components-vite';
 import { type TemplateResult, html } from 'lit';
-import '../register.js';
 import {
   MessageDialog,
   type MessageDialogButton,
   type MessageDialogConfig
 } from './message-dialog.js';
+import './register.js';
 
 type Props = {
   buttons: MessageDialogButton[];
@@ -18,9 +18,6 @@ type Story = StoryObj<Props>;
 
 export default {
   title: 'Overlay/Message dialog',
-  globals: {
-    viewport: undefined
-  },
   parameters: {
     // Disables Chromatic's snapshotting on a story level
     chromatic: { disableSnapshot: true }
@@ -51,7 +48,8 @@ export const Confirm: Story = {
 export const Mobile: Story = {
   globals: {
     viewport: {
-      value: 'mobile'
+      value: 'mobile',
+      isRotated: false
     }
   },
   args: {

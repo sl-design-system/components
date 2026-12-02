@@ -2,9 +2,9 @@ import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import '../register.js';
 import { type AccordionItem } from './accordion-item.js';
 import { Accordion } from './accordion.js';
+import './register.js';
 
 describe('sl-accordion', () => {
   let el: Accordion;

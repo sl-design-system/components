@@ -13,7 +13,8 @@
   "scripts": {
     "build": "wireit",
     "lint": "wireit",
-    "start": "wireit"
+    "start": "wireit",
+    "check-build": "wireit"
   },
   "wireit": {
     "analyze": {
@@ -33,7 +34,8 @@
       "dependencies": [
         "build:eleventy",
         "build:styles",
-        "build:ts"
+        "build:ts",
+        "check-build"
       ]
     },
     "build:eleventy": {
@@ -46,14 +48,17 @@
       },
       "dependencies": [
         "analyze",
-        "copy-tokens",
-        "..:build:themes:styles"
+        "..:build:themes:setup",
+        "..:build:themes:styles",
+        "build:ts"
       ],
       "files": [
         ".eleventy.cjs",
         "build/**/*.js",
         "src/*.md",
-        "src/{_data,_includes,assets,categories,scripts,site}/**/*"
+        "src/{_data,_includes,assets,categories,scripts,site}/**/*",
+        "../scripts/themes/export/**/*.css",
+        "../packages/themes/sanoma-learning/**/*"
       ],
       "output": [
         "dist/**/*.{html,js,json}"
@@ -75,14 +80,18 @@
         "..:build:components"
       ],
       "files": [
-        "esbuild.config.mjs",
+        "esbuild.config.js",
         "tsconfig.json",
         "src/ts/**/*.ts"
       ],
       "output": [
-        "build/**/*.js",
-        "build/**/*.js.map"
-      ]
+        "build/**/*"
+      ],
+      "env": {
+        "NODE_ENV": {
+          "external": true
+        }
+      }
     },
     "build:type-check": {
       "command": "tsc --build tsconfig.json --pretty",
@@ -93,30 +102,6 @@
       ],
       "output": [
         "tsconfig.tsbuildinfo"
-      ]
-    },
-    "copy-tokens": {
-      "dependencies": [
-        "copy-tokens:core",
-        "copy-tokens:base"
-      ]
-    },
-    "copy-tokens:core": {
-      "command": "cpx '../packages/tokens/src/tokens/core.json' 'src/_data/tokens/'",
-      "files": [
-        "../packages/tokens/src/tokens/core.json"
-      ],
-      "output": [
-        "src/_data/tokens/core.json"
-      ]
-    },
-    "copy-tokens:base": {
-      "command": "cpx '../packages/tokens/src/tokens/sanoma-learning/base.json' 'src/_data/tokens/'",
-      "files": [
-        "../packages/tokens/src/tokens/sanoma-learning/base.json"
-      ],
-      "output": [
-        "src/_data/tokens/base.json"
       ]
     },
     "lint": {
@@ -165,14 +150,23 @@
           "cascade": false
         }
       ]
+    },
+    "check-build": {
+      "command": "node scripts/check-build.js",
+      "dependencies": [
+        "build:eleventy"
+      ]
     }
   },
   "devDependencies": {
     "@11ty/eleventy": "^2.0.1",
     "@11ty/eleventy-fetch": "^4.0.1",
-    "@11ty/eleventy-img": "^3.1.8",
+    "@11ty/eleventy-img": "^4.0.2",
     "@11ty/eleventy-navigation": "^0.3.5",
     "@11ty/eleventy-plugin-syntaxhighlight": "^5.0.0",
+    "@fortawesome/free-brands-svg-icons": "^7.3.0",
+    "@fortawesome/pro-regular-svg-icons": "^7.2.0",
+    "@fortawesome/pro-solid-svg-icons": "^7.2.0",
     "@luncheon/esbuild-plugin-gzip": "^0.1.0",
     "@types/markdown-it": "^14.1.2",
     "@web/dev-server": "^0.4.6",
@@ -181,15 +175,14 @@
     "cpx": "^1.5.0",
     "elasticlunr": "^0.9.5",
     "esbuild": "^0.25.12",
-    "esbuild-plugin-minify-html-literals": "^2.0.1",
     "html-minifier": "^4.0.0",
     "markdown-it": "^14.1.0",
     "markdown-it-anchor": "^8.6.7",
     "markdown-it-attrs": "^4.1.6",
-    "sass": "^1.100.0",
+    "sass": "^1.102.0",
     "slugify": "^1.6.8",
     "tiny-glob": "^0.2.9",
     "typescript": "^6.0.3",
-    "wireit": "^0.14.12"
+    "wireit": "^0.14.13"
   }
 }

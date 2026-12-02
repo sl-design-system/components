@@ -31,8 +31,7 @@ export default async function (eleventyConfig) {
   eleventyConfig.addPassthroughCopy({ 'src/css': 'css' });
 
   eleventyConfig.addPassthroughCopy({
-    [join(themePath, 'light.css')]: 'theme/light.css',
-    [join(themePath, 'dark.css')]: 'theme/dark.css',
+    [join(themePath, 'theme.css')]: 'theme/theme.css',
     [join(themePath, 'global.css')]: 'theme/global.css',
     [join(themePath, 'fonts.css')]: 'theme/fonts.css',
     [join(themePath, 'fonts')]: 'theme/fonts'

@@ -19,7 +19,7 @@ import { type CSSResultGroup, LitElement, type TemplateResult, html, render } fr
 import { property } from 'lit/decorators.js';
 import { type GridColumn } from './column.js';
 import { type GridFilterMode, type GridFilterOption } from './filter-column.js';
-import styles from './filter.scss.js';
+import styles from './filter.css' with { type: 'css' };
 
 declare global {
   interface GlobalEventHandlersEventMap {
@@ -44,7 +44,7 @@ export type SlFilterRegisterEvent = CustomEvent<void>;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export class GridFilter<T = any> extends ScopedElementsMixin(LitElement) {
   /** @internal */
-  static get scopedElements(): ScopedElementsMap {
+  static override get scopedElements(): ScopedElementsMap {
     return {
       'sl-icon': Icon,
       'sl-option': Option,
@@ -125,13 +125,16 @@ export class GridFilter<T = any> extends ScopedElementsMixin(LitElement) {
 
   override render(): TemplateResult {
     if (this.mode === 'select') {
+      const filterLabel = msg(str`Filter by ${this.#getFilterHeaderValue()}`, {
+        id: 'sl.grid.filterByValue'
+      });
+
       return html`
         <sl-select
           @sl-change=${this.#onSelectChange}
           @sl-clear=${this.#onClear}
-          .placeholder=${msg(str`Filter by ${this.#getFilterHeaderValue()}`, {
-            id: 'sl.grid.filterByValue'
-          })}
+          aria-label=${filterLabel}
+          .placeholder=${filterLabel}
           clearable>
           ${this.options?.map(option => {
             return html`

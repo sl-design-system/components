@@ -6,8 +6,8 @@ import '@sl-design-system/icon/register.js';
 import { type Meta, type StoryObj } from '@storybook/web-components-vite';
 import { type TemplateResult, html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
-import '../register.js';
 import { type DateField } from './date-field.js';
+import './register.js';
 
 type Props = Pick<
   DateField,
@@ -20,10 +20,13 @@ type Props = Pick<
   | 'requireConfirmation'
   | 'required'
   | 'selectOnly'
+  | 'shape'
   | 'showValid'
   | 'showWeekNumbers'
+  | 'size'
   | 'value'
 > & {
+  description?: string | TemplateResult;
   hint?: string | TemplateResult;
   label?: string;
   reportValidity?: boolean;
@@ -46,6 +49,9 @@ export default {
     width: 'fit-content'
   },
   argTypes: {
+    description: {
+      table: { disable: true }
+    },
     hint: {
       table: { disable: true }
     },
@@ -64,11 +70,20 @@ export default {
     slot: {
       table: { disable: true }
     },
+    shape: {
+      control: 'inline-radio',
+      options: ['rect', 'pill']
+    },
+    size: {
+      control: 'inline-radio',
+      options: ['md', 'lg']
+    },
     value: {
       control: 'date'
     }
   },
   render: ({
+    description,
     disabled,
     hint,
     label,
@@ -81,8 +96,10 @@ export default {
     requireConfirmation,
     required,
     selectOnly,
+    shape,
     showValid,
     showWeekNumbers,
+    size,
     slot,
     value,
     width
@@ -92,6 +109,7 @@ export default {
     };
 
     return html`
+      ${description ? html`<p>${description}</p>` : nothing}
       <sl-form>
         <sl-form-field .hint=${hint} .label=${label}>
           <sl-date-field
@@ -107,23 +125,34 @@ export default {
             min=${ifDefined(min?.toISOString())}
             month=${ifDefined(month?.toISOString())}
             placeholder=${ifDefined(placeholder)}
+            shape=${ifDefined(shape)}
+            size=${ifDefined(size)}
             style="width: ${width}">
             ${slot?.()}
           </sl-date-field>
         </sl-form-field>
-        ${reportValidity
-          ? html`
-              <sl-button-bar>
-                <sl-button @click=${onClick}>Report validity</sl-button>
-              </sl-button-bar>
-            `
-          : nothing}
+        ${
+          reportValidity
+            ? html`
+                <sl-button-bar>
+                  <sl-button @click=${onClick}>Report validity</sl-button>
+                </sl-button-bar>
+              `
+            : nothing
+        }
       </sl-form>
     `;
   }
 } satisfies Meta<Props>;
 
 export const Basic: Story = {};
+
+export const Pill: Story = {
+  args: {
+    shape: 'pill',
+    value: new Date(2025, 0, 15)
+  }
+};
 
 export const Disabled: Story = {
   args: {
@@ -140,6 +169,12 @@ export const ExplicitWidth: Story = {
 
 export const ExtraControls: Story = {
   args: {
+    description: html`
+      This example shows extra controls rendered below the calendar when
+      <code>require-confirmation</code> is enabled. The <code>Today</code> button selects today in
+      the calendar, the <code>Clear</code> button clears the selection, and the separate Confirm
+      button applies the chosen date to the field.
+    `,
     requireConfirmation: true,
     slot: () => {
       const onClear = (): void => {
@@ -159,9 +194,33 @@ export const ExtraControls: Story = {
       };
 
       return html`
-        <sl-button @click=${onToday} fill="link">Today</sl-button>
-        <sl-button @click=${onClear} fill="link">Clear</sl-button>
+        <sl-button @click=${onToday} fill="link" variant="primary">Today</sl-button>
+        <sl-button @click=${onClear} fill="link" variant="primary">Clear</sl-button>
       `;
+    }
+  }
+};
+
+export const HidePicker: Story = {
+  args: {
+    description: html`
+      This example shows how a custom action can use the <code>hide-picker</code> attribute to run
+      its click handler and then automatically close the calendar popup. The
+      <code>hide-picker</code> attribute only closes the popup, it does not set a value by itself.
+      In this example, the click handler sets the date field value to today before the picker is
+      closed.
+    `,
+    requireConfirmation: false,
+    slot: () => {
+      const onToday = (event: Event & { target: HTMLElement }): void => {
+        const dateField = event.target.closest<DateField>('sl-date-field');
+
+        if (dateField) {
+          dateField.value = new Date();
+        }
+      };
+
+      return html`<sl-button @click=${onToday} fill="link" hide-picker>Today</sl-button>`;
     }
   }
 };
@@ -199,18 +258,40 @@ export const Required: Story = {
   }
 };
 
+export const ValidateOnBlur: Story = {
+  render: () => {
+    const onClick = (event: Event & { target: HTMLElement }): void => {
+      event.target.closest('sl-form')?.reportValidity();
+    };
+
+    return html`
+      <p>
+        This form uses <code>validate-on-blur</code>. Enter a date and clear it, then leave the
+        field to see the required validation on blur.
+      </p>
+      <sl-form validate-on-blur>
+        <sl-form-field hint="Required field" label="Date">
+          <sl-date-field required></sl-date-field>
+        </sl-form-field>
+        <sl-button-bar>
+          <sl-button @click=${onClick}>Report validity</sl-button>
+        </sl-button-bar>
+      </sl-form>
+    `;
+  }
+};
+
 export const SelectOnly: Story = {
   args: {
     selectOnly: true,
     slot: () => {
-      const onClear = (): void => {
-        const dateField = document.querySelector('sl-date-field')!;
+      const onClear = (event: Event & { target: HTMLElement }): void => {
+        const dateField = event.target.closest<DateField>('sl-date-field')!;
 
         dateField.value = undefined;
-        dateField.hidePicker();
       };
 
-      return html`<sl-button @click=${onClear} fill="link">Clear date</sl-button>`;
+      return html`<sl-button @click=${onClear} fill="link" hide-picker>Clear date</sl-button>`;
     }
   }
 };
@@ -224,6 +305,63 @@ export const ShowWeekNumbers: Story = {
 export const Value: Story = {
   args: {
     value: new Date(2024, 8, 12)
+  }
+};
+
+export const ExternalUndefinedValue: Story = {
+  render: () => {
+    const formatValue = (dateField: DateField): string => {
+      return dateField.value ? dateField.value.toLocaleDateString('en-US') : 'undefined';
+    };
+
+    const updateStatus = (root: HTMLElement): void => {
+      const dateField = root.querySelector<DateField>('sl-date-field')!,
+        output = root.querySelector<HTMLOutputElement>('output')!;
+
+      output.value = `Current value: ${formatValue(dateField)}`;
+    };
+
+    const onClear = (event: Event & { target: HTMLElement }): void => {
+      const root = event.target.closest('.external-undefined-value') as HTMLElement,
+        dateField = root.querySelector<DateField>('sl-date-field')!;
+
+      dateField.value = undefined;
+      void dateField.updateComplete.then(() => updateStatus(root));
+    };
+
+    const onReset = (event: Event & { target: HTMLElement }): void => {
+      const root = event.target.closest('.external-undefined-value') as HTMLElement,
+        dateField = root.querySelector<DateField>('sl-date-field')!;
+
+      dateField.value = new Date(2023, 2, 31);
+      void dateField.updateComplete.then(() => updateStatus(root));
+    };
+
+    const onChange = (event: Event & { target: DateField }): void => {
+      const root = event.target.closest('.external-undefined-value') as HTMLElement;
+
+      updateStatus(root);
+    };
+
+    return html`
+      <div class="external-undefined-value">
+        <sl-form>
+          <sl-form-field
+            hint="Use ArrowUp on the month part to create 04/31/2023, then set the external value to undefined."
+            label="Date">
+            <sl-date-field
+              @sl-change=${onChange}
+              .value=${new Date(2023, 2, 31)}
+              style="width: fit-content"></sl-date-field>
+          </sl-form-field>
+          <sl-button-bar>
+            <sl-button @click=${onClear}>Set value to undefined</sl-button>
+            <sl-button @click=${onReset}>Reset value</sl-button>
+          </sl-button-bar>
+        </sl-form>
+        <output>Current value: 3/31/2023</output>
+      </div>
+    `;
   }
 };
 
@@ -311,6 +449,48 @@ export const All: Story = {
               max=${new Date('2025-06-20').toISOString()}
               min=${new Date('2025-06-10').toISOString()}
               month=${new Date('2025-06-01').toISOString()}></sl-date-field>
+          </sl-form-field>
+        </div>
+
+        <div class="date-field-wrapper">
+          <span>Size md</span>
+          <sl-form-field label="Date">
+            <sl-date-field size="md"></sl-date-field>
+          </sl-form-field>
+        </div>
+
+        <div class="date-field-wrapper">
+          <span>Size lg</span>
+          <sl-form-field label="Date">
+            <sl-date-field size="lg"></sl-date-field>
+          </sl-form-field>
+        </div>
+
+        <div class="date-field-wrapper">
+          <span>Pill</span>
+          <sl-form-field label="Date">
+            <sl-date-field shape="pill"></sl-date-field>
+          </sl-form-field>
+        </div>
+
+        <div class="date-field-wrapper">
+          <span>Pill with value</span>
+          <sl-form-field label="Date">
+            <sl-date-field .value=${mockDate} shape="pill"></sl-date-field>
+          </sl-form-field>
+        </div>
+
+        <div class="date-field-wrapper">
+          <span>Pill size md</span>
+          <sl-form-field label="Date">
+            <sl-date-field shape="pill" size="md"></sl-date-field>
+          </sl-form-field>
+        </div>
+
+        <div class="date-field-wrapper">
+          <span>Pill size lg</span>
+          <sl-form-field label="Date">
+            <sl-date-field shape="pill" size="lg"></sl-date-field>
           </sl-form-field>
         </div>
       </section>

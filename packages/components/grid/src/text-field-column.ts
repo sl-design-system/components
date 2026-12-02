@@ -11,9 +11,7 @@ declare global {
   }
 }
 
-/**
- * @customElement sl-grid-text-field-column
- */
+/** @customElement sl-grid-text-field-column */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export class GridTextFieldColumn<T = any> extends GridColumn<T> {
   /** @internal */
@@ -26,8 +24,8 @@ export class GridTextFieldColumn<T = any> extends GridColumn<T> {
       <td part="data text-field">
         <sl-text-field
           @sl-change=${(event: SlChangeEvent<string>) => this.#onChange(event, item.data)}
-          .value=${getValueByPath(item.data, this.path!)}
-        ></sl-text-field>
+          aria-label=${this.getFormControlLabel(item.data)}
+          .value=${getValueByPath(item.data, this.path!)}></sl-text-field>
       </td>
     `;
   }

@@ -370,15 +370,20 @@ doc-page-toc:not([collapsible]) {
 }
 
 .code-token {
+  /* Tokens nest (a tag wraps its attributes), so don't inherit weight or style from the parent token */
+  font-style: normal;
+  font-weight: 400;
+
   &.code-comment,
   &.code-prolog,
   &.code-doctype,
   &.code-cdata {
-    color: var(--sl-color-palette-grey-400);
+    color: var(--sl-color-palette-grey-600);
+    font-style: italic;
   }
 
   &.code-punctuation {
-    color: var(--sl-color-palette-grey-500);
+    color: var(--sl-color-palette-grey-600);
   }
 
   &.code-property,
@@ -386,13 +391,18 @@ doc-page-toc:not([collapsible]) {
   &.code-constant,
   &.code-symbol,
   &.code-deleted {
-    color: var(--sl-color-palette-green-400);
+    color: var(--sl-color-palette-green-700);
+    font-weight: 700;
   }
 
   &.code-attr-name,
   &.code-boolean,
   &.code-number {
-    color: var(--sl-color-palette-purple-700);
+    color: var(--sl-color-palette-purple-600);
+  }
+
+  &.code-attr-value {
+    color: var(--sl-color-palette-blue-700);
   }
 
   &.code-selector,
@@ -400,33 +410,33 @@ doc-page-toc:not([collapsible]) {
   &.code-char,
   &.code-builtin,
   &.code-inserted {
-    color: var(--sl-color-palette-teal-300);
+    color: var(--sl-color-palette-teal-700);
+  }
+
+  &.code-keyword {
+    color: var(--sl-color-palette-purple-800);
+    font-weight: 700;
   }
 
   &.code-atrule,
   &.code-function,
   &.code-class-name {
-    color: var(--sl-color-palette-red-300);
-  }
-
-  &.code-attr-value {
-    color: var(--sl-color-palette-blue-300);
-  }
-
-  &.code-keyword {
-    color: var(--sl-color-palette-teal-300);
+    color: var(--sl-color-palette-red-700);
+    font-style: italic;
   }
 
   &.code-regex,
   &.code-important {
-    color: var(--sl-color-palette-orange-300);
+    color: var(--sl-color-palette-orange-800);
+    font-weight: 700;
+    font-style: italic;
   }
 
   &.code-operator,
   &.code-entity,
   &.code-url,
   &.code-variable {
-    color: var(--sl-color-foreground-inverted-plain);
+    color: var(--sl-color-palette-grey-800);
   }
 
   &.code-namespace {

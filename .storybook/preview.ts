@@ -126,6 +126,14 @@ const preview: Preview = {
 
       return story();
     },
+    (story, { globals }) => {
+      document.body.setAttribute(
+        'data-density',
+        (globals.density as string | undefined) ?? 'default'
+      );
+
+      return story();
+    },
     (story, { globals: { mode = 'light' } }) => {
       // If you remove this it takes the user preference from the system.
       document.documentElement.style.setProperty('--color-scheme', mode);
@@ -180,7 +188,20 @@ const preview: Preview = {
           { value: 'early', title: 'Early (Draft)' },
           { value: 'developing', title: 'Developing (Draft)' },
           { value: 'advanced', title: 'Advanced (Draft)' },
-          { value: 'poweruser', title: 'poweruser' }
+          { value: 'poweruser', title: 'Poweruser' }
+        ]
+      }
+    },
+    density: {
+      name: 'Density',
+      defaultValue: 'default',
+      toolbar: {
+        dynamicTitle: true,
+        icon: 'menu',
+        items: [
+          { value: 'compact', title: 'Compact density' },
+          { value: 'default', title: 'Default density' },
+          { value: 'relaxed', title: 'Relaxed density' }
         ]
       }
     },

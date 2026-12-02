@@ -102,7 +102,7 @@ export const Basic: Story = {
   `
 };
 
-const styleNames = ['Display', 'Heading', 'Title', 'Text', 'Label', 'Caption'];
+const styleNames = ['Display', 'Heading', 'Title', 'Text', 'Label', 'Label Bold', 'Caption'];
 
 const parseCells = (el: Element | undefined) => {
   if (!el) return;
@@ -189,6 +189,12 @@ const renderTypographyContent = (variant: string) => html`
     <div><p class="label lg">Label LG</p></div>
     <div><p class="label md">Label MD</p></div>
     <div class=${variant === 'early' ? 'fallback' : ''}><p class="label sm">Label SM</p></div>
+
+    <div><p class="label-bold lg">Label Bold LG</p></div>
+    <div><p class="label-bold md">Label Bold MD</p></div>
+    <div class=${variant === 'early' ? 'fallback' : ''}>
+      <p class="label-bold sm">Label Bold SM</p>
+    </div>
 
     <div><p class="caption lg">Caption LG</p></div>
     <div class=${variant === 'early' ? 'fallback' : ''}>

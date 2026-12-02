@@ -8,7 +8,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const TOKENS_DIR = resolve(__dirname, '../../../../scripts/themes/export/core-css');
 
 /**
- * The token layers that make up the documented context: the Sanoma Learning
+ * The token layers that make up the documented context: the SL Ecosystem
  * brand in light mode, on desktop, with the default density and user group.
  * This mirrors the order in which `packages/themes/<theme>/theme.css` is
  * assembled; later layers win when a property is declared more than once.
@@ -19,7 +19,7 @@ const LAYERS = [
   'user-group/poweruser.css',
   'color/light.css',
   'system/default.css',
-  'brand/sanoma-learning.css'
+  'brand/sl-ecosystem.css'
 ];
 
 /**

@@ -13,7 +13,7 @@ import { getComponents, getCustomElements } from './src/utils/manifest.js';
 import { markdown } from './src/utils/markdown.js';
 
 const require = createRequire(import.meta.url);
-const themePath = dirname(require.resolve('@sl-design-system/sanoma-learning/package.json'));
+const themePath = dirname(require.resolve('@sl-design-system/sl-ecosystem/package.json'));
 const repoRoot = resolve(import.meta.dirname, '../..');
 
 /** @param {import('@11ty/eleventy').UserConfig} eleventyConfig */

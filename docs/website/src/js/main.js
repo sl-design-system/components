@@ -92,7 +92,7 @@ import '@sl-design-system/tree/register.js';
 import '@sl-design-system/toggle-button/register.js';
 import '@sl-design-system/toggle-group/register.js';
 import '@sl-design-system/tooltip/register.js';
-import { setup } from '@sl-design-system/sanoma-learning';
+import { setup } from '@sl-design-system/sl-ecosystem';
 import { MessageDialog } from '@sl-design-system/message-dialog';
 import { FlatTreeDataSource } from '@sl-design-system/tree';
 import { Code } from '@sl-design-system/doc-components/code/code.js';

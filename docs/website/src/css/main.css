@@ -58,8 +58,7 @@ doc-sidebar {
 }
 
 /* Light only: sl-ecosystem doesn't define its dark mode tokens yet. */
-doc-theme-switch,
-doc-sidebar::part(theme-switch) {
+doc-theme-switch {
   display: none;
 }
 

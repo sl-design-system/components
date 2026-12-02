@@ -48,34 +48,6 @@ describe('doc-sidebar', () => {
 
       expect(slot).to.exist;
     });
-
-    it('should render a footer', () => {
-      const footer = el.renderRoot.querySelector('footer');
-
-      expect(footer).to.exist;
-    });
-
-    it('should render a GitHub link in the footer', () => {
-      const link = el.renderRoot.querySelector('footer a');
-
-      expect(link).to.exist;
-      expect(link).to.have.attribute('href', 'https://github.com/sl-design-system/components');
-      expect(link).to.have.attribute('target', '_blank');
-      expect(link).to.have.attribute('rel', 'noopener noreferrer');
-    });
-
-    it('should render a GitHub icon in the footer link', () => {
-      const icon = el.renderRoot.querySelector('footer a sl-icon');
-
-      expect(icon).to.exist;
-      expect(icon).to.have.attribute('name', 'fab-github');
-    });
-
-    it('should render a theme switch in the footer', () => {
-      const themeSwitch = el.renderRoot.querySelector('footer doc-theme-switch');
-
-      expect(themeSwitch).to.exist;
-    });
   });
 
   describe('slotted content', () => {
@@ -134,13 +106,6 @@ describe('doc-sidebar', () => {
 
       expect(dialog.open).to.be.false;
       expect(document.documentElement.style.overflow).to.equal('');
-    });
-
-    it('should label the GitHub link with visible text', () => {
-      const link = el.renderRoot.querySelector('dialog footer a');
-
-      expect(link).not.to.have.attribute('aria-label');
-      expect(link?.textContent?.trim()).to.equal('GitHub');
     });
   });
 });

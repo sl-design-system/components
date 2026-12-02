@@ -73,10 +73,8 @@ export class ThemeSwitch extends ScopedElementsMixin(LitElement) {
   #applyColorScheme(): void {
     document.documentElement.setAttribute('data-color-scheme', this.colorScheme);
 
-    const themeLink = document.getElementById('theme-css') as HTMLLinkElement | null;
-    if (themeLink) {
-      themeLink.href = `/theme/${this.colorScheme}.css`;
-    }
+    // The theme switches its color tokens with a `--color-scheme` style query.
+    document.documentElement.style.setProperty('--color-scheme', this.colorScheme);
   }
 
   #getPreferredColorScheme(): ColorScheme {

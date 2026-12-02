@@ -166,7 +166,7 @@ export class SiteNav extends LitElement {
           document.title = doc.title;
           currentContent.innerHTML = newContent.innerHTML;
 
-          document.querySelector<PageToc>('doc-page-toc')?.refresh();
+          document.querySelectorAll<PageToc>('doc-page-toc').forEach(toc => toc.refresh());
         } else {
           // The destination has a different layout (such as the homepage), so load it in full.
           // The URL is already the destination's, so a reload does that.

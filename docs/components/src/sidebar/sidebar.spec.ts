@@ -3,7 +3,7 @@ import { html } from 'lit';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 // Use dynamic import from dist to avoid CSS module resolution issues in browser tests
-const { Sidebar } = await import('@sl-design-system/doc-components/sidebar/sidebar');
+const { Sidebar } = await import('@sl-design-system/doc-components/sidebar/sidebar.js');
 
 try {
   customElements.define('doc-sidebar', Sidebar);
@@ -37,11 +37,9 @@ describe('doc-sidebar', () => {
       expect(darkLogo).to.have.attribute('src', '/assets/logo.svg');
     });
 
-    it('should render a body section with a site-nav', () => {
-      const body = el.renderRoot.querySelector('.body');
+    it('should render a site-nav', () => {
       const siteNav = el.renderRoot.querySelector('doc-site-nav');
 
-      expect(body).to.exist;
       expect(siteNav).to.exist;
     });
 
@@ -94,6 +92,55 @@ describe('doc-sidebar', () => {
       const assignedNodes = slot?.assignedNodes({ flatten: true });
 
       expect(assignedNodes?.length).to.be.greaterThan(0);
+    });
+  });
+
+  describe('mobile', () => {
+    beforeEach(async () => {
+      (el as InstanceType<typeof Sidebar> & { mobile: boolean }).mobile = true;
+      await el.updateComplete;
+    });
+
+    it('should render a compact search and a menu button in the header', () => {
+      expect(el.renderRoot.querySelector('header doc-search[compact]')).to.exist;
+      expect(el.renderRoot.querySelector('header button[aria-label="Open menu"]')).to.exist;
+    });
+
+    it('should render the navigation inside a closed menu dialog', () => {
+      const dialog = el.renderRoot.querySelector('dialog');
+
+      expect(dialog).to.exist;
+      expect(dialog?.open).to.be.false;
+      expect(dialog?.querySelector('doc-site-nav slot')).to.exist;
+    });
+
+    it('should open and close the menu', () => {
+      const dialog = el.renderRoot.querySelector('dialog')!;
+
+      el.renderRoot.querySelector<HTMLButtonElement>('button[aria-label="Open menu"]')!.click();
+      expect(dialog.open).to.be.true;
+
+      dialog.querySelector<HTMLButtonElement>('button[aria-label="Close menu"]')!.click();
+      expect(dialog.open).to.be.false;
+    });
+
+    it('should close the menu after an in-app navigation', async () => {
+      const dialog = el.renderRoot.querySelector('dialog')!,
+        closed = new Promise(resolve => dialog.addEventListener('close', resolve, { once: true }));
+
+      el.renderRoot.querySelector<HTMLButtonElement>('button[aria-label="Open menu"]')!.click();
+      navigation.dispatchEvent(new Event('navigatesuccess'));
+      await closed;
+
+      expect(dialog.open).to.be.false;
+      expect(document.documentElement.style.overflow).to.equal('');
+    });
+
+    it('should label the GitHub link with visible text', () => {
+      const link = el.renderRoot.querySelector('dialog footer a');
+
+      expect(link).not.to.have.attribute('aria-label');
+      expect(link?.textContent?.trim()).to.equal('GitHub');
     });
   });
 });

@@ -106,23 +106,33 @@ Use a form when users need extensive explanation, validation or a guided sequenc
 
 <section>
 
+## Cells
+
+Keep cell values aligned, long text readable and custom content or controls easy to use.
+
+- **Alignment:** Align text to the start of the cell and numeric values to the end so they are easy to compare. Centre compact controls, such as checkboxes, within their columns. Keep headers, data and summaries aligned consistently with the content of each column.
+
+- **Long text and truncation:** Truncate text when a constrained column would otherwise become difficult to scan. Keep the full value available through a tooltip or another suitable way to inspect it.
+
+- **Custom content and controls:** Keep icons and action controls visible beside truncated text. Give custom cell content enough space for its elements and apply truncation to the text label. Keep controls consistent within each column.
+
+</section>
+
+<section>
+
 ## Columns
 
-### Column order and width
+Order, size and group columns to support the task, with clear controls for reordering when needed.
 
-Place the information that identifies an entry near the start of the row. Follow it with the values users need for comparison, then secondary information and actions.
+- **Column order and width:** Place the information that identifies an entry near the start of the row. Follow it with the values users need for comparison, then secondary information and actions.
 
-Give names and descriptions enough space to remain recognisable. Compact identifiers, checkboxes and row menus usually need less space. Use consistent widths for comparable values and allow the primary identifying column to use more of the available space.
+  Give names and descriptions enough space to remain recognisable. Compact identifiers, checkboxes and row menus usually need less space. Use consistent widths for comparable values and allow the primary identifying column to use more of the available space.
 
-### Column groups
+- **Column groups:** Use a shared heading when several columns describe one topic, such as a learner's school details. Give the individual columns clear labels so the group heading adds context without replacing them.
 
-Use a shared heading when several columns describe one topic, such as a learner's school details. Give the individual columns clear labels so the group heading adds context without replacing them.
+  Column groups organise fields across the top of the Grid.
 
-Column groups organise fields across the top of the Grid.
-
-### Reordering columns
-
-If the task benefits from changing column order, provide a clear control for doing so and keep related information together. Make the starting order useful before any personalisation.
+- **Reordering columns:** If the task benefits from changing column order, provide a clear control for doing so and keep related information together. Make the starting order useful before any personalisation.
 
 </section>
 
@@ -130,53 +140,13 @@ If the task benefits from changing column order, provide a clear control for doi
 
 ## Headers
 
-### Labels and units
+Use clear labels, supporting information and column menus to make each column understandable.
 
-Use short, specific column labels and include units where they affect the meaning of the values.
+- **Labels and units:** Use short, specific column labels and include units where they affect the meaning of the values.
 
-### Supporting information and icons
+- **Supporting information and icons:** Add an Infotip when a header needs a brief explanation. Use icons to support the meaning of the column and keep the main label visible.
 
-Add an Infotip when a header needs a brief explanation. Use icons to support the meaning of the column and keep the main label visible.
-
-### Column menus
-
-Use a column menu for secondary actions or settings that apply to that column. Keep the menu close to its label and distinguish these actions from actions on an individual entry.
-
-</section>
-
-<section>
-
-## Cells
-
-### Alignment
-
-Align text to the start of the cell and numeric values to the end so they are easy to compare. Centre compact controls, such as checkboxes, within their columns. Keep headers, data and summaries aligned consistently with the content of each column.
-
-### Long text and truncation
-
-Truncate text when a constrained column would otherwise become difficult to scan. Keep the full value available through a tooltip or another suitable way to inspect it.
-
-### Custom content and controls
-
-Keep icons and action controls visible beside truncated text. Give custom cell content enough space for its elements and apply truncation to the text label. Keep controls consistent within each column.
-
-</section>
-
-<section>
-
-## Scrolling and sticky
-
-### Horizontal and vertical scrolling
-
-Use horizontal scrolling when the columns need more space than the available width. Preserve readable values rather than compressing every column to fit. Longer Grids can continue down the page.
-
-### Sticky headers
-
-Keep the header visible while users scroll through long sets of entries so they can identify the columns they are comparing.
-
-### Sticky selection column
-
-Keep the selection column visible at the start of the Grid while users scroll horizontally, so the selection controls remain available.
+- **Column menus:** Use a column menu for secondary actions or settings that apply to that column. Keep the menu close to its label and distinguish these actions from actions on an individual entry.
 
 </section>
 
@@ -184,13 +154,11 @@ Keep the selection column visible at the start of the Grid while users scroll ho
 
 ## Styling
 
-### Row and column dividers
+Use dividers and alternating row backgrounds to help users follow and compare entries.
 
-Use row dividers to help users follow entries across the Grid. Add column dividers when they make adjacent fields easier to distinguish.
+- **Row and column dividers:** Use row dividers to help users follow entries across the Grid. Add column dividers when they make adjacent fields easier to distinguish.
 
-### Alternating row backgrounds
-
-Alternating row backgrounds can support scanning in long or wide layouts. Choose treatments that support the content and avoid adding unnecessary visual weight.
+- **Alternating row backgrounds:** Alternating row backgrounds can support scanning in long or wide layouts. Choose treatments that support the content and avoid adding unnecessary visual weight.
 
 </section>
 
@@ -198,13 +166,25 @@ Alternating row backgrounds can support scanning in long or wide layouts. Choose
 
 ## Data states
 
-### Skeletons
+Show clear feedback while entries load and preserve context as more entries appear.
 
-Use skeleton content to indicate that entries are loading. Match the placeholders to the expected cell structure, such as an avatar and name, so the layout remains familiar when the content arrives.
+- **Skeletons:** Use skeleton content to indicate that entries are loading. Match the placeholders to the expected cell structure, such as an avatar and name, so the layout remains familiar when the content arrives.
 
-### Loading more entries
+- **Loading more entries:** For datasets that load as users scroll, preserve their position and keep identifying information available.
 
-For datasets that load as users scroll, preserve their position and keep identifying information available.
+</section>
+
+<section>
+
+## Scrolling
+
+Keep entries readable and headers and selection controls available as users scroll.
+
+- **Horizontal and vertical scrolling:** Use horizontal scrolling when the columns need more space than the available width. Preserve readable values rather than compressing every column to fit. Longer Grids can continue down the page.
+
+- **Sticky headers:** Keep the header visible while users scroll through long sets of entries so they can identify the columns they are comparing.
+
+- **Sticky selection column:** Keep the selection column visible at the start of the Grid while users scroll horizontally, so the selection controls remain available.
 
 </section>
 
@@ -224,9 +204,11 @@ Keep calculated figures in custom summaries up to date when entries change.
 
 ### Calculations and formats
 
+Choose the calculation that matches the column's meaning. Averages exclude empty or invalid numeric values. A text count measures filled values, rather than distinct categories.
+
 <div class="ds-table-wrapper">
 
-| Calculation or format | Content | Use when |
+| Format | Content | Use when |
 | --- | --- | --- |
 | Sum | `numeric` | The values can meaningfully be added, such as fees or quantities. |
 | Average | `numeric` | Users need a typical value, such as an average grade. |
@@ -238,8 +220,6 @@ Keep calculated figures in custom summaries up to date when entries change.
 {.ds-table .ds-table-align-top}
 
 </div>
-
-Choose the calculation that matches the column's meaning. Averages exclude empty or invalid numeric values. A text count measures filled values, rather than distinct categories.
 
 ### Format menu and fixed formats
 

@@ -24,7 +24,7 @@
   <sl-toggle-group id="component-status" fill="outline" chips shape="pill" aria-label="Status">
     {% for status in statuses %}
     <sl-toggle-button data-status="{{ status.value }}"{% if loop.first %} pressed{% endif %}>
-      {{ status.label }} <sl-badge data-count="{{ status.value }}"{% if loop.first %} emphasis="bold"{% endif %}>{{ status.count }}</sl-badge>
+      {{ status.label }} <sl-badge data-count="{{ status.value }}">{{ status.count }}</sl-badge>
     </sl-toggle-button>
     {% endfor %}
   </sl-toggle-group>

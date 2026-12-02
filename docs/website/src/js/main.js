@@ -111,6 +111,7 @@ import { NavItem } from '@sl-design-system/doc-components/site-nav/nav-item.js';
 import { SiteNav } from '@sl-design-system/doc-components/site-nav/site-nav.js';
 import { ThemeSwitch } from '@sl-design-system/doc-components/theme-switch/theme-switch.js';
 import './components-overview.js';
+import './toggle-badges.js';
 
 // Register the theme's system icons (e.g. the infotip's `info` icon) and config.
 setup();

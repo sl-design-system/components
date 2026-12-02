@@ -51,12 +51,7 @@ if (search && statusGroup && categorySelect) {
 
   const setStatus = value => {
     status = value;
-    statusButtons.forEach(button => {
-      button.pressed = button.dataset.status === value;
-
-      // The selected chip's count stands out with a bold badge
-      button.querySelector('sl-badge').emphasis = button.pressed ? 'bold' : 'subtle';
-    });
+    statusButtons.forEach(button => (button.pressed = button.dataset.status === value));
     update();
   };
 

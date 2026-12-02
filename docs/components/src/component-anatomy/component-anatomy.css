@@ -1,5 +1,5 @@
 :host {
-  --_highlight-color: var(--sl-color-background-selected-bold);
+  --_highlight-color: var(--sl-color-background-selected-interactive-plain);
 
   container: doc-component-anatomy / inline-size;
   display: block;

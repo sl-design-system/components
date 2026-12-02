@@ -92,31 +92,6 @@ doc-site-nav {
   padding: var(--sl-size-200) var(--sl-size-300);
 }
 
-footer {
-  align-items: center;
-  border-block-start: var(--sl-size-borderWidth-default) solid var(--sl-color-border-plain);
-  display: flex;
-  justify-content: space-between;
-  padding: var(--sl-size-200) var(--sl-size-300);
-
-  a {
-    align-items: center;
-    color: var(--sl-color-foreground-plain);
-    display: inline-flex;
-    gap: var(--sl-size-100);
-    min-block-size: calc(var(--sl-size-500) + var(--sl-size-050));
-    text-decoration: none;
-
-    &:hover {
-      color: var(--sl-color-foreground-accent-blue-bold);
-    }
-  }
-
-  sl-icon {
-    inline-size: var(--sl-size-300);
-  }
-}
-
 .icon-button {
   align-items: center;
   background: transparent;
@@ -189,10 +164,5 @@ dialog {
 
   doc-site-nav {
     padding: var(--sl-size-150) var(--sl-size-200) var(--sl-size-200);
-  }
-
-  footer {
-    flex: none;
-    padding: var(--sl-size-100) var(--sl-size-200);
   }
 }

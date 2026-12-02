@@ -127,7 +127,7 @@
   }
 
   .badge {
-    background: var(--sl-color-background-selected-bold);
+    background: var(--sl-color-background-selected-interactive-plain);
     color: var(--sl-color-foreground-inverted-bold);
     font-weight: var(--sl-text-new-typeset-fontWeight-semiBold);
   }

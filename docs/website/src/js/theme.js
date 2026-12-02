@@ -1,3 +1,3 @@
-import { setup } from '@sl-design-system/sanoma-learning';
+import { setup } from '@sl-design-system/sl-ecosystem';
 
 setup();

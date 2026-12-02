@@ -1,18 +1,16 @@
-import { faGithub } from '@fortawesome/free-brands-svg-icons';
 import { faBars, faXmark } from '@fortawesome/pro-regular-svg-icons';
 import {
   type ScopedElementsMap,
   ScopedElementsMixin
 } from '@open-wc/scoped-elements/lit-element.js';
 import { Icon } from '@sl-design-system/icon';
-import { type CSSResultGroup, LitElement, type TemplateResult, html, nothing } from 'lit';
+import { type CSSResultGroup, LitElement, type TemplateResult, html } from 'lit';
 import { query, state } from 'lit/decorators.js';
 import { Search } from '../search/search.js';
 import { SiteNav } from '../site-nav/site-nav.js';
-import { ThemeSwitch } from '../theme-switch/theme-switch.js';
 import styles from './sidebar.css' with { type: 'css' };
 
-Icon.register(faBars, faGithub, faXmark);
+Icon.register(faBars, faXmark);
 
 /** Below this width the sidebar collapses into a top bar with a full-screen menu. */
 export const MOBILE_MEDIA_QUERY = '(width < 640px)';
@@ -23,7 +21,6 @@ export class Sidebar extends ScopedElementsMixin(LitElement) {
     return {
       'doc-search': Search,
       'doc-site-nav': SiteNav,
-      'doc-theme-switch': ThemeSwitch,
       'sl-icon': Icon
     };
   }
@@ -136,18 +133,6 @@ export class Sidebar extends ScopedElementsMixin(LitElement) {
       <doc-site-nav>
         <slot></slot>
       </doc-site-nav>
-
-      <footer>
-        <a
-          href="https://github.com/sl-design-system/components"
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label=${this.mobile ? nothing : 'GitHub'}>
-          <sl-icon name="fab-github"></sl-icon>
-          ${this.mobile ? html`<span>GitHub</span>` : nothing}
-        </a>
-        <doc-theme-switch></doc-theme-switch>
-      </footer>
     `;
   }
 

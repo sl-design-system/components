@@ -5,7 +5,6 @@
 html {
   background: var(--sl-elevation-surface-base-default);
   color: var(--sl-color-foreground-plain);
-  font: var(--sl-text-new-body-md);
 
   /* Keep anchor targets clear of the sticky top bar on small screens. */
   @media (width < 640px) {
@@ -13,7 +12,18 @@ html {
   }
 }
 
+h1,
+h2,
+h3 {
+  font-family: var(--sl-text-new-heading-xl-fontFamily), sans-serif;
+}
+
 body {
+  /* The theme declares its tokens on `body`, so they can't be used on `html`. */
+  font-family: var(--sl-text-new-body-md-fontFamily), sans-serif;
+  font-size: var(--sl-text-new-body-md-fontSize);
+  font-weight: var(--sl-text-new-body-md-fontWeight);
+  line-height: var(--sl-text-new-body-md-lineHeight);
   margin: 0;
   min-block-size: 100dvh;
 }
@@ -47,6 +57,11 @@ doc-sidebar {
   grid-area: sidebar;
 }
 
+/* Light only: sl-ecosystem doesn't define its dark mode tokens yet. */
+doc-theme-switch {
+  display: none;
+}
+
 .content {
   box-sizing: border-box;
   grid-area: content;
@@ -61,7 +76,7 @@ doc-sidebar {
   }
 
   h1 {
-    font-family: the-message, sans-serif;
+    font-family: var(--sl-text-new-heading-xl-fontFamily), sans-serif;
     font-size: 42px;
     font-weight: 700;
     line-height: 56px;
@@ -83,6 +98,9 @@ doc-sidebar {
 
     &.summary {
       font-size: 1.25em;
+
+      /* The body line height is a fixed length, so it doesn't grow with the font size. */
+      line-height: 1.4;
       margin-block-end: var(--sl-size-300);
     }
   }
@@ -480,7 +498,6 @@ doc-page-toc:not([collapsible]) {
     }
   }
 
-  doc-theme-switch,
   .homepage-icon-link {
     display: none;
 
@@ -541,7 +558,7 @@ a.homepage-icon-link {
   }
 
   h1 {
-    font: 700 44px/50px the-message, sans-serif;
+    font: 700 44px/50px var(--sl-text-new-heading-xl-fontFamily), sans-serif;
     margin: 0 0 var(--sl-size-200);
 
     @media (width >= 640px) {
@@ -636,7 +653,10 @@ a.cta {
 .hero-meta {
   display: flex;
   flex-wrap: wrap;
-  font: var(--sl-text-new-body-sm);
+  font-family: var(--sl-text-new-body-sm-fontFamily);
+  font-size: var(--sl-text-new-body-sm-fontSize);
+  font-weight: var(--sl-text-new-body-sm-fontWeight);
+  line-height: var(--sl-text-new-body-sm-lineHeight);
   gap: var(--sl-size-050) var(--sl-size-200);
   justify-content: center;
   margin: 0;
@@ -814,7 +834,10 @@ a.explore-card {
   strong + span {
     color: var(--sl-color-foreground-subtle);
     display: none;
-    font: var(--sl-text-new-body-sm);
+    font-family: var(--sl-text-new-body-sm-fontFamily);
+    font-size: var(--sl-text-new-body-sm-fontSize);
+    font-weight: var(--sl-text-new-body-sm-fontWeight);
+    line-height: var(--sl-text-new-body-sm-lineHeight);
 
     @media (width >= 640px) {
       display: block;
@@ -830,7 +853,10 @@ a.explore-card {
   border-block-start: var(--sl-size-borderWidth-default) solid var(--sl-color-border-plain);
   box-sizing: border-box;
   color: var(--sl-color-foreground-subtle);
-  font: var(--sl-text-new-body-sm);
+  font-family: var(--sl-text-new-body-sm-fontFamily);
+  font-size: var(--sl-text-new-body-sm-fontSize);
+  font-weight: var(--sl-text-new-body-sm-fontWeight);
+  line-height: var(--sl-text-new-body-sm-lineHeight);
   inline-size: 100%;
   margin: var(--sl-size-700) auto 0;
   max-inline-size: 1200px;
@@ -963,9 +989,8 @@ a.explore-card {
     flex: none;
   }
 
-  .count {
+  sl-badge {
     margin-inline-start: var(--sl-size-075);
-    opacity: 0.7;
   }
 
   sl-select {

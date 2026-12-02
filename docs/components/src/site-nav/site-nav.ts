@@ -166,6 +166,16 @@ export class SiteNav extends LitElement {
           document.title = doc.title;
           currentContent.innerHTML = newContent.innerHTML;
 
+          // The page TOC next to the content is outside `main`, so add or remove it to match.
+          const newToc = newContent.parentElement?.querySelector(':scope > doc-page-toc'),
+            currentToc = currentContent.parentElement?.querySelector(':scope > doc-page-toc');
+
+          if (newToc && !currentToc) {
+            currentContent.after(document.importNode(newToc, true));
+          } else if (!newToc && currentToc) {
+            currentToc.remove();
+          }
+
           document.querySelectorAll<PageToc>('doc-page-toc').forEach(toc => toc.refresh());
         } else {
           // The destination has a different layout (such as the homepage), so load it in full.

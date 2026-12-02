@@ -4,7 +4,7 @@
     {
       "name": "docs-website",
       "runtimeExecutable": "yarn",
-      "runtimeArgs": ["workspace", "@sl-design-system/website-v2", "start", "--port=8081"],
+      "runtimeArgs": ["workspace", "@sl-design-system/website-v2", "start", "--", "--port=8081"],
       "port": 8081
     },
     {

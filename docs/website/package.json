@@ -22,9 +22,6 @@
       "files": [
         "../../.cem.yaml",
         "../../packages/components/*/src/**/*.ts"
-      ],
-      "output": [
-        "../../packages/components/*/custom-elements.json"
       ]
     },
     "start": {

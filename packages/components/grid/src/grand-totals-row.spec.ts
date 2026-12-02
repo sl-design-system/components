@@ -1,4 +1,5 @@
 import { configureLocalization } from '@lit/localize';
+import { Checkbox } from '@sl-design-system/checkbox';
 import { ArrayListDataSource, FetchListDataSource } from '@sl-design-system/data-source';
 import { templates as italianTemplates } from '@sl-design-system/locales/it.js';
 import { templates as polishTemplates } from '@sl-design-system/locales/pl.js';
@@ -24,6 +25,13 @@ const students: Student[] = [
   { name: 'Dan', grade: 7, present: true },
   { name: 'Eve', grade: 5, present: false }
 ];
+
+const { setLocale } = configureLocalization({
+  sourceLocale: 'en',
+  targetLocales: ['it', 'pl'],
+  loadLocale: locale =>
+    Promise.resolve({ templates: locale === 'it' ? italianTemplates : polishTemplates })
+});
 
 const wait = async (el: Grid): Promise<void> => {
   await el.updateComplete;
@@ -247,7 +255,12 @@ describe('sl-grid grand totals row', () => {
   });
 
   describe('focus visibility', () => {
-    const renderGrid = (scrolling: 'grid' | 'ancestor' | 'page', shadowControl = false) => html`
+    type FocusControl = 'button' | 'sl-button' | 'checkbox';
+
+    const renderGrid = (
+      scrolling: 'grid' | 'ancestor' | 'page',
+      control: FocusControl = 'button'
+    ) => html`
       <div
         style=${
           scrolling === 'ancestor'
@@ -266,9 +279,13 @@ describe('sl-grid grand totals row', () => {
             path="name"
             grand-totals-type="text"
             .renderer=${({ name }: Student) =>
-              shadowControl
-                ? html`<sl-button>${name}</sl-button>`
-                : html`<button>${name}</button>`}></sl-grid-column>
+              control === 'checkbox'
+                ? html`<sl-checkbox aria-label=${name}></sl-checkbox>`
+                : control === 'sl-button'
+                  ? html`<sl-button>${name}</sl-button>`
+                  : html`<button>${name}</button>`}
+            .scopedElements=${control === 'checkbox' ? { 'sl-checkbox': Checkbox } : undefined}>
+          </sl-grid-column>
         </sl-grid>
       </div>
     `;
@@ -276,7 +293,7 @@ describe('sl-grid grand totals row', () => {
     const focusUnderFooter = async (
       container: HTMLElement,
       scrolling: 'grid' | 'ancestor' | 'page',
-      shadowControl = false,
+      controlKind: FocusControl = 'button',
       tallFooter = false
     ): Promise<HTMLElement> => {
       el = container.querySelector<Grid<Student>>('sl-grid')!;
@@ -293,7 +310,12 @@ describe('sl-grid grand totals row', () => {
             : scrolling === 'ancestor'
               ? container
               : document.scrollingElement!,
-        selector = shadowControl ? 'sl-button' : 'button',
+        selector =
+          controlKind === 'checkbox'
+            ? 'sl-checkbox'
+            : controlKind === 'sl-button'
+              ? 'sl-button'
+              : 'button',
         rows = el.tbody.querySelectorAll('tr'),
         control = rows[6].querySelector<HTMLElement>(selector)!,
         footer = el.tfoot;
@@ -308,7 +330,7 @@ describe('sl-grid grand totals row', () => {
         footer.getBoundingClientRect().bottom
       );
       await userEvent.tab();
-      expect(el.shadowRoot!.activeElement).to.equal(control);
+      expect(control).to.match(':focus-within');
 
       return control;
     };
@@ -322,9 +344,18 @@ describe('sl-grid grand totals row', () => {
         .to.be.lessThanOrEqual(el.tfoot.getBoundingClientRect().top);
     });
 
+    it('should reveal a focused checkbox behind totals', async () => {
+      const container = await fixture<HTMLElement>(renderGrid('grid', 'checkbox')),
+        control = await focusUnderFooter(container, 'grid', 'checkbox');
+
+      await expect
+        .poll(() => control.getBoundingClientRect().bottom)
+        .to.be.lessThanOrEqual(el.tfoot.getBoundingClientRect().top);
+    });
+
     it('should reveal a focused control behind totals in a scrollable ancestor', async () => {
-      const container = await fixture<HTMLElement>(renderGrid('ancestor', true)),
-        control = await focusUnderFooter(container, 'ancestor', true),
+      const container = await fixture<HTMLElement>(renderGrid('ancestor', 'sl-button')),
+        control = await focusUnderFooter(container, 'ancestor', 'sl-button'),
         focused = control.shadowRoot!.activeElement!;
 
       await expect
@@ -343,7 +374,7 @@ describe('sl-grid grand totals row', () => {
 
     it('should account for a taller totals row', async () => {
       const container = await fixture<HTMLElement>(renderGrid('grid')),
-        control = await focusUnderFooter(container, 'grid', false, true);
+        control = await focusUnderFooter(container, 'grid', 'button', true);
 
       expect(el.tfoot.getBoundingClientRect().height).to.be.greaterThan(90);
       await expect
@@ -649,12 +680,6 @@ describe('sl-grid grand totals row', () => {
     });
 
     it('should use the full Polish word for screen readers even when abbreviated visually', async () => {
-      const { setLocale } = configureLocalization({
-        sourceLocale: 'en',
-        targetLocales: ['pl'],
-        loadLocale: () => Promise.resolve({ templates: polishTemplates })
-      });
-
       try {
         await setLocale('pl');
         await wait(el);
@@ -675,12 +700,6 @@ describe('sl-grid grand totals row', () => {
     });
 
     it('should use the short Italian average label when space is limited', async () => {
-      const { setLocale } = configureLocalization({
-        sourceLocale: 'en',
-        targetLocales: ['it'],
-        loadLocale: () => Promise.resolve({ templates: italianTemplates })
-      });
-
       try {
         await setLocale('it');
         await wait(el);

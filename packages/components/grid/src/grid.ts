@@ -1072,15 +1072,25 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
   }
 
   #onFocusIn(event: FocusEvent): void {
-    const target = event.target,
-      focused = event.composedPath()[0];
+    const path = event.composedPath(),
+      focused = path[0],
+      cellIndex = path.findIndex(el => el instanceof HTMLTableCellElement),
+      // Some custom controls focus a tiny input while drawing their focus indicator on the host.
+      control =
+        (cellIndex >= 0
+          ? path
+              .slice(0, cellIndex)
+              .find(
+                (el): el is HTMLElement => el instanceof HTMLElement && el.localName.includes('-')
+              )
+          : undefined) ?? event.target;
 
     if (
-      target instanceof HTMLElement &&
+      control instanceof Element &&
       focused instanceof Element &&
       this.tfoot?.querySelector('[part~="grand-totals-row"]')
     ) {
-      requestAnimationFrame(() => this.#scrollFocusedControlAboveFooter(target, focused));
+      requestAnimationFrame(() => this.#scrollFocusedControlAboveFooter(control, focused));
     }
 
     // Skip the focus announcement if it was triggered by a click that is already announced
@@ -1109,19 +1119,19 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
     }
   }
 
-  #scrollFocusedControlAboveFooter(target: HTMLElement, focused: Element): void {
+  #scrollFocusedControlAboveFooter(control: Element, focused: Element): void {
     const footer = this.tfoot;
 
     if (
-      !target.isConnected ||
+      !control.isConnected ||
       !focused.isConnected ||
-      this.shadowRoot?.activeElement !== target ||
+      !focused.matches(':focus') ||
       !footer?.querySelector('[part~="grand-totals-row"]')
     ) {
       return;
     }
 
-    const controlRect = focused.getBoundingClientRect(),
+    const controlRect = control.getBoundingClientRect(),
       footerRect = footer.getBoundingClientRect();
 
     if (

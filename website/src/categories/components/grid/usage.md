@@ -237,14 +237,6 @@ For Boolean fractions and percentages, the denominator is the total number of en
 
 ## Behaviours
 
-### Sorting
-
-Use the sortable header controls to order entries. Activating a control cycles through ascending order, descending order and no sorting. Show the current direction and keep the focused control visible during horizontal scrolling.
-
-### Selecting entries
-
-Use the selection column to select individual entries. Its header checkbox selects or clears all entries. Keep the selection state clear as users move through the Grid.
-
 ### Row menus
 
 Use a row menu for secondary actions on one entry. Keep the menu compact and clearly associated with that entry.

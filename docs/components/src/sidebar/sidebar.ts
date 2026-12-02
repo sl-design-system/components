@@ -146,7 +146,7 @@ export class Sidebar extends ScopedElementsMixin(LitElement) {
           <sl-icon name="fab-github"></sl-icon>
           ${this.mobile ? html`<span>GitHub</span>` : nothing}
         </a>
-        <doc-theme-switch></doc-theme-switch>
+        <doc-theme-switch part="theme-switch"></doc-theme-switch>
       </footer>
     `;
   }

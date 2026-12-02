@@ -10,7 +10,8 @@
   </script>
   <script>
     (function() {
-      const scheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      // Light only: sl-ecosystem doesn't define its dark mode tokens yet.
+      const scheme = 'light';
       document.documentElement.setAttribute('data-color-scheme', scheme);
       // The theme switches its color tokens with a `--color-scheme` style query.
       document.documentElement.style.setProperty('--color-scheme', scheme);

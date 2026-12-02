@@ -57,6 +57,12 @@ doc-sidebar {
   grid-area: sidebar;
 }
 
+/* Light only: sl-ecosystem doesn't define its dark mode tokens yet. */
+doc-theme-switch,
+doc-sidebar::part(theme-switch) {
+  display: none;
+}
+
 .content {
   box-sizing: border-box;
   grid-area: content;
@@ -493,7 +499,6 @@ doc-page-toc:not([collapsible]) {
     }
   }
 
-  doc-theme-switch,
   .homepage-icon-link {
     display: none;
 

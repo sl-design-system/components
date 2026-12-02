@@ -14,22 +14,24 @@ import '@sl-design-system/listbox/register.js';
 import { type Meta, type StoryObj } from '@storybook/web-components-vite';
 import { type TemplateResult, html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
-import '../register.js';
-import { type Select, type SelectSize } from './select.js';
+import './register.js';
+import { type Select, type SelectShape, type SelectSize } from './select.js';
 
 type Props = Pick<
   Select,
-  'clearable' | 'disabled' | 'placeholder' | 'required' | 'size' | 'value'
+  'clearable' | 'disabled' | 'fill' | 'placeholder' | 'required' | 'shape' | 'size' | 'value'
 > & {
   hint?: string;
   label?: string;
   options?(): TemplateResult;
   reportValidity?: boolean;
   slot?(): TemplateResult;
+  styles?(): string;
 };
 type Story = StoryObj<Props>;
 
-const sizes: SelectSize[] = ['md', 'lg'];
+const sizes: SelectSize[] = ['md', 'lg'],
+  shapes: SelectShape[] = ['rect', 'pill'];
 
 Icon.register(fasCircle, fasTriangle, fasHexagon, fasSquare);
 
@@ -40,29 +42,64 @@ export default {
     label: 'Label',
     placeholder: 'Select an option',
     required: false,
+    shape: 'rect',
     size: 'md',
     value: null
   },
   argTypes: {
+    fill: {
+      control: 'inline-radio',
+      options: ['ghost', 'outline']
+    },
     size: {
       control: 'inline-radio',
       options: sizes
+    },
+    shape: {
+      control: 'inline-radio',
+      options: shapes
+    },
+    styles: {
+      table: {
+        disable: true
+      }
     },
     value: {
       control: 'text'
     }
   },
+  parameters: {
+    a11y: {
+      config: {
+        rules: [
+          {
+            /**
+             * The rule is disabled for sl-select-button because it uses ariaLabelledByElements to
+             * set aria-labelledby across shadow DOM boundaries, which the a11y checker cannot
+             * reliably detect.
+             */
+            id: 'aria-input-field-name',
+            enabled: false,
+            selector: 'sl-select >> sl-select-button'
+          }
+        ]
+      }
+    }
+  },
   render: ({
     clearable,
     disabled,
+    fill,
     hint,
     label,
     options,
     placeholder,
     reportValidity,
     required,
+    shape,
     size,
     slot,
+    styles,
     value
   }) => {
     const onClick = (event: Event & { target: HTMLElement }): void => {
@@ -74,40 +111,61 @@ export default {
         #storybook-root {
           max-width: calc(100vw - 2rem);
         }
+        ${styles?.()}
       </style>
       <sl-form>
         <sl-form-field .hint=${hint} .label=${label}>
-          ${slot?.() ??
-          html`
-            <sl-select
-              ?clearable=${clearable}
-              ?disabled=${disabled}
-              ?required=${required}
-              .value=${value}
-              placeholder=${ifDefined(placeholder)}
-              size=${ifDefined(size)}>
-              ${options?.() ??
-              html`
-                <sl-option value="1">Option 1</sl-option>
-                <sl-option value="2">Option 2</sl-option>
-                <sl-option value="3">Option 3</sl-option>
-              `}
-            </sl-select>
-          `}
-        </sl-form-field>
-        ${reportValidity
-          ? html`
-              <sl-button-bar>
-                <sl-button @click=${onClick}>Report validity</sl-button>
-              </sl-button-bar>
+          ${
+            slot?.() ??
+            html`
+              <sl-select
+                ?clearable=${clearable}
+                ?disabled=${disabled}
+                ?required=${required}
+                .value=${value}
+                fill=${ifDefined(fill)}
+                placeholder=${ifDefined(placeholder)}
+                shape=${ifDefined(shape)}
+                size=${ifDefined(size)}>
+                ${
+                  options?.() ??
+                  html`
+                    <sl-option value="1">Option 1</sl-option>
+                    <sl-option value="2">Option 2</sl-option>
+                    <sl-option value="3">Option 3</sl-option>
+                  `
+                }
+              </sl-select>
             `
-          : nothing}
+          }
+        </sl-form-field>
+        ${
+          reportValidity
+            ? html`
+                <sl-button-bar>
+                  <sl-button @click=${onClick}>Report validity</sl-button>
+                </sl-button-bar>
+              `
+            : nothing
+        }
       </sl-form>
     `;
   }
 } satisfies Meta<Props>;
 
 export const Basic: Story = {};
+
+export const Ghost: Story = {
+  args: {
+    fill: 'ghost'
+  }
+};
+
+export const Pill: Story = {
+  args: {
+    shape: 'pill'
+  }
+};
 
 export const Clearable: Story = {
   args: {
@@ -119,6 +177,33 @@ export const Clearable: Story = {
 export const Disabled: Story = {
   args: {
     disabled: true
+  }
+};
+
+export const ValidateOnBlur: Story = {
+  render: () => {
+    const onClick = (event: Event & { target: HTMLElement }): void => {
+      event.target.closest('sl-form')?.reportValidity();
+    };
+
+    return html`
+      <p>
+        This form uses <code>validate-on-blur</code>. Select an option and clear it, then leave the
+        field to see the required validation on blur.
+      </p>
+      <sl-form validate-on-blur>
+        <sl-form-field hint="Required field" label="Select">
+          <sl-select clearable placeholder="Select an option" required>
+            <sl-option value="1">Option 1</sl-option>
+            <sl-option value="2">Option 2</sl-option>
+            <sl-option value="3">Option 3</sl-option>
+          </sl-select>
+        </sl-form-field>
+        <sl-button-bar>
+          <sl-button @click=${onClick}>Report validity</sl-button>
+        </sl-button-bar>
+      </sl-form>
+    `;
   }
 };
 
@@ -370,6 +455,15 @@ export const TextOverflow: Story = {
         Culpa cillum nulla aute non quis deserunt minim sit magna. Consectetur in laborum mollit ea
         cillum dolor est ut deserunt qui nostrud deserunt. Labore adipisicing anim non sint.
       </sl-option>
+    `,
+    styles: () => `
+      sl-select {
+        inline-size: 200px;
+
+        &::part(listbox) {
+          inline-size: 400px;
+        }
+      }
     `
   }
 };
@@ -487,7 +581,9 @@ export const HideWhenOutOfView: StoryObj = {
         }
 
         header {
-          background: var(--sl-color-background-subtle);
+          background:
+            linear-gradient(var(--sl-color-background-subtle), var(--sl-color-background-subtle)),
+            var(--sl-elevation-surface-base-default);
           position: sticky;
           top: 0;
           padding: 24px;
@@ -666,6 +762,69 @@ export const All: Story = {
           value="Value 2"
           size="lg"
           aria-label="Large disabled select with selected value">
+          <sl-option>Value 1</sl-option>
+          <sl-option>Value 2</sl-option>
+          <sl-option>Value 3</sl-option>
+        </sl-select>
+
+        <span>Placeholder (pill)</span>
+        <sl-select
+          placeholder="Select an option"
+          shape="pill"
+          aria-label="Medium pill select with placeholder">
+          <sl-option>Value 1</sl-option>
+          <sl-option>Value 2</sl-option>
+          <sl-option>Value 3</sl-option>
+        </sl-select>
+        <sl-select
+          placeholder="Select an option"
+          shape="pill"
+          size="lg"
+          aria-label="Large pill select with placeholder">
+          <sl-option>Value 1</sl-option>
+          <sl-option>Value 2</sl-option>
+          <sl-option>Value 3</sl-option>
+        </sl-select>
+
+        <span>Selected (pill)</span>
+        <sl-select
+          placeholder="Select an option"
+          shape="pill"
+          value="Value 2"
+          aria-label="Medium pill select with selected value">
+          <sl-option>Value 1</sl-option>
+          <sl-option>Value 2</sl-option>
+          <sl-option>Value 3</sl-option>
+        </sl-select>
+        <sl-select
+          placeholder="Select an option"
+          shape="pill"
+          value="Value 2"
+          size="lg"
+          aria-label="Large pill select with selected value">
+          <sl-option>Value 1</sl-option>
+          <sl-option>Value 2</sl-option>
+          <sl-option>Value 3</sl-option>
+        </sl-select>
+
+        <span>Clearable (pill)</span>
+        <sl-select
+          clearable
+          placeholder="Select an option"
+          shape="pill"
+          value="Value 2"
+          aria-label="Medium pill clearable select with selected value">
+          <sl-option>Value 1</sl-option>
+          <sl-option>Value 2</sl-option>
+          <sl-option>Value 3</sl-option>
+        </sl-select>
+        <sl-select
+          clearable
+          placeholder="Select an option"
+          shape="pill"
+          value="Value 2"
+          size="lg"
+          aria-label="Large pill clearable select with selected value">
           <sl-option>Value 1</sl-option>
           <sl-option>Value 2</sl-option>
           <sl-option>Value 3</sl-option>

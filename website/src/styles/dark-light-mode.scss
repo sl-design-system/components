@@ -79,7 +79,8 @@
 
 /* stylelint-disable color-no-hex */
 
-:root {
+body {
+  --color-scheme: light;
   --angle: url('../assets/icons/angle-right-black.svg');
   --angle-active: invert(33%) sepia(70%) saturate(3459%) hue-rotate(219deg) brightness(101%) contrast(105%);
   --background-color: var(--ds-color-white);
@@ -108,8 +109,8 @@
   --danger-color: var(--ds-color-danger);
   --error-icon: url('../assets/icons/error-dark.svg');
   --filter-color: rgb(34 34 34 / 12%);
-  --focus-box-shadow: 0 0 0 3px rgb(var(--ds-color-blue-rgb) / 32%);
-  --navigation-focus-box-shadow: 0 0 0 3px rgb(var(--ds-color-blue-rgb) / 32%);
+  --focus-box-shadow: 0 0 0 2px var(--sl-color-border-focused);
+  --navigation-focus-box-shadow: 0 0 0 2px var(--sl-color-border-focused);
   --hamburger-filter: brightness(3.5);
   --hamburger-icon: url('../assets/icons/hamburger.svg');
   --heading-background: var(--ds-color-blue);
@@ -122,10 +123,10 @@
   --input-menu-background: rgb(var(--ds-color-black-rgb) / 4%);
   --input-menu-background--hover: rgb(var(--ds-color-black-rgb) / 8%);
   --input-menu--border: var(--ds-color-light-grey);
-  --link-color: var(--ds-color-blueberry-light);
+  --link-color: var(--ds-color-mariner);
   --link-hover-color: var(--ds-color-mariner);
   --link-active-color: var(--ds-color-mariner);
-  --link-visited-color: var(--ds-color-blueberry-light);
+  --link-visited-color: var(--ds-color-mariner);
   --logo: url('../assets/logo-black.svg');
   --menu-button-hover: rgb(var(--ds-color-blue-rgb) / 4%);
   --menu-font-color: var(--ds-color-raisin-black);
@@ -140,7 +141,7 @@
   --table-code-background: var(--ds-color-concrete);
   --table-separator: var(--ds-color-bright-grey);
   --table-text-color: var(--ds-color-raisin-black);
-  --tab-color: rgb(var(--ds-color-black-rgb) / 60%);
+  --tab-color: rgb(var(--ds-color-black-rgb) / 80%);
   --tab-color--active: var(--ds-color-black);
   --tab-color--hover: var(--ds-color-black);
   --tab-indicator-background: var(--ds-color-blue);
@@ -161,6 +162,10 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
+    --color-scheme: dark;
+  }
+
+  body {
     --angle: url('../assets/icons/angle-right.svg');
     --angle-active: brightness(0) saturate(100%) invert(45%) sepia(57%) saturate(3117%) hue-rotate(210deg)
       brightness(107%) contrast(101%);
@@ -190,8 +195,8 @@
     --danger-color: var(--ds-color-red);
     --error-icon: url('../assets/icons/error.svg');
     --filter-color: rgb(34 34 34 / 64%);
-    --focus-box-shadow: 0 0 0 3px rgb(var(--ds-color-blue-rgb) / 32%);
-    --navigation-focus-box-shadow: 0 0 0 3px rgb(var(--ds-color-blue-rgb) / 64%);
+    --focus-box-shadow: 0 0 0 2px var(--sl-color-border-focused);
+    --navigation-focus-box-shadow: 0 0 0 2px var(--sl-color-border-focused);
     --hamburger-filter: brightness(0.6);
     --hamburger-icon: url('../assets/icons/hamburger-light.svg');
     --heading-background: var(--ds-color-blueberry);

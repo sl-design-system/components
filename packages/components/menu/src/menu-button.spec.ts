@@ -11,14 +11,27 @@ import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import '../register.js';
 import { type MenuButton } from './menu-button.js';
 import { type Menu } from './menu.js';
+import './register.js';
 
 Icon.register(faGear);
 
 describe('sl-menu-button', () => {
   let el: MenuButton, button: Button, menu: Menu;
+
+  it('should hide forwarded separators from assistive technologies', async () => {
+    el = await fixture(html`
+      <sl-menu-button>
+        <span slot="button">Button</span>
+        <sl-menu-item>Item 1</sl-menu-item>
+        <hr />
+        <sl-menu-item>Item 2</sl-menu-item>
+      </sl-menu-button>
+    `);
+
+    await expect.poll(() => el.querySelector('hr')?.getAttribute('aria-hidden')).toBe('true');
+  });
 
   describe('defaults', () => {
     beforeEach(async () => {
@@ -130,10 +143,24 @@ describe('sl-menu-button', () => {
       });
 
       describe('show', () => {
-        it('should show the menu when the button is clicked', () => {
+        it('should toggle the menu when the button is clicked', async () => {
+          await userEvent.click(button);
+          expect(menu).to.match(':popover-open');
+
+          await userEvent.click(button);
+          expect(menu).not.to.match(':popover-open');
+        });
+
+        it('should emit an sl-toggle event when the menu opens', async () => {
+          const event = new Promise<CustomEvent<boolean>>(resolve =>
+            el.addEventListener('sl-toggle', event => resolve(event as CustomEvent<boolean>), {
+              once: true
+            })
+          );
+
           button.click();
 
-          expect(menu).to.match(':popover-open');
+          expect((await event).detail).to.be.true;
         });
 
         it('should not show the menu when the button is clicked while disabled', async () => {
@@ -145,7 +172,7 @@ describe('sl-menu-button', () => {
           expect(menu).not.to.match(':popover-open');
         });
 
-        it('should not move focus when the button is clicked without being focused', async () => {
+        it('should focus the first menu item when the button is clicked', async () => {
           // Ensure button is not focused
           document.body.focus();
 
@@ -153,7 +180,7 @@ describe('sl-menu-button', () => {
           await new Promise(resolve => setTimeout(resolve, 50));
 
           expect(menu).to.match(':popover-open');
-          expect(document.activeElement).not.to.equal(el.querySelector('sl-menu-item'));
+          expect(document.activeElement).to.equal(el.querySelector('sl-menu-item'));
         });
 
         it('should focus the first menu item when opened with Enter while button is focused', async () => {
@@ -208,6 +235,18 @@ describe('sl-menu-button', () => {
           button.click();
 
           expect(menu).not.to.match(':popover-open');
+        });
+
+        it('should emit an sl-toggle event when the menu closes', async () => {
+          const event = new Promise<CustomEvent<boolean>>(resolve =>
+            el.addEventListener('sl-toggle', event => resolve(event as CustomEvent<boolean>), {
+              once: true
+            })
+          );
+
+          button.click();
+
+          expect((await event).detail).to.be.false;
         });
 
         it('should hide the menu when the escape key is pressed', async () => {
@@ -269,7 +308,10 @@ describe('sl-menu-button', () => {
       expect(button.querySelector('.selected')).not.to.exist;
     });
 
-    it('should mark the button as icon only', () => {
+    it('should mark the button as icon only', async () => {
+      // Wait for the MutationObserver to detect the sl-icon and update the icon-only state.
+      await new Promise(resolve => setTimeout(resolve, 50));
+
       expect(button).to.match(':state(icon-only)');
     });
   });
@@ -337,6 +379,86 @@ describe('sl-menu-button', () => {
       expect(button.ariaLabelledByElements).to.deep.equal([label]);
 
       label.remove();
+    });
+  });
+
+  describe('tooltip', () => {
+    beforeEach(async () => {
+      el = await fixture(html`
+        <sl-menu-button tooltip="Tooltip">
+          <span slot="button">Button</span>
+
+          <sl-menu-item>Item 1</sl-menu-item>
+          <sl-menu-item>Item 2</sl-menu-item>
+        </sl-menu-button>
+      `);
+
+      button = el.renderRoot.querySelector('sl-button') as Button;
+      menu = el.renderRoot.querySelector('sl-menu') as Menu;
+    });
+
+    it('should not toggle the menu when the tooltip is clicked', async () => {
+      button.renderRoot.querySelector('sl-tooltip')!.click();
+      await new Promise(resolve => setTimeout(resolve));
+
+      expect(menu).not.to.match(':popover-open');
+    });
+  });
+
+  describe('deeply nested submenus', () => {
+    beforeEach(async () => {
+      el = await fixture(html`
+        <sl-menu-button>
+          <span slot="button">Button</span>
+
+          <sl-menu-item>
+            Tree
+            <sl-menu slot="submenu">
+              <sl-menu-item>
+                Coniferous
+                <sl-menu slot="submenu">
+                  <sl-menu-item>Scots pine</sl-menu-item>
+                  <sl-menu-item>Norway spruce</sl-menu-item>
+                </sl-menu>
+              </sl-menu-item>
+              <sl-menu-item>
+                Deciduous
+                <sl-menu slot="submenu">
+                  <sl-menu-item>Oak</sl-menu-item>
+                  <sl-menu-item>Maple</sl-menu-item>
+                </sl-menu>
+              </sl-menu-item>
+            </sl-menu>
+          </sl-menu-item>
+        </sl-menu-button>
+      `);
+
+      button = el.renderRoot.querySelector('sl-button') as Button;
+      menu = el.renderRoot.querySelector('sl-menu') as Menu;
+    });
+
+    it('should focus the deepest submenu item and keep every level open when navigating in with ArrowRight', async () => {
+      const treeItem = el.querySelector('sl-menu-item')!,
+        level2Menu = treeItem.querySelector('sl-menu')!,
+        coniferousItem = level2Menu.querySelector('sl-menu-item')!,
+        level3Menu = coniferousItem.querySelector('sl-menu')!;
+
+      button.click();
+      await new Promise(resolve => setTimeout(resolve, 50));
+
+      await userEvent.keyboard('{ArrowRight}');
+      await new Promise(resolve => setTimeout(resolve, 50));
+
+      expect(level2Menu).to.match(':popover-open');
+      expect(document.activeElement).to.equal(coniferousItem);
+
+      await userEvent.keyboard('{ArrowRight}');
+      await new Promise(resolve => setTimeout(resolve, 50));
+
+      expect(menu).to.match(':popover-open');
+      expect(level2Menu).to.match(':popover-open');
+      expect(level3Menu).to.match(':popover-open');
+      expect(document.activeElement).to.equal(level3Menu.querySelector('sl-menu-item'));
     });
   });
 });

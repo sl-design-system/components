@@ -9,7 +9,7 @@ import {
   html
 } from 'lit';
 import { property, queryAssignedElements } from 'lit/decorators.js';
-import styles from './card.scss.js';
+import styles from './card.css' with { type: 'css' };
 
 declare global {
   interface HTMLElementTagNameMap {
@@ -18,6 +18,20 @@ declare global {
 }
 
 export type CardOrientation = 'horizontal' | 'vertical';
+
+const interactiveSelector = [
+  'a',
+  'button',
+  'input',
+  'select',
+  'textarea',
+  '[role="button"]',
+  '[slot="actions"]',
+  '[slot="menu-button"]',
+  'sl-button',
+  'sl-menu-button',
+  'sl-toggle-button'
+].join(',');
 
 /**
  * Use cards to display media and text in a compact, appealing way.
@@ -48,6 +62,9 @@ export class Card extends ScopedElementsMixin(LitElement) {
     this.#setOrientation();
     this.#setLineClamp();
   });
+
+  /** @internal The link in the title slot that receives card clicks. */
+  #titleLink?: HTMLAnchorElement;
 
   /** @internal The slotted media. */
   @queryAssignedElements({ slot: 'media' }) media?: HTMLElement[];
@@ -82,10 +99,12 @@ export class Card extends ScopedElementsMixin(LitElement) {
     this.#setOrientation();
     this.#setGridSpan();
 
+    this.addEventListener('click', this.#onClick);
     this.#resizeObserver?.observe(this);
   }
 
   override disconnectedCallback(): void {
+    this.removeEventListener('click', this.#onClick);
     this.#resizeObserver?.disconnect();
 
     super.disconnectedCallback();
@@ -113,7 +132,11 @@ export class Card extends ScopedElementsMixin(LitElement) {
       <figure><slot name="media" @slotchange=${this.#setMedia}></slot></figure>
       <div class="content">
         <div class="header">
-          <slot class="title" @slotchange=${this.#setTitle}></slot>
+          <slot
+            class="title md"
+            @slotchange=${this.#setTitle}
+            @focusin=${this.#onTitleFocus}
+            @focusout=${this.#onTitleFocus}></slot>
           <slot name="header"></slot>
         </div>
         <slot name="menu-button" @slotchange=${this.#setMenuButton}></slot>
@@ -269,28 +292,12 @@ export class Card extends ScopedElementsMixin(LitElement) {
     }
 
     const title: HTMLSlotElement | null = this.shadowRoot.querySelector('slot.title');
+    this.#titleLink = title
+      ?.assignedElements({ flatten: true })
+      .find((el): el is HTMLAnchorElement => el instanceof HTMLAnchorElement);
 
-    if (title && title.assignedNodes({ flatten: true }).length > 0) {
-      const link = title
-        .assignedNodes({ flatten: true })
-        .find(el => el instanceof HTMLAnchorElement);
-      if (!link) {
-        this.classList.remove('sl-has-link');
-        this.removeEventListener('click', () => {});
-      } else {
-        this.classList.add('sl-has-link');
-        this.addEventListener('click', (e: MouseEvent) => {
-          const shouldStopPropagation = e
-            .composedPath()
-            .find(
-              el => el instanceof Element && (el.matches('sl-button') || el.matches('slot.title'))
-            );
-          if (!shouldStopPropagation) {
-            link.click();
-          }
-        });
-      }
-    }
+    this.classList.toggle('sl-has-link', !!this.#titleLink);
+    this.classList.toggle('sl-title-focus-visible', !!this.#titleLink?.matches(':focus-visible'));
   }
 
   #setMenuButton(): void {
@@ -314,5 +321,34 @@ export class Card extends ScopedElementsMixin(LitElement) {
         menuButton.size = 'md';
       }
     }
+  }
+
+  #onClick = (event: MouseEvent): void => {
+    if (!this.#titleLink || this.#shouldIgnoreClick(event)) {
+      return;
+    }
+
+    this.#titleLink.click();
+  };
+
+  #onTitleFocus = (event: FocusEvent): void => {
+    this.classList.toggle(
+      'sl-title-focus-visible',
+      event.type === 'focusin' && !!this.#titleLink?.matches(':focus-visible')
+    );
+  };
+
+  #shouldIgnoreClick(event: MouseEvent): boolean {
+    return event.composedPath().some(el => {
+      if (el === this.#titleLink) {
+        return true;
+      }
+
+      if (el instanceof HTMLSlotElement) {
+        return ['actions', 'menu-button'].includes(el.name) || el.classList.contains('title');
+      }
+
+      return el instanceof Element && el.matches(interactiveSelector);
+    });
   }
 }

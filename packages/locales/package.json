@@ -1,10 +1,22 @@
 {
   "name": "@sl-design-system/locales",
-  "version": "0.3.1",
+  "version": "0.5.1",
   "description": "Locales for the SL Design System",
   "license": "Apache-2.0",
   "publishConfig": {
-    "registry": "https://npm.pkg.github.com"
+    "registry": "https://npm.pkg.github.com",
+    "exports": {
+      ".": "./dist/index.js",
+      "./es-ES.js": "./dist/es-ES.js",
+      "./it.js": "./dist/it.js",
+      "./nl.js": "./dist/nl.js",
+      "./pl.js": "./dist/pl.js",
+      "./package.json": "./package.json",
+      "./es-ES.xlf": "./src/es-ES.xlf",
+      "./it.xlf": "./src/it.xlf",
+      "./nl.xlf": "./src/nl.xlf",
+      "./pl.xlf": "./src/pl.xlf"
+    }
   },
   "repository": {
     "type": "git",
@@ -12,35 +24,32 @@
     "directory": "packages/locales"
   },
   "type": "module",
-  "main": "./index.js",
-  "module": "./index.js",
-  "types": "./index.d.ts",
   "exports": {
     ".": {
-      "import": "./index.js",
-      "types": "./index.d.ts"
+      "@sl-design-system/source": "./src/locale-codes.ts",
+      "default": "./dist/index.js"
     },
-    "./es-ES.xlf": "./src/es-ES.xlf",
-    "./it.js": {
-      "import": "./src/it.js",
-      "types": "./src/it.d.ts"
-    },
-    "./it.xlf": "./src/it.xlf",
-    "./nl.js": {
-      "import": "./src/nl.js",
-      "types": "./src/nl.d.ts"
-    },
-    "./nl.xlf": "./src/nl.xlf",
     "./es-ES.js": {
-      "import": "./src/es-ES.js",
-      "types": "./src/es-ES.d.ts"
+      "@sl-design-system/source": "./src/es-ES.ts",
+      "default": "./dist/es-ES.js"
+    },
+    "./it.js": {
+      "@sl-design-system/source": "./src/it.ts",
+      "default": "./dist/it.js"
+    },
+    "./nl.js": {
+      "@sl-design-system/source": "./src/nl.ts",
+      "default": "./dist/nl.js"
     },
     "./pl.js": {
-      "import": "./src/pl.js",
-      "types": "./src/pl.d.ts"
+      "@sl-design-system/source": "./src/pl.ts",
+      "default": "./dist/pl.js"
     },
-    "./pl.xlf": "./src/pl.xlf",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./es-ES.xlf": "./src/es-ES.xlf",
+    "./it.xlf": "./src/it.xlf",
+    "./nl.xlf": "./src/nl.xlf",
+    "./pl.xlf": "./src/pl.xlf"
   },
   "files": [
     "**/*.d.ts",

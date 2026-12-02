@@ -4,7 +4,7 @@ import { html } from 'lit';
 import { spy } from 'sinon';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import '../register.js';
+import './register.js';
 import { TimeField } from './time-field.js';
 
 /**
@@ -61,6 +61,18 @@ describe('sl-time-field', () => {
 
     it('should have no value', () => {
       expect(el.value).to.be.undefined;
+    });
+
+    it('should not have an explicit shape', () => {
+      expect(el).not.to.have.attribute('shape');
+      expect(el.shape).to.be.undefined;
+    });
+
+    it('should have a pill shape when set', async () => {
+      el.shape = 'pill';
+      await el.updateComplete;
+
+      expect(el).to.have.attribute('shape', 'pill');
     });
 
     it('should have an hour step of 1', () => {
@@ -317,6 +329,241 @@ describe('sl-time-field', () => {
       el.renderRoot.querySelector<HTMLElement>('dialog li')?.click();
 
       expect(onChange).to.have.been.calledOnce;
+    });
+  });
+
+  describe('text selection', () => {
+    beforeEach(async () => {
+      el = await fixture(html`<sl-time-field locale="en-GB" value="12:34"></sl-time-field>`);
+    });
+
+    async function waitForSelection(): Promise<void> {
+      await el.updateComplete;
+      await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+    }
+
+    function expectCollapsedSelection(part: HTMLElement): void {
+      const selection = el.ownerDocument.getSelection()!;
+
+      expect(el.shadowRoot?.activeElement).to.equal(part);
+      expect(selection.rangeCount).to.equal(1);
+      expect(selection.isCollapsed).to.be.true;
+      expect(selection.toString()).to.equal('');
+    }
+
+    it('should collapse the selection after focusing the filled hour', async () => {
+      const part = el.renderRoot.querySelectorAll<HTMLElement>('[role="spinbutton"]')[0];
+
+      part.focus();
+      await waitForSelection();
+
+      expectCollapsedSelection(part);
+    });
+
+    it('should collapse the selection after focusing the empty hour', async () => {
+      el.value = undefined;
+      await el.updateComplete;
+
+      const part = el.renderRoot.querySelectorAll<HTMLElement>('[role="spinbutton"]')[0];
+
+      part.focus();
+      await waitForSelection();
+
+      expectCollapsedSelection(part);
+    });
+
+    it('should keep the selection collapsed after editing the hour', async () => {
+      const part = el.renderRoot.querySelectorAll<HTMLElement>('[role="spinbutton"]')[0];
+
+      part.focus();
+      await waitForSelection();
+
+      await userEvent.keyboard('1');
+      await waitForSelection();
+
+      expect(el.timeParts.hour).to.equal(1);
+      expectCollapsedSelection(part);
+
+      await userEvent.keyboard('{ArrowUp}');
+      await waitForSelection();
+
+      expect(el.timeParts.hour).to.equal(2);
+      expectCollapsedSelection(part);
+
+      await userEvent.keyboard('{Backspace}');
+      await waitForSelection();
+
+      expect(el.timeParts.hour).to.be.undefined;
+      expectCollapsedSelection(part);
+    });
+
+    it('should select the complete time with Control+A from the hour', async () => {
+      const part = el.renderRoot.querySelectorAll<HTMLElement>('[role="spinbutton"]')[0];
+
+      part.focus();
+      await waitForSelection();
+
+      await userEvent.keyboard('{Control>}a{/Control}');
+      await waitForSelection();
+
+      const selection = el.ownerDocument.getSelection()!;
+
+      expect(el.shadowRoot?.activeElement).to.equal(el.renderRoot.querySelector('.select-all'));
+      expect(selection.rangeCount).to.equal(1);
+      expect(selection.isCollapsed).to.be.false;
+      expect(selection.toString()).to.equal('12:34');
+    });
+
+    it('should select the complete time with Meta+A from the hour', async () => {
+      const part = el.renderRoot.querySelectorAll<HTMLElement>('[role="spinbutton"]')[0];
+
+      part.focus();
+      await waitForSelection();
+
+      await userEvent.keyboard('{Meta>}a{/Meta}');
+      await waitForSelection();
+
+      const selection = el.ownerDocument.getSelection()!;
+
+      expect(el.shadowRoot?.activeElement).to.equal(el.renderRoot.querySelector('.select-all'));
+      expect(selection.rangeCount).to.equal(1);
+      expect(selection.isCollapsed).to.be.false;
+      expect(selection.toString()).to.equal('12:34');
+    });
+
+    it('should collapse the selection after focusing the filled minute', async () => {
+      const part = el.renderRoot.querySelectorAll<HTMLElement>('[role="spinbutton"]')[1];
+
+      part.focus();
+      await waitForSelection();
+
+      expectCollapsedSelection(part);
+    });
+
+    it('should collapse the selection after focusing the empty minute', async () => {
+      el.value = undefined;
+      await el.updateComplete;
+
+      const part = el.renderRoot.querySelectorAll<HTMLElement>('[role="spinbutton"]')[1];
+
+      part.focus();
+      await waitForSelection();
+
+      expectCollapsedSelection(part);
+    });
+
+    it('should keep the selection collapsed after editing the minute', async () => {
+      const part = el.renderRoot.querySelectorAll<HTMLElement>('[role="spinbutton"]')[1];
+
+      part.focus();
+      await waitForSelection();
+
+      await userEvent.keyboard('1');
+      await waitForSelection();
+
+      expect(el.timeParts.minute).to.equal(1);
+      expectCollapsedSelection(part);
+
+      await userEvent.keyboard('{ArrowUp}');
+      await waitForSelection();
+
+      expect(el.timeParts.minute).to.equal(6);
+      expectCollapsedSelection(part);
+
+      await userEvent.keyboard('{Backspace}');
+      await waitForSelection();
+
+      expect(el.timeParts.minute).to.be.undefined;
+      expectCollapsedSelection(part);
+    });
+
+    it('should select the complete time with Control+A from the minute', async () => {
+      const part = el.renderRoot.querySelectorAll<HTMLElement>('[role="spinbutton"]')[1];
+
+      part.focus();
+      await waitForSelection();
+
+      await userEvent.keyboard('{Control>}a{/Control}');
+      await waitForSelection();
+
+      const selection = el.ownerDocument.getSelection()!;
+
+      expect(el.shadowRoot?.activeElement).to.equal(el.renderRoot.querySelector('.select-all'));
+      expect(selection.rangeCount).to.equal(1);
+      expect(selection.isCollapsed).to.be.false;
+      expect(selection.toString()).to.equal('12:34');
+    });
+
+    it('should select the complete time with Meta+A from the minute', async () => {
+      const part = el.renderRoot.querySelectorAll<HTMLElement>('[role="spinbutton"]')[1];
+
+      part.focus();
+      await waitForSelection();
+
+      await userEvent.keyboard('{Meta>}a{/Meta}');
+      await waitForSelection();
+
+      const selection = el.ownerDocument.getSelection()!;
+
+      expect(el.shadowRoot?.activeElement).to.equal(el.renderRoot.querySelector('.select-all'));
+      expect(selection.rangeCount).to.equal(1);
+      expect(selection.isCollapsed).to.be.false;
+      expect(selection.toString()).to.equal('12:34');
+    });
+
+    it('should keep the selection collapsed when moving between parts with arrow keys', async () => {
+      const [hour, minute] = el.renderRoot.querySelectorAll<HTMLElement>('[role="spinbutton"]');
+
+      hour.focus();
+      await waitForSelection();
+
+      await userEvent.keyboard('{ArrowRight}');
+      await waitForSelection();
+
+      expectCollapsedSelection(minute);
+
+      await userEvent.keyboard('{ArrowLeft}');
+      await waitForSelection();
+
+      expectCollapsedSelection(hour);
+    });
+  });
+
+  describe('has-value state', () => {
+    it('should not have the state when there is no value', async () => {
+      const empty = await fixture<TimeField>(
+        html`<sl-time-field aria-label="Time"></sl-time-field>`
+      );
+
+      expect(empty).not.to.match(':state(has-value)');
+    });
+
+    it('should have the state when there is a value', async () => {
+      const withValue = await fixture<TimeField>(
+        html`<sl-time-field aria-label="Time" value="10:30"></sl-time-field>`
+      );
+
+      expect(withValue).to.match(':state(has-value)');
+    });
+
+    it('should remove the state when the value is cleared', async () => {
+      const withValue = await fixture<TimeField>(
+        html`<sl-time-field aria-label="Time" value="10:30"></sl-time-field>`
+      );
+
+      withValue.value = undefined;
+      await withValue.updateComplete;
+
+      expect(withValue).not.to.match(':state(has-value)');
+    });
+
+    it('should not have the state when the value is invalid', async () => {
+      const invalid = await fixture<TimeField>(
+        html`<sl-time-field aria-label="Time" value="not-a-time"></sl-time-field>`
+      );
+
+      expect(invalid.value).to.be.undefined;
+      expect(invalid).not.to.match(':state(has-value)');
     });
   });
 
@@ -1035,7 +1282,7 @@ describe('sl-time-field', () => {
       expect(el).to.match(':focus-within');
     });
 
-    it('should restore focus to the text-field when the popover is closed by pressing Escape', async () => {
+    it('should restore focus to the field button when the popover is closed by pressing Escape', async () => {
       const input = el.renderRoot.querySelector('[role="spinbutton"]');
 
       expect(input).to.exist;
@@ -1057,7 +1304,7 @@ describe('sl-time-field', () => {
       await waitForPopoverState(dialog, false);
 
       expect(dialog).not.to.match(':popover-open');
-      expect(el).to.match(':focus-within');
+      await expect.poll(() => el.button?.matches(':focus-within')).toBe(true);
     });
 
     it('should close the popover and move focus outside the component when pressing Tab', async () => {
@@ -2013,7 +2260,7 @@ describe('sl-time-field', () => {
       expect(dialog).to.match(':popover-open');
     });
 
-    it('should restore focus to spinbutton after popover closes when opened via button after label click', async () => {
+    it('should restore focus to field button on Escape when opened via button after label click', async () => {
       const button = el.renderRoot.querySelector<HTMLElement>('sl-field-button')!;
       const dialog = el.renderRoot.querySelector<HTMLDialogElement>('dialog')!;
 
@@ -2034,15 +2281,14 @@ describe('sl-time-field', () => {
       expect(dialog).not.to.match(':popover-open');
       expect(el).to.match(':focus-within');
 
-      const hourSpinbutton = el.renderRoot.querySelector<HTMLElement>('span[role="spinbutton"]');
-      expect(el.shadowRoot?.activeElement).to.equal(hourSpinbutton);
+      await expect.poll(() => button.matches(':focus-within')).toBe(true);
     });
 
     it('should set has-focus state when label click focuses the spinbutton', async () => {
       label.click();
       await el.updateComplete;
 
-      expect(el.internals.states.has('has-focus')).to.be.true;
+      expect(el.elementInternals.states.has('has-focus')).to.be.true;
     });
 
     it('should work with multiple labels associated via htmlFor', async () => {

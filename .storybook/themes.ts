@@ -4,6 +4,7 @@ export interface Theme {
   id: string;
   name: string;
   fonts: string[];
+  subthemes?: string[];
   setup(): Promise<void>;
 }
 
@@ -149,6 +150,17 @@ export const themes: Theme[] = [
     }
   },
   {
+    id: 'sl-ecosystem',
+    name: 'SL Ecosystem',
+    fonts: ['/themes/sl-ecosystem/fonts.css'],
+    subthemes: ['blue', 'green', 'orange', 'purple', 'teal'],
+    setup: async () => {
+      const { setup } = await import('@sl-design-system/sl-ecosystem');
+
+      setup();
+    }
+  },
+  {
     id: 'teas',
     name: 'TEAS',
     fonts: ['https://use.typekit.net/fgr4zwk.css'],
@@ -170,14 +182,18 @@ export const themes: Theme[] = [
   }
 ];
 
-const resources: { mode?: HTMLLinkElement; fonts?: HTMLLinkElement[]; global?: HTMLLinkElement } =
-  {};
+const resources: {
+  mode?: HTMLLinkElement;
+  fonts?: HTMLLinkElement[];
+  global?: HTMLLinkElement;
+  typography?: HTMLLinkElement;
+} = {};
 
 let currentThemeId: string | undefined;
 let currentMode: Mode | undefined;
 
-export const updateTheme = async (themeId: string, mode: Mode = 'light'): Promise<void> => {
-  if (currentThemeId === themeId && currentMode === mode) {
+export const updateTheme = async (themeId: string): Promise<void> => {
+  if (currentThemeId === themeId) {
     return;
   }
 
@@ -187,15 +203,18 @@ export const updateTheme = async (themeId: string, mode: Mode = 'light'): Promis
   }
 
   currentThemeId = themeId;
-  currentMode = mode;
 
   resources.mode ??= document.head.appendChild(document.createElement('link'));
-  resources.mode.href = `/themes/${themeId}/${mode}.css`;
+  resources.mode.href = `/themes/${themeId}/theme.css`;
   resources.mode.rel = 'stylesheet';
 
   resources.global ??= document.head.appendChild(document.createElement('link'));
   resources.global.href = `/themes/${themeId}/global.css`;
   resources.global.rel = 'stylesheet';
+
+  resources.typography ??= document.head.appendChild(document.createElement('link'));
+  resources.typography.href = `/themes/${themeId}/typography.css`;
+  resources.typography.rel = 'stylesheet';
 
   resources.fonts?.forEach(font => font.remove());
   if (theme.fonts) {

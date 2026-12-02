@@ -1,12 +1,18 @@
-import { type Calendar, type MonthView } from '@sl-design-system/calendar';
+import { type Announcer } from '@sl-design-system/announcer';
+import { type Calendar } from '@sl-design-system/calendar';
 import '@sl-design-system/calendar/register.js';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
 import { spy } from 'sinon';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { userEvent } from 'vitest/browser';
-import '../register.js';
+import { page, userEvent } from 'vitest/browser';
 import { DateField } from './date-field.js';
+import './register.js';
+
+type RenderRootElement = HTMLElement & {
+  renderRoot: ShadowRoot;
+  updateComplete: Promise<unknown>;
+};
 
 describe('sl-date-field', () => {
   let el: DateField;
@@ -27,7 +33,7 @@ describe('sl-date-field', () => {
 
   describe('defaults', () => {
     beforeEach(async () => {
-      el = await fixture(html`<sl-date-field></sl-date-field>`);
+      el = await fixture(html`<sl-date-field aria-label="Date"></sl-date-field>`);
     });
 
     it('should render spinbutton spans for each date part', () => {
@@ -134,6 +140,18 @@ describe('sl-date-field', () => {
       expect(el.required).to.be.true;
     });
 
+    it('should not have an explicit shape', () => {
+      expect(el).not.to.have.attribute('shape');
+      expect(el.shape).to.be.undefined;
+    });
+
+    it('should have a pill shape when set', async () => {
+      el.shape = 'pill';
+      await el.updateComplete;
+
+      expect(el).to.have.attribute('shape', 'pill');
+    });
+
     it('should not be select-only', () => {
       expect(el).not.to.have.attribute('select-only');
       expect(el.selectOnly).not.to.be.true;
@@ -220,23 +238,23 @@ describe('sl-date-field', () => {
       el.placeholder = 'Pick a date';
       await el.updateComplete;
 
-      expect(el.internals.states.has('placeholder-shown')).to.be.true;
+      expect(el.elementInternals.states.has('placeholder-shown')).to.be.true;
     });
 
     it('should not have placeholder-shown state when there is no placeholder', () => {
-      expect(el.internals.states.has('placeholder-shown')).to.be.false;
+      expect(el.elementInternals.states.has('placeholder-shown')).to.be.false;
     });
 
     it('should remove placeholder-shown state when a value is set', async () => {
       el.placeholder = 'Pick a date';
       await el.updateComplete;
 
-      expect(el.internals.states.has('placeholder-shown')).to.be.true;
+      expect(el.elementInternals.states.has('placeholder-shown')).to.be.true;
 
       el.value = new Date(2026, 2, 14);
       await el.updateComplete;
 
-      expect(el.internals.states.has('placeholder-shown')).to.be.false;
+      expect(el.elementInternals.states.has('placeholder-shown')).to.be.false;
     });
 
     it('should have aria-hidden on the placeholder when the placeholder is not shown', async () => {
@@ -254,49 +272,49 @@ describe('sl-date-field', () => {
       el.value = new Date(2026, 2, 14);
       await el.updateComplete;
 
-      expect(el.internals.states.has('placeholder-shown')).to.be.false;
+      expect(el.elementInternals.states.has('placeholder-shown')).to.be.false;
 
       el.value = undefined;
       await el.updateComplete;
 
-      expect(el.internals.states.has('placeholder-shown')).to.be.true;
+      expect(el.elementInternals.states.has('placeholder-shown')).to.be.true;
     });
 
     it('should remove placeholder-shown state when a partial date is entered', async () => {
       el.placeholder = 'Pick a date';
       await el.updateComplete;
 
-      expect(el.internals.states.has('placeholder-shown')).to.be.true;
+      expect(el.elementInternals.states.has('placeholder-shown')).to.be.true;
 
       const spans = el.renderRoot.querySelectorAll<HTMLElement>('span[role="spinbutton"]');
       spans[0].focus();
       await userEvent.keyboard('5');
       await el.updateComplete;
 
-      expect(el.internals.states.has('placeholder-shown')).to.be.false;
+      expect(el.elementInternals.states.has('placeholder-shown')).to.be.false;
     });
 
     it('should not have has-value state when there is no value', () => {
-      expect(el.internals.states.has('has-value')).to.be.false;
+      expect(el.elementInternals.states.has('has-value')).to.be.false;
     });
 
     it('should have has-value state when a value is set', async () => {
       el.value = new Date(2026, 2, 14);
       await el.updateComplete;
 
-      expect(el.internals.states.has('has-value')).to.be.true;
+      expect(el.elementInternals.states.has('has-value')).to.be.true;
     });
 
     it('should remove has-value state when the value is cleared', async () => {
       el.value = new Date(2026, 2, 14);
       await el.updateComplete;
 
-      expect(el.internals.states.has('has-value')).to.be.true;
+      expect(el.elementInternals.states.has('has-value')).to.be.true;
 
       el.value = undefined;
       await el.updateComplete;
 
-      expect(el.internals.states.has('has-value')).to.be.false;
+      expect(el.elementInternals.states.has('has-value')).to.be.false;
     });
 
     it('should have aria-hidden on the placeholder when a value is set', async () => {
@@ -364,48 +382,316 @@ describe('sl-date-field', () => {
     });
   });
 
-  describe('popover', () => {
+  describe('dialog', () => {
+    const getMaxDateButton = async (): Promise<HTMLButtonElement> => {
+      await vi.waitFor(() => expect(el.dialog?.open).to.be.true);
+      await el.updateComplete;
+
+      const calendar = el.renderRoot.querySelector<Calendar>('sl-calendar')!;
+      await calendar.updateComplete;
+
+      const selectDay = calendar.renderRoot.querySelector<RenderRootElement>('sl-select-day')!;
+      await selectDay.updateComplete;
+
+      const monthView = selectDay.renderRoot.querySelector<RenderRootElement>(
+        'sl-month-view:not([inert])'
+      )!;
+      await monthView.updateComplete;
+
+      const button = Array.from(
+        monthView.renderRoot.querySelectorAll<HTMLButtonElement>(
+          'button[part~="day"]:not([part~="previous-month"]):not([part~="next-month"])'
+        )
+      ).find(button => button.textContent?.trim() === '31');
+
+      expect(button).to.exist;
+      return button!;
+    };
+
     beforeEach(async () => {
-      el = await fixture(html`<sl-date-field></sl-date-field>`);
+      el = await fixture(html`<sl-date-field aria-label="Date"></sl-date-field>`);
+    });
+
+    it('should keep the month table above the extra controls', async () => {
+      el.requireConfirmation = true;
+      el.showPicker();
+      await el.updateComplete;
+      await new Promise(resolve => setTimeout(resolve));
+
+      const calendar = el.renderRoot.querySelector<Calendar>('sl-calendar')!;
+      calendar.view = 'month';
+      await calendar.updateComplete;
+
+      const selector = calendar.renderRoot.querySelector<RenderRootElement>('sl-select-month')!;
+      await selector.updateComplete;
+
+      const table = selector.renderRoot.querySelector('table')!,
+        controls = el.renderRoot.querySelector('sl-button-bar')!,
+        tableBounds = table.getBoundingClientRect();
+
+      expect(tableBounds.height).to.be.greaterThan(0);
+      expect(tableBounds.bottom).to.be.at.most(selector.getBoundingClientRect().bottom);
+      expect(tableBounds.bottom).to.be.at.most(controls.getBoundingClientRect().top);
+    });
+
+    it('should keep the year table above the extra controls', async () => {
+      el.requireConfirmation = true;
+      el.showPicker();
+      await el.updateComplete;
+      await new Promise(resolve => setTimeout(resolve));
+
+      const calendar = el.renderRoot.querySelector<Calendar>('sl-calendar')!;
+      calendar.view = 'year';
+      await calendar.updateComplete;
+
+      const selector = calendar.renderRoot.querySelector<RenderRootElement>('sl-select-year')!;
+      await selector.updateComplete;
+
+      const table = selector.renderRoot.querySelector('table')!,
+        controls = el.renderRoot.querySelector('sl-button-bar')!,
+        tableBounds = table.getBoundingClientRect();
+
+      expect(tableBounds.height).to.be.greaterThan(0);
+      expect(tableBounds.bottom).to.be.at.most(selector.getBoundingClientRect().bottom);
+      expect(tableBounds.bottom).to.be.at.most(controls.getBoundingClientRect().top);
     });
 
     it('should not show calendar initially', () => {
-      const dialog = el.renderRoot.querySelector('dialog[popover]');
+      const dialog = el.renderRoot.querySelector<HTMLDialogElement>('dialog');
 
-      expect(dialog).not.to.match(':popover-open');
+      expect(dialog).to.exist;
+      expect(dialog!.open).to.be.false;
     });
 
-    it('should render the calendar when the popover is opened', async () => {
-      const dialog = el.renderRoot.querySelector('dialog[popover]');
+    it('should size the localized header and keep the visible dates aligned after opening', async () => {
+      el.locale = 'nl-NL';
+      await el.updateComplete;
+      el.showPicker();
+      await el.updateComplete;
 
-      expect(dialog).not.to.match(':popover-open');
+      const calendar = el.renderRoot.querySelector<Calendar>('sl-calendar')!;
+      await calendar.updateComplete;
+      const selectDay = calendar.renderRoot.querySelector('sl-select-day')!;
+
+      await vi.waitFor(() => {
+        expect(selectDay.style.getPropertyValue('--_header-inline-size')).not.to.equal('');
+        const scroller = selectDay.renderRoot.querySelector<HTMLElement>('.scroller')!,
+          month = selectDay.renderRoot.querySelector('sl-month-view:not([inert])')!,
+          label = selectDay.renderRoot.querySelector<HTMLElement>('.current-month sl-format-date')!;
+
+        expect(month.getBoundingClientRect().left).to.be.closeTo(
+          scroller.getBoundingClientRect().left,
+          1
+        );
+        expect(label.scrollWidth).to.be.at.most(label.clientWidth + 1);
+      });
+    });
+
+    it('should show full month names in the picker at a 320px viewport', async () => {
+      await page.viewport(320, 600);
+      try {
+        el.locale = 'en-GB';
+        el.month = new Date(2024, 1, 1);
+        el.style.cssText = 'margin: 8px; font-family: Arial, sans-serif; font-size: 16px';
+        await el.updateComplete;
+        el.showPicker();
+        await el.updateComplete;
+        const calendar = el.renderRoot.querySelector<Calendar>('sl-calendar')!;
+        await calendar.updateComplete;
+        const selectDay = calendar.renderRoot.querySelector('sl-select-day')!;
+
+        for (const month of [1, 8, 10, 11]) {
+          calendar.month = new Date(2024, month, 1);
+          await calendar.updateComplete;
+          await selectDay.updateComplete;
+          await Promise.all(
+            Array.from(selectDay.renderRoot.querySelectorAll('sl-format-date')).map(
+              label => label.updateComplete
+            )
+          );
+          await vi.waitFor(() => {
+            expect(selectDay.style.getPropertyValue('--_header-inline-size')).not.to.equal('');
+            const label = selectDay.renderRoot.querySelector<HTMLElement>(
+                '.current-month sl-format-date'
+              )!,
+              year = selectDay.renderRoot.querySelector('.current-year')!.getBoundingClientRect(),
+              arrows = selectDay.renderRoot.querySelector('.arrows')!.getBoundingClientRect();
+            expect(label.scrollWidth).to.be.at.most(label.clientWidth + 1);
+            expect(label.getBoundingClientRect().right).to.be.at.most(year.left);
+            expect(year.right).to.be.at.most(arrows.left);
+            expect(arrows.right).to.be.at.most(window.innerWidth);
+          });
+        }
+      } finally {
+        el.hidePicker();
+        await page.viewport(1024, 768);
+      }
+    });
+
+    it('should render the calendar when the dialog is opened', async () => {
+      const dialog = el.renderRoot.querySelector<HTMLDialogElement>('dialog');
+
+      expect(dialog!.open).to.be.false;
       expect(dialog).not.to.contain('sl-calendar');
 
       el.renderRoot.querySelector('sl-field-button')?.click();
       await new Promise(resolve => setTimeout(resolve));
 
-      expect(dialog).to.match(':popover-open');
+      expect(dialog!.open).to.be.true;
       expect(dialog).to.contain('sl-calendar');
+    });
+
+    it('should announce the previous month and year inside the modal with a default calendar', async () => {
+      el = await fixture(html`
+        <sl-date-field aria-label="Date" locale="en-US" month="2026-01-01"></sl-date-field>
+      `);
+
+      el.showPicker();
+      await vi.waitFor(() => expect(el.dialog?.matches(':modal')).to.be.true);
+
+      const announcer = el.dialog!.querySelector<Announcer>('sl-announcer');
+
+      expect(announcer).to.exist;
+
+      await announcer!.updateComplete;
+      await el.calendar!.updateComplete;
+
+      const selectDay = el.calendar!.renderRoot.querySelector<RenderRootElement>('sl-select-day')!;
+      await selectDay.updateComplete;
+      selectDay.renderRoot.querySelector<HTMLElement>('sl-button.previous-month')!.click();
+
+      await vi.waitFor(() =>
+        expect(announcer!.renderRoot.querySelector('[aria-live="polite"]')).to.have.text(
+          'December 2025'
+        )
+      );
+    });
+
+    it('should announce the next month and year inside the modal with a default calendar', async () => {
+      el = await fixture(html`
+        <sl-date-field aria-label="Date" locale="en-US" month="2026-01-01"></sl-date-field>
+      `);
+
+      el.showPicker();
+      await vi.waitFor(() => expect(el.dialog?.matches(':modal')).to.be.true);
+
+      const announcer = el.dialog!.querySelector<Announcer>('sl-announcer');
+
+      expect(announcer).to.exist;
+
+      await announcer!.updateComplete;
+      await el.calendar!.updateComplete;
+
+      const selectDay = el.calendar!.renderRoot.querySelector<RenderRootElement>('sl-select-day')!;
+      await selectDay.updateComplete;
+      selectDay.renderRoot.querySelector<HTMLElement>('sl-button.next-month')!.click();
+
+      await vi.waitFor(() =>
+        expect(announcer!.renderRoot.querySelector('[aria-live="polite"]')).to.have.text(
+          'February 2026'
+        )
+      );
+    });
+
+    it('should announce the previous month and year inside the modal with a custom calendar', async () => {
+      el = await fixture(html`
+        <sl-date-field aria-label="Date" locale="en-US" month="2026-01-01">
+          <sl-calendar slot="calendar" locale="en-US" month="2026-01-01"></sl-calendar>
+        </sl-date-field>
+      `);
+
+      el.showPicker();
+      await vi.waitFor(() => expect(el.dialog?.matches(':modal')).to.be.true);
+
+      const announcer = el.dialog!.querySelector<Announcer>('sl-announcer');
+
+      expect(announcer).to.exist;
+
+      await announcer!.updateComplete;
+      await el.calendar!.updateComplete;
+
+      const selectDay = el.calendar!.renderRoot.querySelector<RenderRootElement>('sl-select-day')!;
+      await selectDay.updateComplete;
+      selectDay.renderRoot.querySelector<HTMLElement>('sl-button.previous-month')!.click();
+
+      await vi.waitFor(() =>
+        expect(announcer!.renderRoot.querySelector('[aria-live="polite"]')).to.have.text(
+          'December 2025'
+        )
+      );
+    });
+
+    it('should announce the next month and year inside the modal with a custom calendar', async () => {
+      el = await fixture(html`
+        <sl-date-field aria-label="Date" locale="en-US" month="2026-01-01">
+          <sl-calendar slot="calendar" locale="en-US" month="2026-01-01"></sl-calendar>
+        </sl-date-field>
+      `);
+
+      el.showPicker();
+      await vi.waitFor(() => expect(el.dialog?.matches(':modal')).to.be.true);
+
+      const announcer = el.dialog!.querySelector<Announcer>('sl-announcer');
+
+      expect(announcer).to.exist;
+
+      await announcer!.updateComplete;
+      await el.calendar!.updateComplete;
+
+      const selectDay = el.calendar!.renderRoot.querySelector<RenderRootElement>('sl-select-day')!;
+      await selectDay.updateComplete;
+      selectDay.renderRoot.querySelector<HTMLElement>('sl-button.next-month')!.click();
+
+      await vi.waitFor(() =>
+        expect(announcer!.renderRoot.querySelector('[aria-live="polite"]')).to.have.text(
+          'February 2026'
+        )
+      );
+    });
+
+    it('should cancel a pending open when hidePicker is called before updateComplete resolves', async () => {
+      const dialog = el.renderRoot.querySelector<HTMLDialogElement>('dialog');
+
+      el.showPicker();
+      el.hidePicker();
+      await el.updateComplete;
+      await new Promise(resolve => setTimeout(resolve));
+
+      expect(dialog?.open).to.be.false;
+      expect(el.renderRoot.querySelector('sl-calendar')).not.to.exist;
+    });
+
+    it('should keep dialog closed when toggled open and immediately closed', async () => {
+      const dialog = el.renderRoot.querySelector<HTMLDialogElement>('dialog'),
+        button = el.renderRoot.querySelector<HTMLElement>('sl-field-button');
+
+      button?.click();
+      button?.click();
+      await el.updateComplete;
+      await new Promise(resolve => setTimeout(resolve));
+
+      expect(dialog?.open).to.be.false;
+      expect(el.renderRoot.querySelector('sl-calendar')).not.to.exist;
     });
 
     it('should hide the extra controls area when there are no actions', async () => {
       el.renderRoot.querySelector('sl-field-button')?.click();
       await new Promise(resolve => setTimeout(resolve));
 
-      const dialog = el.renderRoot.querySelector('dialog[popover]');
+      const dialog = el.renderRoot.querySelector<HTMLDialogElement>('dialog');
 
-      expect(dialog).to.match(':popover-open');
+      expect(dialog!.open).to.be.true;
       expect(dialog).to.contain('sl-calendar');
 
       const buttonBar = el.renderRoot.querySelector('sl-button-bar');
       expect(buttonBar).not.to.exist;
     });
 
-    it('should hide popover when calendar date is selected', async () => {
+    it('should close dialog when calendar date is selected', async () => {
       el.renderRoot.querySelector('sl-field-button')?.click();
       await new Promise(resolve => setTimeout(resolve));
 
-      const calendar = el.renderRoot.querySelector('sl-calendar')!;
+      const calendar = el.renderRoot.querySelector<HTMLElement>('sl-calendar')!;
       calendar.dispatchEvent(
         new CustomEvent('sl-change', {
           detail: new Date(2023, 5, 15),
@@ -415,7 +701,7 @@ describe('sl-date-field', () => {
       );
       await el.updateComplete;
 
-      expect(el.renderRoot.querySelector('dialog')).not.to.match(':popover-open');
+      expect(el.renderRoot.querySelector('dialog')?.open).to.be.false;
     });
 
     it('should stop Escape key propagation', async () => {
@@ -496,6 +782,67 @@ describe('sl-date-field', () => {
       );
     });
 
+    it('should keep the max date selectable when value is the first day of the month with a non-midnight time', async () => {
+      el.min = new Date(2027, 3, 1);
+      el.max = new Date(2027, 6, 31);
+      el.value = new Date(2027, 6, 1, 12, 0, 0);
+      await el.updateComplete;
+
+      el.showPicker();
+      const day31Button = await getMaxDateButton();
+
+      expect(day31Button.disabled).to.be.false;
+
+      day31Button.click();
+      await el.updateComplete;
+
+      expect(el.value).to.equalDate(new Date(2027, 6, 31));
+    });
+
+    it('should keep max selectable after editing July 2 to July 1 with the keyboard and reloading the saved value', async () => {
+      const min = new Date(2027, 3, 1),
+        max = new Date(2027, 6, 31);
+      el.min = min;
+      el.max = max;
+      el.value = new Date(2027, 6, 2);
+      await el.updateComplete;
+
+      el.showPicker();
+      expect((await getMaxDateButton()).disabled).to.be.false;
+      el.hidePicker();
+      await vi.waitFor(() => expect(el.renderRoot.querySelector('sl-calendar')).to.be.null);
+
+      const onChange = spy();
+      el.addEventListener('sl-change', onChange);
+
+      el.renderRoot.querySelector<HTMLElement>('[role="spinbutton"][aria-label="Day"]')!.focus();
+      await userEvent.keyboard('{ArrowDown}{Tab}');
+      await el.updateComplete;
+
+      expect(el.value).to.equalDate(new Date(2027, 6, 1));
+      expect(el.value?.getHours()).to.equal(0);
+      expect(onChange).to.have.been.called;
+      expect((onChange.lastCall.args[0] as CustomEvent<Date>).detail).to.equalDate(
+        new Date(2027, 6, 1)
+      );
+
+      // Simulate saving and reopening the form with the persisted date.
+      const savedValue = new Date(el.value.getTime());
+      el = await fixture(html`
+        <sl-date-field required aria-label="Date" .min=${min} .max=${max} .value=${savedValue}>
+        </sl-date-field>
+      `);
+      el.showPicker();
+
+      const day31Button = await getMaxDateButton();
+      expect(day31Button.disabled).to.be.false;
+      day31Button.click();
+      await el.updateComplete;
+
+      expect(el.value).to.equalDate(max);
+      expect(el.valid).to.be.true;
+    });
+
     it('should pass month to calendar', async () => {
       const monthDate = new Date(2023, 5, 1);
       el.month = monthDate;
@@ -517,16 +864,240 @@ describe('sl-date-field', () => {
       expect(el.renderRoot.querySelector('sl-calendar')).to.have.attribute('show-today');
     });
 
-    it("should focus today's date when popover opens", async () => {
+    it("should focus today's date when dialog opens", async () => {
       el.renderRoot.querySelector('sl-field-button')?.click();
       await new Promise(resolve => setTimeout(resolve, 50));
 
-      const calendar = el.renderRoot.querySelector('sl-calendar'),
-        selectDay = calendar?.shadowRoot?.querySelector('sl-select-day'),
-        monthView = selectDay?.shadowRoot?.querySelector('sl-month-view[autofocus]');
+      const calendar = el.renderRoot.querySelector<HTMLElement>('sl-calendar'),
+        selectDay = calendar?.shadowRoot?.querySelector<HTMLElement>('sl-select-day'),
+        monthView = selectDay?.shadowRoot?.querySelector<HTMLElement>('sl-month-view[autofocus]');
 
       expect(monthView?.shadowRoot?.activeElement).to.exist;
       expect(monthView?.shadowRoot?.activeElement).to.have.attribute('aria-current', 'date');
+    });
+
+    for (const [year, month, lastDay] of [
+      [2026, 3, 30],
+      [2026, 1, 28],
+      [2028, 1, 29]
+    ]) {
+      it(`should open month ${month + 1}/${year} on the first attempt from January 31, including after reopening`, async () => {
+        const value = new Date(year, 0, 31),
+          onChange = vi.fn();
+
+        el.value = value;
+        el.addEventListener('sl-change', onChange);
+        await el.updateComplete;
+
+        for (let attempt = 0; attempt < 2; attempt++) {
+          el.showPicker();
+          await el.updateComplete;
+          await new Promise(resolve => setTimeout(resolve, 50));
+
+          const calendar = el.renderRoot.querySelector<Calendar>('sl-calendar')!,
+            selectDay = calendar.renderRoot.querySelector('sl-select-day')!;
+
+          selectDay.renderRoot.querySelector<HTMLElement>('.current-month')!.click();
+          await calendar.updateComplete;
+          await new Promise(resolve => requestAnimationFrame(resolve));
+
+          const monthButtons = calendar.renderRoot
+            .querySelector<RenderRootElement>('sl-select-month')!
+            .renderRoot.querySelectorAll<HTMLButtonElement>('button');
+
+          monthButtons[month].click();
+          await calendar.updateComplete;
+          await new Promise(resolve => requestAnimationFrame(resolve));
+
+          expect(calendar.view).to.equal('day');
+          expect(calendar.month).to.equalDate(new Date(year, month, lastDay));
+          expect(selectDay.month).to.equalDate(new Date(year, month, lastDay));
+          expect(calendar.selected).to.equalDate(value);
+          expect(el.value).to.equalDate(value);
+          expect(onChange).not.toHaveBeenCalled();
+
+          el.hidePicker();
+          await el.updateComplete;
+        }
+      });
+    }
+
+    it('should focus the first day of the selected month after choosing a month', async () => {
+      el.renderRoot.querySelector('sl-field-button')?.click();
+      await new Promise(resolve => setTimeout(resolve, 50));
+
+      const calendar = el.renderRoot.querySelector<RenderRootElement>('sl-calendar')!,
+        selectDay = calendar.renderRoot.querySelector<RenderRootElement>('sl-select-day');
+
+      selectDay?.renderRoot.querySelector<HTMLElement>('.current-month')?.click();
+      await calendar.updateComplete;
+      await new Promise(resolve => requestAnimationFrame(resolve));
+
+      const monthButtons = calendar.renderRoot
+        .querySelector<RenderRootElement>('sl-select-month')
+        ?.renderRoot.querySelectorAll<HTMLButtonElement>('button:not(:disabled)');
+
+      monthButtons?.[5]?.click();
+      await calendar.updateComplete;
+      await new Promise(resolve => requestAnimationFrame(resolve));
+
+      const monthView = calendar.renderRoot
+          .querySelector<RenderRootElement>('sl-select-day')
+          ?.renderRoot.querySelector<RenderRootElement>('sl-month-view:not([inert])'),
+        activeButton = monthView?.renderRoot.activeElement as HTMLButtonElement | null,
+        activeDateCell = activeButton?.closest<HTMLElement>('td[data-date]'),
+        activeDate = activeDateCell?.dataset.date
+          ? new Date(activeDateCell.dataset.date)
+          : undefined;
+
+      expect(activeDate).to.exist;
+      expect(activeDate?.getMonth()).to.equal(5);
+      expect(activeDate?.getDate()).to.equal(1);
+    });
+
+    it('should focus the selected day after choosing the current month with an existing selection', async () => {
+      el.value = new Date(2026, 2, 14);
+      await el.updateComplete;
+
+      el.renderRoot.querySelector('sl-field-button')?.click();
+      await new Promise(resolve => setTimeout(resolve, 50));
+
+      const calendar = el.renderRoot.querySelector<RenderRootElement>('sl-calendar')!,
+        selectDay = calendar.renderRoot.querySelector<RenderRootElement>('sl-select-day');
+
+      selectDay?.renderRoot.querySelector<HTMLElement>('.current-month')?.click();
+      await calendar.updateComplete;
+      await new Promise(resolve => requestAnimationFrame(resolve));
+
+      const monthButtons = calendar.renderRoot
+        .querySelector<RenderRootElement>('sl-select-month')
+        ?.renderRoot.querySelectorAll<HTMLButtonElement>('button:not(:disabled)');
+
+      monthButtons?.[2]?.click();
+      await calendar.updateComplete;
+      await new Promise(resolve => requestAnimationFrame(resolve));
+
+      const monthView = calendar.renderRoot
+          .querySelector<RenderRootElement>('sl-select-day')
+          ?.renderRoot.querySelector<RenderRootElement>('sl-month-view:not([inert])'),
+        activeButton = monthView?.renderRoot.activeElement as HTMLButtonElement | null,
+        activeDateCell = activeButton?.closest<HTMLElement>('td[data-date]'),
+        activeDate = activeDateCell?.dataset.date
+          ? new Date(activeDateCell.dataset.date)
+          : undefined;
+
+      expect(activeDate).to.exist;
+      expect(activeDate?.getMonth()).to.equal(2);
+      expect(activeDate?.getDate()).to.equal(14);
+    });
+
+    it('should focus the selected day after choosing the current year with an existing selection', async () => {
+      el.value = new Date(2026, 2, 14);
+      await el.updateComplete;
+
+      el.renderRoot.querySelector('sl-field-button')?.click();
+      await new Promise(resolve => setTimeout(resolve, 50));
+
+      const calendar = el.renderRoot.querySelector<RenderRootElement>('sl-calendar')!,
+        selectDay = calendar.renderRoot.querySelector<RenderRootElement>('sl-select-day');
+
+      selectDay?.renderRoot.querySelector<HTMLElement>('.current-year')?.click();
+      await calendar.updateComplete;
+      await new Promise(resolve => requestAnimationFrame(resolve));
+
+      const yearButtons = calendar.renderRoot
+        .querySelector<RenderRootElement>('sl-select-year')
+        ?.renderRoot.querySelectorAll<HTMLButtonElement>('button:not(:disabled)');
+
+      yearButtons?.[5]?.click();
+      await calendar.updateComplete;
+      await new Promise(resolve => requestAnimationFrame(resolve));
+
+      const monthView = calendar.renderRoot
+          .querySelector<RenderRootElement>('sl-select-day')
+          ?.renderRoot.querySelector<RenderRootElement>('sl-month-view:not([inert])'),
+        activeButton = monthView?.renderRoot.activeElement as HTMLButtonElement | null,
+        activeDateCell = activeButton?.closest<HTMLElement>('td[data-date]'),
+        activeDate = activeDateCell?.dataset.date
+          ? new Date(activeDateCell.dataset.date)
+          : undefined;
+
+      expect(activeDate).to.exist;
+      expect(activeDate?.getMonth()).to.equal(2);
+      expect(activeDate?.getDate()).to.equal(14);
+    });
+
+    it('should focus the first day of the selected month after choosing the current year with a first-day selection', async () => {
+      el.value = new Date(2026, 2, 1);
+      await el.updateComplete;
+
+      el.renderRoot.querySelector('sl-field-button')?.click();
+      await new Promise(resolve => setTimeout(resolve, 50));
+
+      const calendar = el.renderRoot.querySelector<RenderRootElement>('sl-calendar')!,
+        selectDay = calendar.renderRoot.querySelector<RenderRootElement>('sl-select-day');
+
+      selectDay?.renderRoot.querySelector<HTMLElement>('.current-year')?.click();
+      await calendar.updateComplete;
+      await new Promise(resolve => requestAnimationFrame(resolve));
+
+      const yearButtons = calendar.renderRoot
+        .querySelector<RenderRootElement>('sl-select-year')
+        ?.renderRoot.querySelectorAll<HTMLButtonElement>('button:not(:disabled)');
+
+      yearButtons?.[7]?.click();
+      await calendar.updateComplete;
+      await new Promise(resolve => requestAnimationFrame(resolve));
+
+      const monthView = calendar.renderRoot
+          .querySelector<RenderRootElement>('sl-select-day')
+          ?.renderRoot.querySelector<RenderRootElement>('sl-month-view:not([inert])'),
+        activeButton = monthView?.renderRoot.activeElement as HTMLButtonElement | null,
+        activeDateCell = activeButton?.closest<HTMLElement>('td[data-date]'),
+        activeDate = activeDateCell?.dataset.date
+          ? new Date(activeDateCell.dataset.date)
+          : undefined;
+
+      expect(activeDate).to.exist;
+      expect(activeDate?.getFullYear()).to.equal(2028);
+      expect(activeDate?.getMonth()).to.equal(2);
+      expect(activeDate?.getDate()).to.equal(1);
+    });
+
+    it('should focus the first selectable day when the first day is disabled', async () => {
+      el.min = new Date(2026, 5, 3);
+      await el.updateComplete;
+
+      el.renderRoot.querySelector('sl-field-button')?.click();
+      await new Promise(resolve => setTimeout(resolve, 50));
+
+      const calendar = el.renderRoot.querySelector<RenderRootElement>('sl-calendar')!,
+        selectDay = calendar.renderRoot.querySelector<RenderRootElement>('sl-select-day');
+
+      selectDay?.renderRoot.querySelector<HTMLElement>('.current-month')?.click();
+      await calendar.updateComplete;
+      await new Promise(resolve => requestAnimationFrame(resolve));
+
+      const monthButtons = calendar.renderRoot
+        .querySelector<RenderRootElement>('sl-select-month')
+        ?.renderRoot.querySelectorAll<HTMLButtonElement>('button:not(:disabled)');
+
+      monthButtons?.[0]?.click();
+      await calendar.updateComplete;
+      await new Promise(resolve => requestAnimationFrame(resolve));
+
+      const monthView = calendar.renderRoot
+          .querySelector<RenderRootElement>('sl-select-day')
+          ?.renderRoot.querySelector<RenderRootElement>('sl-month-view:not([inert])'),
+        activeButton = monthView?.renderRoot.activeElement as HTMLButtonElement | null,
+        activeDateCell = activeButton?.closest<HTMLElement>('td[data-date]'),
+        activeDate = activeDateCell?.dataset.date
+          ? new Date(activeDateCell.dataset.date)
+          : undefined;
+
+      expect(activeDate).to.exist;
+      expect(activeDate?.getMonth()).to.equal(5);
+      expect(activeDate?.getDate()).to.equal(3);
     });
 
     it('should emit sl-change when calendar date is selected', async () => {
@@ -537,7 +1108,7 @@ describe('sl-date-field', () => {
       await new Promise(resolve => setTimeout(resolve));
 
       const testDate = new Date(2023, 5, 15);
-      const calendar = el.renderRoot.querySelector('sl-calendar')!;
+      const calendar = el.renderRoot.querySelector<HTMLElement>('sl-calendar')!;
       calendar.dispatchEvent(
         new CustomEvent('sl-change', {
           detail: testDate,
@@ -556,7 +1127,7 @@ describe('sl-date-field', () => {
       await new Promise(resolve => setTimeout(resolve));
 
       const testDate = new Date(2023, 5, 15);
-      const calendar = el.renderRoot.querySelector('sl-calendar')!;
+      const calendar = el.renderRoot.querySelector<HTMLElement>('sl-calendar')!;
       calendar.dispatchEvent(
         new CustomEvent('sl-change', {
           detail: testDate,
@@ -572,7 +1143,7 @@ describe('sl-date-field', () => {
       el.renderRoot.querySelector('sl-field-button')?.click();
       await new Promise(resolve => setTimeout(resolve));
 
-      const calendar = el.renderRoot.querySelector('sl-calendar')!;
+      const calendar = el.renderRoot.querySelector<HTMLElement>('sl-calendar')!;
       calendar.dispatchEvent(
         new CustomEvent('sl-change', {
           detail: new Date(2023, 5, 15, 12, 30, 45),
@@ -590,7 +1161,7 @@ describe('sl-date-field', () => {
       el.renderRoot.querySelector('sl-field-button')?.click();
       await new Promise(resolve => setTimeout(resolve));
 
-      const calendar = el.renderRoot.querySelector('sl-calendar')!;
+      const calendar = el.renderRoot.querySelector<HTMLElement>('sl-calendar')!;
       calendar.dispatchEvent(
         new CustomEvent('sl-change', {
           detail: new Date(2023, 5, 15),
@@ -650,27 +1221,132 @@ describe('sl-date-field', () => {
     });
   });
 
+  describe('dialog focus management', () => {
+    let dialog: HTMLDialogElement;
+
+    beforeEach(async () => {
+      el = await fixture(html`<sl-date-field aria-label="Date"></sl-date-field>`);
+
+      el.renderRoot.querySelector<HTMLElement>('sl-field-button')?.click();
+      await new Promise(resolve => setTimeout(resolve));
+
+      dialog = el.renderRoot.querySelector('dialog')!;
+    });
+
+    it('should close the dialog and return focus to field button on Escape', async () => {
+      expect(dialog.open).to.be.true;
+
+      await userEvent.keyboard('{Escape}');
+      await el.updateComplete;
+      await new Promise(resolve => setTimeout(resolve));
+
+      expect(dialog.open).to.be.false;
+
+      const fieldButton = el.renderRoot.querySelector('sl-field-button');
+      expect(fieldButton?.matches(':focus-within')).to.be.true;
+    });
+
+    it('should open the dialog as a modal', () => {
+      expect(dialog).to.match(':modal');
+    });
+
+    it('should close the dialog when clicking the backdrop', async () => {
+      expect(dialog.open).to.be.true;
+
+      const rect = dialog.getBoundingClientRect();
+
+      // Simulate a click outside the dialog rect (on the backdrop)
+      dialog.dispatchEvent(
+        new MouseEvent('click', {
+          bubbles: true,
+          composed: true,
+          clientX: rect.left - 10,
+          clientY: rect.top - 10
+        })
+      );
+      await el.updateComplete;
+
+      expect(dialog.open).to.be.false;
+    });
+
+    it('should not close the dialog when clicking inside it', async () => {
+      expect(dialog.open).to.be.true;
+
+      const rect = dialog.getBoundingClientRect();
+
+      // Simulate a click inside the dialog rect
+      dialog.dispatchEvent(
+        new MouseEvent('click', {
+          bubbles: true,
+          composed: true,
+          clientX: rect.left + rect.width / 2,
+          clientY: rect.top + rect.height / 2
+        })
+      );
+      await el.updateComplete;
+
+      expect(dialog.open).to.be.true;
+    });
+
+    it('should keep the dialog open when Tab is pressed within the calendar', async () => {
+      expect(dialog.open).to.be.true;
+
+      await userEvent.keyboard('{Tab}');
+      await el.updateComplete;
+
+      expect(dialog.open).to.be.true;
+    });
+
+    it('should keep the dialog open when Shift+Tab is pressed within the calendar', async () => {
+      expect(dialog.open).to.be.true;
+
+      await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+      await el.updateComplete;
+
+      expect(dialog.open).to.be.true;
+    });
+
+    it('should only open the dialog once when showPicker is called multiple times rapidly', async () => {
+      // Close the dialog first (it was opened in beforeEach)
+      el.hidePicker();
+      await el.updateComplete;
+      expect(dialog.open).to.be.false;
+
+      // Call showPicker multiple times rapidly
+      el.showPicker();
+      el.showPicker();
+      el.showPicker();
+      await new Promise(resolve => setTimeout(resolve));
+
+      expect(dialog.open).to.be.true;
+
+      // Verify there's only one calendar rendered (not multiple)
+      const calendars = el.renderRoot.querySelectorAll('sl-calendar');
+      expect(calendars).to.have.length(1);
+    });
+  });
+
   describe('form integration', () => {
     it('should use ElementInternals for form association', async () => {
       const form = await fixture(html`
         <form>
-          <sl-date-field name="date"></sl-date-field>
+          <sl-date-field aria-label="Date" name="date"></sl-date-field>
         </form>
       `);
       el = form.querySelector('sl-date-field')!;
 
-      expect(el.internals).to.exist;
-      expect(el.internals.form).to.equal(form);
+      expect(el.elementInternals).to.exist;
+      expect(el.elementInternals.form).to.equal(form);
     });
 
     it('should have role="group" on internals', async () => {
-      el = await fixture(html`<sl-date-field></sl-date-field>`);
+      el = await fixture(html`<sl-date-field aria-label="Date"></sl-date-field>`);
 
-      expect(el.internals.role).to.equal('group');
+      expect(el.elementInternals.role).to.equal('group');
     });
 
     it('should update validity when value changes', async () => {
-      el = await fixture(html`<sl-date-field required></sl-date-field>`);
+      el = await fixture(html`<sl-date-field aria-label="Date" required></sl-date-field>`);
 
       expect(el.valid).to.be.false;
 
@@ -683,7 +1359,10 @@ describe('sl-date-field', () => {
     it('should report form value as ISO string', async () => {
       const form = await fixture(html`
         <form>
-          <sl-date-field name="date" .value=${new Date(2026, 2, 14)}></sl-date-field>
+          <sl-date-field
+            aria-label="Date"
+            name="date"
+            .value=${new Date(2026, 2, 14)}></sl-date-field>
         </form>
       `);
       el = form.querySelector('sl-date-field')!;
@@ -691,11 +1370,35 @@ describe('sl-date-field', () => {
 
       expect(el.formValue).to.equal('2026-03-14');
     });
+
+    it('should clear inputs when formValue is set to undefined externally', async () => {
+      el = await fixture(
+        html`<sl-date-field aria-label="Date" .value=${new Date(2023, 2, 31)}></sl-date-field>`
+      );
+      await el.updateComplete;
+
+      const spans = el.renderRoot.querySelectorAll<HTMLElement>('span[role="spinbutton"]');
+
+      spans[0].focus();
+      await userEvent.keyboard('{ArrowUp}');
+      await el.updateComplete;
+
+      expect(el.value).to.be.undefined;
+      expect(el.dateParts).to.deep.equal({ month: 4, day: 31, year: 2023 });
+
+      el.formValue = undefined;
+      await el.updateComplete;
+
+      expect(el.dateParts).to.deep.equal({});
+      expect(spans[0]).to.have.trimmed.text('MM');
+      expect(spans[1]).to.have.trimmed.text('DD');
+      expect(spans[2]).to.have.trimmed.text('YYYY');
+    });
   });
 
   describe('accessibility', () => {
     beforeEach(async () => {
-      el = await fixture(html`<sl-date-field></sl-date-field>`);
+      el = await fixture(html`<sl-date-field aria-label="Date"></sl-date-field>`);
     });
 
     it('should have aria-controls on the calendar button', () => {
@@ -711,9 +1414,10 @@ describe('sl-date-field', () => {
       expect(button).to.have.attribute('aria-expanded', 'false');
     });
 
-    it('should have aria-expanded true on the calendar button when the popover is open', async () => {
+    it('should have aria-expanded true on the calendar button when the dialog is open', async () => {
       el.renderRoot.querySelector('sl-field-button')?.click();
       await new Promise(resolve => setTimeout(resolve));
+      await el.updateComplete;
 
       const button = el.renderRoot.querySelector('sl-field-button');
 
@@ -810,7 +1514,7 @@ describe('sl-date-field', () => {
     });
 
     it('should use the padded number for aria-valuetext when month is out of range', async () => {
-      el = await fixture(html`<sl-date-field></sl-date-field>`);
+      el = await fixture(html`<sl-date-field aria-label="Date"></sl-date-field>`);
       const spans = el.renderRoot.querySelectorAll<HTMLElement>('span[role="spinbutton"]');
 
       // Type "0" in the month part to get month value 0 (out of range)
@@ -888,12 +1592,12 @@ describe('sl-date-field', () => {
     it('should set has-focus state when a spinbutton is focused', async () => {
       const spans = el.renderRoot.querySelectorAll<HTMLElement>('span[role="spinbutton"]');
 
-      expect(el.internals.states.has('has-focus')).to.be.false;
+      expect(el.elementInternals.states.has('has-focus')).to.be.false;
 
       spans[0].focus();
       await el.updateComplete;
 
-      expect(el.internals.states.has('has-focus')).to.be.true;
+      expect(el.elementInternals.states.has('has-focus')).to.be.true;
     });
 
     it('should maintain has-focus state when moving between spinbuttons', async () => {
@@ -902,12 +1606,12 @@ describe('sl-date-field', () => {
       spans[0].focus();
       await el.updateComplete;
 
-      expect(el.internals.states.has('has-focus')).to.be.true;
+      expect(el.elementInternals.states.has('has-focus')).to.be.true;
 
       spans[1].focus();
       await el.updateComplete;
 
-      expect(el.internals.states.has('has-focus')).to.be.true;
+      expect(el.elementInternals.states.has('has-focus')).to.be.true;
     });
 
     it('should remove has-focus state when focus leaves all spinbuttons', async () => {
@@ -916,12 +1620,12 @@ describe('sl-date-field', () => {
       spans[0].focus();
       await el.updateComplete;
 
-      expect(el.internals.states.has('has-focus')).to.be.true;
+      expect(el.elementInternals.states.has('has-focus')).to.be.true;
 
       spans[0].blur();
       await el.updateComplete;
 
-      expect(el.internals.states.has('has-focus')).to.be.false;
+      expect(el.elementInternals.states.has('has-focus')).to.be.false;
     });
   });
 
@@ -929,7 +1633,7 @@ describe('sl-date-field', () => {
     let spans: NodeListOf<HTMLElement>;
 
     beforeEach(async () => {
-      el = await fixture(html`<sl-date-field></sl-date-field>`);
+      el = await fixture(html`<sl-date-field aria-label="Date"></sl-date-field>`);
       spans = el.renderRoot.querySelectorAll<HTMLElement>('span[role="spinbutton"]');
     });
 
@@ -1025,6 +1729,8 @@ describe('sl-date-field', () => {
     });
 
     it('should not set value for invalid date (e.g. Feb 31)', async () => {
+      expect(el.dirty).to.be.false;
+
       // Enter month = 02
       spans[0].focus();
       await userEvent.keyboard('0');
@@ -1039,6 +1745,7 @@ describe('sl-date-field', () => {
       await userEvent.keyboard('3');
 
       expect(el.value).to.be.undefined;
+      expect(el.dirty).to.be.true;
     });
 
     it('should move focus to next input on ArrowRight', async () => {
@@ -1137,6 +1844,47 @@ describe('sl-date-field', () => {
       expect(spans[0]).to.have.trimmed.text('04');
       expect(spans[1]).to.have.trimmed.text('31');
       expect(spans[2]).to.have.trimmed.text('2023');
+    });
+
+    it('should clear preserved parts when value is set to undefined externally', async () => {
+      el.value = new Date(2023, 2, 31);
+      await el.updateComplete;
+
+      spans[0].focus();
+      await userEvent.keyboard('{ArrowUp}');
+      await el.updateComplete;
+
+      expect(el.value).to.be.undefined;
+      expect(el.dateParts).to.deep.equal({ month: 4, day: 31, year: 2023 });
+      expect(el.valid).to.be.false;
+
+      el.value = undefined;
+      await el.updateComplete;
+
+      expect(el.dateParts).to.deep.equal({});
+      expect(el.valid).to.be.true;
+      expect(spans[0]).to.have.trimmed.text('MM');
+      expect(spans[1]).to.have.trimmed.text('DD');
+      expect(spans[2]).to.have.trimmed.text('YYYY');
+    });
+
+    it('should clear partial parts from an empty field when value is set to undefined externally', async () => {
+      spans[0].focus();
+      await userEvent.keyboard('4');
+      await el.updateComplete;
+
+      expect(el.value).to.be.undefined;
+      expect(el.dateParts).to.deep.equal({ month: 4 });
+      expect(el.valid).to.be.true;
+
+      el.value = undefined;
+      await el.updateComplete;
+
+      expect(el.dateParts).to.deep.equal({});
+      expect(el.valid).to.be.true;
+      expect(spans[0]).to.have.trimmed.text('MM');
+      expect(spans[1]).to.have.trimmed.text('DD');
+      expect(spans[2]).to.have.trimmed.text('YYYY');
     });
 
     it('should wrap day from 31 to 1 on ArrowUp', async () => {
@@ -1294,9 +2042,9 @@ describe('sl-date-field', () => {
     let spans: NodeListOf<HTMLElement>;
 
     beforeEach(async () => {
-      el = await fixture(
-        html`<sl-date-field readonly .value=${new Date(2026, 2, 14)}></sl-date-field>`
-      );
+      el = await fixture(html`
+        <sl-date-field aria-label="Date" readonly .value=${new Date(2026, 2, 14)}></sl-date-field>
+      `);
       spans = el.renderRoot.querySelectorAll<HTMLElement>('span[role="spinbutton"]');
     });
 
@@ -1356,7 +2104,9 @@ describe('sl-date-field', () => {
     let spans: NodeListOf<HTMLElement>;
 
     beforeEach(async () => {
-      el = await fixture(html`<sl-date-field .value=${new Date(2026, 2, 15)}></sl-date-field>`);
+      el = await fixture(
+        html`<sl-date-field aria-label="Date" .value=${new Date(2026, 2, 15)}></sl-date-field>`
+      );
       spans = el.renderRoot.querySelectorAll<HTMLElement>('span[role="spinbutton"]');
     });
 
@@ -1472,7 +2222,7 @@ describe('sl-date-field', () => {
     });
 
     it('should show placeholder text for empty parts in select-all mode', async () => {
-      el = await fixture(html`<sl-date-field></sl-date-field>`);
+      el = await fixture(html`<sl-date-field aria-label="Date"></sl-date-field>`);
       const emptyInputs = el.renderRoot.querySelectorAll<HTMLElement>('span[role="spinbutton"]');
 
       emptyInputs[0].focus();
@@ -1489,13 +2239,13 @@ describe('sl-date-field', () => {
       spans[0].focus();
       await el.updateComplete;
 
-      expect(el.internals.states.has('has-focus')).to.be.true;
+      expect(el.elementInternals.states.has('has-focus')).to.be.true;
 
       await userEvent.keyboard('{Control>}a{/Control}');
       await el.updateComplete;
 
       expect(el.renderRoot.querySelector('.select-all')).to.exist;
-      expect(el.internals.states.has('has-focus')).to.be.true;
+      expect(el.elementInternals.states.has('has-focus')).to.be.true;
     });
 
     it('should maintain has-focus state when exiting select-all mode via keypress', async () => {
@@ -1503,7 +2253,7 @@ describe('sl-date-field', () => {
       await userEvent.keyboard('{Control>}a{/Control}');
       await el.updateComplete;
 
-      expect(el.internals.states.has('has-focus')).to.be.true;
+      expect(el.elementInternals.states.has('has-focus')).to.be.true;
 
       await userEvent.keyboard('1');
       await el.updateComplete;
@@ -1511,7 +2261,7 @@ describe('sl-date-field', () => {
       await new Promise(resolve => setTimeout(resolve, 50));
 
       expect(el.renderRoot.querySelector('.select-all')).to.not.exist;
-      expect(el.internals.states.has('has-focus')).to.be.true;
+      expect(el.elementInternals.states.has('has-focus')).to.be.true;
     });
 
     it('should exit select-all mode on Tab', async () => {
@@ -1584,7 +2334,7 @@ describe('sl-date-field', () => {
     let spans: NodeListOf<HTMLElement>;
 
     beforeEach(async () => {
-      el = await fixture(html`<sl-date-field></sl-date-field>`);
+      el = await fixture(html`<sl-date-field aria-label="Date"></sl-date-field>`);
       spans = el.renderRoot.querySelectorAll<HTMLElement>('span[role="spinbutton"]');
     });
 
@@ -1683,14 +2433,16 @@ describe('sl-date-field', () => {
 
   describe('require confirmation', () => {
     beforeEach(async () => {
-      el = await fixture(html`<sl-date-field require-confirmation></sl-date-field>`);
+      el = await fixture(
+        html`<sl-date-field aria-label="Date" require-confirmation></sl-date-field>`
+      );
     });
 
     it('should require confirmation', () => {
       expect(el.requireConfirmation).to.be.true;
     });
 
-    it('should render a confirmation button in the popover', async () => {
+    it('should render a confirmation button in the dialog', async () => {
       el.renderRoot.querySelector('sl-field-button')?.click();
       await new Promise(resolve => setTimeout(resolve));
 
@@ -1699,11 +2451,11 @@ describe('sl-date-field', () => {
       expect(button).to.have.trimmed.text('Confirm');
     });
 
-    it('should not close the popover when a date is selected', async () => {
+    it('should not close the dialog when a date is selected', async () => {
       el.renderRoot.querySelector('sl-field-button')?.click();
       await new Promise(resolve => setTimeout(resolve));
 
-      const calendar = el.renderRoot.querySelector('sl-calendar')!;
+      const calendar = el.renderRoot.querySelector<HTMLElement>('sl-calendar')!;
       calendar.dispatchEvent(
         new CustomEvent('sl-change', {
           detail: new Date(2023, 5, 15),
@@ -1713,14 +2465,14 @@ describe('sl-date-field', () => {
       );
       await el.updateComplete;
 
-      expect(el.renderRoot.querySelector('dialog')).to.match(':popover-open');
+      expect(el.renderRoot.querySelector('dialog')?.open).to.be.true;
     });
 
-    it('should close the popover when the confirm button is clicked', async () => {
+    it('should close the dialog when the confirm button is clicked', async () => {
       el.renderRoot.querySelector('sl-field-button')?.click();
       await new Promise(resolve => setTimeout(resolve));
 
-      const calendar = el.renderRoot.querySelector('sl-calendar')!;
+      const calendar = el.renderRoot.querySelector<HTMLElement>('sl-calendar')!;
       calendar.dispatchEvent(
         new CustomEvent('sl-change', {
           detail: new Date(2023, 5, 15),
@@ -1733,13 +2485,13 @@ describe('sl-date-field', () => {
       el.renderRoot.querySelector('sl-button')?.click();
       await el.updateComplete;
 
-      expect(el.renderRoot.querySelector('dialog')).not.to.match(':popover-open');
+      expect(el.renderRoot.querySelector('dialog')?.open).to.be.false;
     });
   });
 
   describe('validation', () => {
     beforeEach(async () => {
-      el = await fixture(html`<sl-date-field></sl-date-field>`);
+      el = await fixture(html`<sl-date-field aria-label="Date"></sl-date-field>`);
     });
 
     it('should be invalid when value is before min date', async () => {
@@ -1805,6 +2557,20 @@ describe('sl-date-field', () => {
       expect(el.valid).to.be.true;
     });
 
+    it('should ignore time components when comparing value against min and max', async () => {
+      el.min = new Date(2027, 3, 1, 18, 0, 0);
+      el.max = new Date(2027, 6, 31, 0, 0, 0);
+      el.value = new Date(2027, 6, 31, 12, 0, 0);
+      await el.updateComplete;
+
+      expect(el.valid).to.be.true;
+
+      el.value = new Date(2027, 3, 1, 0, 0, 0);
+      await el.updateComplete;
+
+      expect(el.valid).to.be.true;
+    });
+
     it('should update validation state when min changes', async () => {
       el.value = new Date(2026, 5, 15);
       await el.updateComplete;
@@ -1830,6 +2596,8 @@ describe('sl-date-field', () => {
     });
 
     it('should not set value when typing a date before min', async () => {
+      expect(el.dirty).to.be.false;
+
       el.min = new Date(2026, 2, 15);
       await el.updateComplete;
 
@@ -1848,6 +2616,7 @@ describe('sl-date-field', () => {
       await el.updateComplete;
 
       expect(el.value).to.be.undefined;
+      expect(el.dirty).to.be.true;
       expect(el.valid).to.be.false;
       expect(el.validationMessage).to.equal(
         'Please select a date that is no earlier than 03/15/2026.'
@@ -1855,6 +2624,8 @@ describe('sl-date-field', () => {
     });
 
     it('should not set value when typing a date after max', async () => {
+      expect(el.dirty).to.be.false;
+
       el.max = new Date(2026, 2, 15);
       await el.updateComplete;
 
@@ -1873,6 +2644,7 @@ describe('sl-date-field', () => {
       await el.updateComplete;
 
       expect(el.value).to.be.undefined;
+      expect(el.dirty).to.be.true;
       expect(el.valid).to.be.false;
       expect(el.validationMessage).to.equal(
         'Please select a date that is no later than 03/15/2026.'
@@ -1885,11 +2657,11 @@ describe('sl-date-field', () => {
 
     beforeEach(async () => {
       el = await fixture(html`
-        <sl-date-field>
+        <sl-date-field aria-label="Date">
           <sl-calendar slot="calendar" show-today></sl-calendar>
         </sl-date-field>
       `);
-      calendar = el.querySelector('sl-calendar[slot="calendar"]')!;
+      calendar = el.querySelector<Calendar>('sl-calendar[slot="calendar"]')!;
     });
 
     it('should work with a slotted calendar for date selection', async () => {
@@ -1929,6 +2701,24 @@ describe('sl-date-field', () => {
       expect(onChange).to.have.been.calledOnce;
     });
 
+    it('should ignore a range selected by a slotted calendar', async () => {
+      const initialValue = new Date(2026, 4, 10);
+      el.value = initialValue;
+      calendar.mode = 'range';
+      await el.updateComplete;
+
+      calendar.dispatchEvent(
+        new CustomEvent('sl-change', {
+          detail: [new Date(2026, 5, 15), new Date(2026, 5, 20)],
+          bubbles: true,
+          composed: true
+        })
+      );
+      await el.updateComplete;
+
+      expect(el.value).to.equalDate(initialValue);
+    });
+
     describe('with requireConfirmation', () => {
       beforeEach(async () => {
         el.requireConfirmation = true;
@@ -1941,7 +2731,7 @@ describe('sl-date-field', () => {
 
         calendar.renderRoot
           .querySelector('sl-select-day')
-          ?.renderRoot.querySelector<MonthView>('sl-month-view:not([inert])')
+          ?.renderRoot.querySelector<RenderRootElement>('sl-month-view:not([inert])')
           ?.renderRoot.querySelector<HTMLElement>('button[part~="today"]')
           ?.click();
 
@@ -1951,6 +2741,22 @@ describe('sl-date-field', () => {
         await el.updateComplete;
 
         expect(el.value).to.equalDate(new Date(2026, 2, 14));
+      });
+
+      it('should not confirm a range selected by a slotted calendar', async () => {
+        const initialValue = new Date(2026, 4, 10);
+        el.value = initialValue;
+        calendar.mode = 'range';
+        calendar.range = [new Date(2026, 5, 15), new Date(2026, 5, 20)];
+        await el.updateComplete;
+
+        el.renderRoot.querySelector('sl-field-button')?.click();
+        await new Promise(resolve => setTimeout(resolve));
+        el.renderRoot.querySelector('sl-button')?.click();
+        await el.updateComplete;
+
+        expect(el.value).to.equalDate(initialValue);
+        expect(el.dialog?.open).to.be.true;
       });
 
       it('should show the extra controls area when confirmation is required', async () => {
@@ -1986,7 +2792,7 @@ describe('sl-date-field', () => {
 
         calendar.renderRoot
           .querySelector('sl-select-day')
-          ?.renderRoot.querySelector<MonthView>('sl-month-view:not([inert])')
+          ?.renderRoot.querySelector<RenderRootElement>('sl-month-view:not([inert])')
           ?.renderRoot.querySelector<HTMLElement>('button[part~="today"]')
           ?.click();
 
@@ -2003,7 +2809,7 @@ describe('sl-date-field', () => {
   describe('extra controls', () => {
     beforeEach(async () => {
       el = await fixture(html`
-        <sl-date-field>
+        <sl-date-field aria-label="Date">
           <sl-button>Clear</sl-button>
         </sl-date-field>
       `);
@@ -2016,6 +2822,38 @@ describe('sl-date-field', () => {
       const buttonBar = el.renderRoot.querySelector<HTMLElement>('sl-button-bar');
 
       expect(buttonBar).to.exist;
+    });
+
+    it('should keep the picker open when a slotted action without hide-picker is clicked', async () => {
+      el.renderRoot.querySelector('sl-field-button')?.click();
+      await new Promise(resolve => setTimeout(resolve));
+
+      el.querySelector<HTMLElement>('sl-button')?.click();
+      await el.updateComplete;
+
+      expect(el.renderRoot.querySelector('dialog')?.open).to.be.true;
+    });
+
+    it('should call the slotted action handler and then close the picker when hide-picker is set', async () => {
+      let dialogOpenDuringClick = false;
+      const onAction = (): void => {
+        dialogOpenDuringClick = el.renderRoot.querySelector('dialog')?.open ?? false;
+      };
+
+      el = await fixture(html`
+        <sl-date-field aria-label="Date">
+          <button @click=${onAction} hide-picker type="button">Today</button>
+        </sl-date-field>
+      `);
+
+      el.renderRoot.querySelector('sl-field-button')?.click();
+      await new Promise(resolve => setTimeout(resolve));
+
+      el.querySelector<HTMLButtonElement>('button')?.click();
+      await el.updateComplete;
+
+      expect(dialogOpenDuringClick).to.be.true;
+      expect(el.renderRoot.querySelector('dialog')?.open).to.be.false;
     });
   });
 
@@ -2042,23 +2880,23 @@ describe('sl-date-field', () => {
       expect(el.shadowRoot?.activeElement).to.equal(firstSpinbutton);
     });
 
-    it('should not open the popover when label is clicked', async () => {
+    it('should not open the dialog when label is clicked', async () => {
       const dialog = el.renderRoot.querySelector<HTMLDialogElement>('dialog')!;
 
       label.click();
       await el.updateComplete;
 
-      expect(dialog).not.to.match(':popover-open');
+      expect(dialog.open).to.be.false;
     });
 
     it('should set has-focus state when label click focuses the spinbutton', async () => {
       label.click();
       await el.updateComplete;
 
-      expect(el.internals.states.has('has-focus')).to.be.true;
+      expect(el.elementInternals.states.has('has-focus')).to.be.true;
     });
 
-    it('should allow popover to open normally after label click', async () => {
+    it('should allow dialog to open normally after label click', async () => {
       const button = el.renderRoot.querySelector<HTMLElement>('sl-field-button')!;
 
       label.click();
@@ -2068,7 +2906,7 @@ describe('sl-date-field', () => {
       await el.updateComplete;
 
       const dialog = el.renderRoot.querySelector<HTMLDialogElement>('dialog')!;
-      expect(dialog).to.match(':popover-open');
+      expect(dialog.open).to.be.true;
     });
   });
 });

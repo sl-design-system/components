@@ -1,4 +1,4 @@
-/// <reference types="vite/client" />
+import { isDevMode } from '@sl-design-system/shared/dev-mode.js';
 import {
   type CSSResultGroup,
   LitElement,
@@ -8,7 +8,7 @@ import {
 } from 'lit';
 import { property, state } from 'lit/decorators.js';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
-import styles from './icon.scss.js';
+import styles from './icon.css' with { type: 'css' };
 import { type IconDefinition, type IconLibrary } from './models.js';
 
 declare global {
@@ -48,7 +48,7 @@ export class Icon extends LitElement {
   static override styles: CSSResultGroup = styles;
 
   private iconNotDef =
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512" class="icon-not-def"><path d="M64 390.3L153.5 256 64 121.7V390.3zM102.5 448H281.5L192 313.7 102.5 448zm128-192L320 390.3V121.7L230.5 256zM281.5 64H102.5L192 198.3 281.5 64zM0 48C0 21.5 21.5 0 48 0H336c26.5 0 48 21.5 48 48V464c0 26.5-21.5 48-48 48H48c-26.5 0-48-21.5-48-48V48z"/></svg>';
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512" class="icon-not-def"><path d="M64 390.3L153.5 256 64 121.7V390.3zM102.5 448H281.5L192 313.7 102.5 448zm128-192L320 390.3V121.7L230.5 256zM281.5 64H102.5L192 198.3 281.5 64zM0 48C0 21.5 21.5 0 48 0H336c26.5 0 48 21.5 48 48V464c0 26.5-21.5 48-48 48H48c-26.5 0-48-21.5-48-48V48z" fill="var(--sl-icon-fill-default)"/></svg>';
   // do we want to show something here? it would probably only cause flickering
   private iconLoading =
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="icon-loading"></svg>';
@@ -73,7 +73,7 @@ export class Icon extends LitElement {
   static register(icon: IconDefinition | IconLibrary, ...icons: IconDefinition[]): void {
     if (isIconDefinition(icon)) {
       [icon, ...icons].forEach(i => {
-        if (window.SLDS.icons[`${i.prefix}-${i.iconName}`] && import.meta.env?.DEV) {
+        if (window.SLDS.icons[`${i.prefix}-${i.iconName}`] && isDevMode()) {
           console.warn(`Icon ${i.prefix}-${i.iconName} is already in the registry`);
           return;
         }
@@ -101,8 +101,8 @@ export class Icon extends LitElement {
     }
   }
 
-  private static getColorToken(pathCounter: number, style: string): string {
-    return pathCounter === 0 && style === 'fad' ? 'accent' : 'default';
+  private static getColorToken(pathCounter: number, prefix: IconDefinition['prefix']): string {
+    return pathCounter === 0 && (prefix === 'fad' || prefix === 'fadr') ? 'accent' : 'default';
   }
 
   /**

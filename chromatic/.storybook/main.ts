@@ -1,3 +1,4 @@
+import { importCssSheet } from '@sl-design-system/rolldown-plugin-css-sheet';
 import { type StorybookConfig } from '@storybook/web-components-vite';
 
 const config: StorybookConfig = {
@@ -5,8 +6,6 @@ const config: StorybookConfig = {
   addons: [
     '@storybook/addon-a11y',
     '@storybook/addon-docs',
-    'storybook/addon-actions',
-    '@storybook/addon-storysource',
     '@storybook/addon-themes',
     'storybook-addon-pseudo-states',
     {
@@ -26,9 +25,18 @@ const config: StorybookConfig = {
     { from: '../../.storybook/images', to: '/images' }
   ],
   viteFinal: async config => {
-    const { mergeConfig } = await import('vite');
+    const { defaultClientConditions, mergeConfig } = await import('vite');
 
-    return mergeConfig(config, { logLevel: 'warn' });
+    return mergeConfig(config, {
+      logLevel: 'warn',
+      plugins: [importCssSheet()],
+      resolve: {
+        conditions: [
+          ...(config.resolve?.conditions ?? defaultClientConditions),
+          '@sl-design-system/source'
+        ]
+      }
+    });
   }
 };
 

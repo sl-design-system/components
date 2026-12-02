@@ -1,4 +1,4 @@
-import { faGithub, faSlack } from '@fortawesome/free-brands-svg-icons';
+import { faGithub, faSlack, faStorybook  } from '@fortawesome/free-brands-svg-icons';
 // eslint-disable-next-line import/order
 import '@webcomponents/scoped-custom-element-registry/scoped-custom-element-registry.min.js';
 import {
@@ -31,6 +31,9 @@ import {
   faBadgeCheck as farBadgeCheck,
   faBellExclamation as farBellExclamation,
   faBold as farBold,
+  faCalendarDay as farCalendarDay,
+  faCalendarDays as farCalendarDays,
+  faCalendarWeek as farCalendarWeek,
   faGear as farGear,
   faGrid as farGrid,
   faItalic as farItalic,
@@ -46,6 +49,9 @@ import {
   faBadgeCheck as fasBadgeCheck,
   faBellExclamation as fasBellExclamation,
   faBold as fasBold,
+  faCalendarDay as fasCalendarDay,
+  faCalendarDays as fasCalendarDays,
+  faCalendarWeek as fasCalendarWeek,
   faGear as fasGear,
   faGrid as fasGrid,
   faHeart as fasHeart,
@@ -56,16 +62,19 @@ import {
 } from '@fortawesome/pro-solid-svg-icons';
 import '@lit-labs/virtualizer/virtualize.js';
 import '@sl-design-system/accordion/register.js';
+import '@sl-design-system/announcer/register.js';
 import '@sl-design-system/avatar/register.js';
 import '@sl-design-system/badge/register.js';
 import '@sl-design-system/breadcrumbs/register.js';
 import '@sl-design-system/button/register.js';
 import '@sl-design-system/button-bar/register.js';
+import '@sl-design-system/calendar/register.js';
 import '@sl-design-system/callout/register.js';
 import '@sl-design-system/card/register.js';
 import '@sl-design-system/checkbox/register.js';
 import '@sl-design-system/combobox/register.js';
 import { ArrayListDataSource, FetchListDataSource, FetchListDataSourceError } from '@sl-design-system/data-source';
+import '@sl-design-system/date-field/register.js';
 import '@sl-design-system/dialog/register.js';
 import '@sl-design-system/drawer/register.js';
 import '@sl-design-system/editor/register.js';
@@ -77,6 +86,7 @@ import { Icon } from '@sl-design-system/icon';
 import '@sl-design-system/icon/register.js';
 import '@sl-design-system/infotip/register.js';
 import '@sl-design-system/inline-message/register.js';
+import '@sl-design-system/link/register.js';
 import '@sl-design-system/listbox/register.js';
 import '@sl-design-system/menu/register.js';
 import { MessageDialog } from '@sl-design-system/message-dialog';
@@ -89,6 +99,7 @@ import '@sl-design-system/progress-bar/register.js';
 import '@sl-design-system/radio-group/register.js';
 import { setup } from '@sl-design-system/sanoma-learning';
 import '@sl-design-system/search-field/register.js';
+import '@sl-design-system/segmented-control/register.js';
 import '@sl-design-system/select/register.js';
 import '@sl-design-system/skeleton/register.js';
 import '@sl-design-system/spinner/register.js';
@@ -138,27 +149,34 @@ Icon.register(
   faScreenUsers,
   faSlack,
   faSparkles,
+  faStorybook,
   faTrash,
   faTruckFast,
   faXmark,
   farBadgeCheck,
   farBellExclamation,
   farBold,
-  farGrid,
+  farCalendarDay,
+  farCalendarDays,
+  farCalendarWeek,
   farGear,
+  farGrid,
   farItalic,
   farListUl,
   farUnderline,
   fasBadgeCheck,
   fasBellExclamation,
   fasBold,
-  fasGrid,
+  fasCalendarDay,
+  fasCalendarDays,
+  fasCalendarWeek,
   fasGear,
+  fasGrid,
   fasHeart,
   fasItalic,
   fasListUl,
+  fasOctagonXmark,
   fasUnderline,
-  fasOctagonXmark
 );
 
 declare global {

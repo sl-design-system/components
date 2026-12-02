@@ -27,7 +27,7 @@ import { property } from 'lit/decorators.js';
 import { choose } from 'lit/directives/choose.js';
 import { IndentGuides } from './indent-guides.js';
 import { type TreeDataSourceNode } from './tree-data-source.js';
-import styles from './tree-node.scss.js';
+import styles from './tree-node.css' with { type: 'css' };
 
 declare global {
   interface HTMLElementTagNameMap {
@@ -38,6 +38,8 @@ declare global {
 export type TreeNodeContextMenu<T> = (node: TreeDataSourceNode<T>) => Menu | undefined;
 
 export type TreeNodeType = 'node' | 'placeholder' | 'skeleton';
+
+let nextCheckboxId = 0;
 
 /**
  * A tree node component. Used to represent a node in a tree. This component is not public API and
@@ -50,7 +52,7 @@ export class TreeNode<T = any> extends ScopedElementsMixin(LitElement) {
   static override styles: CSSResultGroup = styles;
 
   /** @internal */
-  static get scopedElements(): ScopedElementsMap {
+  static override get scopedElements(): ScopedElementsMap {
     return {
       'sl-button-bar': ButtonBar,
       'sl-checkbox': Checkbox,
@@ -66,6 +68,8 @@ export class TreeNode<T = any> extends ScopedElementsMixin(LitElement) {
     click: this.#onClick,
     keydown: this.#onKeydown
   });
+
+  #checkboxInputId = `sl-tree-node-checkbox-${nextCheckboxId++}`;
 
   /** @internal Emits when the checked state of the checkbox changes. */
   @event({ name: 'sl-change' }) changeEvent!: EventEmitter<SlChangeEvent<boolean>>;
@@ -126,6 +130,14 @@ export class TreeNode<T = any> extends ScopedElementsMixin(LitElement) {
   @property({ attribute: false }) node?: TreeDataSourceNode<T>;
 
   /**
+   * Whether the node can be selected. When false, the node does not render a checkbox and cannot be
+   * selected by the user.
+   *
+   * @default false
+   */
+  @property({ type: Boolean }) selectable?: boolean;
+
+  /**
    * Determines whether the node is selected or not.
    *
    * @default false
@@ -154,8 +166,11 @@ export class TreeNode<T = any> extends ScopedElementsMixin(LitElement) {
      * Virtualizer.
      */
     this.setAttribute('role', 'row');
+    this.#syncAriaDisabled();
 
-    this.setAttribute('aria-selected', Boolean(this.selected).toString());
+    if (this.selectable) {
+      this.setAttribute('aria-selected', Boolean(this.selected).toString());
+    }
 
     if (!this.hasAttribute('tabindex')) {
       this.tabIndex = 0;
@@ -173,11 +188,20 @@ export class TreeNode<T = any> extends ScopedElementsMixin(LitElement) {
       }
     }
 
-    if (changes.has('indeterminate') || changes.has('selected')) {
-      this.setAttribute('aria-selected', Boolean(this.selected).toString());
+    if (changes.has('disabled')) {
+      this.#syncAriaDisabled();
+    }
+
+    if (changes.has('indeterminate') || changes.has('selectable') || changes.has('selected')) {
+      if (this.selectable) {
+        this.setAttribute('aria-selected', Boolean(this.selected).toString());
+      } else {
+        this.removeAttribute('aria-selected');
+      }
     }
   }
 
+  /* eslint-disable slds/checkbox-has-label -- internal sl-checkbox uses slotted input + label to provide its accessible name */
   override render(): TemplateResult {
     return html`
       <sl-indent-guides
@@ -186,15 +210,17 @@ export class TreeNode<T = any> extends ScopedElementsMixin(LitElement) {
         .levelGuides=${this.levelGuides}
         ?selected=${!this.multiple && this.selected}></sl-indent-guides>
       <div aria-colindex="1" role="gridcell">
-        ${this.expandable
-          ? html`
-              <div class="expander">
-                <div class="expander-inner">
-                  <sl-icon name="chevron-right" size="xs"></sl-icon>
+        ${
+          this.expandable
+            ? html`
+                <div class="expander">
+                  <div class="expander-inner">
+                    <sl-icon name="chevron-right" size="xs"></sl-icon>
+                  </div>
                 </div>
-              </div>
-            `
-          : nothing}
+              `
+            : nothing
+        }
         <div part="wrapper">
           ${choose(
             this.type,
@@ -213,17 +239,27 @@ export class TreeNode<T = any> extends ScopedElementsMixin(LitElement) {
               ]
             ],
             () =>
-              this.multiple
+              this.multiple && this.selectable
                 ? html`
                     <sl-checkbox
                       @sl-change=${this.#onChange}
                       ?checked=${this.selected}
                       ?indeterminate=${this.indeterminate}
+                      ?disabled=${this.disabled}
                       exportparts="label"
                       part="checkbox"
                       size="sm">
-                      <input slot="input" tabindex="-1" type="checkbox" />
-                      <slot></slot>
+                      <input
+                        id=${this.#checkboxInputId}
+                        slot="input"
+                        tabindex="-1"
+                        type="checkbox" />
+                      <label
+                        id=${`${this.#checkboxInputId}-label`}
+                        for=${this.#checkboxInputId}
+                        slot="label"
+                        ><slot></slot
+                      ></label>
                     </sl-checkbox>
                   `
                 : html`
@@ -241,10 +277,19 @@ export class TreeNode<T = any> extends ScopedElementsMixin(LitElement) {
       </div>
     `;
   }
+  /* eslint-enable slds/checkbox-has-label */
 
   toggle(expanded = !this.expanded): void {
     this.expanded = expanded;
     this.toggleEvent.emit(this.expanded);
+  }
+
+  #syncAriaDisabled(): void {
+    if (this.disabled) {
+      this.setAttribute('aria-disabled', 'true');
+    } else {
+      this.removeAttribute('aria-disabled');
+    }
   }
 
   #onChange(event: SlChangeEvent<boolean>): void {
@@ -268,7 +313,16 @@ export class TreeNode<T = any> extends ScopedElementsMixin(LitElement) {
       .filter((el): el is HTMLElement => el instanceof HTMLElement)
       .find(el => el === wrapper);
 
-    if (insideWrapper) {
+    const insideExpander = !!event
+      .composedPath()
+      .filter((el): el is HTMLElement => el instanceof HTMLElement)
+      .find(el => el.matches('.expander'));
+
+    if (this.disabled && !insideExpander) {
+      return;
+    }
+
+    if (insideWrapper && this.selectable && !this.disabled) {
       event.preventDefault();
 
       this.selected = !this.selected;
@@ -288,6 +342,10 @@ export class TreeNode<T = any> extends ScopedElementsMixin(LitElement) {
   #onKeydown(event: KeyboardEvent): void {
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
+
+      if (!this.selectable || this.disabled) {
+        return;
+      }
 
       this.selected = !this.selected;
       this.indeterminate = false;

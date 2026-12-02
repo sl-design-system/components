@@ -192,6 +192,7 @@ body {
   --sl-space-adaptive-125: var(--sl-computed-space-adaptive-125);
   --sl-space-adaptive-150: var(--sl-computed-space-adaptive-150);
   --sl-space-adaptive-200: var(--sl-computed-space-adaptive-200);
+  --sl-space-adaptive-250: var(--sl-computed-space-adaptive-250);
   --sl-space-adaptive-300: var(--sl-computed-space-adaptive-300);
   --sl-space-adaptive-400: var(--sl-computed-space-adaptive-400);
   --sl-space-adaptive-500: var(--sl-computed-space-adaptive-500);
@@ -219,6 +220,7 @@ body {
   --sl-space-static-125: 10px;
   --sl-space-static-150: 12px;
   --sl-space-static-200: 16px;
+  --sl-space-static-250: 20px;
   --sl-space-static-300: 24px;
   --sl-space-static-400: 32px;
   --sl-space-static-500: 40px;

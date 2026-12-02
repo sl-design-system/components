@@ -36,6 +36,7 @@
     --sl-computed-space-adaptive-125: var(--sl-computed-tablet-space-adaptive-125);
     --sl-computed-space-adaptive-150: var(--sl-computed-tablet-space-adaptive-150);
     --sl-computed-space-adaptive-200: var(--sl-computed-tablet-space-adaptive-200);
+    --sl-computed-space-adaptive-250: var(--sl-computed-tablet-space-adaptive-250);
     --sl-computed-space-adaptive-300: var(--sl-computed-tablet-space-adaptive-300);
     --sl-computed-space-adaptive-400: var(--sl-computed-tablet-space-adaptive-400);
     --sl-computed-space-adaptive-500: var(--sl-computed-tablet-space-adaptive-500);

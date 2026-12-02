@@ -19,7 +19,9 @@ const LAYERS = [
   'user-group/poweruser.css',
   'color/light.css',
   'system/default.css',
-  'brand/sl-ecosystem.css'
+  'brand/sl-ecosystem.css',
+  // The default subtheme, which the theme applies on `body`.
+  'sl-ecosystem-subthemes/purple.css'
 ];
 
 /**

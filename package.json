@@ -78,11 +78,12 @@
       ]
     },
     "build:locales:code": {
-      "command": "lit-localize build && oxlint --fix packages/locales/src && oxfmt packages/locales/src",
+      "command": "lit-localize build && node scripts/strip-locale-eslint-directives.js && oxlint --fix packages/locales/src && oxfmt packages/locales/src",
       "clean": false,
       "files": [
         "lit-localize.json",
-        "packages/locales/src/*.xlf"
+        "packages/locales/src/*.xlf",
+        "scripts/strip-locale-eslint-directives.js"
       ],
       "output": [
         "packages/locales/src/*.ts"

@@ -247,6 +247,14 @@ dl {
   }
 }
 
+/* Keeps the badges and resource links together when they wrap below a long title */
+.component-meta {
+  align-items: center;
+  display: flex;
+  flex: 1 1 auto;
+  gap: var(--sl-size-150);
+}
+
 
 .component-resources {
   align-items: center;

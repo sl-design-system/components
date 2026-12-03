@@ -178,6 +178,17 @@ export class SiteNav extends LitElement {
 
           document.querySelectorAll<PageToc>('doc-page-toc').forEach(toc => toc.refresh());
 
+          // Scripts added with `innerHTML` don't run, so replace each one with a copy that does,
+          // such as the scripts of the code examples.
+          currentContent.querySelectorAll('script').forEach(oldScript => {
+            const script = document.createElement('script');
+            Array.from(oldScript.attributes).forEach(({ name, value }) =>
+              script.setAttribute(name, value)
+            );
+            script.textContent = oldScript.textContent;
+            oldScript.replaceWith(script);
+          });
+
           // Scripts that set up the page content (such as the `data-items` of a tree) only ran
           // for the first page, so tell them there is new content to set up.
           currentContent.dispatchEvent(new Event('doc-content-change', { bubbles: true }));

@@ -7,7 +7,12 @@
   <title>{{ title }} | SL Design System</title>
   {% if description %}<meta name="description" content="{{ description }}">{% endif %}
   <script type="importmap">
-    { "imports": { "@sl-design-system/message-dialog": "/js/main.js" } }
+    {
+      "imports": {
+        "@sl-design-system/message-dialog": "/js/main.js",
+        "@sl-design-system/tree": "/js/main.js"
+      }
+    }
   </script>
   <script>
     (function() {

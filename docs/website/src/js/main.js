@@ -53,6 +53,7 @@ import '@sl-design-system/button-bar/register.js';
 import '@sl-design-system/badge/register.js';
 import '@sl-design-system/breadcrumbs/register.js';
 import '@sl-design-system/callout/register.js';
+import '@sl-design-system/calendar/register.js';
 import '@sl-design-system/card/register.js';
 import '@sl-design-system/checkbox/register.js';
 import '@sl-design-system/combobox/register.js';
@@ -64,10 +65,12 @@ import '@sl-design-system/ellipsize-text/register.js';
 import '@sl-design-system/form/register.js';
 import '@sl-design-system/format-date/register.js';
 import '@sl-design-system/format-number/register.js';
+import '@sl-design-system/grid/register.js';
 import '@sl-design-system/icon/register.js';
 import { Icon } from '@sl-design-system/icon';
 import '@sl-design-system/infotip/register.js';
 import '@sl-design-system/inline-message/register.js';
+import '@sl-design-system/link/register.js';
 import '@sl-design-system/listbox/register.js';
 import '@sl-design-system/menu/register.js';
 import '@sl-design-system/message-dialog/register.js';
@@ -79,6 +82,7 @@ import '@sl-design-system/progress-bar/register.js';
 import '@sl-design-system/radio-group/register.js';
 import '@sl-design-system/scrollbar/register.js';
 import '@sl-design-system/search-field/register.js';
+import '@sl-design-system/segmented-control/register.js';
 import '@sl-design-system/select/register.js';
 import '@sl-design-system/skeleton/register.js';
 import '@sl-design-system/spinner/register.js';
@@ -91,10 +95,11 @@ import '@sl-design-system/time-field/register.js';
 import '@sl-design-system/tree/register.js';
 import '@sl-design-system/toggle-button/register.js';
 import '@sl-design-system/toggle-group/register.js';
+import '@sl-design-system/tool-bar/register.js';
 import '@sl-design-system/tooltip/register.js';
 import { setup } from '@sl-design-system/sl-ecosystem';
 import { MessageDialog } from '@sl-design-system/message-dialog';
-import { FlatTreeDataSource } from '@sl-design-system/tree';
+import { FlatTreeDataSource, NestedTreeDataSource } from '@sl-design-system/tree';
 import { Code } from '@sl-design-system/doc-components/code/code.js';
 import { Code as CodeBlock } from '@sl-design-system/doc-components/code-block/code-block.js';
 import { CodeExample } from '@sl-design-system/doc-components/code-example/code-example.js';
@@ -212,10 +217,11 @@ customElements.define('doc-sidebar', Sidebar);
 customElements.define('doc-site-nav', SiteNav);
 customElements.define('doc-theme-switch', ThemeSwitch);
 
-// Lets example scripts in pages use `import { MessageDialog } from '@sl-design-system/message-dialog'`,
+// Lets example scripts in pages use `import { MessageDialog } from '@sl-design-system/message-dialog'`
+// (and the tree data sources from '@sl-design-system/tree'),
 // so the code shown is what users write. Browsers can't resolve bare package names, and the site
 // only serves this one bundle, so the import map in base.njk maps the name to this file and the
 // export below provides the class. Importing it from here also reuses the already registered
 // element instead of loading a second copy. To support another package in page scripts, add both
 // an export here and an entry in the import map.
-export { MessageDialog };
+export { FlatTreeDataSource, MessageDialog, NestedTreeDataSource };

@@ -727,6 +727,20 @@ describe('sl-grid grand totals row', () => {
       expect(getCells()).to.deep.equal(['avg. 6']);
     });
 
+    it('should not overflow the header vertically when showing an average at the top', async () => {
+      el.grandTotalsPosition = 'top';
+      await wait(el);
+
+      const average = el.thead.querySelector<HTMLElement>('.grand-totals-average')!;
+
+      await expect.poll(() => average.hasAttribute('data-abbreviated')).toBe(false);
+      expect(el.thead.scrollHeight).to.equal(el.thead.clientHeight);
+
+      el.style.width = '80px';
+      await expect.poll(() => average.hasAttribute('data-abbreviated')).toBe(true);
+      expect(el.thead.scrollHeight).to.equal(el.thead.clientHeight);
+    });
+
     it('should keep adapting after the grid is reconnected', async () => {
       const parent = el.parentElement!;
 

@@ -652,6 +652,7 @@ tr[part~='grand-totals-row'] {
 
     .grand-totals-average-measure {
       inline-size: max-content;
+      inset-block-start: 0;
       position: absolute;
       visibility: hidden;
       white-space: nowrap;

@@ -62,6 +62,7 @@ import '@sl-design-system/dialog/register.js';
 import '@sl-design-system/drawer/register.js';
 import '@sl-design-system/editor/register.js';
 import '@sl-design-system/ellipsize-text/register.js';
+import '@sl-design-system/emoji/register.js';
 import '@sl-design-system/form/register.js';
 import '@sl-design-system/format-date/register.js';
 import '@sl-design-system/format-number/register.js';

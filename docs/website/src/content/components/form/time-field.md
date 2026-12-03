@@ -15,12 +15,39 @@ eleventyNavigation:
 
 ## Usage
 
-`<sl-time-field>` is an input for selecting a time. It formats the time according to the locale and
-can be constrained to a range and to specific step increments. For selecting a date, use a
-[date field](/components/form/date-field).
+`<sl-time-field>` is an input for selecting a time. Users can type the hours and minutes, or pick
+them from a list that opens from the clock button. It can be constrained to a range and to specific
+step increments. For selecting a date, use a [date field](/components/form/date-field).
+
+Use a time field when the task needs an exact clock time, such as a meeting, a booking or a
+reminder. The stepped options in the list (for example every 15 minutes) make common times quick
+to pick, while typing stays available for any time. It also works well in dense forms and
+keyboard-heavy tools, because every part of it can be operated from the keyboard.
+
+Avoid the time field for approximate or relative times, such as "morning" or "end of day", and for
+durations, such as 01:30 for 90 minutes. Use a [select](/components/form/select) or a
+[radio group](/components/form/radio-group) with the periods or durations instead.
 
 Wrap it in an [`<sl-form-field>`](/components/form/form-field) to add a label, hint and validation
-messages.
+messages. Without a form field or label, give it an accessible name with `aria-label`.
+
+The time field always uses the 24-hour format, with hours from 00 to 23 and minutes from 00 to 59.
+The separator between hours and minutes follows the locale: most locales use a colon (`16:30`), but
+some, such as Finnish, use a dot (`16.30`).
+
+### Keyboard interactions
+
+| Key                             | Action                                                             |
+| ------------------------------- | ------------------------------------------------------------------ |
+| Tab                             | Moves focus to the hours and minutes, then to the clock button.    |
+| 0–9                             | Types the focused segment.                                         |
+| Arrow up / Arrow down           | Increases or decreases the focused hours or minutes.               |
+| Arrow left / Arrow right        | Moves focus between the hours and minutes.                         |
+| Enter / Space (clock button)    | Opens the list of hours and minutes.                               |
+| Arrow up / Arrow down (list)    | Moves focus through the hours or minutes in the current column.    |
+| Arrow left / Arrow right (list) | Switches between the hours and minutes columns.                    |
+| Enter / Space (list)            | Selects the focused option; selecting the minutes closes the list. |
+| Escape                          | Closes the list and moves focus back to the clock button.          |
 
 ### Anatomy
 
@@ -61,7 +88,8 @@ Restrict the selectable range with the `min` and `max` attributes.
 
 ### Steps
 
-Use `hour-step` and `minute-step` to control the increments offered.
+Use `hour-step` and `minute-step` to control the options in the list. The steps are shortcuts:
+users can still type a time that is not on a step.
 
 ```html {.example .show-source}
 <sl-time-field minute-step="15" placeholder="15-minute steps"></sl-time-field>
@@ -69,10 +97,32 @@ Use `hour-step` and `minute-step` to control the increments offered.
 
 ### Locale
 
-The `locale` attribute changes how the time is formatted (for example 12- vs 24-hour).
+The `locale` attribute changes the separator between hours and minutes. Write the `value` with the
+separator of the locale.
 
 ```html {.example .show-source}
-<sl-time-field value="14:30" locale="en-US"></sl-time-field>
+<sl-time-field locale="fi" value="14.30"></sl-time-field>
+```
+
+### Select only
+
+Add `select-only` to prevent typing, so the time can only be picked from the list.
+
+```html {.example .show-source}
+<sl-time-field select-only minute-step="15"></sl-time-field>
+```
+
+### Required
+
+Add `required` so a time must be entered. Inside an `<sl-form>`, the error message appears when
+validation runs.
+
+```html {.example .show-source}
+<sl-form>
+  <sl-form-field label="Start time">
+    <sl-time-field required></sl-time-field>
+  </sl-form-field>
+</sl-form>
 ```
 
 ### Disabled and readonly
@@ -81,7 +131,3 @@ The `locale` attribute changes how the time is formatted (for example 12- vs 24-
 <sl-time-field value="14:30" disabled></sl-time-field>
 <sl-time-field value="14:30" readonly></sl-time-field>
 ```
-
-## API
-
-See the [API reference](/api-reference/sl-time-field) for all attributes and properties.

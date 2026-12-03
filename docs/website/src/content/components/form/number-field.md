@@ -18,8 +18,30 @@ eleventyNavigation:
 `<sl-number-field>` is an input for numeric values. It supports minimum and maximum bounds, a step
 increment, optional step buttons, and locale-aware formatting for currencies, percentages and units.
 
+Use a number field when:
+
+- users adjust a value in steps within a well-defined, preferably small, range, such as a quantity,
+  a measurement or a numeric setting; the step buttons help avoid typing errors;
+- the value needs formatting, such as a currency symbol, a percentage sign or a unit, so users
+  recognise what they are entering.
+
+When users choose from a small, fixed set of numbers, use a [select](/components/form/select)
+instead: it is quicker and rules out invalid values. For free-form text, use a
+[text field](/components/form/text-field).
+
 Wrap it in an [`<sl-form-field>`](/components/form/form-field) to add a label, hint and validation
-messages.
+messages. Without a form field or label, give it an accessible name with `aria-label`.
+
+The field validates the value against `min` and `max`, and shows an error when the text is not a
+valid number. The value is formatted, with thousand separators for example, when the field loses
+focus.
+
+### Keyboard interactions
+
+| Key        | Action                                                       |
+| ---------- | ------------------------------------------------------------ |
+| Arrow up   | Increases the value by `step` (1 by default), up to `max`.   |
+| Arrow down | Decreases the value by `step` (1 by default), down to `min`. |
 
 ### Anatomy
 
@@ -69,13 +91,22 @@ so you can format the value as a currency, percentage or unit.
 <sl-number-field format-options='{"style":"unit","unit":"kilometer"}' placeholder="Distance"></sl-number-field>
 ```
 
+### Required
+
+Add `required` so the field must have a value. Inside an `<sl-form>`, the error message appears when
+validation runs.
+
+```html {.example .show-source}
+<sl-form>
+  <sl-form-field label="Number of students">
+    <sl-number-field max="30" min="1" required></sl-number-field>
+  </sl-form-field>
+</sl-form>
+```
+
 ### Disabled and readonly
 
 ```html {.example .show-source .vertical}
 <sl-number-field value="42" disabled></sl-number-field>
 <sl-number-field value="42" readonly></sl-number-field>
 ```
-
-## API
-
-See the [API reference](/api-reference/sl-number-field) for all attributes and properties.

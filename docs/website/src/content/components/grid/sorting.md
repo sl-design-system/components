@@ -38,7 +38,3 @@ otherwise managed data, provide a `dataSource` instead and the grid will ask it 
   grid.dataSource = new ArrayListDataSource(students);
 </script>
 ```
-
-## API
-
-See the [API reference](/api-reference/sl-grid-sort-column) for all attributes and properties.

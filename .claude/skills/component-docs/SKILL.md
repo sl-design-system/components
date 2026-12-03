@@ -109,6 +109,9 @@ Start the body with one or two sentences that say what the component is and when
 - The example shows the component in its most common, default form, with realistic content (no "Lorem ipsum", no "Foo").
 - Always use `{.example .show-source}` here, so readers see both the result and the code.
 - If the component needs data from JavaScript, put a `<script type="module">` in the same block; it runs in the example.
+  A script in a live example can only import packages that the import map in `docs/website/src/includes/base.njk` lists (they are re-exported from `docs/website/src/js/main.js`); add both when you need another one.
+  Make the block code-only when that isn't worth it, such as for an example that needs `lit`.
+- Live examples and anatomies can only use components registered in `main.js`, and icons registered there or in the theme.
 
 ### Usage
 
@@ -117,7 +120,8 @@ Start the body with one or two sentences that say what the component is and when
 - what problem it solves, and when to choose a related component instead (link to it);
 - how content goes in (slots, a data source) when that is not obvious;
 - guidance and pitfalls, with `::: info` … `:::` for an important note (rendered as an `<sl-callout>`);
-- accessibility guidance that applies to every use, such as how to give an icon-only button an accessible name.
+- accessibility guidance that applies to every use, such as how to give an icon-only button an accessible name;
+- for a component with more than Tab and Enter/Space to operate it, a `### Keyboard interactions` subsection with a table of keys and what they do.
 
 End Usage with `### Anatomy`, which labels the visible parts of the component on a live instance:
 

@@ -33,7 +33,3 @@ Grouping organises rows under collapsible group headers. To enable it, provide t
 
 The grid renders a header for each group, which users can collapse and expand. For full control over
 how a group header looks, set the grid's `groupHeaderRenderer` property.
-
-## API
-
-See the [API reference](/api-reference/sl-grid) for all attributes and properties.

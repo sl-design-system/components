@@ -9,19 +9,46 @@ eleventyNavigation:
   parent: Actions
 ---
 
+`<sl-button>` gives users a clear way to trigger an action, such as saving changes or submitting a form.
+
 ```html {.example .show-source}
 <sl-button>Button</sl-button>
 ```
 
 ## Usage
 
-Buttons should be used in user interfaces when you want to provide users with a clear and actionable way to interact with a webpage, application, or device.
+Use a button when users need a clear and actionable way to start an operation in the interface.
+For example, a "Submit" button in a form sends the user's input to a server, and a "Save" button saves changes in an application.
 
-Buttons are used to trigger specific actions or functions. For example, you can use a "Submit" button in a form to send user input to a server, or a "Save" button to save changes in an application.
+Do not use buttons for the items of a navigation or dropdown menu: buttons make menus look bulky. Use a [menu](/components/overlay/menu) or links instead.
 
 ::: info
 Do not disable a button by default and leave it up to the user to figure out why the action is unavailable. Instead, provide an explanation using a tooltip or by including helper text next to the button.
 :::
+
+The `variant` says what kind of action it is, and the `fill` how essential it is.
+Use a primary, solid button only once per section, for the main call to action; other combinations can appear more often. For example, on a page where the user confirms the participants of an activity:
+
+- "Confirm participants" is primary and solid: it is the next step in the user flow and the reason the user is on the page.
+- "Back" or "Cancel" is primary and outline: part of the main flow, but a secondary action.
+- "Upload CSV" is secondary and outline: not part of the main flow, but it needs some emphasis.
+- "Remove" is danger and outline: a destructive action outside the main flow.
+
+When writing the label:
+
+- Keep it short: ideally one or two words, at most four words and fewer than 20 characters.
+- Start with a verb that describes the action, and make the result clear, using the same wording as elsewhere in the experience.
+- Use sentence case, and leave out punctuation, exclamation points and emojis.
+
+The button renders a native `<button>` element in its shadow DOM, so it is focusable and users activate it with Enter or Space.
+After activation, move the focus to where the user continues: into a dialog the button opens, back to the button that opened a dialog when it closes, or to the start of the next step in a wizard. When the action does not change the context, such as "Apply", the focus stays on the button.
+
+Give the button an accessible name when it has no visible text, see [Icon](#icon). You can also use these ARIA attributes on `<sl-button>`:
+
+- `aria-label`: the name of an icon-only button, when you do not use a tooltip.
+- `aria-labelledby`: the `id` of another element that serves as the label.
+- `aria-describedby`: the `id` of an element with extra explanation. A label should be concise, where a description gives more information, such as "Items in the trash will be permanently removed after 30 days." for a "Move to trash" button.
+- `aria-disabled`: announces the button as disabled while keeping it focusable, see [Disabled](#disabled).
 
 ### Anatomy
 
@@ -158,21 +185,18 @@ You can read more on the difference and in which scenarios which option might be
 
 ### Icon
 
-Icon buttons are used for actions that can be represented by an icon, such as "close" or "edit". Always provide a text label for accessibility, either through an `<sl-tooltip>` or using `aria-label`.
+Icon buttons are used for actions that can be represented by an icon, such as "close" or "edit". An icon-only button has no visible text, so always give it an accessible name. Use the `tooltip` attribute: on an icon-only button the tooltip becomes the button's label, on a button with text it becomes its description. Alternatively, use `aria-label`.
 
-```html {.example}
-<sl-button-bar>
-  <sl-button aria-labelledby="icon-button-tooltip">
-    <sl-icon name="face-smile"></sl-icon>
-  </sl-button>
-  <sl-button aria-labelledby="icon-button-tooltip" fill="outline">
-    <sl-icon name="face-smile"></sl-icon>
-  </sl-button>
-  <sl-button aria-labelledby="icon-button-tooltip" fill="ghost">
-    <sl-icon name="face-smile"></sl-icon>
-  </sl-button>
-  <sl-tooltip id="icon-button-tooltip">Smile!</sl-tooltip>
-</sl-button-bar>
+```html {.example .show-source .horizontal}
+<sl-button tooltip="Edit">
+  <sl-icon name="far-pen"></sl-icon>
+</sl-button>
+<sl-button fill="outline" tooltip="Edit">
+  <sl-icon name="far-pen"></sl-icon>
+</sl-button>
+<sl-button fill="ghost" tooltip="Edit">
+  <sl-icon name="far-pen"></sl-icon>
+</sl-button>
 ```
 
 ### Command
@@ -195,29 +219,3 @@ Custom elements cannot use the same commands as native elements, but they can de
   <sl-button command="--close" commandfor="invoker-dialog" slot="primary-actions"> Close </sl-button>
 </sl-dialog>
 ```
-
-## Accessibility
-
-The button component renders a native `<button>` element in its shadow DOM, ensuring proper keyboard navigation and screen reader support.
-
-When the button only has an icon and no visible text, make sure to provide an accessible name using `aria-label` or by associating it with a tooltip:
-
-```html
-<sl-button aria-describedby="tooltip">
-  <sl-icon name="face-smile"></sl-icon>
-</sl-button>
-<sl-tooltip id="tooltip">Smile!</sl-tooltip>
-```
-
-### ARIA
-
-The following ARIA attributes can be used with the button component:
-
-| Attribute          | Description                                                                                                                                                                             |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `aria-label`       | To be used when the button is icon-only and its meaning is clear.                                                                                                                       |
-| `aria-labelledby`  | When a different element serves as the label, for example in the case of an icon-only button that has a label outside the button, this property can be set to the `id` of that element. |
-| `aria-describedby` | When the button needs extra explanation or description you can reference this element here by the `id`.                                                                                 |
-| `aria-disabled`    | Announces the button as disabled with a screenreader. See [Disabled](#disabled) for more explanation.                                                                                   |
-
-There is a subtle difference between `aria-labelledby` and `aria-describedby`: a label should be concise, where a description is intended to provide more verbose information. A description can for example be "Items in the trash will be permanently removed after 30 days." to explain what (delayed) effect a "Move to trash" button has.

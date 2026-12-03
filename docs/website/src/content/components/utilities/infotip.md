@@ -1,32 +1,87 @@
 ---
 title: Infotip
 description: An info button that opens a popover with extra information.
-layout: docs
+layout: component
 eleventyNavigation:
   key: Infotip
   parent: Utilities
 ---
 
+`<sl-infotip>` is an info icon button that reveals additional information in a popover, most often
+next to the label of a form field.
+
 ```html {.example .show-source}
-<sl-infotip>This field requires a unique identifier used for account login.</sl-infotip>
+<sl-form-field>
+  <sl-label>
+    Username
+    <sl-infotip slot="infotip">This field requires a unique identifier used for account login.</sl-infotip>
+  </sl-label>
+  <sl-text-field placeholder="Username"></sl-text-field>
+</sl-form-field>
 ```
 
 ## Usage
 
-`<sl-infotip>` is an info icon button that reveals additional information in a popover. Use it to
-offer optional, supporting context next to a label or piece of content — without cluttering the
-interface.
+Use an infotip to offer optional, supporting context next to a label or piece of content, without
+cluttering the interface. Information that every user needs belongs in the interface itself, for
+example as the hint of a form field.
 
-The content of the popover is slotted, so it can be plain text or richer markup.
+The infotip is designed for the `infotip` slot of `<sl-label>`. There it sits next to the label
+text, and the form field links its content to the form control with `aria-describedby`, so screen
+readers announce the information when the control gets focus.
+
+The content of the popover goes in the default slot, so it can be plain text or richer markup. The
+popover does not block the rest of the page: users can keep working while it is open, and it closes
+when they click outside it.
+
+### Accessibility
+
+The trigger button has the accessible name "More information". When the infotip is not inside a
+form field label, set `describes` to what it is about, so the name becomes "More information about
+…" and users can tell several infotips apart.
+
+### Keyboard interactions
+
+| Key               | Action                                  |
+| ----------------- | --------------------------------------- |
+| `Tab`             | Moves focus to the trigger button.      |
+| `Enter` / `Space` | Opens or closes the popover.            |
+| `Escape`          | Closes the popover.                     |
+
+### Anatomy
+
+<doc-component-anatomy>
+  <sl-infotip size="lg">Your username is used to sign in.</sl-infotip>
+  <doc-component-anatomy-item selector="::part(button)" heading="Trigger button">
+    Opens and closes the popover with the extra information.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item selector="sl-icon" heading="Icon">
+    Shows that more information is available; an info icon unless you provide your own.
+  </doc-component-anatomy-item>
+</doc-component-anatomy>
+
+When opened, the infotip shows its content in a popover above the trigger button.
 
 ## Examples
 
-### Basic
+### Size
 
-Activate the icon button to toggle the popover.
+Use the `size` attribute to change the size of the trigger button: `sm`, `md` (default) or `lg`.
+
+```html {.example .show-source .horizontal}
+<sl-infotip size="sm">A small infotip.</sl-infotip>
+<sl-infotip size="md">A medium infotip.</sl-infotip>
+<sl-infotip size="lg">A large infotip.</sl-infotip>
+```
+
+### Describes
+
+Use the `describes` attribute to name what the infotip is about in the accessible name of its
+button, when it is not part of a form field label.
 
 ```html {.example .show-source}
-<sl-infotip>This field requires a unique identifier used for account login.</sl-infotip>
+<span>Opening hours</span>
+<sl-infotip describes="opening hours">The office is closed on public holidays.</sl-infotip>
 ```
 
 ### Custom icon
@@ -54,24 +109,3 @@ The default slot accepts any markup, not just text.
   </ul>
 </sl-infotip>
 ```
-
-### In a form label
-
-The infotip is designed to be used in the `infotip` slot of `<sl-label>`, so it sits neatly next to
-the label text of a form field.
-
-```html
-<sl-form-field>
-  <sl-label>
-    Username
-    <sl-infotip slot="infotip">A unique identifier used for account login.</sl-infotip>
-  </sl-label>
-  <sl-text-field placeholder="Username"></sl-text-field>
-</sl-form-field>
-```
-
-## API
-
-`<sl-infotip>` exposes a default slot for the popover content and an `icon` slot for the trigger
-icon. See the [source on GitHub](https://github.com/sl-design-system/components/tree/main/packages/components/infotip)
-for the full API.

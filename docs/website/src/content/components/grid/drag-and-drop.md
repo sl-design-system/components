@@ -27,11 +27,20 @@ The grid lets users reorder rows by dragging. The easiest way to enable this is 
 
 ## Controlling drag behaviour
 
-For finer control you can set the `draggable-rows` property yourself (`between`, `on-top` or
-`on-grid`), and use the `dropFilter` property to decide which rows may be dropped where. The grid
-dispatches a drop event you can use to update the underlying data.
+For finer control you can set the `draggable-rows` attribute yourself:
 
-## API
+`between`
+: Rows can be dropped between other rows, to reorder them.
 
-See the API reference for [`sl-grid`](/api-reference/sl-grid) and
-[`sl-grid-drag-handle-column`](/api-reference/sl-grid-drag-handle-column).
+`on-top`
+: Rows can be dropped on top of other rows, for example to group them.
+
+`between-or-on-top`
+: Both; the `dropFilter` decides which one applies to a row.
+
+`on-grid`
+: Rows can be dropped anywhere on the grid.
+
+Use the `dropFilter` property to decide which rows are valid drop targets. The grid dispatches
+`sl-grid-dragstart`, `sl-grid-dragend` and `sl-grid-drop` events; use `sl-grid-drop` to update the
+underlying data.

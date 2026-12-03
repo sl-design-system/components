@@ -7,24 +7,36 @@ eleventyNavigation:
   parent: Actions
 ---
 
+`<sl-switch>` turns a single setting on or off, with the change taking effect immediately.
+
 ```html {.example .show-source}
 <sl-switch>Enable notifications</sl-switch>
 ```
 
 ## Usage
 
-`<sl-switch>` is a single on/off toggle. Use it for settings that take effect immediately, such as
-enabling a feature. When the choice is part of a form that is submitted later, a
-[checkbox](/components/form/checkbox) is usually more appropriate.
+Use a switch for a binary setting that users can control effortlessly, and that takes effect as soon as it is toggled, such as enabling a feature. Users see the result of the change right away.
 
-The label goes in the default slot.
+When the choice is part of a form that is submitted later, a [checkbox](/components/form/checkbox) is usually more appropriate. To show or hide part of the interface, such as expanding a drawer or showing a menu, use a [toggle button](/components/actions/toggle-button) instead.
+
+The label goes in the default slot. Keep it short; put a longer explanation of what happens when the setting is turned on or off in the `description` slot.
+
+Users move the focus to the switch with Tab, and toggle it with Space or Enter.
+
+A switch without a visible label needs an accessible name: use `aria-label`, or the `tooltip` attribute, which labels the switch when nothing else does. When several switches share one heading, you can point `aria-labelledby` to it.
 
 ### Anatomy
 
 <doc-component-anatomy>
-  <sl-switch checked size="lg">Enable notifications</sl-switch>
-  <doc-component-anatomy-item selector="label" heading="Label">
+  <sl-switch checked size="lg">
+    Dyslexia-friendly font
+    <span slot="description">Shows all text in a typeface that makes letters easier to tell apart.</span>
+  </sl-switch>
+  <doc-component-anatomy-item selector="::part(label)" heading="Label">
     Describes the setting that the switch turns on or off.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item selector="::part(description)" heading="Description" optional>
+    Explains what happens when the setting is turned on or off.
   </doc-component-anatomy-item>
   <doc-component-anatomy-item selector="::part(track)" heading="Track">
     Shows whether the setting is on or off through its position and color.
@@ -51,19 +63,59 @@ The label goes in the default slot.
 <sl-switch checked>On by default</sl-switch>
 ```
 
-### Reverse
+### Size
 
-Add `reverse` to place the label before the toggle (for example to align it with other controls).
+Use the `size` attribute to change the size: `sm`, `md` (the default) or `lg`. The small switch has no icon in its handle.
+
+```html {.example .show-source .vertical}
+<sl-switch size="sm">Small</sl-switch>
+<sl-switch size="md">Medium</sl-switch>
+<sl-switch size="lg">Large</sl-switch>
+```
+
+### Description
+
+Put extra information in the `description` slot, below the label. Use it instead of a label that spans several lines.
 
 ```html {.example .show-source}
-<sl-switch reverse>Label on the left</sl-switch>
+<sl-switch>
+  Personalized practice suggestions
+  <span slot="description">We look at which exercises you find difficult to suggest what to practice next.</span>
+</sl-switch>
+```
+
+### Infotip
+
+Put an `<sl-infotip>` in the `infotip` slot to give more background on the setting, next to the label.
+
+```html {.example .show-source}
+<sl-switch>
+  Personalized practice suggestions
+  <sl-infotip slot="infotip">Your answers stay within your school, and are kept for the length of the school year.</sl-infotip>
+</sl-switch>
+```
+
+### Reverse
+
+By default the label comes before the toggle. Add `reverse` to show the toggle before the label. It is not meant for regular use, but is available for specific designs, such as inside a form field.
+
+```html {.example .show-source}
+<sl-switch reverse>Toggle before the label</sl-switch>
 ```
 
 ### Disabled
 
+Use the `disabled` attribute to disable a switch: it is dimmed, cannot be toggled and is taken out of the tab order.
+
 ```html {.example .show-source .vertical}
 <sl-switch disabled>Off</sl-switch>
 <sl-switch disabled checked>On</sl-switch>
+```
+
+Use `aria-disabled="true"` instead when the switch should stay focusable, for example to explain with a tooltip why it is disabled. It looks disabled and is announced as disabled, but stays in the tab order. When you use `disabled` there is no need to also add `aria-disabled`.
+
+```html {.example .show-source}
+<sl-switch aria-disabled="true" tooltip="Only your teacher can change this setting.">Share my results</sl-switch>
 ```
 
 ### Custom icons
@@ -73,7 +125,3 @@ Use the `icon-on` and `icon-off` attributes to show an icon inside the toggle fo
 ```html {.example .show-source}
 <sl-switch icon-on="fas-moon-stars" icon-off="fas-sun-bright" aria-label="Dark mode"></sl-switch>
 ```
-
-## API
-
-See the [API reference](/api-reference/sl-switch) for all attributes and properties.

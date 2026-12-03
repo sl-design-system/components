@@ -17,8 +17,33 @@ eleventyNavigation:
 rough layout up front reduces the perceived loading time and avoids large layout shifts when the
 real content arrives.
 
-Size a skeleton with regular CSS (`width`/`height` or `inline-size`/`block-size`) so it matches the
-content it stands in for.
+Use a skeleton:
+
+- while data is being fetched, for example a skeleton list before the actual items load;
+- during page transitions or navigation, to show that content is on its way;
+- as a placeholder for images that take time to load.
+
+Don't use a skeleton when it might mislead users, such as for content or a feature that won't load.
+For a short wait that doesn't replace content, use a [spinner](/components/status/spinner); when
+you can measure the progress of a task, use a [progress bar](/components/status/progress-bar).
+
+A skeleton is a block element, so it takes the full width of its container. Size it with regular CSS
+(`width`/`height` or `inline-size`/`block-size`) so it matches the content it stands in for.
+
+A skeleton sets `aria-busy="true"` on itself. Use `aria-label` to tell screen reader users what is
+loading, on the skeleton itself or on an element that wraps a group of skeletons, such as
+`<section aria-label="Loading subjects">`. The loading animation only plays when the user has not
+asked for reduced motion.
+
+### Anatomy
+
+<doc-component-anatomy>
+  <sl-skeleton style="width: 240px; height: 1rem;"></sl-skeleton>
+  <doc-component-anatomy-item selector="" heading="Placeholder">
+    Takes the shape and size of the content that is loading, and animates to show that it is on its
+    way.
+  </doc-component-anatomy-item>
+</doc-component-anatomy>
 
 ## Examples
 
@@ -45,18 +70,15 @@ Use `variant="circle"` for avatars and other round content. By default the skele
 
 ### Composing a placeholder
 
-Combine several skeletons to mirror the layout of the content that is loading.
+Combine several skeletons to mirror the layout of the content that is loading, and label the group
+with `aria-label` on the wrapping element.
 
 ```html {.example .show-source}
-<div style="display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0.5rem 0.75rem; width: 60%;">
+<section aria-label="Loading profile" style="display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0.5rem 0.75rem; width: 60%;">
   <sl-skeleton variant="circle" style="width: 2.5rem; height: 2.5rem;"></sl-skeleton>
   <sl-skeleton style="height: 1.25rem;"></sl-skeleton>
   <sl-skeleton style="grid-column: 1 / -1; height: 1rem;"></sl-skeleton>
   <sl-skeleton style="grid-column: 1 / -1; width: 80%; height: 1rem;"></sl-skeleton>
   <sl-skeleton style="grid-column: 1 / -1; width: 60%; height: 1rem;"></sl-skeleton>
-</div>
+</section>
 ```
-
-## API
-
-See the [API reference](/api-reference/sl-skeleton) for all attributes and properties.

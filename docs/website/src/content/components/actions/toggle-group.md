@@ -9,8 +9,10 @@ eleventyNavigation:
   parent: Actions
 ---
 
+`<sl-toggle-group>` connects a few related toggle buttons into one control, from which users pick one or more options, such as the text alignment in an editor.
+
 ```html {.example .show-source}
-<sl-toggle-group>
+<sl-toggle-group aria-label="Text alignment">
   <sl-toggle-button aria-label="Align left">
     <sl-icon name="far-align-left" slot="default"></sl-icon>
     <sl-icon name="fas-align-left" slot="pressed"></sl-icon>
@@ -28,13 +30,32 @@ eleventyNavigation:
 
 ## Usage
 
-Use a toggle group to present a set of mutually exclusive or independently selectable options as a row of connected buttons. Common use cases include text alignment controls, view-mode selectors, and filter options.
+Use a toggle group to present a set of related options as a row of connected buttons, with clear feedback on which option is active. Common use cases include text alignment controls, view-mode selectors (such as list, table or chart), and filter options.
 
 By default, only one button in the group can be active at a time. The group automatically deactivates the other buttons when a new one is pressed. Use the `multiple` attribute when users should be able to select more than one option at the same time, such as text formatting controls (bold, italic, underline).
 
-Avoid using toggle groups for unrelated actions. If the buttons perform actions that aren't directly related, consider using a button group or individual buttons instead.
+Toggle groups are best suited for immediate, in-page state changes, where the interface reflects each change right away. If the selection needs to persist across sessions or navigation, use checkboxes, radio buttons, or a settings menu instead.
 
-Toggle groups are best suited for immediate, in-page state changes. If the selection needs to persist across sessions or navigation, use checkboxes, radio buttons, or a settings menu instead.
+Avoid using toggle groups for unrelated actions. If the buttons perform actions that aren't directly related or affect different parts of the interface, users may think they are connected; use a [button bar](/components/actions/button-bar) or individual buttons instead.
+
+Buttons can show an icon, a text label, or both. Icon-only buttons are compact and work well for familiar actions; text labels are clearer; combine both for important or less familiar options. Unpressed buttons show an outline icon and pressed buttons a filled one, and a text-only button shows a check mark when it is pressed.
+
+A pre-selected option should reflect a recommended choice or the user's earlier selection.
+
+The toggle group has the `group` role, and tells assistive technologies whether users can select one option or more. Give the group a name with `aria-label`, or with `aria-labelledby` when a heading on the page already describes it.
+
+Each `<sl-toggle-button>` needs its own accessible name. For icon-only buttons, use the `tooltip` attribute or `aria-label` on the button. See the [toggle button](/components/actions/toggle-button) for more on labeling.
+
+### Keyboard interactions
+
+Only one button in the group is in the tab sequence at a time. Users move between the buttons with the arrow keys.
+
+| Key                       | Action                                                                                                     |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Tab                       | Moves the focus into the group, or out of it to the next focusable element.                                |
+| Arrow Right / Arrow Left  | Moves the focus to the next or previous button. From the last button, the focus wraps to the first.        |
+| Home / End                | Moves the focus to the first or last button.                                                               |
+| Space / Enter             | Presses or releases the focused button. Without `multiple`, pressing it releases the other buttons.        |
 
 ### Anatomy
 
@@ -230,20 +251,32 @@ Combine an icon and a text label within each button to provide both visual recog
 ```html {.example}
 <sl-toggle-group>
   <sl-toggle-button>
-    <sl-icon name="face-smile" slot="default"></sl-icon>
-    <sl-icon name="fas-face-smile" slot="pressed"></sl-icon>
-    Easy
+    <sl-icon name="far-align-left" slot="default"></sl-icon>
+    <sl-icon name="fas-align-left" slot="pressed"></sl-icon>
+    Left
   </sl-toggle-button>
   <sl-toggle-button>
-    <sl-icon name="star" slot="default"></sl-icon>
-    <sl-icon name="fas-star" slot="pressed"></sl-icon>
-    Medium
+    <sl-icon name="far-align-justify" slot="default"></sl-icon>
+    <sl-icon name="fas-align-justify" slot="pressed"></sl-icon>
+    Justify
   </sl-toggle-button>
   <sl-toggle-button>
-    <sl-icon name="far-medal" slot="default"></sl-icon>
-    <sl-icon name="fas-medal" slot="pressed"></sl-icon>
-    Hard
+    <sl-icon name="far-align-right" slot="default"></sl-icon>
+    <sl-icon name="fas-align-right" slot="pressed"></sl-icon>
+    Right
   </sl-toggle-button>
+</sl-toggle-group>
+```
+
+### Chips
+
+Use the `chips` attribute to render the buttons with space between them instead of as one connected row. Combine it with `shape="pill"` and `multiple` for a set of filter chips.
+
+```html {.example}
+<sl-toggle-group aria-label="Subjects" chips multiple shape="pill">
+  <sl-toggle-button>Science</sl-toggle-button>
+  <sl-toggle-button pressed>Math</sl-toggle-button>
+  <sl-toggle-button>History</sl-toggle-button>
 </sl-toggle-group>
 ```
 
@@ -267,27 +300,3 @@ Use the `disabled` attribute to disable the entire group and all of its buttons 
   </sl-toggle-button>
 </sl-toggle-group>
 ```
-
-## Accessibility
-
-The toggle group sets `role="region"` on its host element and manages keyboard navigation between buttons using a roving tab index. This means only one button in the group is in the tab sequence at a time, and users can move between buttons using the arrow keys.
-
-When icon-only buttons are used, each `<sl-toggle-button>` must have an accessible name. Use `aria-label` directly on the button or associate it with a tooltip.
-
-### ARIA
-
-The following ARIA attributes can be used on `<sl-toggle-button>` elements inside the group:
-
-| Attribute      | Description                                                                                             |
-| -------------- | ------------------------------------------------------------------------------------------------------- |
-| `aria-label`   | Provides an accessible name for icon-only buttons where no visible text label is present.               |
-| `aria-pressed` | Managed automatically by the component to reflect the button's pressed state to assistive technologies. |
-
-### Keyboard interaction
-
-| Key           | Behavior                                         |
-| ------------- | ------------------------------------------------ |
-| `Tab`         | Moves focus into and out of the toggle group.    |
-| `Arrow Left`  | Moves focus to the previous button in the group. |
-| `Arrow Right` | Moves focus to the next button in the group.     |
-| `Space`       | Toggles the currently focused button.            |

@@ -7,21 +7,41 @@ eleventyNavigation:
   parent: Navigation
 ---
 
+`<sl-breadcrumbs>` shows where the current page sits in the hierarchy of your application, and lets
+the user navigate back up to a parent level.
+
 ```html {.example .show-source}
 <sl-breadcrumbs>
-  <a href="/products">Products</a>
-  <a href="/products/books">Books</a>
-  <a href="/products/books/123">The Great Gatsby</a>
+  <a href="javascript:void(0)">Courses</a>
+  <a href="javascript:void(0)">Mathematics</a>
+  <a href="javascript:void(0)">Fractions</a>
 </sl-breadcrumbs>
 ```
 
 ## Usage
 
-`<sl-breadcrumbs>` shows the path to the current page and lets the user navigate back up the
-hierarchy. By default it prepends a link to the home page.
+Use breadcrumbs to show the structure of a product with several levels of hierarchy, usually at the
+top of the page. Each link is a level in the hierarchy. Don't use them:
 
-Provide the trail as plain `<a>` elements in the default slot; the component adds the separators and,
-on small screens, collapses the middle of the trail to save space.
+- when the product has only one or two levels; users find their way without breadcrumbs, and the
+  trail only adds clutter;
+- to show the path the user took during their session. Users jump between sections, search or follow
+  external links; breadcrumbs show the hierarchy, not the history.
+
+Provide the trail as plain `<a>` elements in the default slot, from the top level down to the current
+page. The component prepends a link to the home page, adds the separators and marks the last link as
+the current page with `aria-current="page"`. The separators are hidden from screen readers and can't
+be clicked.
+
+The component has the `navigation` role and the accessible name "Breadcrumb trail". When a page has
+more than one set of breadcrumbs, give each a distinct `aria-label`.
+
+When there are more than three links, only the last three are shown and the others move into a menu
+behind a "More breadcrumbs" button. On screens of 600px or narrower, only the last two links are shown
+and the home link shows only its icon. A link that is too long for the available space is truncated
+and gets a tooltip with the full text.
+
+Users move through the links with `Tab` and `Shift+Tab`, and follow a link with `Enter`.
 
 ### Anatomy
 
@@ -52,26 +72,14 @@ on small screens, collapses the middle of the trail to save space.
 
 ## Examples
 
-### Basic
-
-A home link is shown first, followed by the breadcrumbs you provide.
-
-```html {.example .show-source}
-<sl-breadcrumbs>
-  <a href="javascript:void(0)">Lorem</a>
-  <a href="javascript:void(0)">Ipsum</a>
-  <a href="javascript:void(0)">Dolor</a>
-</sl-breadcrumbs>
-```
-
 ### Without the home link
 
 Add `no-home` to omit the automatic home link.
 
 ```html {.example .show-source}
 <sl-breadcrumbs no-home>
-  <a href="javascript:void(0)">Lorem</a>
-  <a href="javascript:void(0)">Ipsum</a>
+  <a href="javascript:void(0)">Courses</a>
+  <a href="javascript:void(0)">Mathematics</a>
 </sl-breadcrumbs>
 ```
 
@@ -81,24 +89,41 @@ Add `hide-home-label` to show only the home icon, without the "Home" text.
 
 ```html {.example .show-source}
 <sl-breadcrumbs hide-home-label>
-  <a href="javascript:void(0)">Lorem</a>
-  <a href="javascript:void(0)">Ipsum</a>
+  <a href="javascript:void(0)">Courses</a>
+  <a href="javascript:void(0)">Mathematics</a>
+</sl-breadcrumbs>
+```
+
+### Home URL
+
+The home link goes to `/` by default. Use `home-url` to change it, or put your own link in the `home`
+slot.
+
+```html {.example .show-source .vertical}
+<sl-breadcrumbs home-url="/dashboard">
+  <a href="javascript:void(0)">Courses</a>
+  <a href="javascript:void(0)">Mathematics</a>
+</sl-breadcrumbs>
+<sl-breadcrumbs>
+  <a href="javascript:void(0)" slot="home"><sl-icon name="home-blank"></sl-icon> My school</a>
+  <a href="javascript:void(0)">Courses</a>
+  <a href="javascript:void(0)">Mathematics</a>
 </sl-breadcrumbs>
 ```
 
 ### Collapsing
 
-When the trail is too long to fit, the middle items collapse behind a menu so the first and last
-remain visible.
+When there are more than three links, the first ones collapse into a menu so the last three remain
+visible.
 
 ```html {.example .show-source}
 <sl-breadcrumbs>
-  <a href="javascript:void(0)">Lorem</a>
-  <a href="javascript:void(0)">Ipsum</a>
-  <a href="javascript:void(0)">Dolor</a>
-  <a href="javascript:void(0)">Sit</a>
-  <a href="javascript:void(0)">Amet</a>
-  <a href="javascript:void(0)">Consectetur</a>
+  <a href="javascript:void(0)">Courses</a>
+  <a href="javascript:void(0)">Mathematics</a>
+  <a href="javascript:void(0)">Year 7</a>
+  <a href="javascript:void(0)">Numbers</a>
+  <a href="javascript:void(0)">Fractions</a>
+  <a href="javascript:void(0)">Adding fractions</a>
 </sl-breadcrumbs>
 ```
 
@@ -106,15 +131,9 @@ remain visible.
 
 Use the `inverted` attribute on dark backgrounds.
 
-```html {.example .show-source}
-<div style="background: var(--sl-color-palette-grey-900); padding: var(--sl-size-200);">
-  <sl-breadcrumbs inverted>
-    <a href="javascript:void(0)">Lorem</a>
-    <a href="javascript:void(0)">Ipsum</a>
-  </sl-breadcrumbs>
-</div>
+```html {.example .show-source .inverted}
+<sl-breadcrumbs inverted>
+  <a href="javascript:void(0)">Courses</a>
+  <a href="javascript:void(0)">Mathematics</a>
+</sl-breadcrumbs>
 ```
-
-## API
-
-See the [API reference](/api-reference/sl-breadcrumbs) for all attributes and properties.

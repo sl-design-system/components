@@ -9,7 +9,10 @@ eleventyNavigation:
   parent: Overlay
 ---
 
-```html {.example}
+`<sl-menu>` is a list of actions that appears on top of the page, as a dropdown or context menu,
+with `<sl-menu-item>` elements for the actions.
+
+```html {.example .show-source}
 <sl-menu>
   <sl-menu-item-group selects="single">
     <sl-menu-item selectable selected shortcut="$mod+Digit1">
@@ -45,7 +48,7 @@ eleventyNavigation:
     </sl-menu>
   </sl-menu-item>
   <hr />
-  <sl-menu-item disabled>
+  <sl-menu-item aria-disabled="true">
     <sl-icon name="far-pen"></sl-icon>
     Rename...
   </sl-menu-item>
@@ -60,19 +63,36 @@ eleventyNavigation:
 
 A menu provides relevant actions based on the user's current selection, enhancing usability by offering quick access to necessary options and reducing cognitive load.
 
-Use a menu to surface contextual actions tied to an element — for example, to view details, rename, or access settings — without cluttering the interface with repetitive controls.
+Use a menu to surface contextual actions tied to an element — for example, to view details, rename, or access settings — without cluttering the interface with repetitive controls. This works well for repeated elements such as cards or table rows, where showing every action on every item would make the interface busy.
 
 ::: info
 Do not use a menu as the primary means of navigation. Hiding core features in a menu reduces discoverability and can confuse users who expect them to be visible and accessible at all times.
 :::
 
-Avoid nesting more than two levels of submenus; exceeding three levels in total overwhelms users and makes navigation difficult.
+A menu is a popover: it is hidden until something opens it. In most cases you don't use `<sl-menu>` on its own, but through a [menu button](/components/actions/menu-button), which opens the menu when the user clicks the button and needs no JavaScript.
+
+Organize the items so users find actions quickly:
+
+- Group related actions, separated by a divider, and give a group a heading when that helps users understand what its actions have in common.
+- Move related actions into a submenu to keep the menu short, for example "Save as", "Print" and "Export" under "File". Avoid nesting more than two levels of submenus; exceeding three levels in total overwhelms users and makes navigation difficult.
+- Show a keyboard shortcut next to frequently used actions, so experienced users can perform them without opening the menu.
+
+### Keyboard interactions
+
+| Key                     | What it does                                                                                       |
+| ----------------------- | -------------------------------------------------------------------------------------------------- |
+| `Space` / `Enter`       | Activates the focused item, or opens its submenu.                                                  |
+| `ArrowUp` / `ArrowDown` | Moves focus between items; wraps from the last item to the first and back.                        |
+| `Home` / `End`          | Moves focus to the first or last item.                                                             |
+| `ArrowRight`            | Opens the submenu of the focused item; focus moves to its first item.                              |
+| `ArrowLeft`             | Closes the current submenu; focus returns to the parent item.                                      |
+| `Escape`                | Closes the current submenu and returns focus to the parent item; in the top-level menu, closes it. |
 
 ### Anatomy
 
 <doc-component-anatomy>
   <sl-menu style="display: flex; margin: 0; opacity: 1; position: static;">
-    <sl-menu-item>
+    <sl-menu-item shortcut="F2">
       <sl-icon name="far-pen"></sl-icon>
       Rename...
     </sl-menu-item>
@@ -93,6 +113,9 @@ Avoid nesting more than two levels of submenus; exceeding three levels in total 
   </doc-component-anatomy-item>
   <doc-component-anatomy-item selector="sl-menu-item" heading="Menu item">
     A single action the user can choose.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item selector="kbd" heading="Shortcut" optional>
+    Shows the keyboard shortcut that performs the action without opening the menu.
   </doc-component-anatomy-item>
   <doc-component-anatomy-item selector="hr" heading="Divider" optional>
     Visually separates unrelated actions.
@@ -202,6 +225,29 @@ Add the `selectable` attribute to menu items to make them toggleable. Use the `s
 </sl-menu>
 ```
 
+### Switches
+
+Add the `switch` attribute to a menu item to show its selected state as a switch, for settings the user turns on or off. Use `selected` for the initial state.
+
+```html {.example}
+<sl-menu>
+  <sl-menu-item switch selected>Show weekends</sl-menu-item>
+  <sl-menu-item switch>Show week numbers</sl-menu-item>
+</sl-menu>
+```
+
+### Emphasis
+
+Set `emphasis="bold"` on the menu to give selected items a stronger highlight. The default is `subtle`.
+
+```html {.example}
+<sl-menu emphasis="bold" selects="single">
+  <sl-menu-item selectable selected>List</sl-menu-item>
+  <sl-menu-item selectable>Cards</sl-menu-item>
+  <sl-menu-item selectable>Grid</sl-menu-item>
+</sl-menu>
+```
+
 ### Shortcuts
 
 Use the `shortcut` attribute on a menu item to display a keyboard shortcut. Use `$mod` as a cross-platform modifier that resolves to `Ctrl` on Windows/Linux and `⌘` on macOS. Combine modifiers with `+`, for example `Shift+$mod+KeyZ`.
@@ -256,31 +302,15 @@ Nest an `<sl-menu>` in the `submenu` slot of a menu item to create a submenu. Av
 </sl-menu>
 ```
 
-### Disabled
+### Unavailable
 
-Use the `disabled` attribute to prevent interaction with individual menu items.
+Set `aria-disabled="true"` on a menu item that can't be used right now. The item is dimmed, can't be activated with the mouse or keyboard, and screen readers announce it as dimmed or unavailable. Adding `disabled` to a menu item has no effect.
+
+The item stays in the keyboard navigation order on purpose: skipping it would hide it from screen reader users, who would then not know the action exists. This follows the [ARIA Authoring Practices Guide on focusability of disabled controls](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/#kbd_disabled_controls).
 
 ```html {.example}
 <sl-menu>
   <sl-menu-item>Rename...</sl-menu-item>
-  <sl-menu-item disabled>Delete...</sl-menu-item>
+  <sl-menu-item aria-disabled="true">Delete...</sl-menu-item>
 </sl-menu>
 ```
-
-## Accessibility
-
-### Keyboard interactions
-
-| Key                     | Description                                                   |
-| ----------------------- | ------------------------------------------------------------- |
-| `Space` / `Enter`       | Activates the focused item. Also opens submenus.              |
-| `ArrowUp` / `ArrowDown` | Moves focus between items; wraps at the boundaries.           |
-| `ArrowRight`            | Opens a submenu; focus moves to its first item.               |
-| `ArrowLeft` / `Escape`  | Closes the current submenu; focus returns to the parent item. |
-
-### ARIA
-
-| Attribute       | Description                                                             |
-| --------------- | ----------------------------------------------------------------------- |
-| `aria-disabled` | Announces the item as disabled to screen readers.                       |
-| `aria-label`    | Use when the menu item has no visible text label (icon-only scenarios). |

@@ -7,16 +7,19 @@ eleventyNavigation:
   parent: Overlay
 ---
 
-```html
-<sl-button id="trigger">Toggle popover</sl-button>
+`<sl-popover>` is a lightweight container, anchored to an element, that appears on top of other
+content to show extra information or actions about that element.
 
-<sl-popover anchor="trigger" position="bottom">
+```html {.example .show-source}
+<sl-button id="popover-trigger">Toggle popover</sl-button>
+
+<sl-popover anchor="popover-trigger" position="bottom">
   <header>Hello! I am a popover.</header>
   <p>I can hold text, actions, or other rich content.</p>
 </sl-popover>
 
 <script type="module">
-  const button = document.getElementById('trigger');
+  const button = document.getElementById('popover-trigger');
   const popover = button.nextElementSibling;
 
   button.addEventListener('click', () => popover.togglePopover());
@@ -25,16 +28,35 @@ eleventyNavigation:
 
 ## Usage
 
-`<sl-popover>` is a lightweight, anchored container that appears on top of other content to show
-extra information or actions. Unlike a [dialog](/components/overlay/dialog) it is non-modal: the rest
-of the page stays interactive. Unlike a [tooltip](/components/overlay/tooltip) it can contain rich,
-interactive content.
+Use a popover to give more context or detailed information about an element, or to offer actions
+related to it, such as the details of an assignment next to its title. Unlike a
+[dialog](/components/overlay/dialog) it is non-modal: the rest of the page stays interactive.
+
+- For a brief tip or hint, use a [tooltip](/components/overlay/tooltip) instead. A popover goes
+  beyond a hint: it can have a header, several lines of text, and buttons or other interactive
+  elements.
+- Keep the content concise. When it becomes long or holds many interactions, switch to a
+  [dialog](/components/overlay/dialog) or a separate page.
 
 Anchor the popover to a trigger with the `anchor` attribute (the trigger's `id`), and control its
-placement with `position`.
+placement with `position`. The popover is built on the native
+[Popover API](https://developer.mozilla.org/en-US/docs/Web/API/Popover_API), so you toggle it by
+calling `togglePopover()` (or `showPopover()` / `hidePopover()`). It closes when the user presses
+Escape or clicks outside it.
 
-The popover is built on the native [Popover API](https://developer.mozilla.org/en-US/docs/Web/API/Popover_API),
-so you toggle it by calling `togglePopover()` (or `showPopover()` / `hidePopover()`).
+Screen reader support for popovers varies, so only use one when there is genuinely no room on the
+page, and test it well:
+
+- Place the popover directly after the element that opens it in the markup, so it comes next in
+  the reading order. The trigger gets an `aria-details` reference to the popover, but not every
+  screen reader lets users jump to it.
+- When the popover holds only plain text and its trigger is an `<sl-button>`, the popover becomes
+  the button's description while it is open, so screen readers read it out. For a long text, add
+  `no-describedby` and let users navigate to the text themselves.
+- Give a popover with a heading an accessible name with `aria-labelledby`, pointing at the `id` of
+  that heading.
+- Focus doesn't move into the popover by itself. Add `autofocus` to the first control in the
+  popover to move focus there when it opens.
 
 ### Anatomy
 
@@ -80,25 +102,43 @@ so you toggle it by calling `togglePopover()` (or `showPopover()` / `hidePopover
 ### Position
 
 Use the `position` attribute to place the popover relative to its anchor. Besides `top`, `right`,
-`bottom` and `left`, each side also has `-start` and `-end` variants.
+`bottom` (the default) and `left`, each side also has `-start` and `-end` variants. When there is
+not enough room, the popover moves to another side.
 
-```html
-<sl-popover anchor="trigger" position="right-start">…</sl-popover>
+```html {.example .show-source}
+<sl-button id="popover-position-trigger">Toggle popover</sl-button>
+
+<sl-popover anchor="popover-position-trigger" position="right-start">
+  This popover opens to the right of the button.
+</sl-popover>
+
+<script type="module">
+  const button = document.getElementById('popover-position-trigger');
+  const popover = button.nextElementSibling;
+
+  button.addEventListener('click', () => popover.togglePopover());
+</script>
 ```
 
 ### Rich content
 
 Because the popover is non-modal and accepts any markup, you can include headings, paragraphs and
-interactive controls such as buttons.
+interactive controls such as buttons. Label the popover with its heading, and use `autofocus` to
+move focus into it when it opens.
 
-```html
-<sl-popover anchor="trigger" position="bottom">
-  <header style="font: var(--sl-text-heading-sm);">Filters</header>
+```html {.example .show-source}
+<sl-button id="popover-rich-trigger">Show filters</sl-button>
+
+<sl-popover anchor="popover-rich-trigger" aria-labelledby="popover-rich-heading">
+  <header id="popover-rich-heading" style="font: var(--sl-text-heading-sm);">Filters</header>
   <p>Refine the results shown in the list.</p>
-  <sl-button variant="primary">Apply</sl-button>
+  <sl-button autofocus variant="primary">Apply</sl-button>
 </sl-popover>
+
+<script type="module">
+  const button = document.getElementById('popover-rich-trigger');
+  const popover = button.nextElementSibling;
+
+  button.addEventListener('click', () => popover.togglePopover());
+</script>
 ```
-
-## API
-
-See the [API reference](/api-reference/sl-popover) for all attributes and properties.

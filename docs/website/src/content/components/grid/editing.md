@@ -11,8 +11,9 @@ topic:
   summary: Edit cell values inline.
 ---
 
-The grid supports editing cell values inline. Use a column type that renders an editable control,
-such as `<sl-grid-text-field-column>`, which shows a text field in each cell of that column.
+The grid supports editing cell values inline. Use a column type that renders an editable control:
+`<sl-grid-text-field-column>` shows a text field in each cell of that column, and
+`<sl-grid-select-column>` a select.
 
 ## Editable columns
 
@@ -27,6 +28,27 @@ such as `<sl-grid-text-field-column>`, which shows a text field in each cell of 
 Editing a cell updates the corresponding property on the row's data object, so your underlying data
 stays in sync.
 
-## API
+## Select columns
 
-See the [API reference](/api-reference/sl-grid-text-field-column) for all attributes and properties.
+Use `<sl-grid-select-column>` when the value is one of a fixed set of options, and set the choices
+with its `options` property: an array of strings, or of `{ label, value }` objects.
+
+```html
+<sl-grid>
+  <sl-grid-column path="fullName" header="Student"></sl-grid-column>
+  <sl-grid-select-column path="status" header="Status"></sl-grid-select-column>
+</sl-grid>
+
+<script type="module">
+  const column = document.querySelector('sl-grid-select-column');
+  column.options = ['Available', 'Busy'];
+</script>
+```
+
+Screen reader users need to know which row a control belongs to, so give the column a
+`formControlLabel` function that returns the row context, such as the student's name. The control is
+then named after the column header and that context, for example "Status Ada Lovelace".
+
+```js
+column.formControlLabel = student => student.fullName;
+```

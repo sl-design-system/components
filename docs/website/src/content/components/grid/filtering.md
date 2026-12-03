@@ -38,7 +38,3 @@ You can pre-apply a filter by setting the column's `value` attribute.
 ```html
 <sl-grid-filter-column path="fullName" header="Student" value="ma"></sl-grid-filter-column>
 ```
-
-## API
-
-See the [API reference](/api-reference/sl-grid-filter-column) for all attributes and properties.

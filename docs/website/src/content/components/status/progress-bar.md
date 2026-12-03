@@ -17,8 +17,30 @@ eleventyNavigation:
 something is (for example an upload). When the duration is unknown, use the `indeterminate` state or
 a [spinner](/components/status/spinner) instead.
 
+Use a progress bar for:
+
+- long operations, which take a considerable amount of time, so users stay informed of their status;
+- system operations such as uploading and downloading files;
+- quantitative information that can be expressed as a percentage, such as how much of their
+  assignments students have completed.
+
+Don't use a progress bar:
+
+- while a lot of content is loading; show a [skeleton](/components/status/skeleton) of that content
+  instead;
+- for short actions that usually finish within 5 seconds; use a
+  [spinner](/components/status/spinner) instead.
+
 Set the progress with the `value` attribute (0–100), describe the task with the `label` attribute,
-and optionally add helper text in the default slot.
+and optionally add helper text, such as the progress as a percentage or fraction, in the default
+slot.
+
+Always give the progress bar an accessible name: use `label`, or `aria-label` when there is no
+visible label. Screen readers announce the value as it changes, at most once every 1.5 seconds, and
+announce it immediately when it reaches 100%, together with the state (such as success or error). If
+the task fails and will never reach 100%, tell screen reader users what happened and what they can
+do about it, for example with an [inline message](/components/status/inline-message) or the
+[announcer](/components/utilities/announcer).
 
 ### Anatomy
 
@@ -33,13 +55,13 @@ and optionally add helper text in the default slot.
     Communicates the outcome of the task when a variant is set.
   </doc-component-anatomy-item>
   <doc-component-anatomy-item selector="span" heading="Helper text" optional>
-    Gives extra detail, such as how much has been completed.
+    Gives extra detail, such as how much has been completed as a percentage or fraction.
   </doc-component-anatomy-item>
   <doc-component-anatomy-item selector=".progress" heading="Indicator">
     Fills the track to show how far along the task is.
   </doc-component-anatomy-item>
   <doc-component-anatomy-item selector=".container" heading="Track">
-    Shows the full length of the task.
+    Shows the full length of the task, as a fixed reference for the indicator.
   </doc-component-anatomy-item>
 </doc-component-anatomy>
 
@@ -72,6 +94,15 @@ Use the `color` attribute for a decorative, non-semantic color such as `blue`, `
 <sl-progress-bar value="60" label="Color teal" color="teal"></sl-progress-bar>
 ```
 
+### Without a visible label
+
+When the context already makes clear what the progress bar is for, you can leave out `label`. Give it
+an `aria-label` instead, so screen reader users know what it shows.
+
+```html {.example .show-source .vertical}
+<sl-progress-bar value="30" aria-label="Uploading file">30% of 100%</sl-progress-bar>
+```
+
 ### Indeterminate
 
 When you can't measure progress, add the `indeterminate` attribute to show continuous activity.
@@ -79,7 +110,3 @@ When you can't measure progress, add the `indeterminate` attribute to show conti
 ```html {.example .show-source .vertical}
 <sl-progress-bar indeterminate label="Generating report">This may take a few minutes</sl-progress-bar>
 ```
-
-## API
-
-See the [API reference](/api-reference/sl-progress-bar) for all attributes and properties.

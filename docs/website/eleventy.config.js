@@ -21,6 +21,10 @@ export default async function (eleventyConfig) {
   let allComponents = await getComponents(),
     customElements = await getCustomElements();
 
+  // Index pages are named after their folder (components/form/form.md); keep them at the folder's
+  // URL (/components/form/), as Eleventy 3 did, instead of /components/form/form/.
+  eleventyConfig.setPermalinkCollapseMatchingFolder(true);
+
   eleventyConfig.addGlobalData('customElements', customElements);
 
   // Design token documentation, grouped by category and generated from the

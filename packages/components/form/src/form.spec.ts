@@ -1,5 +1,4 @@
 import { ScopedElementsMap, ScopedElementsMixin } from '@open-wc/scoped-elements/lit-element.js';
-import { type SlAnnounceEvent } from '@sl-design-system/announcer';
 import '@sl-design-system/checkbox/register.js';
 import '@sl-design-system/date-field/register.js';
 import '@sl-design-system/listbox/register.js';
@@ -9,7 +8,7 @@ import '@sl-design-system/text-field/register.js';
 import '@sl-design-system/time-field/register.js';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { LitElement, html } from 'lit';
-import { spy } from 'sinon';
+import { type SinonSpy, spy } from 'sinon';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { FormField } from './form-field.js';
@@ -22,16 +21,12 @@ const waitForAnnouncement = (delay = 250): Promise<void> =>
 
 describe('sl-form', () => {
   let el: Form;
-  const announceListenerControllers: AbortController[] = [];
+  let ariaNotifySpy: SinonSpy<Parameters<Element['ariaNotify']>> | undefined;
 
   const listenForAnnouncements = () => {
-    const announceSpy = spy<(event: SlAnnounceEvent) => void>(),
-      controller = new AbortController();
+    ariaNotifySpy = spy(Element.prototype, 'ariaNotify');
 
-    announceListenerControllers.push(controller);
-    document.body.addEventListener('sl-announce', announceSpy, { signal: controller.signal });
-
-    return announceSpy;
+    return ariaNotifySpy;
   };
 
   interface SegmentedField extends HTMLElement {
@@ -48,7 +43,8 @@ describe('sl-form', () => {
   }
 
   afterEach(() => {
-    announceListenerControllers.splice(0).forEach(controller => controller.abort());
+    ariaNotifySpy?.restore();
+    ariaNotifySpy = undefined;
   });
 
   describe('defaults', () => {
@@ -160,9 +156,7 @@ describe('sl-form', () => {
       await form.updateComplete;
       await waitForAnnouncement(1000);
 
-      const messages = announceSpy
-        .getCalls()
-        .map(call => (call.args[0] as SlAnnounceEvent).detail.message);
+      const messages = announceSpy.getCalls().map(call => call.args[0]);
 
       expect(messages).to.eql([
         'First name: Please fill in this field.',
@@ -328,9 +322,7 @@ describe('sl-form', () => {
       await textField.updateComplete;
       await waitForAnnouncement(1000);
 
-      const messages = announceSpy
-        .getCalls()
-        .map(call => (call.args[0] as SlAnnounceEvent).detail.message);
+      const messages = announceSpy.getCalls().map(call => call.args[0]);
 
       expect(messages).to.eql(['Code: Please fill in this field.']);
     });

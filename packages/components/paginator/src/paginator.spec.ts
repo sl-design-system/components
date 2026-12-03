@@ -312,25 +312,23 @@ describe('sl-paginator', () => {
     });
 
     it('should announce the current page after clicking the previous button', async () => {
-      const announce = spy();
-      document.body.addEventListener('sl-announce', announce);
+      const announce = spy(el, 'ariaNotify');
 
       el.renderRoot.querySelector<Button>(':nth-child(1 of sl-button.nav)')?.click();
       await el.updateComplete;
 
       expect(announce).to.have.been.calledOnce;
-      expect(announce).to.have.been.calledWithMatch({ detail: { message: 'Page 5 of 20' } });
+      expect(announce).to.have.been.calledWith('Page 5 of 20');
     });
 
     it('should announce the current page after clicking the next button', async () => {
-      const announce = spy();
-      document.body.addEventListener('sl-announce', announce);
+      const announce = spy(el, 'ariaNotify');
 
       el.renderRoot.querySelector<Button>(':nth-child(2 of sl-button.nav)')?.click();
       await el.updateComplete;
 
       expect(announce).to.have.been.calledOnce;
-      expect(announce).to.have.been.calledWithMatch({ detail: { message: 'Page 7 of 20' } });
+      expect(announce).to.have.been.calledWith('Page 7 of 20');
     });
   });
 
@@ -387,27 +385,25 @@ describe('sl-paginator', () => {
     });
 
     it('should announce the current page when the page size has changed', async () => {
-      const announce = spy();
-      document.body.addEventListener('sl-announce', announce);
+      const announce = spy(el, 'ariaNotify');
 
       ds.setPageSize(5);
       ds.update();
       await el.updateComplete;
 
       expect(announce).to.have.been.calledOnce;
-      expect(announce).to.have.been.calledWithMatch({ detail: { message: 'Page 1 of 16' } });
+      expect(announce).to.have.been.calledWith('Page 1 of 16');
     });
 
     it('should announce the current page when the size has changed', async () => {
-      const announce = spy();
-      document.body.addEventListener('sl-announce', announce);
+      const announce = spy(el, 'ariaNotify');
 
       stub(ds, 'size').get(() => 100);
       ds.update();
       await el.updateComplete;
 
       expect(announce).to.have.been.calledOnce;
-      expect(announce).to.have.been.calledWithMatch({ detail: { message: 'Page 1 of 10' } });
+      expect(announce).to.have.been.calledWith('Page 1 of 10');
     });
   });
 

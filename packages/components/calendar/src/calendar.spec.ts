@@ -1,8 +1,7 @@
-import { type Announcer } from '@sl-design-system/announcer';
-import '@sl-design-system/announcer/register.js';
 import { type SlChangeEvent } from '@sl-design-system/shared/events.js';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { type LitElement, html } from 'lit';
+import { type SinonSpy, spy } from 'sinon';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { Calendar } from './calendar.js';
@@ -30,47 +29,34 @@ describe('sl-calendar', () => {
   afterEach(() => vi.useRealTimers());
 
   describe('standalone announcements', () => {
-    let announcer: Announcer;
+    let announce: SinonSpy<Parameters<Element['ariaNotify']>>;
 
     beforeEach(async () => {
-      const container = await fixture(html`
-        <div>
-          <sl-announcer></sl-announcer>
-          <sl-calendar locale="en-US"></sl-calendar>
-        </div>
-      `);
-      el = container.querySelector('sl-calendar')!;
-      announcer = container.querySelector('sl-announcer')!;
+      announce = spy(Element.prototype, 'ariaNotify');
+      el = await fixture(html`<sl-calendar locale="en-US"></sl-calendar>`);
       await el.updateComplete;
-      await announcer.updateComplete;
     });
 
-    it('should announce the previous month and year through the global announcer', async () => {
+    afterEach(() => announce.restore());
+
+    it('should announce the previous month and year', async () => {
       const selectDay = el.renderRoot.querySelector<SelectDay>('sl-select-day')!;
       await selectDay.updateComplete;
       await new Promise(resolve => setTimeout(resolve, 50));
 
       selectDay.renderRoot.querySelector<HTMLElement>('sl-button.previous-month')!.click();
 
-      await vi.waitFor(() =>
-        expect(announcer.renderRoot.querySelector('[aria-live="polite"]')).to.have.text(
-          'February 2023'
-        )
-      );
+      await vi.waitFor(() => expect(announce).to.have.been.calledWith('February 2023'));
     });
 
-    it('should announce the next month and year through the global announcer', async () => {
+    it('should announce the next month and year', async () => {
       const selectDay = el.renderRoot.querySelector<SelectDay>('sl-select-day')!;
       await selectDay.updateComplete;
       await new Promise(resolve => setTimeout(resolve, 50));
 
       selectDay.renderRoot.querySelector<HTMLElement>('sl-button.next-month')!.click();
 
-      await vi.waitFor(() =>
-        expect(announcer.renderRoot.querySelector('[aria-live="polite"]')).to.have.text(
-          'April 2023'
-        )
-      );
+      await vi.waitFor(() => expect(announce).to.have.been.calledWith('April 2023'));
     });
   });
 
@@ -1129,22 +1115,15 @@ describe('sl-calendar', () => {
     });
 
     it('should announce both steps of the range selection', async () => {
-      const messages: string[] = [],
-        onAnnounce = (event: Event) =>
-          messages.push(
-            (
-              event as CustomEvent<{
-                message: string;
-              }>
-            ).detail.message
-          );
-      document.body.addEventListener('sl-announce', onAnnounce);
+      const announce = spy(Element.prototype, 'ariaNotify');
 
       getDayButton(new Date(2023, 2, 17))?.click();
       await el.updateComplete;
       getDayButton(new Date(2023, 2, 22))?.click();
       await el.updateComplete;
-      document.body.removeEventListener('sl-announce', onAnnounce);
+      announce.restore();
+
+      const messages = announce.getCalls().map(call => call.args[0]);
 
       expect(messages).to.have.lengthOf(2);
       expect(messages[0]).to.contain('selected. Select second date.');

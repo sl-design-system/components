@@ -1,9 +1,8 @@
-import { type SlAnnounceEvent } from '@sl-design-system/announcer';
 import '@sl-design-system/radio-group/register.js';
 import '@sl-design-system/text-field/register.js';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
-import { spy } from 'sinon';
+import { type SinonSpy, spy } from 'sinon';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { FormField } from './form-field.js';
@@ -14,20 +13,17 @@ const waitForAnnouncement = (delay = 250): Promise<void> =>
 
 describe('sl-form-field', () => {
   let el: FormField;
-  const announceListenerControllers: AbortController[] = [];
+  let ariaNotifySpy: SinonSpy<Parameters<Element['ariaNotify']>> | undefined;
 
   const listenForAnnouncements = () => {
-    const announceSpy = spy<(event: SlAnnounceEvent) => void>(),
-      controller = new AbortController();
+    ariaNotifySpy = spy(Element.prototype, 'ariaNotify');
 
-    announceListenerControllers.push(controller);
-    document.body.addEventListener('sl-announce', announceSpy, { signal: controller.signal });
-
-    return announceSpy;
+    return ariaNotifySpy;
   };
 
   afterEach(() => {
-    announceListenerControllers.splice(0).forEach(controller => controller.abort());
+    ariaNotifySpy?.restore();
+    ariaNotifySpy = undefined;
   });
 
   describe('defaults', () => {
@@ -140,9 +136,7 @@ describe('sl-form-field', () => {
       await waitForAnnouncement();
 
       expect(announceSpy).to.have.been.calledOnce;
-      expect(announceSpy).to.have.been.calledWithMatch({
-        detail: { message: 'Please fill in this field.', force: true }
-      });
+      expect(announceSpy).to.have.been.calledWith('Please fill in this field.');
     });
 
     it('should include the field label in announced validation messages', async () => {
@@ -157,9 +151,7 @@ describe('sl-form-field', () => {
       await labelledField.updateComplete;
       await waitForAnnouncement();
 
-      expect(announceSpy).to.have.been.calledWithMatch({
-        detail: { message: 'First name: Please fill in this field.', force: true }
-      });
+      expect(announceSpy).to.have.been.calledWith('First name: Please fill in this field.');
     });
 
     it('should not announce the same validation message twice in a row', async () => {
@@ -196,9 +188,7 @@ describe('sl-form-field', () => {
       await waitForAnnouncement();
 
       expect(announceSpy).to.have.been.calledOnce;
-      expect(announceSpy).to.have.been.calledWithMatch({
-        detail: { message: 'Name: Please fill in this field.', force: true }
-      });
+      expect(announceSpy).to.have.been.calledWith('Name: Please fill in this field.');
     });
 
     it('should not announce validation messages after the field is disconnected', async () => {

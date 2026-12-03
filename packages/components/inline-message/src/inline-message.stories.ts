@@ -1,4 +1,3 @@
-import { announce } from '@sl-design-system/announcer';
 import '@sl-design-system/button/register.js';
 import '@sl-design-system/button-bar/register.js';
 import { type Meta, type StoryObj } from '@storybook/web-components-vite';
@@ -108,17 +107,16 @@ export const Dynamic: Story = {
       buttonBar?.after(msg);
 
       // Send an announcement with the text from the inline message.
-      announce(
-        `${title} ${count + 1} ${body.toString()}`,
-        variant === 'danger' ? 'assertive' : 'polite'
-      );
+      document.ariaNotify?.(`${title} ${count + 1} ${body.toString()}`, {
+        priority: variant === 'danger' ? 'high' : 'normal'
+      });
     };
 
     const onRemove = (event: Event & { target: HTMLElement }): void => {
       event.target.closest('sl-button-bar')?.nextElementSibling?.remove();
 
-      // Give user feedback the message is closed, either via the announcer or by setting the focus on another element.
-      announce('Message closed');
+      // Give user feedback the message is closed, either via ariaNotify() or by setting the focus on another element.
+      document.ariaNotify?.('Message closed');
     };
 
     return html`

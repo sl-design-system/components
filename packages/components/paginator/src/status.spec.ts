@@ -1,4 +1,3 @@
-import { type SlAnnounceEvent } from '@sl-design-system/announcer';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
 import { type SinonSpy, spy } from 'sinon';
@@ -85,18 +84,17 @@ describe('sl-paginator-status', () => {
   });
 
   describe('announcements', () => {
-    let announce: SinonSpy;
+    let announce: SinonSpy<Parameters<Element['ariaNotify']>>;
 
     beforeEach(async () => {
-      announce = spy();
-      document.body.addEventListener('sl-announce', announce);
+      announce = spy(Element.prototype, 'ariaNotify');
 
       el = await fixture(
         html`<sl-paginator-status page="7" page-size="15" total-items="209"></sl-paginator-status>`
       );
     });
 
-    afterEach(() => document.body.removeEventListener('sl-announce', announce));
+    afterEach(() => announce.restore());
 
     it('should announce the status', async () => {
       expect(announce).not.to.have.been.called;
@@ -105,9 +103,7 @@ describe('sl-paginator-status', () => {
 
       expect(announce).to.have.been.calledOnce;
 
-      const event = announce.lastCall.firstArg as SlAnnounceEvent;
-      expect(event.detail.message).to.equal('Currently showing 106 to 120 of 209 items');
-      expect(event.detail.urgency).to.be.undefined;
+      expect(announce.lastCall.args).to.deep.equal(['Currently showing 106 to 120 of 209 items']);
     });
 
     it('should announce the status when the page changes', async () => {
@@ -116,9 +112,7 @@ describe('sl-paginator-status', () => {
 
       expect(announce).to.have.been.calledOnce;
 
-      const event = announce.lastCall.firstArg as SlAnnounceEvent;
-      expect(event.detail.message).to.equal('Currently showing 121 to 135 of 209 items');
-      expect(event.detail.urgency).to.be.undefined;
+      expect(announce.lastCall.args).to.deep.equal(['Currently showing 121 to 135 of 209 items']);
     });
 
     it('should announce the status when the page size changes', async () => {
@@ -127,9 +121,7 @@ describe('sl-paginator-status', () => {
 
       expect(announce).to.have.been.calledOnce;
 
-      const event = announce.lastCall.firstArg as SlAnnounceEvent;
-      expect(event.detail.message).to.equal('Currently showing 71 to 80 of 209 items');
-      expect(event.detail.urgency).to.be.undefined;
+      expect(announce.lastCall.args).to.deep.equal(['Currently showing 71 to 80 of 209 items']);
     });
 
     it('should announce the status when the total number of items changes', async () => {
@@ -138,9 +130,7 @@ describe('sl-paginator-status', () => {
 
       expect(announce).to.have.been.calledOnce;
 
-      const event = announce.lastCall.firstArg as SlAnnounceEvent;
-      expect(event.detail.message).to.equal('Currently showing 106 to 120 of 300 items');
-      expect(event.detail.urgency).to.be.undefined;
+      expect(announce.lastCall.args).to.deep.equal(['Currently showing 106 to 120 of 300 items']);
     });
   });
 

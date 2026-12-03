@@ -68,20 +68,16 @@ describe('sl-grid-sorter', () => {
     });
 
     it('should announce ascending sort after clicking the button', async () => {
-      const onAnnounce = spy();
-
-      document.body.addEventListener('sl-announce', onAnnounce);
+      const onAnnounce = spy(el, 'ariaNotify');
 
       try {
         el.renderRoot.querySelector('sl-button')?.click();
         await el.updateComplete;
 
         expect(onAnnounce).to.have.been.calledOnce;
-        expect(onAnnounce).to.have.been.calledWithMatch({
-          detail: { message: 'Name sorting ascending', urgency: 'polite' }
-        });
+        expect(onAnnounce).to.have.been.calledWith('Name sorting ascending');
       } finally {
-        document.body.removeEventListener('sl-announce', onAnnounce);
+        onAnnounce.restore();
       }
     });
   });
@@ -152,20 +148,16 @@ describe('sl-grid-sorter', () => {
     });
 
     it('should announce descending sort after clicking the button', async () => {
-      const onAnnounce = spy();
-
-      document.body.addEventListener('sl-announce', onAnnounce);
+      const onAnnounce = spy(el, 'ariaNotify');
 
       try {
         el.renderRoot.querySelector('sl-button')?.click();
         await el.updateComplete;
 
         expect(onAnnounce).to.have.been.calledOnce;
-        expect(onAnnounce).to.have.been.calledWithMatch({
-          detail: { message: 'Name sorting descending', urgency: 'polite' }
-        });
+        expect(onAnnounce).to.have.been.calledWith('Name sorting descending');
       } finally {
-        document.body.removeEventListener('sl-announce', onAnnounce);
+        onAnnounce.restore();
       }
     });
   });
@@ -213,20 +205,16 @@ describe('sl-grid-sorter', () => {
     });
 
     it('should announce sort removal after clicking the button', async () => {
-      const onAnnounce = spy();
-
-      document.body.addEventListener('sl-announce', onAnnounce);
+      const onAnnounce = spy(el, 'ariaNotify');
 
       try {
         el.renderRoot.querySelector('sl-button')?.click();
         await el.updateComplete;
 
         expect(onAnnounce).to.have.been.calledOnce;
-        expect(onAnnounce).to.have.been.calledWithMatch({
-          detail: { message: 'Name sorting removed', urgency: 'polite' }
-        });
+        expect(onAnnounce).to.have.been.calledWith('Name sorting removed');
       } finally {
-        document.body.removeEventListener('sl-announce', onAnnounce);
+        onAnnounce.restore();
       }
     });
   });
@@ -255,9 +243,7 @@ describe('sl-grid-sorter', () => {
     });
 
     it('should not announce a sort change', async () => {
-      const onAnnounce = spy();
-
-      document.body.addEventListener('sl-announce', onAnnounce);
+      const onAnnounce = spy(el, 'ariaNotify');
 
       try {
         el.reset();
@@ -265,7 +251,7 @@ describe('sl-grid-sorter', () => {
 
         expect(onAnnounce).not.to.have.been.called;
       } finally {
-        document.body.removeEventListener('sl-announce', onAnnounce);
+        onAnnounce.restore();
       }
     });
   });

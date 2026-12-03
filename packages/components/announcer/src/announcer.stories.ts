@@ -12,6 +12,7 @@ type Story = StoryObj<Props>;
 let counter = 0;
 export default {
   title: 'Utilities/Announcer',
+  tags: ['deprecated'],
   args: {},
   argTypes: {},
   render: () => {
@@ -24,9 +25,13 @@ export default {
     };
     return html`
       <p>
-        The &lt;sl-announcer&gt;&lt;/sl-announcer&gt; is not in this file, it is in the template so
-        there is only one instance of it that all components can use.
+        <strong>Deprecated:</strong> use
+        <a href="https://developer.mozilla.org/en-US/docs/Web/API/Element/ariaNotify"
+          ><code>ariaNotify()</code></a
+        >
+        instead.
       </p>
+      <sl-announcer></sl-announcer>
       <sl-button @click=${sendWithEvent}>Event, polite</sl-button>
       <sl-button @click=${sendWithFunction}>Function, assertive</sl-button>
     `;

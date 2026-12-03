@@ -2942,27 +2942,27 @@ describe('sl-grid', () => {
     });
 
     it('should announce when activating a row', async () => {
-      const announceSpy = spy(el, 'ariaNotify');
+      const ariaNotify = spy(el, 'ariaNotify');
 
       el.renderRoot.querySelector<HTMLTableRowElement>('tbody tr:last-of-type')?.click();
       await new Promise(resolve => setTimeout(resolve));
 
-      expect(announceSpy).to.have.been.calledOnce;
+      expect(ariaNotify).to.have.been.calledOnce;
 
-      expect(announceSpy.firstCall.args).to.deep.equal(['Row 3 activated']);
+      expect(ariaNotify.firstCall.args).to.deep.equal(['Row 3 activated']);
     });
 
     it('should announce when deactivating a row', async () => {
       el.renderRoot.querySelector<HTMLTableRowElement>('tbody tr:last-of-type')?.click();
       await new Promise(resolve => setTimeout(resolve));
 
-      const announceSpy = spy(el, 'ariaNotify');
+      const ariaNotify = spy(el, 'ariaNotify');
       el.renderRoot.querySelector<HTMLTableRowElement>('tbody tr:last-of-type')?.click();
       await new Promise(resolve => setTimeout(resolve));
 
-      expect(announceSpy).to.have.been.calledOnce;
+      expect(ariaNotify).to.have.been.calledOnce;
 
-      expect(announceSpy.firstCall.args).to.deep.equal(['Row 3 deactivated']);
+      expect(ariaNotify.firstCall.args).to.deep.equal(['Row 3 deactivated']);
     });
 
     it('should announce with high priority when focusing into an active row', async () => {
@@ -2973,18 +2973,15 @@ describe('sl-grid', () => {
       tbody.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
       await new Promise(resolve => setTimeout(resolve));
 
-      const announceSpy = spy(el, 'ariaNotify');
+      const ariaNotify = spy(el, 'ariaNotify');
 
       const td = el.renderRoot.querySelector<HTMLTableCellElement>('tbody tr:first-of-type td');
       td?.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
       await new Promise(resolve => setTimeout(resolve));
 
-      expect(announceSpy).to.have.been.calledOnce;
+      expect(ariaNotify).to.have.been.calledOnce;
 
-      expect(announceSpy.firstCall.args).to.deep.equal([
-        'In activated row 2',
-        { priority: 'high' }
-      ]);
+      expect(ariaNotify.firstCall.args).to.deep.equal(['In activated row 2', { priority: 'high' }]);
     });
 
     it('should keep active row cells highlighted and opaque with zero idle overlay opacity', async () => {
@@ -3167,16 +3164,16 @@ describe('sl-grid', () => {
     });
 
     it('should announce when selecting a row', async () => {
-      const announceSpy = spy(el, 'ariaNotify');
+      const ariaNotify = spy(el, 'ariaNotify');
 
       el.renderRoot
         .querySelector<HTMLTableCellElement>('tbody tr:first-of-type td:last-of-type')
         ?.click();
       await new Promise(resolve => setTimeout(resolve));
 
-      expect(announceSpy).to.have.been.calledOnce;
+      expect(ariaNotify).to.have.been.calledOnce;
 
-      expect(announceSpy.firstCall.args).to.deep.equal(['Row 2 activated']);
+      expect(ariaNotify.firstCall.args).to.deep.equal(['Row 2 activated']);
     });
 
     it('should announce when deselecting a row', async () => {
@@ -3185,16 +3182,16 @@ describe('sl-grid', () => {
         ?.click();
       await new Promise(resolve => setTimeout(resolve));
 
-      const announceSpy = spy(el, 'ariaNotify');
+      const ariaNotify = spy(el, 'ariaNotify');
 
       el.renderRoot
         .querySelector<HTMLTableCellElement>('tbody tr:first-of-type td:last-of-type')
         ?.click();
       await new Promise(resolve => setTimeout(resolve));
 
-      expect(announceSpy).to.have.been.calledOnce;
+      expect(ariaNotify).to.have.been.calledOnce;
 
-      expect(announceSpy.firstCall.args).to.deep.equal(['Row 2 deactivated']);
+      expect(ariaNotify.firstCall.args).to.deep.equal(['Row 2 deactivated']);
     });
   });
 

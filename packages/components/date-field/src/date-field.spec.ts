@@ -552,13 +552,13 @@ describe('sl-date-field', () => {
 
       const selectDay = el.calendar!.renderRoot.querySelector<RenderRootElement>('sl-select-day')!;
       await selectDay.updateComplete;
-      const announce = spy(Element.prototype, 'ariaNotify');
+      const ariaNotify = spy(Element.prototype, 'ariaNotify');
       selectDay.renderRoot.querySelector<HTMLElement>('sl-button.previous-month')!.click();
 
       try {
-        await vi.waitFor(() => expect(announce).to.have.been.calledWith('December 2025'));
+        await vi.waitFor(() => expect(ariaNotify).to.have.been.calledWith('December 2025'));
       } finally {
-        announce.restore();
+        ariaNotify.restore();
       }
     });
 
@@ -574,13 +574,13 @@ describe('sl-date-field', () => {
 
       const selectDay = el.calendar!.renderRoot.querySelector<RenderRootElement>('sl-select-day')!;
       await selectDay.updateComplete;
-      const announce = spy(Element.prototype, 'ariaNotify');
+      const ariaNotify = spy(Element.prototype, 'ariaNotify');
       selectDay.renderRoot.querySelector<HTMLElement>('sl-button.next-month')!.click();
 
       try {
-        await vi.waitFor(() => expect(announce).to.have.been.calledWith('February 2026'));
+        await vi.waitFor(() => expect(ariaNotify).to.have.been.calledWith('February 2026'));
       } finally {
-        announce.restore();
+        ariaNotify.restore();
       }
     });
 
@@ -598,13 +598,13 @@ describe('sl-date-field', () => {
 
       const selectDay = el.calendar!.renderRoot.querySelector<RenderRootElement>('sl-select-day')!;
       await selectDay.updateComplete;
-      const announce = spy(Element.prototype, 'ariaNotify');
+      const ariaNotify = spy(Element.prototype, 'ariaNotify');
       selectDay.renderRoot.querySelector<HTMLElement>('sl-button.previous-month')!.click();
 
       try {
-        await vi.waitFor(() => expect(announce).to.have.been.calledWith('December 2025'));
+        await vi.waitFor(() => expect(ariaNotify).to.have.been.calledWith('December 2025'));
       } finally {
-        announce.restore();
+        ariaNotify.restore();
       }
     });
 
@@ -622,13 +622,13 @@ describe('sl-date-field', () => {
 
       const selectDay = el.calendar!.renderRoot.querySelector<RenderRootElement>('sl-select-day')!;
       await selectDay.updateComplete;
-      const announce = spy(Element.prototype, 'ariaNotify');
+      const ariaNotify = spy(Element.prototype, 'ariaNotify');
       selectDay.renderRoot.querySelector<HTMLElement>('sl-button.next-month')!.click();
 
       try {
-        await vi.waitFor(() => expect(announce).to.have.been.calledWith('February 2026'));
+        await vi.waitFor(() => expect(ariaNotify).to.have.been.calledWith('February 2026'));
       } finally {
-        announce.restore();
+        ariaNotify.restore();
       }
     });
 

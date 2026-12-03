@@ -84,53 +84,53 @@ describe('sl-paginator-status', () => {
   });
 
   describe('announcements', () => {
-    let announce: SinonSpy<Parameters<Element['ariaNotify']>>;
+    let ariaNotify: SinonSpy<Parameters<Element['ariaNotify']>>;
 
     beforeEach(async () => {
-      announce = spy(Element.prototype, 'ariaNotify');
+      ariaNotify = spy(Element.prototype, 'ariaNotify');
 
       el = await fixture(
         html`<sl-paginator-status page="7" page-size="15" total-items="209"></sl-paginator-status>`
       );
     });
 
-    afterEach(() => announce.restore());
+    afterEach(() => ariaNotify.restore());
 
     it('should announce the status', async () => {
-      expect(announce).not.to.have.been.called;
+      expect(ariaNotify).not.to.have.been.called;
 
       await new Promise(resolve => setTimeout(resolve, 100));
 
-      expect(announce).to.have.been.calledOnce;
+      expect(ariaNotify).to.have.been.calledOnce;
 
-      expect(announce.lastCall.args).to.deep.equal(['Currently showing 106 to 120 of 209 items']);
+      expect(ariaNotify.lastCall.args).to.deep.equal(['Currently showing 106 to 120 of 209 items']);
     });
 
     it('should announce the status when the page changes', async () => {
       el.page = 8;
       await new Promise(resolve => setTimeout(resolve, 101));
 
-      expect(announce).to.have.been.calledOnce;
+      expect(ariaNotify).to.have.been.calledOnce;
 
-      expect(announce.lastCall.args).to.deep.equal(['Currently showing 121 to 135 of 209 items']);
+      expect(ariaNotify.lastCall.args).to.deep.equal(['Currently showing 121 to 135 of 209 items']);
     });
 
     it('should announce the status when the page size changes', async () => {
       el.pageSize = 10;
       await new Promise(resolve => setTimeout(resolve, 101));
 
-      expect(announce).to.have.been.calledOnce;
+      expect(ariaNotify).to.have.been.calledOnce;
 
-      expect(announce.lastCall.args).to.deep.equal(['Currently showing 71 to 80 of 209 items']);
+      expect(ariaNotify.lastCall.args).to.deep.equal(['Currently showing 71 to 80 of 209 items']);
     });
 
     it('should announce the status when the total number of items changes', async () => {
       el.totalItems = 300;
       await new Promise(resolve => setTimeout(resolve, 101));
 
-      expect(announce).to.have.been.calledOnce;
+      expect(ariaNotify).to.have.been.calledOnce;
 
-      expect(announce.lastCall.args).to.deep.equal(['Currently showing 106 to 120 of 300 items']);
+      expect(ariaNotify.lastCall.args).to.deep.equal(['Currently showing 106 to 120 of 300 items']);
     });
   });
 

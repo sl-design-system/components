@@ -21,12 +21,13 @@ const waitForAnnouncement = (delay = 250): Promise<void> =>
 
 describe('sl-form', () => {
   let el: Form;
-  let ariaNotifySpy: SinonSpy<Parameters<Element['ariaNotify']>> | undefined;
+  let restoreAriaNotify: (() => void) | undefined;
 
-  const listenForAnnouncements = () => {
-    ariaNotifySpy = spy(Element.prototype, 'ariaNotify');
+  const listenForAnnouncements = (): SinonSpy<Parameters<Element['ariaNotify']>> => {
+    const ariaNotify = spy(Element.prototype, 'ariaNotify');
+    restoreAriaNotify = () => ariaNotify.restore();
 
-    return ariaNotifySpy;
+    return ariaNotify;
   };
 
   interface SegmentedField extends HTMLElement {
@@ -43,8 +44,8 @@ describe('sl-form', () => {
   }
 
   afterEach(() => {
-    ariaNotifySpy?.restore();
-    ariaNotifySpy = undefined;
+    restoreAriaNotify?.();
+    restoreAriaNotify = undefined;
   });
 
   describe('defaults', () => {
@@ -138,7 +139,7 @@ describe('sl-form', () => {
     });
 
     it('should announce all invalid required fields with context on reportValidity', async () => {
-      const announceSpy = listenForAnnouncements(),
+      const ariaNotify = listenForAnnouncements(),
         form = await fixture<Form>(html`
           <sl-form>
             <sl-form-field label="First name">
@@ -156,7 +157,7 @@ describe('sl-form', () => {
       await form.updateComplete;
       await waitForAnnouncement(1000);
 
-      const messages = announceSpy.getCalls().map(call => call.args[0]);
+      const messages = ariaNotify.getCalls().map(call => call.args[0]);
 
       expect(messages).to.eql([
         'First name: Please fill in this field.',
@@ -165,7 +166,7 @@ describe('sl-form', () => {
     });
 
     it('should not announce field validation messages when announce-errors is false on the form', async () => {
-      const announceSpy = listenForAnnouncements(),
+      const ariaNotify = listenForAnnouncements(),
         form = await fixture<Form>(html`
           <sl-form announce-errors="false">
             <sl-form-field label="First name">
@@ -183,7 +184,7 @@ describe('sl-form', () => {
       await form.updateComplete;
       await waitForAnnouncement(1000);
 
-      expect(announceSpy).not.to.have.been.called;
+      expect(ariaNotify).not.to.have.been.called;
       expect(form.querySelectorAll('sl-error')).to.have.length(2);
     });
 
@@ -298,7 +299,7 @@ describe('sl-form', () => {
 
   describe('validate on blur', () => {
     it('should announce validation errors on blur when validate-on-blur is enabled', async () => {
-      const announceSpy = listenForAnnouncements();
+      const ariaNotify = listenForAnnouncements();
 
       el = await fixture(html`
         <sl-form validate-on-blur>
@@ -322,7 +323,7 @@ describe('sl-form', () => {
       await textField.updateComplete;
       await waitForAnnouncement(1000);
 
-      const messages = announceSpy.getCalls().map(call => call.args[0]);
+      const messages = ariaNotify.getCalls().map(call => call.args[0]);
 
       expect(messages).to.eql(['Code: Please fill in this field.']);
     });

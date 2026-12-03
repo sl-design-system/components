@@ -27,21 +27,21 @@ describe('example-form-in-dialog', () => {
     const save = Array.from(el.renderRoot.querySelectorAll<Button>('sl-button')).find(
       button => button.textContent?.trim() === 'Save'
     )!;
-    const announce = spy(Element.prototype, 'ariaNotify');
+    const ariaNotify = spy(Element.prototype, 'ariaNotify');
 
     try {
       await userEvent.click(page.elementLocator(save));
 
       await expect
         .poll(() =>
-          announce
+          ariaNotify
             .getCalls()
             .map(call => call.args[0].replace(/\s+/g, ' '))
             .join(' ')
         )
         .to.contain('The following fields have errors: Type.');
     } finally {
-      announce.restore();
+      ariaNotify.restore();
     }
 
     expect(el.dialog?.matches(':modal')).to.be.true;

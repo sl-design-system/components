@@ -29,15 +29,15 @@ describe('sl-calendar', () => {
   afterEach(() => vi.useRealTimers());
 
   describe('standalone announcements', () => {
-    let announce: SinonSpy<Parameters<Element['ariaNotify']>>;
+    let ariaNotify: SinonSpy<Parameters<Element['ariaNotify']>>;
 
     beforeEach(async () => {
-      announce = spy(Element.prototype, 'ariaNotify');
+      ariaNotify = spy(Element.prototype, 'ariaNotify');
       el = await fixture(html`<sl-calendar locale="en-US"></sl-calendar>`);
       await el.updateComplete;
     });
 
-    afterEach(() => announce.restore());
+    afterEach(() => ariaNotify.restore());
 
     it('should announce the previous month and year', async () => {
       const selectDay = el.renderRoot.querySelector<SelectDay>('sl-select-day')!;
@@ -46,7 +46,7 @@ describe('sl-calendar', () => {
 
       selectDay.renderRoot.querySelector<HTMLElement>('sl-button.previous-month')!.click();
 
-      await vi.waitFor(() => expect(announce).to.have.been.calledWith('February 2023'));
+      await vi.waitFor(() => expect(ariaNotify).to.have.been.calledWith('February 2023'));
     });
 
     it('should announce the next month and year', async () => {
@@ -56,7 +56,7 @@ describe('sl-calendar', () => {
 
       selectDay.renderRoot.querySelector<HTMLElement>('sl-button.next-month')!.click();
 
-      await vi.waitFor(() => expect(announce).to.have.been.calledWith('April 2023'));
+      await vi.waitFor(() => expect(ariaNotify).to.have.been.calledWith('April 2023'));
     });
   });
 
@@ -1115,15 +1115,15 @@ describe('sl-calendar', () => {
     });
 
     it('should announce both steps of the range selection', async () => {
-      const announce = spy(Element.prototype, 'ariaNotify');
+      const ariaNotify = spy(Element.prototype, 'ariaNotify');
 
       getDayButton(new Date(2023, 2, 17))?.click();
       await el.updateComplete;
       getDayButton(new Date(2023, 2, 22))?.click();
       await el.updateComplete;
-      announce.restore();
+      ariaNotify.restore();
 
-      const messages = announce.getCalls().map(call => call.args[0]);
+      const messages = ariaNotify.getCalls().map(call => call.args[0]);
 
       expect(messages).to.have.lengthOf(2);
       expect(messages[0]).to.contain('selected. Select second date.');

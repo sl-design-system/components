@@ -68,16 +68,16 @@ describe('sl-grid-sorter', () => {
     });
 
     it('should announce ascending sort after clicking the button', async () => {
-      const onAnnounce = spy(el, 'ariaNotify');
+      const ariaNotify = spy(el, 'ariaNotify');
 
       try {
         el.renderRoot.querySelector('sl-button')?.click();
         await el.updateComplete;
 
-        expect(onAnnounce).to.have.been.calledOnce;
-        expect(onAnnounce).to.have.been.calledWith('Name sorting ascending');
+        expect(ariaNotify).to.have.been.calledOnce;
+        expect(ariaNotify).to.have.been.calledWith('Name sorting ascending');
       } finally {
-        onAnnounce.restore();
+        ariaNotify.restore();
       }
     });
   });
@@ -148,16 +148,16 @@ describe('sl-grid-sorter', () => {
     });
 
     it('should announce descending sort after clicking the button', async () => {
-      const onAnnounce = spy(el, 'ariaNotify');
+      const ariaNotify = spy(el, 'ariaNotify');
 
       try {
         el.renderRoot.querySelector('sl-button')?.click();
         await el.updateComplete;
 
-        expect(onAnnounce).to.have.been.calledOnce;
-        expect(onAnnounce).to.have.been.calledWith('Name sorting descending');
+        expect(ariaNotify).to.have.been.calledOnce;
+        expect(ariaNotify).to.have.been.calledWith('Name sorting descending');
       } finally {
-        onAnnounce.restore();
+        ariaNotify.restore();
       }
     });
   });
@@ -205,16 +205,16 @@ describe('sl-grid-sorter', () => {
     });
 
     it('should announce sort removal after clicking the button', async () => {
-      const onAnnounce = spy(el, 'ariaNotify');
+      const ariaNotify = spy(el, 'ariaNotify');
 
       try {
         el.renderRoot.querySelector('sl-button')?.click();
         await el.updateComplete;
 
-        expect(onAnnounce).to.have.been.calledOnce;
-        expect(onAnnounce).to.have.been.calledWith('Name sorting removed');
+        expect(ariaNotify).to.have.been.calledOnce;
+        expect(ariaNotify).to.have.been.calledWith('Name sorting removed');
       } finally {
-        onAnnounce.restore();
+        ariaNotify.restore();
       }
     });
   });
@@ -243,15 +243,15 @@ describe('sl-grid-sorter', () => {
     });
 
     it('should not announce a sort change', async () => {
-      const onAnnounce = spy(el, 'ariaNotify');
+      const ariaNotify = spy(el, 'ariaNotify');
 
       try {
         el.reset();
         await el.updateComplete;
 
-        expect(onAnnounce).not.to.have.been.called;
+        expect(ariaNotify).not.to.have.been.called;
       } finally {
-        onAnnounce.restore();
+        ariaNotify.restore();
       }
     });
   });

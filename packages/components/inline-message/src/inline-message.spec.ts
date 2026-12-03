@@ -190,10 +190,10 @@ describe('sl-inline-message', () => {
   });
 
   describe('announcements', () => {
-    let announce: SinonSpy<Parameters<Element['ariaNotify']>>;
+    let ariaNotify: SinonSpy<Parameters<Element['ariaNotify']>>;
 
     beforeEach(async () => {
-      announce = spy(Element.prototype, 'ariaNotify');
+      ariaNotify = spy(Element.prototype, 'ariaNotify');
 
       el = await fixture(html`
         <sl-inline-message>
@@ -203,14 +203,14 @@ describe('sl-inline-message', () => {
       `);
     });
 
-    afterEach(() => announce.restore());
+    afterEach(() => ariaNotify.restore());
 
     it('should announce title and content', async () => {
       await new Promise(resolve => setTimeout(resolve, 100));
 
-      expect(announce).to.have.been.calledOnce;
+      expect(ariaNotify).to.have.been.calledOnce;
 
-      expect(announce.lastCall.args).to.deep.equal([
+      expect(ariaNotify.lastCall.args).to.deep.equal([
         'Title  Inline message',
         { priority: 'normal' }
       ]);

@@ -154,13 +154,13 @@ describe('sl-sort-column', () => {
   });
 
   describe('sorting announcements', () => {
-    let onAnnounce: SinonSpy<Parameters<Element['ariaNotify']>>;
+    let ariaNotify: SinonSpy<Parameters<Element['ariaNotify']>>;
 
     beforeEach(() => {
-      onAnnounce = spy(Element.prototype, 'ariaNotify');
+      ariaNotify = spy(Element.prototype, 'ariaNotify');
     });
 
-    afterEach(() => onAnnounce.restore());
+    afterEach(() => ariaNotify.restore());
 
     it('should announce the current sort after every user change', async () => {
       el = await fixture(html`
@@ -171,7 +171,7 @@ describe('sl-sort-column', () => {
       `);
       await waitForGridToRenderData(el);
 
-      expect(onAnnounce).not.to.have.been.called;
+      expect(ariaNotify).not.to.have.been.called;
 
       const sorter = el.renderRoot.querySelector<GridSorter>('sl-grid-sorter')!,
         button = sorter.renderRoot.querySelector('sl-button')!,
@@ -183,18 +183,18 @@ describe('sl-sort-column', () => {
       button.click();
       await expect.poll(getAriaSort).to.equal('ascending');
       await expect.poll(getButtonName).to.equal('Sort descending by Student');
-      expect(onAnnounce.firstCall.args).to.deep.equal(['Student sorting ascending']);
+      expect(ariaNotify.firstCall.args).to.deep.equal(['Student sorting ascending']);
 
       button.click();
       await expect.poll(getAriaSort).to.equal('descending');
       await expect.poll(getButtonName).to.equal('Remove sorting for Student');
-      expect(onAnnounce.secondCall.args).to.deep.equal(['Student sorting descending']);
+      expect(ariaNotify.secondCall.args).to.deep.equal(['Student sorting descending']);
 
       button.click();
       await expect.poll(getAriaSort).to.equal(null);
       await expect.poll(getButtonName).to.equal('Sort ascending by Student');
-      expect(onAnnounce.thirdCall.args).to.deep.equal(['Student sorting removed']);
-      expect(onAnnounce.callCount).to.equal(3);
+      expect(ariaNotify.thirdCall.args).to.deep.equal(['Student sorting removed']);
+      expect(ariaNotify.callCount).to.equal(3);
     });
 
     it('should announce when sorting with Space without moving focus', async () => {
@@ -224,7 +224,7 @@ describe('sl-sort-column', () => {
       expect(getForwardedAccessibleName(button)).to.equal('Sort ascending by Student');
       await userEvent.keyboard('{Space}');
 
-      expect(onAnnounce).to.have.been.calledOnceWith('Student sorting ascending');
+      expect(ariaNotify).to.have.been.calledOnceWith('Student sorting ascending');
       expect(button.shadowRoot!.activeElement).to.equal(button.button);
       expect(getForwardedAccessibleName(button)).to.equal('Sort descending by Student');
     });
@@ -242,14 +242,14 @@ describe('sl-sort-column', () => {
       `);
       await waitForGridToRenderData(el);
 
-      expect(onAnnounce).not.to.have.been.called;
+      expect(ariaNotify).not.to.have.been.called;
 
       const sorter = el.renderRoot.querySelectorAll<GridSorter>('sl-grid-sorter')[1];
       sorter.renderRoot.querySelector('sl-button')!.click();
       await waitForGridToRenderData(el);
 
-      expect(onAnnounce).to.have.been.calledOnce;
-      expect(onAnnounce).to.have.been.calledWith('Surname sorting ascending');
+      expect(ariaNotify).to.have.been.calledOnce;
+      expect(ariaNotify).to.have.been.calledWith('Surname sorting ascending');
       await expect
         .poll(() =>
           Array.from(el.renderRoot.querySelectorAll('th'), th => th.getAttribute('aria-sort'))
@@ -276,8 +276,8 @@ describe('sl-sort-column', () => {
       expect(getForwardedAccessibleName(button)).to.equal('Sort ascending by First name');
       button.click();
 
-      expect(onAnnounce).to.have.been.calledOnce;
-      expect(onAnnounce).to.have.been.calledWith('First name sorting ascending');
+      expect(ariaNotify).to.have.been.calledOnce;
+      expect(ariaNotify).to.have.been.calledWith('First name sorting ascending');
     });
 
     it.each([
@@ -310,8 +310,8 @@ describe('sl-sort-column', () => {
       expect(getForwardedAccessibleName(button)).to.equal('Sort ascending by Student');
       button.click();
 
-      expect(onAnnounce).to.have.been.calledOnce;
-      expect(onAnnounce).to.have.been.calledWith('Student sorting ascending');
+      expect(ariaNotify).to.have.been.calledOnce;
+      expect(ariaNotify).to.have.been.calledWith('Student sorting ascending');
     });
   });
 
@@ -405,7 +405,7 @@ describe('sl-sort-column', () => {
 
       await waitForGridToRenderData(el);
 
-      const onAnnounce = spy(Element.prototype, 'ariaNotify');
+      const ariaNotify = spy(Element.prototype, 'ariaNotify');
 
       try {
         const sorter = el.renderRoot.querySelector<GridSorter>('sl-grid-sorter');
@@ -413,10 +413,10 @@ describe('sl-sort-column', () => {
         sorter?.renderRoot.querySelector('sl-button')?.click();
         await new Promise(resolve => setTimeout(resolve, 50));
 
-        expect(onAnnounce).to.have.been.calledOnce;
-        expect(onAnnounce).to.have.been.calledWith('First name sorting ascending');
+        expect(ariaNotify).to.have.been.calledOnce;
+        expect(ariaNotify).to.have.been.calledWith('First name sorting ascending');
       } finally {
-        onAnnounce.restore();
+        ariaNotify.restore();
       }
     });
   });

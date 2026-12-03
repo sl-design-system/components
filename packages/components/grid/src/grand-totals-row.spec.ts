@@ -575,6 +575,67 @@ describe('sl-grid grand totals row', () => {
     });
   });
 
+  describe('number formatting locale', () => {
+    it('should update existing totals when the document language changes', async () => {
+      const originalLanguage = document.documentElement.lang;
+
+      try {
+        document.documentElement.lang = 'en';
+        await new Promise(resolve => setTimeout(resolve));
+        el = await fixture(html`
+          <sl-grid .items=${[{ grade: 1.5 }, { grade: 2 }]}>
+            <sl-grid-column path="grade" grand-totals-type="number"></sl-grid-column>
+            <sl-grid-column
+              path="grade"
+              grand-totals-type="number"
+              grand-totals-format="average"></sl-grid-column>
+          </sl-grid>
+        `);
+        await wait(el);
+
+        expect(getCells()).to.deep.equal(['3.5', 'average 1.8']);
+
+        document.documentElement.lang = 'nl';
+
+        await expect.poll(() => getCells()).to.deep.equal(['3,5', 'average 1,8']);
+      } finally {
+        document.documentElement.lang = originalLanguage;
+        await new Promise(resolve => setTimeout(resolve));
+      }
+    });
+
+    it('should use the grid locale override instead of the document language', async () => {
+      const originalLanguage = document.documentElement.lang;
+
+      try {
+        document.documentElement.lang = 'en';
+        await new Promise(resolve => setTimeout(resolve));
+        el = await fixture(html`
+          <sl-grid locale="nl" .items=${[{ grade: 1.5 }, { grade: 2 }]}>
+            <sl-grid-column path="grade" grand-totals-type="number"></sl-grid-column>
+          </sl-grid>
+        `);
+        await wait(el);
+
+        expect(getCells()).to.deep.equal(['3,5']);
+
+        document.documentElement.lang = 'en-GB';
+        await new Promise(resolve => setTimeout(resolve));
+        await el.updateComplete;
+
+        expect(getCells()).to.deep.equal(['3,5']);
+
+        el.locale = 'en';
+        await el.updateComplete;
+
+        expect(getCells()).to.deep.equal(['3.5']);
+      } finally {
+        document.documentElement.lang = originalLanguage;
+        await new Promise(resolve => setTimeout(resolve));
+      }
+    });
+  });
+
   describe('adaptive average label', () => {
     beforeEach(async () => {
       el = await fixture(html`

@@ -547,7 +547,7 @@ export class GridColumn<T = any> extends LitElement {
     }
 
     const format = this.getGrandTotalsFormat(),
-      value = formatGrandTotals(totals, this.grandTotalsType, format, this.#getLocale());
+      value = formatGrandTotals(totals, this.grandTotalsType, format, this.grid?.locale);
 
     if (value === '-') {
       return this.#renderUnavailableGrandTotals();
@@ -686,10 +686,6 @@ export class GridColumn<T = any> extends LitElement {
     }
 
     return parts;
-  }
-
-  #getLocale(): string | undefined {
-    return document.documentElement.lang || undefined;
   }
 
   /** Clarifies which rows the totals cover when the data is paginated. */

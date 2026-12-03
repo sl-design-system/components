@@ -32,6 +32,7 @@ import {
   positionPopover
 } from '@sl-design-system/shared';
 import { type SlSelectEvent, type SlToggleEvent } from '@sl-design-system/shared/events.js';
+import { LocaleMixin } from '@sl-design-system/shared/mixins/locale.js';
 import { Skeleton } from '@sl-design-system/skeleton';
 import { ToggleGroup } from '@sl-design-system/toggle-group';
 import { ToolBar } from '@sl-design-system/tool-bar';
@@ -153,7 +154,7 @@ export type SlStateChangeEvent<T = any> = CustomEvent<{ grid: Grid<T> }>;
  * @slot bulk-actions - Actions shown in the tool-bar when one or more rows are selected
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
+export class Grid<T = any> extends LocaleMixin(ScopedElementsMixin(LitElement)) {
   /** @internal */
   static override get scopedElements(): ScopedElementsMap {
     return {

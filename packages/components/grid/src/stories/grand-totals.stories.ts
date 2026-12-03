@@ -38,6 +38,10 @@ export const Basic: Story = {
       columns. Screen readers always receive the full word.
     </p>
     <p>
+      Numbers use the document language (or the browser language if none is set), unless the grid's
+      <code>locale</code> property is set. Totals update when the language or locale changes.
+    </p>
+    <p>
       There is no <code>grand-totals-type</code> for every kind of total. For example, the "Class"
       column shows how many different classes there are, which can't be calculated from its values
       by the grid. For such cases, set the <code>grandTotals</code> property on the column to your

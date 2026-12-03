@@ -10,7 +10,8 @@
   ],
   "options": {
     "reportUnusedDisableDirectives": "error",
-    "typeAware": true
+    "typeAware": true,
+    "typeCheck": true
   },
   "categories": {
     "correctness": "error"

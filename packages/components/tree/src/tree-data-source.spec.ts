@@ -84,10 +84,12 @@ describe('TreeDataSource', () => {
   let ds: TestTreeDataSource;
 
   describe('disabled descendants', () => {
-    let source: NestedTreeDataSource;
+    type Item = { id: number; disabled: boolean; selected: boolean; children?: Item[] };
+
+    let source: NestedTreeDataSource<Item>;
 
     beforeEach(() => {
-      source = new NestedTreeDataSource(
+      source = new NestedTreeDataSource<Item>(
         [
           {
             id: 1,
@@ -136,7 +138,9 @@ describe('TreeDataSource', () => {
     });
 
     it('should keep a parent selected after synchronizing an unchecked disabled child', () => {
-      const source = new NestedTreeDataSource(
+      type Item = { id: number; disabled: boolean; children?: Item[] };
+
+      const source = new NestedTreeDataSource<Item>(
           [
             {
               id: 1,

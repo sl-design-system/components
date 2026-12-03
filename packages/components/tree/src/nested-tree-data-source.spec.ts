@@ -57,7 +57,9 @@ describe('NestedTreeDataSource', () => {
     });
 
     it('should map the disabled state of child nodes', () => {
-      const source = new NestedTreeDataSource(
+      type Item = { id: number; disabled: boolean; children?: Item[] };
+
+      const source = new NestedTreeDataSource<Item>(
         [{ id: 1, disabled: false, children: [{ id: 2, disabled: true }] }],
         {
           getChildren: item => ('children' in item ? item.children : undefined),

@@ -4,7 +4,7 @@ import '@sl-design-system/button/register.js';
 import { getForwardedAccessibleName } from '@sl-design-system/shared/helpers/forward-aria.js';
 import { fixture, oneEvent } from '@sl-design-system/vitest-browser-lit';
 import { type LitElement, type TemplateResult, html } from 'lit';
-import { spy, stub } from 'sinon';
+import { type SinonStub, spy, stub } from 'sinon';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { Dialog } from './dialog.js';
@@ -658,7 +658,11 @@ describe('sl-dialog', () => {
       });
 
       it('should ignore pending body animation updates during fallback closing', async () => {
-        const supports = stub(CSS, 'supports').callThrough();
+        // Cast to the two-argument overload of `CSS.supports`
+        const supports = stub(CSS, 'supports').callThrough() as SinonStub<
+          [string, string?],
+          boolean
+        >;
         supports.withArgs('overlay', 'auto').returns(false);
 
         try {

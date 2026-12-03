@@ -118,6 +118,25 @@ properties to tell the listbox how to read each item.
 </script>
 ```
 
+## Accessibility
+
+The listbox has the `listbox` role and each `<sl-option>` the `option` role, with `aria-selected`,
+`aria-disabled`, and its position in the list (`aria-posinset` and `aria-setsize`), so screen
+readers announce for example "Option 2, selected, 2 of 3". This also works for virtualized lists,
+where most options are not rendered.
+
+Groups do not get the `group` role, because that breaks the item count and selection announcements
+in Safari with VoiceOver. Instead, the group label is shown visually but hidden from assistive
+technology, and added to the name of each option in the group, as in "Apple (Fruit)".
+
+The listbox does not handle the keyboard or focus itself: components such as select and combobox do
+that for it. Prefer those components. If you use `<sl-listbox>` on its own:
+
+- give it an accessible name with `aria-label` or `aria-labelledby`;
+- implement keyboard navigation and selection yourself, following the
+  [listbox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/), and indicate the active
+  option, for example with `aria-activedescendant`.
+
 ## API
 
 `<sl-listbox>` works together with `<sl-option>` and `<sl-option-group>`. See the

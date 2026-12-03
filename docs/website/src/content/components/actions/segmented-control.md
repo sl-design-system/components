@@ -47,22 +47,6 @@ When writing the content of the options:
 - Use icon-only options only when the icons are universally recognizable.
 - When there is not enough horizontal space for all options, the control automatically shows a [select](/components/form/select) with the same options instead, and switches back as soon as they fit again.
 
-Give the control an accessible name with `aria-label`, or with `aria-labelledby` when another element already describes it. The name should explain what the control changes, such as "View" or "Sort by".
-The selected option is marked with `aria-current="true"` automatically. Options in an icon-only control still have their label as accessible name, so you don't need to add `aria-label` to them.
-
-### Keyboard interactions
-
-The control is a single tab stop.
-
-| Key                       | Action                                                                                                       |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Tab                       | Moves the focus into the control, on the selected option, or out of it.                                     |
-| Arrow Right / Arrow Left  | Moves the focus to the next or previous option. From the last option, the focus wraps to the first.         |
-| Home / End                | Moves the focus to the first or last option.                                                                 |
-| Enter / Space             | Selects the focused option.                                                                                  |
-
-When the control shows a select because the options do not fit, the keyboard works as in the [select](/components/form/select).
-
 ### Anatomy
 
 <doc-component-anatomy>
@@ -191,7 +175,7 @@ Put an `<sl-icon>` in the `icon` slot of an option to show it before the label. 
 
 ### Icon only
 
-Add the `icon-only` attribute to hide the labels and show only the icons, with a shorter selection indicator. Keep the labels in the options: screen readers still read them.
+Add the `icon-only` attribute to hide the labels and show only the icons, with a shorter selection indicator. Keep the labels in the options: screen readers still read them, see [Accessibility](#accessibility).
 
 ```html {.example .show-source}
 <sl-segmented-control aria-label="View" icon-only value="list">
@@ -235,7 +219,7 @@ By default, the control is as wide as its options need, and every option is as w
 
 ### Disabled options
 
-Add `aria-disabled="true"` to an option to make it unavailable. It is dimmed and cannot be selected, but stays focusable, so screen reader users still know the option exists.
+Add `aria-disabled="true"` to an option to make it unavailable. It is dimmed and cannot be selected, but stays focusable, so screen reader users still know the option exists. See [Accessibility](#accessibility).
 
 ```html {.example .show-source}
 <sl-segmented-control aria-label="Course section" value="assignments">
@@ -244,3 +228,26 @@ Add `aria-disabled="true"` to an option to make it unavailable. It is dimmed and
   <sl-segmented-control-item value="progress">Progress</sl-segmented-control-item>
 </sl-segmented-control>
 ```
+
+## Accessibility
+
+The control is a list of buttons, one per option. The selected option is marked with `aria-current="true"` automatically, so screen readers announce which option is current.
+
+Give the control an accessible name with `aria-label`, or with `aria-labelledby` when another element already describes it. The name should explain what the control changes, such as "View" or "Sort by". When the options do not fit and the control shows a select instead, the select gets the same name.
+
+Options in an icon-only control still have their label as accessible name, so you don't need to add `aria-label` to them. Always keep the text in the option, even when it is hidden.
+
+Use `aria-disabled="true"` to make an option unavailable. It is announced as disabled and cannot be selected, but stays focusable in the control, so users still know it exists. In the select that replaces the control, the option is disabled.
+
+### Keyboard interactions
+
+The control is a single tab stop.
+
+| Key                       | Action                                                                                                       |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Tab                       | Moves the focus into the control, on the selected option, or out of it.                                     |
+| Arrow Right / Arrow Left  | Moves the focus to the next or previous option. From the last option, the focus wraps to the first.         |
+| Home / End                | Moves the focus to the first or last option.                                                                 |
+| Enter / Space             | Selects the focused option.                                                                                  |
+
+When the control shows a select because the options do not fit, the keyboard works as in the [select](/components/form/select).

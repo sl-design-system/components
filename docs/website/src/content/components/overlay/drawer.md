@@ -120,3 +120,18 @@ By default the drawer can be dismissed with the Escape key or by clicking the ba
   button.addEventListener('click', () => drawer.showModal());
 </script>
 ```
+
+## Accessibility
+
+The drawer uses the native `<dialog>` element, so it behaves like a modal
+[dialog](/components/overlay/dialog#accessibility): while it is open, the page behind it is inert
+and focus stays inside the drawer. When it opens, focus moves to the close button in its header,
+which screen readers announce as "back to page". When it closes, the browser moves focus back to
+the element that had focus before, usually the button that opened it. Escape closes the drawer,
+unless `disable-close` is set.
+
+What you need to do:
+
+- Always put a heading in the `title` slot. It is the accessible name of the drawer, so screen
+  readers announce what the drawer is about when it opens.
+- Give icon-only buttons in the `actions` slot an accessible name, for example with `aria-label`.

@@ -35,17 +35,11 @@ Don't use a callout:
 - when the situation is critical and must be resolved before continuing; use a
   [dialog](/components/overlay/dialog) to interrupt the flow.
 
-Put the main content in the default slot and an optional heading in the `title` slot. Use a heading
-element (such as `<h2>`) for the title, so screen readers announce it as a heading and users can find
-the callout when navigating by headings.
+Put the main content in the default slot and an optional heading in the `title` slot.
 
 Keep the copy short: a brief statement and, if needed, one sentence about the consequence. Choose an
 icon that reinforces the intent. Keep interactions simple: prefer a single button, use links only to
 navigate to a related destination, and avoid competing actions.
-
-A callout is part of the static page layout, so it has no `alert` or `status` role and is not announced
-when it appears. For messages that appear in response to user actions, use an
-[inline message](/components/status/inline-message), which is announced to screen readers.
 
 ::: info
 The callout can't style links nested inside other elements in its content. If your application has
@@ -142,3 +136,17 @@ Put a button or link in the content when it resolves the situation or moves the 
   </div>
 </sl-callout>
 ```
+
+## Accessibility
+
+A callout is part of the static page layout, so it has no `alert` or `status` role and is not announced
+when it appears. For messages that appear in response to user actions, use an
+[inline message](/components/status/inline-message), which is announced to screen readers.
+
+Use a heading element (such as `<h2>`) for the title, so screen readers announce it as a heading and
+users can find the callout when navigating by headings. Pick a level that fits the structure of the
+page.
+
+The variant icon is decorative and hidden from screen readers, so the colour and icon alone don't tell
+them it is a warning or an error. Make the intent clear in the title or text, for example "Unsaved
+changes" rather than only "Note".

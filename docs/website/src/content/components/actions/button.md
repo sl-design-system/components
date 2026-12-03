@@ -40,16 +40,6 @@ When writing the label:
 - Start with a verb that describes the action, and make the result clear, using the same wording as elsewhere in the experience.
 - Use sentence case, and leave out punctuation, exclamation points and emojis.
 
-The button renders a native `<button>` element in its shadow DOM, so it is focusable and users activate it with Enter or Space.
-After activation, move the focus to where the user continues: into a dialog the button opens, back to the button that opened a dialog when it closes, or to the start of the next step in a wizard. When the action does not change the context, such as "Apply", the focus stays on the button.
-
-Give the button an accessible name when it has no visible text, see [Icon](#icon). You can also use these ARIA attributes on `<sl-button>`:
-
-- `aria-label`: the name of an icon-only button, when you do not use a tooltip.
-- `aria-labelledby`: the `id` of another element that serves as the label.
-- `aria-describedby`: the `id` of an element with extra explanation. A label should be concise, where a description gives more information, such as "Items in the trash will be permanently removed after 30 days." for a "Move to trash" button.
-- `aria-disabled`: announces the button as disabled while keeping it focusable, see [Disabled](#disabled).
-
 ### Anatomy
 
 <doc-component-anatomy>
@@ -158,34 +148,15 @@ Buttons are available in three sizes:
 
 ### Disabled
 
-You can either use the `disabled` attribute to disable a button or set the `aria-disabled="true"` attribute for accessibility. Both will not trigger any events. The former will prevent the button from being focusable, while the latter will keep the button focusable but will indicate to assistive technologies that the action is unavailable.
+Use the `disabled` attribute to disable a button, or `aria-disabled="true"` to keep it focusable while the action is unavailable. See [Accessibility](#accessibility) for when to use which.
 
 ```html {.example .horizontal}
 <sl-button disabled>Disabled</sl-button> <sl-button aria-disabled="true">Aria Disabled</sl-button>
 ```
 
-The `aria-disabled="true"` attribute should not be used as a one-for-one replacement for the `disabled` attribute because they have different functionalities.
-
-Both:
-
-- visually dim the button
-- prevent actions (click, enter/space) on the button
-- announce the button as 'dimmed' or 'disabled' in a screenreader
-
-However, there are some differences:
-
-- `disabled` takes the button out of the tab-focus sequence, `aria-disabled` does not
-- `disabled` disables all pointer events, `aria-disabled` does not
-
-The difference can be useful when you want to combine a disabled button with a tooltip. In that case you want the button to be focusable (so you can hover or tab to it) but you also want it to be dimmed and not clickable. In that case you would use `aria-disabled` instead of `disabled`.
-
-When `disabled` is added to a button there is no need to also add `aria-disabled`; everything `aria-disabled` does, `disabled` does as well.
-
-You can read more on the difference and in which scenarios which option might be preferable on the [MDN page about aria-disabled](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Attributes/aria-disabled).
-
 ### Icon
 
-Icon buttons are used for actions that can be represented by an icon, such as "close" or "edit". An icon-only button has no visible text, so always give it an accessible name. Use the `tooltip` attribute: on an icon-only button the tooltip becomes the button's label, on a button with text it becomes its description. Alternatively, use `aria-label`.
+Icon buttons are used for actions that can be represented by an icon, such as "close" or "edit". An icon-only button has no visible text, so give it a name with the `tooltip` attribute or `aria-label`, see [Accessibility](#accessibility).
 
 ```html {.example .show-source .horizontal}
 <sl-button tooltip="Edit">
@@ -219,3 +190,33 @@ Custom elements cannot use the same commands as native elements, but they can de
   <sl-button command="--close" commandfor="invoker-dialog" slot="primary-actions"> Close </sl-button>
 </sl-dialog>
 ```
+
+## Accessibility
+
+The button renders a native `<button>` element in its shadow DOM, so it is focusable and users activate it with Enter or Space.
+ARIA attributes you set on `<sl-button>`, such as `aria-label`, `aria-labelledby`, `aria-describedby` and `aria-disabled`, are moved to that inner button, so assistive technologies read them.
+
+The text of the button is its accessible name. An icon-only button has no visible text, so always give it a name:
+
+- `tooltip`: on an icon-only button the tooltip becomes the button's label; on a button with text it becomes its description.
+- `aria-label`: when you do not want a tooltip.
+- `aria-labelledby`: the `id` of another element that serves as the label.
+
+```html
+<sl-button aria-label="Edit" fill="ghost">
+  <sl-icon name="far-pen"></sl-icon>
+</sl-button>
+```
+
+Keep the label concise and use `aria-describedby` for extra explanation. For example, a "Move to trash" button can point to a description such as "Items in the trash will be permanently removed after 30 days."
+
+`disabled` and `aria-disabled="true"` both dim the button, block clicks and Enter/Space, and make screen readers announce the button as disabled. The difference:
+
+- `disabled` takes the button out of the tab order and ignores all pointer events.
+- `aria-disabled` keeps the button focusable and hoverable.
+
+Use `aria-disabled` when users need to reach the button, for example to read a tooltip that explains why the action is unavailable. There is no need to set both; `disabled` already does everything `aria-disabled` does. Read more on the [MDN page about aria-disabled](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Attributes/aria-disabled).
+
+After activation, move the focus to where the user continues: into a dialog the button opens, back to the button that opened a dialog when it closes, or to the start of the next step in a wizard. When the action does not change the context, such as "Apply", the focus stays on the button.
+
+For a button that switches between on and off, use a [toggle button](/components/actions/toggle-button) instead of adding `aria-pressed` yourself.

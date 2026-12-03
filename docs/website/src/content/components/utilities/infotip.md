@@ -26,27 +26,12 @@ Use an infotip to offer optional, supporting context next to a label or piece of
 cluttering the interface. Information that every user needs belongs in the interface itself, for
 example as the hint of a form field.
 
-The infotip is designed for the `infotip` slot of `<sl-label>`. There it sits next to the label
-text, and the form field links its content to the form control with `aria-describedby`, so screen
-readers announce the information when the control gets focus.
+The infotip is designed for the `infotip` slot of `<sl-label>`, where it sits next to the label
+text.
 
 The content of the popover goes in the default slot, so it can be plain text or richer markup. The
 popover does not block the rest of the page: users can keep working while it is open, and it closes
 when they click outside it.
-
-### Accessibility
-
-The trigger button has the accessible name "More information". When the infotip is not inside a
-form field label, set `describes` to what it is about, so the name becomes "More information about
-…" and users can tell several infotips apart.
-
-### Keyboard interactions
-
-| Key               | Action                                  |
-| ----------------- | --------------------------------------- |
-| `Tab`             | Moves focus to the trigger button.      |
-| `Enter` / `Space` | Opens or closes the popover.            |
-| `Escape`          | Closes the popover.                     |
 
 ### Anatomy
 
@@ -77,7 +62,7 @@ Use the `size` attribute to change the size of the trigger button: `sm`, `md` (d
 ### Describes
 
 Use the `describes` attribute to name what the infotip is about in the accessible name of its
-button, when it is not part of a form field label.
+button, when it is not part of a form field label; see [Accessibility](#accessibility).
 
 ```html {.example .show-source}
 <span>Opening hours</span>
@@ -109,3 +94,30 @@ The default slot accepts any markup, not just text.
   </ul>
 </sl-infotip>
 ```
+
+## Accessibility
+
+The trigger is a button with the accessible name "More information". Focus stays on the button when
+the popover opens; the content follows the button in the reading order, so screen reader users read
+on to reach it, and Tab moves into any links or buttons in it. Escape or a click outside closes the
+popover.
+
+In the `infotip` slot of `<sl-label>`, the form field also makes the content the description of its
+form control, so screen readers announce it when the control gets focus, without opening the
+infotip. Keep the content short, since users hear it every time they reach the control.
+
+What you need to do:
+
+- When the infotip is not inside a form field label, set `describes` to what it is about, so the
+  name becomes "More information about …" and users can tell several infotips apart.
+- Place an infotip outside a form field directly after the content it explains, since nothing else
+  links the two for screen readers.
+
+### Keyboard interactions
+
+| Key               | Action                                  |
+| ----------------- | --------------------------------------- |
+| `Tab`             | Moves focus to the trigger button.      |
+| `Enter` / `Space` | Opens or closes the popover.            |
+| `Escape`          | Closes the popover.                     |
+

@@ -64,12 +64,8 @@ grid.addEventListener('sl-grid-active-row-change', event => {
 });
 ```
 
-::: info
 Clicking a row is not possible with the keyboard, so also render a button in the row that activates
-it. Give that button `aria-pressed="true"` when its row is active and `"false"` when it is not, and an
-`aria-description` such as "Activate row" or "Deactivate row". The grid does not set these for you:
-track the active row with `sl-grid-active-row-change` and update your renderer.
-:::
+it; see [Accessibility](#accessibility).
 
 ## Reacting to selection
 
@@ -81,3 +77,29 @@ grid.dataSource.addEventListener('sl-selection-change', () => {
   const selected = grid.dataSource.items.filter(item => grid.dataSource.isSelected(item));
 });
 ```
+
+## Accessibility
+
+The checkboxes of the selection column are named for you: "Select all rows" in the header, and
+"Select row" in each row. Give the column a `formControlLabel` function that returns the row context,
+such as the student's name, so screen readers announce "Select row Ada Lovelace" instead of the same
+name for every row.
+
+```js
+selectionColumn.formControlLabel = student => student.fullName;
+```
+
+When only one row at a time can be active or selected, the grid tells screen readers which row it is
+with `aria-selected`. With `row-action="select"` or `"activate"`, clicking a row announces "Row 3
+activated" or "Row 3 deactivated", and with `row-action="activate"`, moving focus into the active
+row announces "In activated row 3".
+
+Clicking a row is not possible with the keyboard. With `row-action="select"`, keep the selection
+column so keyboard users can use its checkboxes. With `row-action="activate"`, render a button in the
+row that activates it. Give that button `aria-pressed="true"` when its row is active and `"false"`
+when it is not, and an `aria-description` such as "Activate row" or "Deactivate row". The grid does
+not set these for you: track the active row with `sl-grid-active-row-change` and update your
+renderer.
+
+Buttons in the `bulk-actions` slot act on all selected rows; give them a label that says so, and an
+accessible name when they only show an icon.

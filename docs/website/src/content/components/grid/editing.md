@@ -45,10 +45,19 @@ with its `options` property: an array of strings, or of `{ label, value }` objec
 </script>
 ```
 
-Screen reader users need to know which row a control belongs to, so give the column a
-`formControlLabel` function that returns the row context, such as the student's name. The control is
-then named after the column header and that context, for example "Status Ada Lovelace".
+Give the column a `formControlLabel` function so screen reader users know which row a control belongs
+to; see [Accessibility](#accessibility).
+
+## Accessibility
+
+The text fields and selects in an editable column are named after the column header. Screen reader
+users also need to know which row a control belongs to, so give the column a `formControlLabel`
+function that returns the row context, such as the student's name. The control is then named after
+the column header and that context, for example "Status Ada Lovelace".
 
 ```js
 column.formControlLabel = student => student.fullName;
 ```
+
+Use `form-control-column-label` when the header text does not work as the name of the controls, for
+example when the header is short or shows an icon.

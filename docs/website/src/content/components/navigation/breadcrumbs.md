@@ -30,18 +30,12 @@ top of the page. Each link is a level in the hierarchy. Don't use them:
 
 Provide the trail as plain `<a>` elements in the default slot, from the top level down to the current
 page. The component prepends a link to the home page, adds the separators and marks the last link as
-the current page with `aria-current="page"`. The separators are hidden from screen readers and can't
-be clicked.
-
-The component has the `navigation` role and the accessible name "Breadcrumb trail". When a page has
-more than one set of breadcrumbs, give each a distinct `aria-label`.
+the current page.
 
 When there are more than three links, only the last three are shown and the others move into a menu
 behind a "More breadcrumbs" button. On screens of 600px or narrower, only the last two links are shown
 and the home link shows only its icon. A link that is too long for the available space is truncated
 and gets a tooltip with the full text.
-
-Users move through the links with `Tab` and `Shift+Tab`, and follow a link with `Enter`.
 
 ### Anatomy
 
@@ -137,3 +131,17 @@ Use the `inverted` attribute on dark backgrounds.
   <a href="javascript:void(0)">Mathematics</a>
 </sl-breadcrumbs>
 ```
+
+## Accessibility
+
+The component has the `navigation` role and the accessible name "Breadcrumb trail", and renders the
+links as a list, so screen readers announce how many levels there are. The last link gets
+`aria-current="page"`. The separators are hidden from screen readers and can't be clicked. The
+"More breadcrumbs" button and the home link have accessible names, also when the home link shows only
+its icon.
+
+When a page has more than one set of breadcrumbs, give each a distinct `aria-label`. When you put
+your own link in the `home` slot and it shows only an icon, give it an `aria-label` too.
+
+Users move through the links with `Tab` and `Shift+Tab`, and follow a link with `Enter`. A truncated
+link shows its full text in a tooltip when it gets focus.

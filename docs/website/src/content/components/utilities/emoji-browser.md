@@ -48,6 +48,30 @@ Use the `locale` attribute to localize the emoji names used for searching and la
 <sl-emoji-browser base-url="/emoji" locale="nl" style="height: 400px"></sl-emoji-browser>
 ```
 
+## Accessibility
+
+Every emoji is a button with the emoji's name as its accessible name, so screen readers announce
+"grinning face" rather than the character itself. The names come from the emoji data for the
+`locale`. Activating an emoji fires `sl-select`; the browser does not move focus or close itself, so
+decide where focus goes next, for example back to the field the emoji was inserted into.
+
+Give the emoji browser a context with a name, such as a labelled popover or dialog ("Pick an
+emoji"); the component has no accessible name of its own. Put it where users open it on purpose, not
+in the normal tab order of a form: every emoji is its own Tab stop, so getting past the list with the
+keyboard takes many key presses.
+
+Be aware of its limits: the category tabs show only an icon and have no accessible name, the search
+field has only its placeholder as a label, and the category titles are not headings. Screen reader
+users find an emoji most easily by searching.
+
+### Keyboard interactions
+
+| Key                | Action                                                                  |
+| ------------------ | ----------------------------------------------------------------------- |
+| Tab                | Moves focus from the category tabs to the search field and the emojis.  |
+| Left / Right arrow | Moves focus between the category tabs.                                  |
+| Enter / Space      | On an emoji, selects it.                                                |
+
 ## API
 
 See the [API reference](/api-reference/sl-emoji-browser) for all attributes, properties and events.

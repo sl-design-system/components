@@ -42,21 +42,6 @@ Buttons can show an icon, a text label, or both. Icon-only buttons are compact a
 
 A pre-selected option should reflect a recommended choice or the user's earlier selection.
 
-The toggle group has the `group` role, and tells assistive technologies whether users can select one option or more. Give the group a name with `aria-label`, or with `aria-labelledby` when a heading on the page already describes it.
-
-Each `<sl-toggle-button>` needs its own accessible name. For icon-only buttons, use the `tooltip` attribute or `aria-label` on the button. See the [toggle button](/components/actions/toggle-button) for more on labeling.
-
-### Keyboard interactions
-
-Only one button in the group is in the tab sequence at a time. Users move between the buttons with the arrow keys.
-
-| Key                       | Action                                                                                                     |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Tab                       | Moves the focus into the group, or out of it to the next focusable element.                                |
-| Arrow Right / Arrow Left  | Moves the focus to the next or previous button. From the last button, the focus wraps to the first.        |
-| Home / End                | Moves the focus to the first or last button.                                                               |
-| Space / Enter             | Presses or releases the focused button. Without `multiple`, pressing it releases the other buttons.        |
-
 ### Anatomy
 
 <doc-component-anatomy>
@@ -300,3 +285,22 @@ Use the `disabled` attribute to disable the entire group and all of its buttons 
   </sl-toggle-button>
 </sl-toggle-group>
 ```
+
+## Accessibility
+
+The toggle group has the `group` role, and tells assistive technologies whether users can select one option or more: it adds the description "Select one" or, with `multiple`, "Select one or more". Each button announces whether it is pressed. Give the group a name with `aria-label`, or with `aria-labelledby` when a heading on the page already describes it.
+
+Each `<sl-toggle-button>` needs its own accessible name. For icon-only buttons, use the `tooltip` attribute or `aria-label` on the button. See the [toggle button](/components/actions/toggle-button) for more on labeling.
+
+### Keyboard interactions
+
+Only one button in the group is in the tab sequence at a time. Users move between the buttons with the arrow keys.
+
+| Key                       | Action                                                                                                     |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Tab                       | Moves the focus into the group, or out of it to the next focusable element.                                |
+| Arrow Right / Arrow Left  | Moves the focus to the next or previous button. From the last button, the focus wraps to the first.        |
+| Home / End                | Moves the focus to the first or last button.                                                               |
+| Space / Enter             | Presses or releases the focused button. Without `multiple`, pressing it releases the other buttons.        |
+
+Disabled buttons are skipped. When the whole group is `disabled`, it is left out of the tab order.

@@ -47,16 +47,6 @@ which moves actions into a menu when there is not enough space. Use `fill` to sw
 between `ghost` (default) and `outline`. To show something else than the tool bar, such as a badge,
 use the `aside` slot instead.
 
-All interactive elements in the header, including the toggle and the actions, are reachable with
-`Tab` and operated with `Enter` or `Space`. The toggle is the first focusable element of a
-collapsible panel.
-
-::: info
-When you collapse or expand a panel from outside (for example with a button that sets `collapsed`),
-screen readers don't announce the change. Use the `announce()` function from
-`@sl-design-system/announcer` to tell users the panel was expanded or collapsed.
-:::
-
 ### Anatomy
 
 <doc-component-anatomy>
@@ -114,7 +104,7 @@ collapsed.
 
 ```html {.example .show-source .vertical}
 <sl-panel heading="Collapsible panel" collapsible>
-  This panel can be collapsed by clicking its heading.
+  Use the button next to the heading to collapse this panel.
 </sl-panel>
 <sl-panel heading="Collapsed panel" collapsible collapsed>
   This panel starts collapsed.
@@ -198,3 +188,32 @@ such as a table.
   <img src="https://images.unsplash.com/photo-1513622470522-26c3c8a854bc?q=80&w=800&auto=format&fit=crop" alt="" style="display: block; inline-size: 100%;" />
 </sl-panel>
 ```
+
+## Accessibility
+
+A collapsible panel has a toggle button with `aria-expanded`, labelled "Expand panel" or "Collapse
+panel". The content becomes a region labelled by the heading, and while collapsed it is hidden from
+screen readers and can't be focused. A panel that is not collapsible adds no roles.
+
+The `heading` attribute shows text, not a heading element, so screen readers don't list it when users
+navigate by headings. When the panel marks a section of the page, put a heading element with a level
+that fits the page in the `heading` slot:
+
+```html
+<sl-panel collapsible>
+  <h2 slot="heading">Lesson details</h2>
+  Panel content goes here.
+</sl-panel>
+```
+
+Give icon-only buttons in the `actions` slot an `aria-label`, as in the examples on this page.
+
+All interactive elements in the header, including the toggle and the actions, are reachable with
+`Tab` and operated with `Enter` or `Space`. The toggle is the first focusable element of a
+collapsible panel.
+
+::: info
+When you collapse or expand a panel from outside (for example with a button that sets `collapsed`),
+screen readers don't announce the change. Use the `announce()` function from
+`@sl-design-system/announcer` to tell users the panel was expanded or collapsed.
+:::

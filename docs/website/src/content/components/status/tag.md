@@ -31,10 +31,6 @@ Don't use a tag to show the status of a task or item, such as "In progress", "Co
 The tag's text goes in the default slot. When the text doesn't fit, it is truncated and the full text
 is shown in a tooltip.
 
-A removable tag has a remove button, which is its only interactive part. The button's accessible
-name includes the tag's label, such as "Remove tag 'History'". Pressing `Delete` or `Backspace` while
-the button has focus removes the tag as well.
-
 ### Anatomy
 
 <doc-component-anatomy>
@@ -97,3 +93,27 @@ to show a tooltip with your own text instead.
 <sl-tag style="max-inline-size: 200px">This is a very long label which overflows</sl-tag>
 <sl-tag tooltip="Added by your teacher">Exam prep</sl-tag>
 ```
+
+## Accessibility
+
+A removable tag has a remove button, which is its only interactive part. The button's accessible
+name includes the tag's label, such as "Remove tag 'History'", so you don't have to label it. A
+disabled tag marks its remove button with `aria-disabled`, so it stays focusable and screen reader
+users can still find it.
+
+A tag with a tooltip can receive focus, so keyboard users can see the tooltip too; screen readers
+read the tooltip text as the description of the tag.
+
+When the tag is removed, the focus goes with it. Inside a [tag list](/components/status/tag-list)
+the list moves the focus to a neighboring tag; for a removable tag on its own, listen to the
+`sl-remove` event and move the focus to a logical place yourself.
+
+To show several tags together, put them in a [tag list](/components/status/tag-list), which gives
+them list semantics and arrow-key navigation.
+
+### Keyboard interactions
+
+| Key                  | Action                                              |
+| -------------------- | --------------------------------------------------- |
+| `Enter`/`Space`      | Removes the tag when the remove button has focus.   |
+| `Delete`/`Backspace` | Removes the tag when the remove button has focus.   |

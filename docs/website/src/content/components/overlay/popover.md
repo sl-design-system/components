@@ -44,20 +44,6 @@ placement with `position`. The popover is built on the native
 calling `togglePopover()` (or `showPopover()` / `hidePopover()`). It closes when the user presses
 Escape or clicks outside it.
 
-Screen reader support for popovers varies, so only use one when there is genuinely no room on the
-page, and test it well:
-
-- Place the popover directly after the element that opens it in the markup, so it comes next in
-  the reading order. The trigger gets an `aria-details` reference to the popover, but not every
-  screen reader lets users jump to it.
-- When the popover holds only plain text and its trigger is an `<sl-button>`, the popover becomes
-  the button's description while it is open, so screen readers read it out. For a long text, add
-  `no-describedby` and let users navigate to the text themselves.
-- Give a popover with a heading an accessible name with `aria-labelledby`, pointing at the `id` of
-  that heading.
-- Focus doesn't move into the popover by itself. Add `autofocus` to the first control in the
-  popover to move focus there when it opens.
-
 ### Anatomy
 
 <style>
@@ -124,7 +110,7 @@ not enough room, the popover moves to another side.
 
 Because the popover is non-modal and accepts any markup, you can include headings, paragraphs and
 interactive controls such as buttons. Label the popover with its heading, and use `autofocus` to
-move focus into it when it opens.
+move focus into it when it opens; see [Accessibility](#accessibility).
 
 ```html {.example .show-source}
 <sl-button id="popover-rich-trigger">Show filters</sl-button>
@@ -142,3 +128,25 @@ move focus into it when it opens.
   button.addEventListener('click', () => popover.togglePopover());
 </script>
 ```
+
+## Accessibility
+
+The popover tells screen readers whether it is open, with `aria-expanded` on its anchor, and links
+the anchor to the popover with `aria-details`. Escape closes the popover without closing a dialog it
+is in. When it closes while focus is inside it, the browser moves focus back to the element that had
+focus before, usually the anchor.
+
+Screen reader support for popovers varies, so only use one when there is genuinely no room on the
+page, and test it well:
+
+- Open the popover from a button, so keyboard and screen reader users can open it too.
+- Place the popover directly after the element that opens it in the markup, so it comes next in
+  the reading order and Tab moves from the button into the popover. Not every screen reader lets
+  users jump to the popover through `aria-details`.
+- When the popover holds only plain text and its anchor is an `<sl-button>`, the popover becomes
+  the button's description while it is open, so screen readers read it out. For a long text, add
+  `no-describedby` and let users navigate to the text themselves.
+- Give a popover with a heading an accessible name with `aria-labelledby`, pointing at the `id` of
+  that heading.
+- Focus doesn't move into the popover by itself. Add `autofocus` to the first control in the
+  popover to move focus there when it opens.

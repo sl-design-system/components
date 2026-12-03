@@ -20,11 +20,6 @@ notification, important content or a change in status.
 Badges are visual cues, not controls: don't make them interactive. Pair each badge with a single
 item, so it is clear which content it belongs to.
 
-Don't use color alone to convey meaning, since some users can't tell colors apart or use a screen
-reader. Make sure the label (or, for an icon or empty badge, visually hidden text) says what the
-badge means. When the badge content updates while the user is on the page, such as a count of new
-messages, give it `role="status"` so screen readers announce the change.
-
 ::: info
 The `variant` attribute is deprecated. Use the `color` attribute instead — existing variants are
 mapped to the matching color.
@@ -105,3 +100,22 @@ A badge can also hold a number or a single icon, which makes it useful as a coun
 </sl-badge>
 <sl-badge color="blue" emphasis="bold">100</sl-badge>
 ```
+
+## Accessibility
+
+A badge has no role of its own: screen readers read its text as part of the surrounding content.
+Place it right next to the item it belongs to, so that text makes sense in context.
+
+Don't use color alone to convey meaning, since some users can't tell colors apart or use a screen
+reader. Make sure the label says what the badge means. A count or an icon on its own often doesn't,
+so add visually hidden text; for an empty badge, put the full description in that text.
+
+```html
+<sl-badge color="red" emphasis="bold">
+  8
+  <span class="visually-hidden">new messages</span>
+</sl-badge>
+```
+
+When the badge content updates while the user is on the page, such as a count of new messages, give
+it `role="status"` so screen readers announce the change.

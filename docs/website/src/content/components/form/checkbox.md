@@ -34,9 +34,6 @@ Write labels that are short, but clear enough that there is no doubt about what 
 means. Phrase them positively: avoid negative statements such as "Don't send me updates", which
 make users think twice about what checking the box does.
 
-A checkbox without a visible label still needs an accessible name: set `aria-label`, or point an
-[`<sl-tooltip>`](/components/overlay/tooltip) at it.
-
 ### Anatomy
 
 <doc-component-anatomy>
@@ -133,9 +130,34 @@ information without cluttering the label.
 ### No visible label
 
 When the context makes the purpose clear, such as selecting a row in a table, the checkbox can go
-without a visible label. Give it an accessible name with `aria-label` or a tooltip.
+without a visible label. It still needs an accessible name; see [Accessibility](#accessibility).
 
 ```html {.example .show-source}
 <sl-checkbox id="select-row-checkbox"></sl-checkbox>
 <sl-tooltip for="select-row-checkbox">Select row</sl-tooltip>
 ```
+
+## Accessibility
+
+`<sl-checkbox>` renders a native checkbox, so screen readers announce it as a checkbox with its
+checked state; an indeterminate checkbox is announced as "mixed". The text in the default slot is
+the checkbox's label, and the description is linked to it, so it is read after the label.
+
+A checkbox without a visible label still needs an accessible name: set `aria-label`, or point an
+[`<sl-tooltip>`](/components/overlay/tooltip) at it. The checkbox passes `aria-label`,
+`aria-labelledby` and `aria-describedby` on to the native checkbox.
+
+```html
+<sl-checkbox aria-label="Select row"></sl-checkbox>
+```
+
+Inside an [`<sl-form-field>`](/components/form/form-field/#accessibility), the hint and error
+message are linked to the checkbox and errors are announced. Several checkboxes that belong
+together go in a [checkbox group](/components/form/checkbox-group), which gives them a shared label.
+
+Use `disabled` when the option is not available: it takes the checkbox out of the tab order,
+prevents changes and is announced as disabled. Use `aria-disabled="true"` only when users must still
+be able to reach the checkbox, for example to read why it is unavailable; it is announced as
+disabled, but you have to prevent changes yourself.
+
+Users check and uncheck a focused checkbox with Space or Enter.

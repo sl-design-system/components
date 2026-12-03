@@ -31,23 +31,9 @@ chronological order.
 Month names, day names and the first day of the week follow the locale. Set `first-day-of-week` to
 override the week start (`0` for Sunday, `1` for Monday).
 
-When the calendar is used on its own, without a labelled control around it, give it an accessible
-name with `aria-label` or `aria-labelledby`.
-
 The package also contains `<sl-month-view>`, which renders the grid of a single month without the
 header and navigation. Use it to build your own calendar layouts; see the
 [`<sl-month-view>` API reference](/api-reference/sl-month-view).
-
-### Keyboard interactions
-
-| Key                      | Action                                                                                       |
-| ------------------------ | -------------------------------------------------------------------------------------------- |
-| Tab                      | Moves focus between the month and year buttons, the navigation buttons and the grid of days. |
-| Arrow left / Arrow right | Moves focus to the previous or next day.                                                     |
-| Arrow up / Arrow down    | Moves focus to the same day in the previous or next week.                                    |
-| Home / End               | Moves focus to the first or last available day in the grid.                                  |
-| Enter / Space            | Selects the focused date.                                                                    |
-| Escape                   | Cancels an unfinished date range selection.                                                  |
 
 ### Anatomy
 
@@ -158,7 +144,7 @@ List dates that cannot be selected, separated by commas, in `disabled-dates`.
 Use `indicator-dates` to mark dates with a special meaning, such as exams or deadlines, without
 changing whether they can be selected. Each indicator has a `date`, an optional `color` (`blue`,
 `red`, `yellow`, `green` or `grey`) and an optional `label`. Always add a label: it describes the
-indicator to screen reader users and in a tooltip.
+indicator to screen reader users and in a tooltip (see [Accessibility](#accessibility)).
 
 ```html {.example .show-source}
 <sl-calendar
@@ -177,3 +163,35 @@ Add `readonly` to show the dates without letting users select one.
 ```html {.example .show-source}
 <sl-calendar readonly selected="2025-09-17T00:00:00"></sl-calendar>
 ```
+
+## Accessibility
+
+The days of `<sl-calendar>` are a grid of buttons. Each day is announced with its full date, such
+as "17, Wednesday September 2025", and whether it is selected; today is marked as the current date.
+Dates that cannot be selected, because they are disabled or outside `min` and `max`, are disabled
+buttons, so keyboard focus skips them. The calendar announces the new month when the user moves to another month, and in
+range mode it announces the first date and the selected range.
+
+When the calendar is used on its own, without a labelled control around it, give it an accessible
+name with `aria-label` or `aria-labelledby`.
+
+Things to keep in mind:
+
+- Always give indicator dates a `label`. The color alone means nothing to screen reader users or to
+  people who can't tell the colors apart; the label is read as the description of the day.
+- When you set `min` or `max`, the calendar explains which dates are available, below the calendar
+  and to screen readers when focus enters the grid.
+- In range mode, users can press Escape to start over after choosing the first date.
+- With `readonly`, the days are disabled too, so keyboard users cannot move through them. Use it to
+  show dates, not as a way to browse them.
+
+### Keyboard interactions
+
+| Key                      | Action                                                                                       |
+| ------------------------ | -------------------------------------------------------------------------------------------- |
+| Tab                      | Moves focus between the month and year buttons, the navigation buttons and the grid of days. |
+| Arrow left / Arrow right | Moves focus to the previous or next day, and on to the previous or next month at the edge.   |
+| Arrow up / Arrow down    | Moves focus to the same day in the previous or next week.                                    |
+| Home / End               | Moves focus to the first or last available day in the grid.                                  |
+| Enter / Space            | Selects the focused date.                                                                    |
+| Escape                   | Cancels an unfinished date range selection.                                                  |

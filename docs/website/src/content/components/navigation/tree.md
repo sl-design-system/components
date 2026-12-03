@@ -69,21 +69,6 @@ To expand, collapse or select nodes from code, use the methods of the data sourc
 `collapse`, `expandAll`, `collapseAll`, `select` and `deselect`; the current selection is in its
 `selection` property. The tree emits an `sl-select` event with the node when the user selects one.
 
-Give the tree an accessible name with `aria-label`, or `aria-labelledby` pointing to a visible heading.
-
-### Keyboard interactions
-
-| Key               | Action                                                                                          |
-| ----------------- | ----------------------------------------------------------------------------------------------- |
-| `Tab`             | Moves focus into the tree, to the selected node or the first node, and out of it again. Buttons inside a node are reachable with `Tab` too. |
-| `Arrow Down`      | Moves focus to the next visible node.                                                           |
-| `Arrow Up`        | Moves focus to the previous visible node.                                                       |
-| `Arrow Right`     | Expands a collapsed node; on an expanded node, moves focus to its first child.                  |
-| `Arrow Left`      | Collapses an expanded node; on a collapsed or leaf node, moves focus to its parent.             |
-| `Home` / `End`    | Moves focus to the first or last visible node.                                                  |
-| `Enter` / `Space` | Selects or deselects the focused node.                                                          |
-| `*`               | Expands all sibling nodes of the focused node.                                                  |
-
 ### Anatomy
 
 <doc-component-anatomy>
@@ -322,3 +307,34 @@ const dataSource = new NestedTreeDataSource(rootItems, {
   isExpandable: item => item.hasChildren
 });
 ```
+
+## Accessibility
+
+The tree has the `treegrid` role, and each node is a row with its level, its position among its
+siblings, and whether it is expanded and selected. With `multiple: true` the tree is marked as
+multi-selectable, and disabled nodes are marked as disabled. Only one node is in the tab order at a
+time; the arrow keys move between the nodes. While children load, the node shows "Loading".
+
+What you have to do:
+
+- Give the tree an accessible name with `aria-label`. The tree moves `aria-label`, `aria-labelledby`
+  and `aria-describedby` into its shadow DOM, where an id reference to an element outside the tree,
+  such as a heading, doesn't resolve; so use `aria-label` instead of `aria-labelledby`.
+- A node is named after the label from `getLabel`, not after what a custom `renderer` shows. When a
+  renderer adds information that matters, such as a badge with a status, add it to the description
+  with `getAriaDescription`.
+- Give buttons in the `actions` slot of a custom renderer an `aria-label` when they show only an
+  icon.
+
+### Keyboard interactions
+
+| Key               | Action                                                                                          |
+| ----------------- | ----------------------------------------------------------------------------------------------- |
+| `Tab`             | Moves focus into the tree, to the selected node or the first node, and out of it again. Buttons inside a node are reachable with `Tab` too. |
+| `Arrow Down`      | Moves focus to the next visible node.                                                           |
+| `Arrow Up`        | Moves focus to the previous visible node.                                                       |
+| `Arrow Right`     | Expands a collapsed node; on an expanded node, moves focus to its first child.                  |
+| `Arrow Left`      | Collapses an expanded node; on a collapsed or leaf node, moves focus to its parent.             |
+| `Home` / `End`    | Moves focus to the first or last visible node.                                                  |
+| `Enter` / `Space` | Selects or deselects the focused node.                                                          |
+| `*`               | Expands all sibling nodes of the focused node.                                                  |

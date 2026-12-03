@@ -34,9 +34,7 @@ convenient. For secondary content that needs more room while the user keeps the 
 consider a [drawer](/components/overlay/drawer).
 
 Put the title in the `title` slot, the content in the default slot, and the buttons in the
-`primary-actions` and `secondary-actions` slots. Use an `<h1>` for the title: the dialog is a
-separate layer on top of the page with its own heading hierarchy, whatever heading level the page
-that opens it uses.
+`primary-actions` and `secondary-actions` slots.
 
 The dialog grows with its content. When the content no longer fits, the body scrolls while the
 header and actions stay in place. On small screens (600px wide or less) the dialog slides in from
@@ -65,17 +63,6 @@ dialog emits `sl-close` once it has closed.
 
 Angular applications can use the `DialogService` to open dialogs programmatically; see the
 [Dialog Service documentation in Storybook](https://storybook.sanomalearning.design/?path=/docs/angular_components-dialog-service--documentation).
-
-### Keyboard interactions
-
-While the dialog is open, focus stays inside it. Put `autofocus` on the element that should get
-focus when the dialog opens.
-
-| Key         | What it does                                                                                     |
-| ----------- | ------------------------------------------------------------------------------------------------ |
-| Tab         | Moves focus to the next focusable element in the dialog.                                         |
-| Shift + Tab | Moves focus to the previous focusable element in the dialog.                                     |
-| Escape      | Closes the dialog, unless `disable-cancel` is set (see [Disable cancel](#disable-cancel) below). |
 
 ### Anatomy
 
@@ -174,7 +161,7 @@ throw away the user's input.
 
 Set `dialog-role="alertdialog"` when the dialog interrupts the user with an urgent message that
 needs a response, such as a warning before losing unsaved changes. Screen readers then announce it
-as an alert.
+as an alert; see [Accessibility](#accessibility).
 
 ```html {.example .show-source}
 <sl-button command="--show-modal" commandfor="alert-dialog" variant="primary">Close document</sl-button>
@@ -186,3 +173,32 @@ as an alert.
   <sl-button slot="primary-actions" variant="danger" command="--close" commandfor="alert-dialog">Discard changes</sl-button>
 </sl-dialog>
 ```
+
+## Accessibility
+
+The dialog uses the native `<dialog>` element. While it is open, the page behind it is inert:
+screen readers and the keyboard can't reach it, so focus stays inside the dialog. When the dialog
+closes, the browser moves focus back to the element that had focus before it opened, usually the
+button that opened it.
+
+What you need to do:
+
+- Always give the dialog a title. The content of the `title` slot is the accessible name of the
+  dialog. Use an `<h1>`: the dialog is a separate layer on top of the page with its own heading
+  hierarchy, whatever heading level the page that opens it uses.
+- Decide where focus goes when the dialog opens, and put `autofocus` on that element. Without it,
+  the dialog focuses the first focusable element it finds, which may not be the one you want. In a
+  dialog that asks for a decision, focus the least destructive action, so pressing Enter by accident
+  does no harm.
+- Use `dialog-role="alertdialog"` only for urgent messages that need a response. For a simple
+  alert or confirmation, the [message dialog](/components/overlay/message-dialog) does this for you.
+- A dialog with `disable-cancel` can't be closed with Escape, so make sure one of its buttons
+  closes it. The close button from `close-button` already has the accessible name "Close".
+
+### Keyboard interactions
+
+| Key         | What it does                                                                                     |
+| ----------- | ------------------------------------------------------------------------------------------------ |
+| Tab         | Moves focus to the next focusable element in the dialog.                                         |
+| Shift + Tab | Moves focus to the previous focusable element in the dialog.                                     |
+| Escape      | Closes the dialog, unless `disable-cancel` is set (see [Disable cancel](#disable-cancel)).       |

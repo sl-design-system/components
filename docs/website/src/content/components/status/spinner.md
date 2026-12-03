@@ -35,13 +35,6 @@ you want the user's attention to be once loading is complete.
 The spinner uses `currentColor`, so it takes the text color of its container — which makes it easy
 to use inside buttons and other colored surfaces.
 
-The spinner has no meaning for screen readers and is hidden from them (with `role="presentation"`
-and `aria-hidden="true"`), so it can't tell users that loading is done. Instead, set
-`aria-busy="true"` on the container whose content is loading, and use a live region (or the
-[announcer](/components/utilities/announcer)) only when the user is waiting for feedback on their own
-action, or for an error or warning that affects them. When the user asks for reduced motion, the
-spinner turns slowly instead of stopping, so it doesn't seem as if the process has stopped.
-
 ### Anatomy
 
 <doc-component-anatomy>
@@ -98,3 +91,16 @@ pending action.
   Sending
 </sl-button>
 ```
+
+## Accessibility
+
+The spinner has no meaning for screen readers and is hidden from them (with `role="presentation"`
+and `aria-hidden="true"`), so it can't tell users that something is loading or that loading is done.
+Put that in text instead, such as the "Sending" label of the button above.
+
+Set `aria-busy="true"` on the container whose content is loading. Use a live region (or the
+[announcer](/components/utilities/announcer)) only when the user is waiting for feedback on their own
+action, or for an error or warning that affects them.
+
+When the user asks for reduced motion, the spinner turns slowly instead of stopping, so it doesn't
+seem as if the process has stopped.

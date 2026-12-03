@@ -46,32 +46,6 @@ topics below show each feature.
 The grid renders a virtualized table: it only renders the rows that are visible, so it stays fast with
 large data sets, and the column headers stay visible while the rows scroll.
 
-### Accessibility
-
-The grid renders a table with the table, row, column header and cell roles, so screen readers can
-announce the position of each cell and its column header.
-
-The grid adds skip links before and after the table, which appear when they get keyboard focus, so
-keyboard users can jump past a grid with many tab stops. Use the `no-skip-links` attribute to hide
-them when the grid has no or only a few tab stops.
-
-Form controls in cells, such as the checkboxes of a selection column or the fields of an editable
-column, need a name that says which row and column they belong to. Use the column's
-`formControlLabel` property to give a control its row context, such as the student's name, and
-`form-control-column-label` to change the column part of the name.
-
-### Keyboard interactions
-
-The grid has no keyboard navigation of its own between cells; keyboard users move through the
-interactive elements in it, such as sort buttons, filters, checkboxes and links.
-
-| Key               | Action                                                                                      |
-| ----------------- | ------------------------------------------------------------------------------------------- |
-| `Tab`             | Moves focus to the next interactive element: a skip link, a header control or a cell control. |
-| `Shift` + `Tab`   | Moves focus to the previous interactive element.                                            |
-| `Enter`           | On a skip link, moves focus past the table, or back to its start.                          |
-| `Enter` / `Space` | Activates the focused control, such as changing the sort order or expanding a group.        |
-
 ### Anatomy
 
 <doc-component-anatomy>
@@ -106,3 +80,44 @@ interactive elements in it, such as sort buttons, filters, checkboxes and links.
 The grid's features each have their own page, mirroring the grid stories in Storybook.
 
 {% include "topic-cards.njk" %}
+
+## Accessibility
+
+The grid renders a table with the table, row, column header and cell roles, and sets the row and
+column counts and the position of each row and cell, so screen readers can announce where a cell is
+and which column header it belongs to. Headers under a column group are named after the group as
+well.
+
+The grid adds skip links before and after the table, which appear when they get keyboard focus, so
+keyboard users can jump past a grid with many tab stops. Use the `no-skip-links` attribute to hide
+them when the grid has no or only a few tab stops.
+
+The grid has no accessible name of its own, so put a visible heading right before it that says what
+the data is, such as "Students".
+
+Form controls in cells, such as the checkboxes of a selection column or the fields of an editable
+column, need a name that says which row and column they belong to. Use the column's
+`formControlLabel` property to give a control its row context, such as the student's name, and
+`form-control-column-label` to change the column part of the name. Controls you render yourself with
+a `renderer`, such as a row action or an icon-only button, need an accessible name with that row
+context too, for example "Edit Ada Lovelace" instead of "Edit".
+
+When you hide a header's text with `hide-header-text`, the grid keeps the header text as its
+accessible name, so give the column a meaningful `header` even when it is not shown.
+
+Clicking a row to select or activate it (`row-action`) and dragging rows work only with a mouse or
+touch. Give keyboard users a control in the row for those actions; see
+[Selection](/components/grid/selection#accessibility) and
+[Drag and drop](/components/grid/drag-and-drop#accessibility).
+
+### Keyboard interactions
+
+The grid has no keyboard navigation of its own between cells; keyboard users move through the
+interactive elements in it, such as sort buttons, filters, checkboxes and links.
+
+| Key               | Action                                                                                      |
+| ----------------- | ------------------------------------------------------------------------------------------- |
+| `Tab`             | Moves focus to the next interactive element: a skip link, a header control or a cell control. |
+| `Shift` + `Tab`   | Moves focus to the previous interactive element.                                            |
+| `Enter`           | On a skip link, moves focus past the table, or back to its start.                          |
+| `Enter` / `Space` | Activates the focused control, such as changing the sort order or expanding a group.        |

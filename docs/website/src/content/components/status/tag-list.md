@@ -24,26 +24,6 @@ behind a counter.
 
 Keep a list consistent: use either static tags or removable tags in one list, never a mix of both.
 
-The tag list has the `list` role and gives each tag the `listitem` role. Label the list with
-`aria-label`, or with `aria-labelledby` when a heading on the page describes it, so users know what
-the tags stand for, such as "Selected subjects".
-
-### Keyboard interactions
-
-In a list of removable tags, only one remove button is in the tab order at a time. In a stacked list,
-the counter is part of the navigation too, and only visible tags can be reached.
-
-| Key                        | Action                                                                          |
-| -------------------------- | ------------------------------------------------------------------------------- |
-| `Tab`                      | Moves the focus to the first remove button in the list.                         |
-| `Arrow Right`/`Arrow Left` | Moves the focus to the next or previous remove button, looping at either end.   |
-| `Home`/`End`               | Moves the focus to the first or last remove button.                             |
-| `Enter`/`Space`            | Removes the tag whose remove button has focus.                                  |
-| `Delete`/`Backspace`       | Removes the tag whose remove button has focus.                                  |
-
-After a tag is removed, the focus moves to the previous tag in the list (or the next one, when the
-first tag was removed).
-
 ### Anatomy
 
 <doc-component-anatomy>
@@ -124,3 +104,29 @@ announce them.
   <sl-tag removable>English</sl-tag>
 </sl-tag-list>
 ```
+
+## Accessibility
+
+The tag list has the `list` role and gives each tag the `listitem` role. Label the list with
+`aria-label`, or with `aria-labelledby` when a heading on the page describes it, so users know what
+the tags stand for, such as "Selected subjects".
+
+Each remove button already has a name that includes the tag's label, and a description that tells
+screen reader users to move between the tags with the arrow keys. In a stacked list, the counter
+describes the hidden tags, so screen reader users hear which tags don't fit.
+
+### Keyboard interactions
+
+In a list of removable tags, only one remove button is in the tab order at a time. In a stacked list,
+the counter is part of the navigation too, and only visible tags can be reached.
+
+| Key                        | Action                                                                          |
+| -------------------------- | ------------------------------------------------------------------------------- |
+| `Tab`                      | Moves the focus to the first remove button in the list.                         |
+| `Arrow Right`/`Arrow Left` | Moves the focus to the next or previous remove button, looping at either end.   |
+| `Home`/`End`               | Moves the focus to the first or last remove button.                             |
+| `Enter`/`Space`            | Removes the tag whose remove button has focus.                                  |
+| `Delete`/`Backspace`       | Removes the tag whose remove button has focus.                                  |
+
+After a tag is removed, the focus moves to the previous tag in the list (or the next one, when the
+first tag was removed).

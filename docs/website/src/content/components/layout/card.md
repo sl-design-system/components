@@ -45,25 +45,6 @@ the title.
 `actions`
 : Actions shown at the bottom: a single button or a button bar.
 
-When you show several cards together:
-
-- Wrap them in a list (`<ul>`, with an `<li>` per card), and give the list a heading or an
-  `aria-label` when the cards form a specific group.
-- Use a heading element for each title, with the same level for all cards, and pick a level that fits
-  the structure of the page. The heading level only changes the semantics, not how the title looks.
-
-To keep the number of tab stops low:
-
-- Don't add two links to the same URL in one card, such as one in the title and another in the
-  actions.
-- Don't wrap the whole card in a link. Put the link in the title instead: clicking anywhere on the
-  card (outside other interactive elements) then follows it.
-- Don't nest interactive elements, such as a button inside a link.
-
-The title link is the first tab stop in the card, followed by the actions and then the menu button.
-
-If the image is not decorative, give it `alt` text that differs from the card title.
-
 ### Anatomy
 
 <doc-component-anatomy>
@@ -214,3 +195,30 @@ cards, each with a 200px image:
 `repeat(2, …)` makes two columns of cards. The row sizes `max-content 5lh max-content` repeat for as
 long as there is content: the header and actions are as tall as they need to be, and the body text is
 five lines high.
+
+## Accessibility
+
+A card has no role of its own; screen readers read its content in order. When the title holds a link,
+a click anywhere on the card (outside other interactive elements) follows that link, and the whole card
+shows the focus ring when the link has keyboard focus. Keyboard and screen reader users reach the
+card through that one link.
+
+When you show several cards together:
+
+- Wrap them in a list (`<ul>`, with an `<li>` per card), and give the list a heading or an
+  `aria-label` when the cards form a specific group.
+- Use a heading element for each title, with the same level for all cards, and pick a level that fits
+  the structure of the page. The heading level only changes the semantics, not how the title looks.
+
+To keep the number of tab stops low:
+
+- Don't add two links to the same URL in one card, such as one in the title and another in the
+  actions.
+- Don't wrap the whole card in a link. Put the link in the title instead.
+- Don't nest interactive elements, such as a button inside a link.
+
+The title link is the first tab stop in the card, followed by the menu button and then the actions.
+Give an icon-only menu button an `aria-label`, such as "More actions".
+
+If the image is not decorative, give it `alt` text that differs from the card title. Otherwise use an
+empty `alt=""`, so screen readers skip it.

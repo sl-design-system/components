@@ -29,25 +29,11 @@ durations, such as 01:30 for 90 minutes. Use a [select](/components/form/select)
 [radio group](/components/form/radio-group) with the periods or durations instead.
 
 Wrap it in an [`<sl-form-field>`](/components/form/form-field) to add a label, hint and validation
-messages. Without a form field or label, give it an accessible name with `aria-label`.
+messages.
 
 The time field always uses the 24-hour format, with hours from 00 to 23 and minutes from 00 to 59.
 The separator between hours and minutes follows the locale: most locales use a colon (`16:30`), but
 some, such as Finnish, use a dot (`16.30`).
-
-### Keyboard interactions
-
-| Key                             | Action                                                             |
-| ------------------------------- | ------------------------------------------------------------------ |
-| Tab                             | Moves focus to the hours and minutes, then to the clock button.    |
-| 0–9                             | Types the focused segment.                                         |
-| Arrow up / Arrow down           | Increases or decreases the focused hours or minutes.               |
-| Arrow left / Arrow right        | Moves focus between the hours and minutes.                         |
-| Enter / Space (clock button)    | Opens the list of hours and minutes.                               |
-| Arrow up / Arrow down (list)    | Moves focus through the hours or minutes in the current column.    |
-| Arrow left / Arrow right (list) | Switches between the hours and minutes columns.                    |
-| Enter / Space (list)            | Selects the focused option; selecting the minutes closes the list. |
-| Escape                          | Closes the list and moves focus back to the clock button.          |
 
 ### Anatomy
 
@@ -131,3 +117,44 @@ validation runs.
 <sl-time-field value="14:30" disabled></sl-time-field>
 <sl-time-field value="14:30" readonly></sl-time-field>
 ```
+
+## Accessibility
+
+The time field is a group with a spin button for the hours and one for the minutes, each named after
+its unit and read with its value, or "Empty". The group is one tab stop: users move between the hours
+and minutes with the arrow keys. The clock button is labelled "Select time" and tells screen readers
+whether the list is open. The list has a column of hours and a column of minutes; picking the
+minutes closes it and moves focus to the minutes in the field, and Escape closes it and moves focus
+back to the clock button.
+
+Give every time field an accessible name. Inside an `<sl-form-field>`, the label does this for you;
+see [form field accessibility](/components/form/form-field/#accessibility). Without a visible label,
+set `aria-label` on the time field:
+
+```html
+<sl-time-field aria-label="Start time"></sl-time-field>
+```
+
+- Screen readers do not announce `min` and `max` on the spin buttons. When the valid range matters,
+  say it in the hint, such as "Between 09:00 and 17:00".
+- `select-only` blocks typing, so users have to use the list. Use it only when typing really is not
+  an option.
+- `readonly` keeps the hours and minutes focusable so users can read the time, but disables the clock
+  button. `disabled` takes the whole field out of the tab order.
+
+### Keyboard interactions
+
+| Key                             | Action                                                             |
+| ------------------------------- | ------------------------------------------------------------------ |
+| Tab                             | Moves focus to the time, then to the clock button.                 |
+| 0–9                             | Types the focused segment; focus moves on when the hours are full. |
+| Separator, such as `:`          | Moves focus from the hours to the minutes.                         |
+| Arrow up / Arrow down           | Increases or decreases the focused hours or minutes.               |
+| Arrow left / Arrow right        | Moves focus between the hours and minutes.                         |
+| Backspace / Delete              | Clears the focused hours or minutes.                               |
+| Ctrl+A / Cmd+A                  | Selects the whole time, to copy or delete it.                      |
+| Enter / Space (clock button)    | Opens the list of hours and minutes.                               |
+| Arrow up / Arrow down (list)    | Moves focus through the hours or minutes in the current column.    |
+| Arrow left / Arrow right (list) | Switches between the hours and minutes columns.                    |
+| Enter / Space (list)            | Selects the focused option; selecting the minutes closes the list. |
+| Escape                          | Closes the list and moves focus back to the clock button.          |

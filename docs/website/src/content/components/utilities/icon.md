@@ -54,14 +54,6 @@ icon above is `<sl-icon name="far-truck-fast">`.
 Register icons in the highest shared parent of the places that use them: a widely used icon next to
 the `setup()` of your theme, an icon used only in a dashboard in the dashboard module.
 
-### Accessibility
-
-An icon without a `label` is purely presentational: it gets `aria-hidden="true"` and assistive
-technologies skip it. Set `label` only when the icon has no accompanying text, or in the rare case it
-adds information to that text. The icon then gets `role="img"` and the label as its `aria-label`.
-Screen readers read both the label and any text next to the icon, so a label on an icon that repeats
-its text is announced twice.
-
 ### Anatomy
 
 <doc-component-anatomy>
@@ -116,8 +108,22 @@ example `far-` (regular) and `fas-` (solid).
 
 ### Label
 
-Give an icon that conveys meaning on its own a `label`, so it is announced.
+Give an icon that conveys meaning on its own a `label`, so it is announced; see
+[Accessibility](#accessibility).
 
 ```html {.example .show-source .horizontal}
 <sl-icon name="far-trash" label="Delete"></sl-icon>
 ```
+
+## Accessibility
+
+An icon without a `label` is purely presentational: it gets `aria-hidden="true"` and assistive
+technologies skip it. Set `label` only when the icon has no accompanying text, or in the rare case it
+adds information to that text. The icon then gets `role="img"` and the label as its `aria-label`.
+Screen readers read both the label and any text next to the icon, so a label on an icon that repeats
+its text is announced twice.
+
+Use `label` rather than setting `aria-label` yourself: the component sets `role`, `aria-label` and
+`aria-hidden` together, and overwrites them when the label changes. An icon is never focusable or
+interactive; to make an icon do something, put it in a button and make sure that button has an
+accessible name, for example through the icon's `label`.

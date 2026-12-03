@@ -24,7 +24,7 @@ For short, single-line input, such as a username or a title, use a
 [text field](/components/form/text-field) instead.
 
 Wrap it in an [`<sl-form-field>`](/components/form/form-field) to add a label, hint and validation
-messages. Without a visible label, set `aria-label` or `aria-labelledby` on the text area.
+messages.
 
 By default, users can drag the bottom edge to make the text area taller. The `rows` attribute sets
 its height when it first appears (3 rows by default).
@@ -82,8 +82,8 @@ are left, and updates as users type or paste. When 10% of the limit is left, it 
 style. Users can type beyond the limit; the counter then shows how many characters to remove and
 marks the text area as invalid.
 
-Screen readers announce the counter only when it moves between its normal, caution and over-limit
-states, so they are not interrupted on every keystroke.
+Screen readers hear the count when they focus the field, and again only when the counter changes
+state; see [Accessibility](#accessibility).
 
 ```html {.example .show-source}
 <sl-form-field label="Bio">
@@ -138,3 +138,32 @@ Use the `size` attribute to change the size: `md` (default) or `lg`.
 ```html {.example .show-source}
 <sl-text-area size="lg" placeholder="Large" aria-label="Large"></sl-text-area>
 ```
+
+## Accessibility
+
+The text area renders a native `<textarea>`, so screen readers announce it as a multi-line text
+field with its content. It copies `aria-label`, `aria-labelledby`, `aria-describedby`,
+`aria-required` and `aria-disabled` from `<sl-text-area>` to the textarea, and marks it as invalid
+when validation fails. Enter adds a new line; it does not submit the form.
+
+Give every text area an accessible name. Inside an `<sl-form-field>`, the label does this for you,
+and the hint and error message are linked as its description; see
+[form field accessibility](/components/form/form-field/#accessibility). Without a visible label, set
+`aria-label`, or `aria-labelledby` with the id of a visible heading or text:
+
+```html
+<sl-text-area aria-label="Comments"></sl-text-area>
+```
+
+With `show-count`, the character count is added to the description, so screen readers read it when
+users focus the field. While users type, the count is only announced when it moves between its
+normal, caution and over-limit states, so they are not interrupted on every keystroke.
+
+- A placeholder is not a label: it disappears as soon as users type. Put instructions in the hint
+  instead.
+- Dragging the bottom edge to resize only works with a pointer. When users are likely to write a
+  lot, consider `resize="auto"`, so the field grows with its content for everyone.
+- Use `disabled` when the field cannot be used: it is dimmed, skipped by Tab and announced as
+  unavailable. `aria-disabled="true"` only announces the state and keeps the field focusable, so you
+  have to block changes yourself. Prefer `readonly` when users should still be able to focus and
+  read the text.

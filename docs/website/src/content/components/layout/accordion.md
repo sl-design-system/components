@@ -27,26 +27,6 @@ Use an accordion to chunk a large amount of content and reduce clutter: show the
 let users open the sections they need. Don't use it when users need to open most of the sections
 anyway; then show all content upfront instead of hiding it.
 
-The expand/collapse indicator sits at the start of the header, so it stays close to the title for
-users who zoom in or have low vision.
-
-::: info
-When you open or close an item from outside the accordion (for example with a button that sets
-`open`), screen readers don't announce the change. Use the `announce()` function from
-`@sl-design-system/announcer` to tell users the section was expanded or collapsed.
-:::
-
-### Keyboard interactions
-
-Every header is a tab stop, and interactive elements inside an expanded section join the tab order.
-
-| Key                         | Action                                     |
-| --------------------------- | ------------------------------------------ |
-| `Tab`                       | Moves focus to the next header.            |
-| `Enter` / `Space`           | Expands or collapses the focused section.  |
-| `Arrow Down` / `Arrow Up`   | Moves focus to the next or previous header. |
-| `Home` / `End`              | Moves focus to the first or last header.   |
-
 ### Anatomy
 
 <doc-component-anatomy>
@@ -137,3 +117,33 @@ Use the `summary-extras` slot to add something after the summary, such as a stat
   </sl-accordion-item>
 </sl-accordion>
 ```
+
+## Accessibility
+
+Each header is a native `<summary>` with `aria-expanded`, so screen readers announce whether the
+section is expanded or collapsed. The content is a region labelled by its header. A disabled item
+gets `aria-disabled` and is removed from the tab order.
+
+The expand/collapse indicator sits at the start of the header, so it stays close to the title for
+users who zoom in or have low vision.
+
+Keep the summary short and descriptive: it is the name of the section and of its region. An icon in
+the `summary-extras` slot is hidden from screen readers by default; when it carries meaning, such as
+a completed status, give it a `label` so screen reader users get that information too.
+
+::: info
+When you open or close an item from outside the accordion (for example with a button that sets
+`open`), screen readers don't announce the change. Use the `announce()` function from
+`@sl-design-system/announcer` to tell users the section was expanded or collapsed.
+:::
+
+### Keyboard interactions
+
+Every header is a tab stop, and interactive elements inside an expanded section join the tab order.
+
+| Key                         | Action                                      |
+| --------------------------- | ------------------------------------------- |
+| `Tab`                       | Moves focus to the next header.             |
+| `Enter` / `Space`           | Expands or collapses the focused section.   |
+| `Arrow Down` / `Arrow Up`   | Moves focus to the next or previous header. |
+| `Home` / `End`              | Moves focus to the first or last header.    |

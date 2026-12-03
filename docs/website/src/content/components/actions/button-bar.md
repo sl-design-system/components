@@ -35,8 +35,6 @@ Typical use cases include:
 Do not use a button bar when you need a toolbar — a UI region that contains controls for operating on the content of an application (such as text formatting controls or drawing tools). A toolbar has distinct keyboard navigation semantics (`role="toolbar"` with arrow-key navigation between items) and is intended for persistent, application-level controls rather than contextual actions. Use the [tool bar](/components/actions/tool-bar) for that purpose instead.
 :::
 
-The button bar is a layout component: it has no ARIA role, so ARIA attributes on the bar itself are not interpreted by assistive technologies. Each button keeps its own semantics. Make sure every button has an accessible name, especially icon-only buttons, which need a `tooltip` or an `aria-label`.
-
 ### Anatomy
 
 <doc-component-anatomy>
@@ -197,3 +195,12 @@ When all slotted buttons are icon-only ghost buttons, the button bar automatical
   </sl-button>
 </sl-button-bar>
 ```
+
+## Accessibility
+
+The button bar is a layout component: it has no ARIA role, so ARIA attributes on the bar itself are not interpreted by assistive technologies.
+Each button keeps its own semantics and stays in the tab order, so users move between the buttons with Tab.
+
+Make sure every button has an accessible name, especially icon-only buttons, which need a `tooltip` or an `aria-label`. See [Button](/components/actions/button#accessibility).
+
+The `reverse` attribute only changes the visual order. Keyboard and screen reader users follow the DOM order, so put the buttons in the order in which they should be read.

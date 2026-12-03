@@ -27,8 +27,7 @@ Use a standalone link to:
 Don't use a standalone link:
 
 - to perform an action rather than navigate, even when the action opens a dialog; use a
-  [button](/components/actions/button) instead. Assistive technology users expect a link to take
-  them somewhere and a button to do something on the current page;
+  [button](/components/actions/button) instead;
 - for links within running text or paragraphs; use the global text link styles instead.
 
 Put a single `<a>` element in the default slot. The component looks at its `href` and `target` to
@@ -44,8 +43,7 @@ decide what kind of link it is, and shows the matching icon after the label:
 | Telephone (`tel:`)                                      | Mobile phone                    |
 
 External links always open in a new tab, and email and telephone links never do. When a link opens
-in a new tab, the component adds `rel="noopener noreferrer"` (unless you set `rel`) and visually hidden
-text, so screen readers announce "(opens in a new tab)".
+in a new tab, the component adds `rel="noopener noreferrer"` (unless you set `rel`).
 
 Write labels that make the destination clear, ideally matching the title of the page they lead to:
 
@@ -55,8 +53,6 @@ Write labels that make the destination clear, ideally matching the title of the 
 - give links with the same text the same destination, and make the text of links to different
   destinations distinct;
 - leave out punctuation, such as periods and exclamation points, and emoji.
-
-The link is operated like any link: `Tab` and `Shift+Tab` move focus, and `Enter` follows it.
 
 ### Anatomy
 
@@ -210,3 +206,22 @@ Large
 <sl-link size="md"><a href="/components/">Medium</a></sl-link>
 <sl-link size="lg"><a href="/components/">Large</a></sl-link>
 ```
+
+## Accessibility
+
+The `<a>` you put in the slot stays a native link, so screen readers announce it as a link and its
+text is its accessible name. The icon is decorative and hidden from screen readers. When the link
+opens in a new tab, the component adds visually hidden text to the anchor, so screen readers announce
+"(opens in a new tab)".
+
+What you have to do:
+
+- Give the anchor an `href`; without one, it is not a link and can't be focused.
+- Use a link only to navigate. Assistive technology users expect a link to take them somewhere and a
+  button to do something on the current page.
+- Make the text describe the destination on its own. Screen reader users often browse a list of all
+  links on the page, without the text around them.
+- The icon for an email, telephone or external link is not announced. When that matters, say it in
+  the text, such as "Email the team".
+
+The link is operated like any link: `Tab` and `Shift+Tab` move focus, and `Enter` follows it.

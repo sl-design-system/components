@@ -24,29 +24,6 @@ field then adds complexity without helping.
 Listen for `sl-search` to run the search: the search term is in `event.detail`. When the user
 clears the field, it emits an empty `sl-search` and an `sl-clear` event.
 
-Always give the field an accessible name with `aria-label` (or a label via
-[`<sl-form-field>`](/components/form/form-field)). When you use the search field on its own, outside
-a form, wrap it in a [`<search>`](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/search)
-element so assistive technologies announce it as a search region.
-
-```html
-<search>
-  <sl-search-field aria-label="Search courses"></sl-search-field>
-</search>
-```
-
-### Keyboard interactions
-
-The clear button is focusable while the field has a value, so keyboard and screen reader users have
-a visible alternative to pressing Escape.
-
-| Key                              | Action                                                                    |
-| -------------------------------- | ------------------------------------------------------------------------- |
-| Tab                              | Moves focus to the input, then to the clear button when there is a value. |
-| Enter                            | In the input, searches immediately instead of waiting for the debounce.   |
-| Escape                           | Clears the search term.                                                   |
-| Enter or Space (on clear button) | Clears the search term and moves focus back to the input.                 |
-
 ### Anatomy
 
 <doc-component-anatomy>
@@ -96,3 +73,37 @@ Override the default icon through the `prefix` slot.
 ```html {.example .show-source}
 <sl-search-field aria-label="Search" placeholder="Search…" disabled></sl-search-field>
 ```
+
+## Accessibility
+
+The search field is a native text `<input>`, with a search icon that screen readers skip and a clear
+button labelled "Clear text". The clear button is in the tab order while the field has a value, so
+keyboard and screen reader users have a visible alternative to pressing Escape. After clearing,
+focus moves back to the input.
+
+Always give the field an accessible name with `aria-label`, or with a label via
+[`<sl-form-field>`](/components/form/form-field/#accessibility). Name what is searched, such as
+"Search courses", rather than just "Search". When you use the search field on its own, outside a
+form, wrap it in a [`<search>`](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/search)
+element so assistive technologies announce it as a search region.
+
+```html
+<search>
+  <sl-search-field aria-label="Search courses"></sl-search-field>
+</search>
+```
+
+- The search field does not tell screen reader users what happened after a search. Announce the
+  result, such as "12 courses found" or "No results", with the
+  [announcer](/components/utilities/announcer).
+- Do not move focus to the results while users type; let them keep typing and decide when to go to
+  the results.
+
+### Keyboard interactions
+
+| Key                              | Action                                                                    |
+| -------------------------------- | ------------------------------------------------------------------------- |
+| Tab                              | Moves focus to the input, then to the clear button when there is a value. |
+| Enter                            | In the input, searches immediately instead of waiting for the debounce.   |
+| Escape                           | Clears the search term, and moves focus back to the input if needed.      |
+| Enter or Space (on clear button) | Clears the search term and moves focus back to the input.                 |

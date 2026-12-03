@@ -31,21 +31,7 @@ code blocks, links, and bold, italic, underlined and strikethrough text.
 The editor does not have a toolbar yet, so users format text with keyboard shortcuts.
 
 Wrap it in an [`<sl-form-field>`](/components/form/form-field) to add a label, hint and validation
-messages. Without a form field or label, give it an accessible name with `aria-label`.
-
-### Keyboard interactions
-
-On macOS, use Cmd instead of Ctrl.
-
-| Key                      | Action                               |
-| ------------------------ | ------------------------------------ |
-| Ctrl+B                   | Makes the selected text bold.        |
-| Ctrl+I                   | Makes the selected text italic.      |
-| Ctrl+U                   | Underlines the selected text.        |
-| Enter                    | Starts a new paragraph or list item. |
-| Shift+Enter / Ctrl+Enter | Inserts a line break.                |
-| Ctrl+Z                   | Undoes the last change.              |
-| Ctrl+Shift+Z             | Redoes the last undone change.       |
+messages.
 
 ### Anatomy
 
@@ -83,3 +69,34 @@ JavaScript.
   `;
 </script>
 ```
+
+## Accessibility
+
+`<sl-editor>` has the `textbox` role and is marked as multi-line, so screen readers announce it as
+an editable text area. Formatting in the content, such as headings and lists, is stored as real HTML
+elements, not only as styling.
+
+Give the editor a label by wrapping it in an [`<sl-form-field>`](/components/form/form-field/#accessibility).
+Without a form field or label, give it an accessible name with `aria-label`.
+
+```html
+<sl-editor aria-label="Course description"></sl-editor>
+```
+
+Because the editor has no toolbar yet, users can only format text with the keyboard shortcuts below.
+Tell users about them, for example in the hint of the form field. Tab is not used by the editor, so
+it always moves focus out of the editor.
+
+### Keyboard interactions
+
+On macOS, use Cmd instead of Ctrl.
+
+| Key                      | Action                               |
+| ------------------------ | ------------------------------------ |
+| Ctrl+B                   | Makes the selected text bold.        |
+| Ctrl+I                   | Makes the selected text italic.      |
+| Ctrl+U                   | Underlines the selected text.        |
+| Enter                    | Starts a new paragraph or list item. |
+| Shift+Enter / Ctrl+Enter | Inserts a line break.                |
+| Ctrl+Z                   | Undoes the last change.              |
+| Ctrl+Shift+Z             | Redoes the last undone change.       |

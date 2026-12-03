@@ -77,17 +77,6 @@ Organize the items so users find actions quickly:
 - Move related actions into a submenu to keep the menu short, for example "Save as", "Print" and "Export" under "File". Avoid nesting more than two levels of submenus; exceeding three levels in total overwhelms users and makes navigation difficult.
 - Show a keyboard shortcut next to frequently used actions, so experienced users can perform them without opening the menu.
 
-### Keyboard interactions
-
-| Key                     | What it does                                                                                       |
-| ----------------------- | -------------------------------------------------------------------------------------------------- |
-| `Space` / `Enter`       | Activates the focused item, or opens its submenu.                                                  |
-| `ArrowUp` / `ArrowDown` | Moves focus between items; wraps from the last item to the first and back.                        |
-| `Home` / `End`          | Moves focus to the first or last item.                                                             |
-| `ArrowRight`            | Opens the submenu of the focused item; focus moves to its first item.                              |
-| `ArrowLeft`             | Closes the current submenu; focus returns to the parent item.                                      |
-| `Escape`                | Closes the current submenu and returns focus to the parent item; in the top-level menu, closes it. |
-
 ### Anatomy
 
 <doc-component-anatomy>
@@ -304,9 +293,7 @@ Nest an `<sl-menu>` in the `submenu` slot of a menu item to create a submenu. Av
 
 ### Unavailable
 
-Set `aria-disabled="true"` on a menu item that can't be used right now. The item is dimmed, can't be activated with the mouse or keyboard, and screen readers announce it as dimmed or unavailable. Adding `disabled` to a menu item has no effect.
-
-The item stays in the keyboard navigation order on purpose: skipping it would hide it from screen reader users, who would then not know the action exists. This follows the [ARIA Authoring Practices Guide on focusability of disabled controls](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/#kbd_disabled_controls).
+Set `aria-disabled="true"` on a menu item that can't be used right now. The item is dimmed, can't be activated with the mouse or keyboard, and screen readers announce it as dimmed or unavailable. Adding `disabled` to a menu item has no effect. The item stays focusable on purpose; see [Accessibility](#accessibility).
 
 ```html {.example}
 <sl-menu>
@@ -314,3 +301,41 @@ The item stays in the keyboard navigation order on purpose: skipping it would hi
   <sl-menu-item aria-disabled="true">Delete...</sl-menu-item>
 </sl-menu>
 ```
+
+## Accessibility
+
+The menu has the `menu` role and its items the `menuitem` role. Selectable items become
+`menuitemradio` (in a `selects="single"` menu or group) or `menuitemcheckbox` (otherwise, and for
+switches), and screen readers announce whether they are checked. An item with a submenu tells
+screen readers that it opens one, and whether it is open. A group is labelled by its heading,
+dividers are hidden from screen readers, and a shortcut is announced with its item.
+
+The menu is a single Tab stop: the arrow keys move focus between the items, and the menu closes
+when focus leaves it. A [menu button](/components/actions/menu-button#accessibility) moves focus to
+the first item when it opens the menu, and back to the button when the menu closes. When you open
+an `<sl-menu>` yourself, call its `focus()` method after `showPopover()`, and move focus back to the
+element that opened it when it closes.
+
+What you need to do:
+
+- Give every item a text label. An item with only an icon needs an `aria-label`.
+- Mark items that can't be used right now with `aria-disabled="true"`, not `disabled`. They stay
+  focusable on purpose: skipping them would hide them from screen reader users, who would then not
+  know the action exists. This follows the
+  [ARIA Authoring Practices Guide on focusability of disabled controls](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/#kbd_disabled_controls).
+- Only put menu items, groups and dividers in a menu. Other interactive content, such as a text
+  field, can't be reached with the arrow keys; use a [popover](/components/overlay/popover) for that.
+- A `shortcut` works on the whole page, even while the menu is closed. Avoid keys that browsers or
+  screen readers already use.
+
+### Keyboard interactions
+
+| Key                     | What it does                                                                                       |
+| ----------------------- | -------------------------------------------------------------------------------------------------- |
+| `Space` / `Enter`       | Activates the focused item, or opens its submenu.                                                  |
+| `ArrowUp` / `ArrowDown` | Moves focus between items; wraps from the last item to the first and back.                        |
+| `Home` / `End`          | Moves focus to the first or last item.                                                             |
+| `ArrowRight`            | Opens the submenu of the focused item; focus moves to its first item.                              |
+| `ArrowLeft`             | Closes the current submenu; focus returns to the parent item.                                      |
+| `Escape`                | Closes the current submenu and returns focus to the parent item; in the top-level menu, closes it. |
+| `Tab`                   | Moves focus out of the menu and closes it.                                                         |

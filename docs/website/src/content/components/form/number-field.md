@@ -30,18 +30,11 @@ instead: it is quicker and rules out invalid values. For free-form text, use a
 [text field](/components/form/text-field).
 
 Wrap it in an [`<sl-form-field>`](/components/form/form-field) to add a label, hint and validation
-messages. Without a form field or label, give it an accessible name with `aria-label`.
+messages.
 
 The field validates the value against `min` and `max`, and shows an error when the text is not a
 valid number. The value is formatted, with thousand separators for example, when the field loses
 focus.
-
-### Keyboard interactions
-
-| Key        | Action                                                       |
-| ---------- | ------------------------------------------------------------ |
-| Arrow up   | Increases the value by `step` (1 by default), up to `max`.   |
-| Arrow down | Decreases the value by `step` (1 by default), down to `min`. |
 
 ### Anatomy
 
@@ -110,3 +103,33 @@ validation runs.
 <sl-number-field value="42" disabled></sl-number-field>
 <sl-number-field value="42" readonly></sl-number-field>
 ```
+
+## Accessibility
+
+The number field is a native text `<input>` with a numeric keyboard on touch devices. It copies
+`aria-label`, `aria-labelledby`, `aria-required` and `aria-disabled` from `<sl-number-field>` to the
+input, and marks it as invalid when the value is not a number or is outside `min` and `max`.
+
+Give every number field an accessible name. Inside an `<sl-form-field>`, the label does this for
+you; see [form field accessibility](/components/form/form-field/#accessibility). Without a visible
+label, set `aria-label`:
+
+```html
+<sl-number-field aria-label="Quantity" min="1"></sl-number-field>
+```
+
+- Screen readers do not announce `min`, `max` or `step`. When the range matters, say it in the label
+  or hint, such as "Between 1 and 30".
+- The step buttons have the accessible names "Step up" and "Step down", but they are not in the tab
+  order: keyboard users change the value with the arrow keys instead.
+- With `format-options`, make sure the label or hint says what the number means when the formatting
+  is not shown yet, for example the currency of an empty field.
+
+### Keyboard interactions
+
+| Key        | Action                                                       |
+| ---------- | ------------------------------------------------------------ |
+| Tab        | Moves focus to the input; the step buttons are skipped.      |
+| Arrow up   | Increases the value by `step` (1 by default), up to `max`.   |
+| Arrow down | Decreases the value by `step` (1 by default), down to `min`. |
+| Enter      | Submits the form the field is in.                            |

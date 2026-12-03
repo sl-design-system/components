@@ -21,10 +21,6 @@ When the choice is part of a form that is submitted later, a [checkbox](/compone
 
 The label goes in the default slot. Keep it short; put a longer explanation of what happens when the setting is turned on or off in the `description` slot.
 
-Users move the focus to the switch with Tab, and toggle it with Space or Enter.
-
-A switch without a visible label needs an accessible name: use `aria-label`, or the `tooltip` attribute, which labels the switch when nothing else does. When several switches share one heading, you can point `aria-labelledby` to it.
-
 ### Anatomy
 
 <doc-component-anatomy>
@@ -112,7 +108,7 @@ Use the `disabled` attribute to disable a switch: it is dimmed, cannot be toggle
 <sl-switch disabled checked>On</sl-switch>
 ```
 
-Use `aria-disabled="true"` instead when the switch should stay focusable, for example to explain with a tooltip why it is disabled. It looks disabled and is announced as disabled, but stays in the tab order. When you use `disabled` there is no need to also add `aria-disabled`.
+Use `aria-disabled="true"` instead when the switch should stay focusable, for example to explain with a tooltip why it is disabled. See [Accessibility](#accessibility).
 
 ```html {.example .show-source}
 <sl-switch aria-disabled="true" tooltip="Only your teacher can change this setting.">Share my results</sl-switch>
@@ -125,3 +121,11 @@ Use the `icon-on` and `icon-off` attributes to show an icon inside the toggle fo
 ```html {.example .show-source}
 <sl-switch icon-on="fas-moon-stars" icon-off="fas-sun-bright" aria-label="Dark mode"></sl-switch>
 ```
+
+## Accessibility
+
+The switch renders a native checkbox with the `switch` role, so screen readers announce it as a switch that is on or off. The text in the default slot is its label, and the `description` slot is read as its description. Users move the focus to the switch with Tab, and toggle it with Space or Enter.
+
+A switch without a visible label needs an accessible name: use `aria-label`, or the `tooltip` attribute, which labels the switch when nothing else does. When the switch already has a name, the tooltip becomes its description. When several switches share one heading, you can point `aria-labelledby` to it.
+
+`disabled` dims the switch, blocks toggling and takes it out of the tab order. `aria-disabled="true"` also dims it, blocks toggling and makes screen readers announce it as disabled, but keeps it focusable, so users can still reach a tooltip that explains why. When you use `disabled` there is no need to also add `aria-disabled`.

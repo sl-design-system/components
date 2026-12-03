@@ -50,21 +50,8 @@ Each method returns a promise that resolves once the user closes the dialog: wit
 button they clicked, or `undefined` when they cancel the dialog with the Escape key or by clicking
 the backdrop.
 
-The message dialog has the `alertdialog` role, so screen readers announce it as a message that needs
-the user's immediate attention. It is labelled by its title.
-
 Angular applications can use the `MessageDialogService` instead; see the
 [Message Dialog Service documentation in Storybook](https://storybook.sanomalearning.design/?path=/docs/angular_components-message-dialog-service--documentation).
-
-### Keyboard interactions
-
-While the message dialog is open, focus stays inside it.
-
-| Key         | What it does                                                                                       |
-| ----------- | -------------------------------------------------------------------------------------------------- |
-| Tab         | Moves focus to the next button.                                                                    |
-| Shift + Tab | Moves focus to the previous button.                                                                |
-| Escape      | Cancels the dialog, unless `disableCancel` is set (see [Disable cancel](#disable-cancel) below).   |
 
 ### Anatomy
 
@@ -207,3 +194,32 @@ Set `disableCancel: true` in the configuration to make the user pick one of the 
   });
 </script>
 ```
+
+## Accessibility
+
+The message dialog has the `alertdialog` role, so screen readers announce it as a message that needs
+the user's immediate attention. It is labelled by its title. Like the
+[dialog](/components/overlay/dialog#accessibility), it is modal: the page behind it is inert and
+focus stays inside it. When it closes, focus returns to the element that had focus before it
+opened, usually the button that opened it.
+
+`alert()` focuses the OK button and `confirm()` focuses Cancel, so pressing Enter by accident never
+confirms an action. With `show()`, you choose: set `autofocus` on the least destructive button.
+Without it, focus goes to the first button.
+
+What you need to do:
+
+- Write a title that says what the dialog is about on its own. When the dialog opens, screen
+  readers announce the title and the focused button, and not always the message.
+- Use button texts that name the action, such as "Delete" and "Keep editing", rather than "OK" and
+  "Cancel", so users can choose without rereading the message.
+- With `disableCancel`, Escape and the backdrop don't close the dialog, so always give it at least
+  one button.
+
+### Keyboard interactions
+
+| Key         | What it does                                                                                       |
+| ----------- | -------------------------------------------------------------------------------------------------- |
+| Tab         | Moves focus to the next button.                                                                    |
+| Shift + Tab | Moves focus to the previous button.                                                                |
+| Escape      | Cancels the dialog, unless `disableCancel` is set (see [Disable cancel](#disable-cancel)).         |

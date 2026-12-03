@@ -35,26 +35,10 @@ Choose something else when:
 - users enter a time: use a [time field](/components/form/time-field).
 
 Wrap it in an [`<sl-form-field>`](/components/form/form-field) to add a label, hint and validation
-messages. Without a form field or label, give it an accessible name with `aria-label`.
+messages.
 
 The order of the day, month and year, and the first day of the week in the calendar, follow the
 locale. Set `first-day-of-week` to override the week start (`0` for Sunday, `1` for Monday).
-
-### Keyboard interactions
-
-| Key                             | Action                                                                                  |
-| ------------------------------- | --------------------------------------------------------------------------------------- |
-| Tab                             | Moves focus to the date segments, then to the calendar button.                          |
-| 0–9                             | Types the focused segment; focus moves to the next segment when it is full.             |
-| Arrow up / Arrow down           | Increases or decreases the focused segment.                                             |
-| Arrow left / Arrow right        | Moves focus to the previous or next segment.                                            |
-| Backspace / Delete              | Clears the focused segment.                                                             |
-| Ctrl+A / Cmd+A                  | Selects the whole date, to copy or delete it.                                           |
-| Enter / Space (calendar button) | Opens the calendar.                                                                     |
-| Arrow keys (in the calendar)    | Moves focus to the previous or next day, or the same day in the previous or next week.  |
-| Home / End (in the calendar)    | Moves focus to the first or last available day.                                         |
-| Enter / Space (in the calendar) | Selects the focused date and closes the calendar, unless `require-confirmation` is set. |
-| Escape                          | Closes the calendar and moves focus back to the calendar button.                        |
 
 ### Anatomy
 
@@ -142,3 +126,44 @@ validation runs.
 <sl-date-field value="2024-01-15" disabled></sl-date-field>
 <sl-date-field value="2024-01-15" readonly></sl-date-field>
 ```
+
+## Accessibility
+
+The date field is a group with a separate spin button for the day, month and year, each named after
+its unit and read with its value, such as "Month, January", or "Empty". The group is one tab stop:
+users move between the segments with the arrow keys. The calendar button is labelled "Select date"
+and tells screen readers whether the calendar is open. The calendar opens in a modal dialog that
+takes focus; selecting a date closes it and moves focus back to the date, and Escape closes it and
+moves focus back to the calendar button.
+
+Give every date field an accessible name. Inside an `<sl-form-field>`, the label does this for you;
+see [form field accessibility](/components/form/form-field/#accessibility). Without a visible label,
+set `aria-label` on the date field:
+
+```html
+<sl-date-field aria-label="Due date"></sl-date-field>
+```
+
+- Screen readers do not announce `min` and `max` on the segments. When the valid range matters, say
+  it in the hint, such as "A date in 2024".
+- `select-only` blocks typing, so users have to use the calendar. Use it only when typing really
+  is not an option: typing is often quicker, also with assistive technology.
+- `readonly` keeps the segments focusable so users can read the date, but disables the calendar
+  button. `disabled` takes the whole field out of the tab order.
+
+### Keyboard interactions
+
+| Key                             | Action                                                                                  |
+| ------------------------------- | --------------------------------------------------------------------------------------- |
+| Tab                             | Moves focus to the date, then to the calendar button.                                   |
+| 0–9                             | Types the focused segment; focus moves to the next segment when it is full.             |
+| Separator, such as `-` or `/`   | Moves focus to the next segment.                                                        |
+| Arrow up / Arrow down           | Increases or decreases the focused segment.                                             |
+| Arrow left / Arrow right        | Moves focus to the previous or next segment.                                            |
+| Backspace / Delete              | Clears the focused segment.                                                             |
+| Ctrl+A / Cmd+A                  | Selects the whole date, to copy or delete it.                                           |
+| Enter / Space (calendar button) | Opens the calendar.                                                                     |
+| Arrow keys (in the calendar)    | Moves focus to the previous or next day, or the same day in the previous or next week.  |
+| Home / End (in the calendar)    | Moves focus to the first or last available day.                                         |
+| Enter / Space (in the calendar) | Selects the focused date and closes the calendar, unless `require-confirmation` is set. |
+| Escape                          | Closes the calendar and moves focus back to the calendar button.                        |

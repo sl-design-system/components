@@ -47,18 +47,6 @@ choices are too complex for tabs. Use sentence case and avoid all caps, which is
 don't wrap: when the tabs don't fit, the tab list scrolls and a "Show all" button opens a menu with all
 tabs.
 
-Give the tab group an accessible name that describes its purpose with `aria-labelledby`, pointing to a
-visible heading, or `aria-label`.
-
-### Keyboard interactions
-
-| Key                   | Action                                                                                        |
-| --------------------- | --------------------------------------------------------------------------------------------- |
-| `Tab`                 | Moves focus into the tab list, to the selected tab, and from there to the content.            |
-| Arrow keys            | Move focus to the next or previous tab. Disabled tabs are skipped.                            |
-| `Home` / `End`        | Moves focus to the first or last tab.                                                         |
-| `Enter` / `Space`     | Selects the focused tab, or opens the overflow menu.                                          |
-
 ### Anatomy
 
 <doc-component-anatomy>
@@ -135,15 +123,16 @@ A tab can include an icon (`icon` slot), a `subtitle` slot and a `badge` slot fo
 
 ### Icon only
 
-A tab can show just an icon. Give the icon an `aria-label`, so the tab still has an accessible name.
+A tab can show just an icon. Give the icon a `label`, so the tab still has an accessible name (see
+[Accessibility](#accessibility)).
 
 ```html {.example .show-source}
 <sl-tab-group>
   <sl-tab selected>
-    <sl-icon aria-label="List" name="far-list" slot="icon"></sl-icon>
+    <sl-icon label="List" name="far-list" slot="icon"></sl-icon>
   </sl-tab>
   <sl-tab>
-    <sl-icon aria-label="Table" name="far-table-cells" slot="icon"></sl-icon>
+    <sl-icon label="Table" name="far-table-cells" slot="icon"></sl-icon>
   </sl-tab>
 
   <sl-tab-panel>Shown as a list</sl-tab-panel>
@@ -250,3 +239,36 @@ the content of a tab only when it is selected.
   });
 </script>
 ```
+
+## Accessibility
+
+The tab group follows the tabs pattern: the tabs are in a `tablist`, each tab has the `tab` role and
+`aria-selected`, and each panel has the `tabpanel` role and is labelled by its tab. Panels of tabs that
+are not selected are hidden from screen readers. Only the selected tab is in the tab order; the arrow
+keys move between the tabs. The "Show all" button for overflowing tabs has an accessible name.
+
+What you have to do:
+
+- Give the tab group an accessible name that describes its purpose with `aria-labelledby`, pointing
+  to a visible heading, or `aria-label`.
+- Give an icon-only tab an accessible name by setting `label` on the icon. An `aria-label` on
+  `<sl-icon>` is removed, because the icon hides itself from screen readers when it has no `label`.
+
+  ```html
+  <sl-tab>
+    <sl-icon label="Table" name="far-table-cells" slot="icon"></sl-icon>
+  </sl-tab>
+  ```
+
+- Keep manual activation (the default) when selecting a tab loads content or takes time, so keyboard
+  users can move past tabs without loading each one. Use `activation="auto"` only when switching is
+  instant.
+
+### Keyboard interactions
+
+| Key                   | Action                                                                                        |
+| --------------------- | --------------------------------------------------------------------------------------------- |
+| `Tab`                 | Moves focus into the tab list, to the selected tab, and from there to the content.            |
+| Arrow keys            | Move focus to the next or previous tab. Disabled tabs are skipped.                            |
+| `Home` / `End`        | Moves focus to the first or last tab.                                                         |
+| `Enter` / `Space`     | Selects the focused tab, or opens the overflow menu.                                          |

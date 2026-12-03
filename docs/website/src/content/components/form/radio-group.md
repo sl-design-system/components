@@ -35,9 +35,6 @@ Do not use a radio group when:
 - there are many options, or space is limited; use a [select](/components/form/select) or a
   [combobox](/components/form/combobox) instead. Keep a radio group to about five options.
 
-Give the group a label by wrapping it in an [`<sl-form-field>`](/components/form/form-field) with a
-`label`. Without a visible label, set `aria-label` or `aria-labelledby` on the group.
-
 Some tips for writing the text of a group:
 
 - Keep the group label short, but make it clear what the options have in common. Use words your
@@ -46,17 +43,6 @@ Some tips for writing the text of a group:
   or by importance.
 - Use the hint for one or two short sentences that explain what the choice means, not to repeat
   the label.
-
-### Keyboard interactions
-
-The group is a single stop in the tab order, so users can skip past all its options at once.
-
-| Key           | Action                                                                                                                               |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Tab           | Moves focus to the selected radio, or the first one when none is selected; from inside the group, moves focus to the next element. |
-| Arrow keys    | Moves focus to the next or previous radio and selects it; wraps at the end and start. Up and Down in a vertical group, Left and Right in a horizontal group. |
-| Home / End    | Moves focus to the first or last radio and selects it.                                                                               |
-| Space / Enter | Selects the focused radio.                                                                                                           |
 
 ### Anatomy
 
@@ -177,3 +163,35 @@ request.
   </sl-radio-group>
 </sl-form-field>
 ```
+
+## Accessibility
+
+`<sl-radio-group>` has the `radiogroup` role, and each `<sl-radio>` the `radio` role with its
+checked state, so screen readers announce the group label, the focused option and whether it is
+selected. A required group is announced as required. The description of a radio is read after its
+label.
+
+Give the group a label by wrapping it in an [`<sl-form-field>`](/components/form/form-field/#accessibility)
+with a `label`; the form field also links the hint and error message to the group. Without a
+visible label, set `aria-label` or `aria-labelledby` on the group.
+
+```html
+<sl-radio-group aria-label="Delivery">
+  <sl-radio value="standard">Standard</sl-radio>
+  <sl-radio value="express">Express</sl-radio>
+</sl-radio-group>
+```
+
+The group is a single stop in the tab order, so users can skip past all its options at once. Moving
+focus with the arrow keys also selects the option, as with native radio buttons, so don't make
+selecting an option do something right away, such as loading another page. Disabled radios are
+skipped.
+
+### Keyboard interactions
+
+| Key           | Action                                                                                                                               |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Tab           | Moves focus to the selected radio, or the first one when none is selected; from inside the group, moves focus to the next element. |
+| Arrow keys    | Moves focus to the next or previous radio and selects it; wraps at the end and start. Up and Down in a vertical group, Left and Right in a horizontal group. |
+| Home / End    | Moves focus to the first or last radio and selects it.                                                                               |
+| Space / Enter | Selects the focused radio.                                                                                                           |

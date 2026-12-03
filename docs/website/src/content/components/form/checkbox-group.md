@@ -31,9 +31,6 @@ Place `<sl-checkbox>` elements in the default slot, each with a `value`.
 A group has at least two options. Keep it to a handful; with a long list of options, a
 [combobox](/components/form/combobox) with the `multiple` attribute is easier to scan and use.
 
-Give the group a label by wrapping it in an [`<sl-form-field>`](/components/form/form-field) with a
-`label`. Without a visible label, set `aria-label` or `aria-labelledby` on the group.
-
 Some tips for writing the text of a group:
 
 - Keep the group label short, but make it clear what the options have in common. Use words your
@@ -42,17 +39,6 @@ Some tips for writing the text of a group:
   the same way; don't mix "enable" and "disable" options in one group.
 - Sort the options logically, such as alphabetically or by importance.
 - Use the hint for one or two short sentences that explain the choice, not to repeat the label.
-
-### Keyboard interactions
-
-The group is a single stop in the tab order, so users can skip past all its options at once.
-
-| Key                | Action                                                                     |
-| ------------------ | -------------------------------------------------------------------------- |
-| Tab                | Moves focus into the group, or to the next element after it.               |
-| Space / Enter      | Checks or unchecks the focused checkbox.                                   |
-| Arrow Down / Up    | Moves focus to the next or previous checkbox; wraps at the end and start. |
-| Home / End         | Moves focus to the first or last checkbox.                                 |
 
 ### Anatomy
 
@@ -150,3 +136,34 @@ Inside an `<sl-form>`, a required group needs at least one checked option.
   </sl-form-field>
 </sl-form>
 ```
+
+## Accessibility
+
+`<sl-checkbox-group>` has the `group` role, so screen readers announce the group label when focus
+moves into it, followed by the checkbox and its own label. A required group is announced as
+required, and each checkbox works as described on the [checkbox](/components/form/checkbox/#accessibility)
+page.
+
+Give the group a label by wrapping it in an [`<sl-form-field>`](/components/form/form-field/#accessibility)
+with a `label`; the form field also links the hint and error message to the group. Without a
+visible label, set `aria-label` or `aria-labelledby` on the group.
+
+```html
+<sl-checkbox-group aria-label="Notifications">
+  <sl-checkbox value="email">Email</sl-checkbox>
+  <sl-checkbox value="sms">Text message</sl-checkbox>
+</sl-checkbox-group>
+```
+
+The group is a single stop in the tab order, so users can skip past all its options at once.
+Within the group, users move between the checkboxes, and the infotips of the checkboxes, with the
+arrow keys. Disabled checkboxes are skipped.
+
+### Keyboard interactions
+
+| Key                | Action                                                                     |
+| ------------------ | -------------------------------------------------------------------------- |
+| Tab                | Moves focus into the group, or to the next element after it.               |
+| Space / Enter      | Checks or unchecks the focused checkbox.                                   |
+| Arrow Down / Up    | Moves focus to the next or previous checkbox; wraps at the end and start. |
+| Home / End         | Moves focus to the first or last checkbox.                                 |

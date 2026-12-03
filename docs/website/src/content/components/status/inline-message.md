@@ -36,15 +36,7 @@ Don't use an inline message for:
   confusing and causes accessibility problems. Use a [callout](/components/layout/callout) when you
   need interactive elements.
 
-Put the main content in the default slot, and an optional heading in the `title` slot. Use a heading
-element (such as `<h2>`) for the title, so screen readers announce it as a heading and users can
-find out quickly what the message is about.
-
-When an inline message is added to the page, or its content changes, it announces its title and
-content to screen reader users through the [announcer](/components/utilities/announcer), politely or,
-for the `danger` variant, assertively. When the user dismisses the message, it emits an
-`sl-dismiss` event and removes itself; listen to that event to move the keyboard focus to a logical
-place.
+Put the main content in the default slot, and an optional heading in the `title` slot.
 
 ### Anatomy
 
@@ -140,3 +132,20 @@ Use the `icon` slot to override the default variant icon.
   This example shows a custom icon.
 </sl-inline-message>
 ```
+
+## Accessibility
+
+When an inline message is added to the page, or its title or content changes, it announces the title
+and content to screen reader users through the [announcer](/components/utilities/announcer):
+politely, or assertively for the `danger` variant. You don't have to announce it yourself, and the
+same text is not announced twice.
+
+Use a heading element (such as `<h2>`) for the title, so screen readers announce it as a heading and
+users can find out quickly what the message is about.
+
+The variant icon is not announced, so make sure the text itself says what kind of message it is,
+such as an error or a warning; don't rely on the color and icon alone.
+
+The close button is labelled "Close". When the user dismisses the message, it emits an `sl-dismiss`
+event and removes itself, which takes the focus away with it. Listen to that event and move the
+keyboard focus to a logical place, such as the element that triggered the message.

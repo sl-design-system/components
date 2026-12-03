@@ -38,3 +38,13 @@ otherwise managed data, provide a `dataSource` instead and the grid will ask it 
   grid.dataSource = new ArrayListDataSource(students);
 </script>
 ```
+
+## Accessibility
+
+The sort button in the header of a sort column is named after the action it takes next, such as "Sort
+ascending by Student", "Sort descending by Student" or "Remove sorting for Student". The grid marks
+the sorted column with `aria-sort`, and announces the change after a click, such as "Student sorting
+ascending".
+
+The names and announcements use the column's header text. Keep that text meaningful; when the header
+contains other elements, such as a tooltip or a menu button, their text is left out.

@@ -42,26 +42,10 @@ Do not use a combobox when users benefit from seeing all options at once:
 
 Provide the options as `<sl-option>` elements inside an `<sl-listbox>`, or set the `options`
 property (see [Options from data](#options-from-data)). The options have to be wrapped in an
-`<sl-listbox>`, unlike the options of a native `<select>`, so the combobox can connect the list to
-its input for assistive technologies.
+`<sl-listbox>`, unlike the options of a native `<select>`; see [Accessibility](#accessibility).
 
 Make the combobox about as wide as its expected content, and no wider than about 500px; very wide
 fields are hard to scan. Avoid stretching it to the full width of a wide container.
-
-Give the combobox a label by wrapping it in an [`<sl-form-field>`](/components/form/form-field)
-with a `label`. Without a visible label, set `aria-label` or `aria-labelledby` on the combobox.
-
-### Keyboard interactions
-
-| Key                | Action                                                                                                                                     |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Tab                | Moves focus into or out of the combobox. With `multiple`, also moves focus between the selected tags and the input.                       |
-| Arrow Down / Up    | Opens the list; in the open list, moves the active option down or up. Wraps from the last option to the first and back.                  |
-| Home / End         | Moves the active option to the first or last option.                                                                                       |
-| Enter              | Selects the active option, or deselects it with `multiple`. When a selected tag's remove button has focus, removes that tag.             |
-| Arrow Left / Right | When a selected tag's remove button has focus, moves focus to the previous or next tag.                                                    |
-| Space, Backspace, Delete | When a selected tag's remove button has focus, removes that tag.                                                                    |
-| Escape             | Closes the list.                                                                                                                           |
 
 ### Anatomy
 
@@ -292,3 +276,41 @@ Inside an `<sl-form>`, a required combobox needs a selected option for the form 
   </sl-form-field>
 </sl-form>
 ```
+
+## Accessibility
+
+The input of `<sl-combobox>` has the `combobox` role and is connected to the list of options, which
+is why the options have to be wrapped in an `<sl-listbox>`. Focus stays in the input while the user
+moves through the list: the combobox tells screen readers which option is active, whether it is
+selected, and whether the list is open. With `multiple`, the list is marked as allowing several
+selections, and the selected tags are in a list labelled "Selected options" whose remove buttons
+can be reached with Tab.
+
+Give the combobox a label by wrapping it in an [`<sl-form-field>`](/components/form/form-field/#accessibility)
+with a `label`. Without a visible label, set `aria-label` or `aria-labelledby` on the combobox; it
+passes them on to the input.
+
+```html
+<sl-combobox aria-label="Country">
+  <sl-listbox>
+    <sl-option>Netherlands</sl-option>
+    <sl-option>Belgium</sl-option>
+  </sl-listbox>
+</sl-combobox>
+```
+
+The label of an option group is added to the name of each of its options, so screen readers
+announce the group along with the option. With `options` from data, only the visible options are
+rendered, but each option still tells screen readers its position in the whole list.
+
+### Keyboard interactions
+
+| Key                | Action                                                                                                                                     |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Tab                | Moves focus into or out of the combobox. With `multiple`, also moves focus between the selected tags and the input.                       |
+| Arrow Down / Up    | Opens the list; in the open list, moves the active option down or up. Wraps from the last option to the first and back.                  |
+| Home / End         | Moves the active option to the first or last option.                                                                                       |
+| Enter              | Selects the active option, or deselects it with `multiple`. When a selected tag's remove button has focus, removes that tag.             |
+| Arrow Left / Right | When a selected tag's remove button has focus, moves focus to the previous or next tag.                                                    |
+| Space, Backspace, Delete | When a selected tag's remove button has focus, removes that tag.                                                                    |
+| Escape             | Closes the list.                                                                                                                           |

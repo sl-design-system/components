@@ -1,6 +1,6 @@
 ---
 name: component-docs
-description: 'Writes or rewrites a component page on the SL Design System documentation website (docs/website/src/content/components). Covers which category a component belongs in, the front matter, and the fixed page structure: a brief description and a live example with code, a Usage section with Anatomy, an Examples section, and the Installation section the layout adds. Use it whenever someone asks to document a component, add or update a component page, or bring an existing page in line with the structure.'
+description: 'Writes or rewrites a component page on the SL Design System documentation website (docs/website/src/content/components). Covers which category a component belongs in, the front matter, and the fixed page structure: a brief description and a live example with code, a Usage section with Anatomy, an Examples section, an Accessibility section, and the Installation section the layout adds. Use it whenever someone asks to document a component, add or update a component page, or bring an existing page in line with the structure.'
 argument-hint: '[component name, such as: switch]'
 ---
 
@@ -87,11 +87,12 @@ The page always has these parts, in this order, and nothing else at the top leve
 1. Brief description and example (no heading)
 2. `## Usage`, with `### Anatomy`
 3. `## Examples`
-4. Installation (added by the layout; do not write it)
+4. `## Accessibility`
+5. Installation (added by the layout; do not write it)
 
 There is no API section: no `## API`, no attribute, property, event or slot tables, and no link to the API reference at the end of the page.
 The API reference is generated from the code and linked in the page header.
-Do not add other top-level sections, such as `## Accessibility`, `## Options` or `## Events`.
+Do not add other top-level sections, such as `## Options` or `## Events`.
 Put that content in Usage when it applies to the component as a whole, or under the example it belongs to.
 
 ### Brief description and example
@@ -119,9 +120,9 @@ Start the body with one or two sentences that say what the component is and when
 
 - what problem it solves, and when to choose a related component instead (link to it);
 - how content goes in (slots, a data source) when that is not obvious;
-- guidance and pitfalls, with `::: info` … `:::` for an important note (rendered as an `<sl-callout>`);
-- accessibility guidance that applies to every use, such as how to give an icon-only button an accessible name;
-- for a component with more than Tab and Enter/Space to operate it, a `### Keyboard interactions` subsection with a table of keys and what they do.
+- guidance and pitfalls, with `::: info` … `:::` for an important note (rendered as an `<sl-callout>`).
+
+Accessibility guidance and keyboard interactions do not go in Usage; they have their own section after Examples.
 
 End Usage with `### Anatomy`, which labels the visible parts of the component on a live instance:
 
@@ -170,11 +171,26 @@ Use the `size` attribute to change the size. Use `sm` in compact UIs and `lg` fo
 - Give elements in examples unique `id`s across the page, since all examples share one document.
 - Keep each example to the minimum that shows the point.
 - A code-only block (` ```js `) is fine for setup code that has nothing to show, such as configuring a data source.
+- When an example needs something for accessibility (an icon-only button needs a name), say so in one sentence there and link to `#accessibility` for the details.
+
+### Accessibility
+
+`## Accessibility` comes after Examples and covers everything about using the component accessibly, for designers and developers:
+
+- what the component does for you, in a sentence or two: its role, the ARIA states it sets, how it manages focus, what it announces to screen readers;
+- what you have to do: give it an accessible name (a label, `aria-label`, `aria-labelledby`), describe it (`aria-describedby`, a hint), choose between `disabled` and `aria-disabled`, keep text in a slot meaningful;
+- pitfalls, such as content that screen readers skip, or a combination of components to avoid;
+- for a component with more than Tab and Enter/Space to operate it, a `### Keyboard interactions` subsection with a table of keys and what they do.
+
+Write it as guidance in plain language, not a list of every ARIA attribute.
+Every component page has the section; when the component needs nothing from the developer, say what it handles for them.
+On a topic page of a large component (such as Grid), add the section only when the topic has accessibility needs of its own, such as announcing a sort or selecting rows.
+The legacy website's `accessibility.md` for the component (`website/src/categories/components/<name>/`) is a good source; check what it says against the source code.
 
 ### Installation
 
 The `component` layout adds the Installation section after the content: the `npm add` command and the `register.js` import, from the component's package.
-So the Markdown ends with the last example, and you never write an Installation section by hand.
+So the Markdown ends with the Accessibility section, and you never write an Installation section by hand.
 
 ## 4. Check
 
@@ -185,5 +201,5 @@ So the Markdown ends with the last example, and you never write an Installation 
   - Then start the dev server with the `docs-website` configuration in `.claude/launch.json` (the preview tools start it by name), or by hand from the repository root:
     `yarn workspace @sl-design-system/website-v2 start -- --port=8081`, then open http://localhost:8081.
   - The first start is slow: it builds all component packages and generates the custom elements manifests before Eleventy serves the site. Later starts reuse the build.
-- The table of contents shows only Usage, Anatomy, Examples with its subsections, and Installation.
+- The table of contents shows only Usage, Anatomy, Examples with its subsections, Accessibility (with Keyboard interactions when there are any), and Installation.
 - The component appears on the components overview under its category.

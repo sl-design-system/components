@@ -41,14 +41,6 @@ Two companion components complete the pagination:
 Use them together at the bottom of a data table or list, and keep them in sync (see
 [Putting it together](#putting-it-together)), or connect all three to the same data source.
 
-The paginator has the `navigation` role and the accessible name "Pagination"; set `aria-label` to
-change it. The current page is marked with `aria-current="page"`. Screen readers announce the new page
-when the user moves with the previous and next buttons, and `<sl-paginator-status>` announces the new
-range when the page, page size or total changes.
-
-Users move through the buttons with `Tab` and `Shift+Tab`, and activate them with `Enter` or `Space`.
-In the overflow menus and the page select, the arrow keys move between pages.
-
 ### Anatomy
 
 <doc-component-anatomy>
@@ -197,3 +189,30 @@ replaced by a select, which the paginator also switches to when there is very li
 <sl-paginator width="sm" total-items="200" page-size="10" page="9"></sl-paginator>
 <sl-paginator width="xs" total-items="200" page-size="10" page="9"></sl-paginator>
 ```
+
+## Accessibility
+
+The paginator has the `navigation` role and the accessible name "Pagination". The current page is
+marked with `aria-current="page"`, and the previous and next buttons, the overflow menus and the page
+select all have accessible names, such as "Go to the next page (3)".
+
+Screen readers announce the new page, such as "Page 3 of 20", when the user moves with the previous
+and next buttons. After the user picks a page from an overflow menu, focus moves to that page's
+button. `<sl-paginator-status>` announces the new range, such as "Currently showing 21 to 30 of 200
+items", when the page, page size or total changes; add it so screen reader users also hear the result
+of picking a page or a page size.
+
+What you have to do:
+
+- When a page has more than one paginator, give each a distinct `aria-label`, such as "Students
+  pagination".
+- When you set `itemLabel`, provide a translation for it, because it is part of the labels and
+  announcements.
+
+### Keyboard interactions
+
+| Key                       | Action                                                          |
+| ------------------------- | --------------------------------------------------------------- |
+| `Tab` / `Shift+Tab`       | Moves focus through the buttons, overflow menus and page select. |
+| `Enter` / `Space`         | Activates the focused button, or opens a menu or the select.    |
+| `Arrow Down` / `Arrow Up` | Moves between the pages in an open overflow menu or select.     |

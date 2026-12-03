@@ -36,20 +36,6 @@ Do not use a select:
 Provide the choices as `<sl-option>` elements in the default slot, and group them with
 `<sl-option-group>`.
 
-Give the select a label by wrapping it in an [`<sl-form-field>`](/components/form/form-field) with a
-`label`. Without a visible label, set `aria-label` or `aria-labelledby` on the select.
-
-### Keyboard interactions
-
-| Key                 | Action                                                                                                       |
-| ------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Tab                 | Moves focus to the select.                                                                                   |
-| Space / Enter       | Opens the list; in the open list, selects the focused option and closes the list.                           |
-| Arrow Down          | Opens the list; in the open list, moves focus to the next option.                                            |
-| Arrow Up            | In the open list, moves focus to the previous option. Focus wraps from the last option to the first and back. |
-| Home / End          | Opens the list and moves focus to the first or last option.                                                  |
-| Escape              | Closes the list without changing the selection.                                                              |
-
 ### Anatomy
 
 <doc-component-anatomy>
@@ -187,3 +173,40 @@ option unavailable.
   <sl-option value="3">Music</sl-option>
 </sl-select>
 ```
+
+## Accessibility
+
+`<sl-select>` follows the select-only combobox pattern: the button that shows the selected option
+has the `combobox` role and tells screen readers whether the list is open, and the list has the
+`listbox` role with the selected option marked as selected. When the list opens, focus moves into
+it, to the selected option or the first available one; when the user picks an option, focus
+returns to the button.
+
+Give the select a label by wrapping it in an [`<sl-form-field>`](/components/form/form-field/#accessibility)
+with a `label`. Without a visible label, set `aria-label` or `aria-labelledby` on the select; the
+select passes it on to the button and the list.
+
+```html
+<sl-select aria-label="Sort by">
+  <sl-option value="name">Name</sl-option>
+  <sl-option value="date">Date</sl-option>
+</sl-select>
+```
+
+The label of an `<sl-option-group>` is added to the name of each of its options, so screen readers
+announce the group along with the option; you don't need to label the group yourself. The clear
+button of a clearable select has a translated label.
+
+Keep the text of an option short and plain: screen readers read the whole content of the option.
+
+### Keyboard interactions
+
+| Key                 | Action                                                                                                       |
+| ------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Tab                 | Moves focus to the select.                                                                                   |
+| Space / Enter       | Opens the list; in the open list, selects the focused option and closes the list.                           |
+| Arrow Down          | Opens the list; in the open list, moves focus to the next option.                                            |
+| Arrow Up            | In the open list, moves focus to the previous option. Focus wraps from the last option to the first and back. |
+| Home / End          | Opens the list and moves focus to the first or last option.                                                  |
+| Escape              | Closes the list without changing the selection.                                                              |
+| Backspace / Delete  | With `clearable`, clears the selection when the select has focus.                                            |

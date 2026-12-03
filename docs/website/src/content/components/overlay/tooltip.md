@@ -29,35 +29,16 @@ Because a tooltip only appears on hover or focus, users can easily miss it:
   it; use a [popover](/components/overlay/popover) for that.
 - Tooltips rely on hovering, which doesn't work well on touch screens. Make sure the interface can
   be used without them.
-- Only add a tooltip to an element that can get focus, such as a button or link, so keyboard users
-  can see it too. To explain something that can't get focus, add a button with an information icon
-  that shows the tooltip.
 - A tooltip should not block the user from doing other things on the screen.
 
 Place the tooltip as a sibling of the element it belongs to, not inside it, and point its `for`
 attribute at that element's `id`. The tooltip looks up the `id` in its own document or shadow
 root, so both need to be in the same one.
 
-Use `type` to choose how screen readers relate the tooltip to its element. The tooltip sets up this
-relation itself, so you don't add `aria-labelledby` or `aria-describedby` to the element:
-
-`label`
-: The default. The tooltip is the element's accessible name, for example for an icon-only button.
-
-`description`
-: The tooltip is the element's accessible description, for an element that already has a label.
-
 The tooltip appears above its element and flips below it when there is no room. Since it is
 positioned with [CSS anchor positioning](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_anchor_positioning),
 you change that with CSS, for example `position-area: right`, and limit its width with
 `max-inline-size`. Browsers without CSS anchor positioning need the CSS Anchor Positioning polyfill.
-
-### Keyboard interactions
-
-| Key    | What it does                                                                                                                            |
-| ------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Tab    | Shows the tooltip when its element gets focus, and hides it when focus moves on. Focus from a mouse click or from code doesn't show it. |
-| Escape | Hides the tooltip while it is showing.                                                                                                  |
 
 ### Anatomy
 
@@ -158,11 +139,46 @@ Tooltip.hoverHideDelay = 0; // default, in milliseconds
 
 ### Disabled
 
-Use `disabled` to stop a tooltip from showing. A disabled tooltip also drops its relation with its
-element, so screen readers no longer announce it. Make sure an element that relies on the tooltip
-for its accessible name has another name when you disable the tooltip.
+Use `disabled` to stop a tooltip from showing. Screen readers no longer announce a disabled
+tooltip either; see [Accessibility](#accessibility).
 
 ```html {.example .show-source}
 <sl-button id="tooltip-disabled">Hover me</sl-button>
 <sl-tooltip for="tooltip-disabled" type="description" disabled>You won't see me</sl-tooltip>
 ```
+
+## Accessibility
+
+The tooltip has the `tooltip` role and links itself to its element: use `type` to choose how screen
+readers relate the two. The tooltip sets up this relation itself, so you don't add
+`aria-labelledby` or `aria-describedby` to the element (and you won't see those attributes when you
+inspect it):
+
+`label`
+: The default. The tooltip is the element's accessible name, for example for an icon-only button.
+
+`description`
+: The tooltip is the element's accessible description, for an element that already has a label.
+
+Screen readers read the tooltip as part of its element, so they don't announce it a second time when
+it appears. Focus never moves into the tooltip. Users can move the pointer from the element onto the
+tooltip without it closing, and hide it with Escape, so it never blocks what is underneath.
+
+What you need to do:
+
+- Only add a tooltip to an element that can get focus, such as a button or link, so keyboard users
+  can see it too. To explain something that can't get focus, add a button with an information icon
+  that shows the tooltip, or use an [infotip](/components/utilities/infotip).
+- Use `type="description"` for an element with visible text. As a label, the tooltip would replace
+  that text as the element's name, so voice control users could no longer use what they see.
+- Keep the tooltip to plain text. Screen readers read it as one string, so links, lists and other
+  markup in it are lost.
+- A disabled tooltip drops its relation with its element. Make sure an element that relies on the
+  tooltip for its accessible name has another name when you disable the tooltip.
+
+### Keyboard interactions
+
+| Key    | What it does                                                                                                                            |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Tab    | Shows the tooltip when its element gets focus, and hides it when focus moves on. Focus from a mouse click or from code doesn't show it. |
+| Escape | Hides the tooltip while it is showing.                                                                                                  |

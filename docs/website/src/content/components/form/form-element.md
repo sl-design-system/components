@@ -65,20 +65,9 @@ submitButton.addEventListener('click', event => {
 });
 ```
 
-Add `validate-on-blur` to validate each field when the user leaves it. For required fields this is
-designed with accessibility in mind:
-
-- Only tabbing through an empty field shows no error, so keyboard and screen reader users can
-  explore the form and hear all labels and hints without being interrupted.
-- Typing in a field, clearing it and leaving it shows the required error.
-- Changing a value with the mouse, such as unchecking a checkbox, shows the error once the control
-  loses focus.
-
-Fields the user never touched are still validated when `reportValidity()` is called.
-
-The form announces validation errors to screen readers. If you also show a summary of all errors,
-for example in an [inline message](/components/status/inline-message), set
-`announce-errors="false"` to avoid announcing the errors twice.
+Add `validate-on-blur` to validate each field when the user leaves it. Fields the user never touched
+are still validated when `reportValidity()` is called. See [Accessibility](#accessibility) for how
+this works for required fields.
 
 ### Anatomy
 
@@ -178,3 +167,34 @@ Setting the `disabled` attribute on `<sl-form>` disables all the controls inside
   </sl-form-field>
 </sl-form>
 ```
+
+## Accessibility
+
+`<sl-form>` has no role of its own and does not change the tab order: users move through the
+controls in the order they appear in the page. Keep that order the same as the visual order,
+including in a grid layout. Each control is labelled by its
+[`<sl-form-field>`](/components/form/form-field/#accessibility).
+
+The form fields announce validation errors to screen readers, prefixed with the label of the field.
+If you also show a summary of all errors, for example in an
+[inline message](/components/status/inline-message), set `announce-errors="false"` to avoid
+announcing the errors twice.
+
+```html
+<sl-form announce-errors="false">…</sl-form>
+```
+
+With `validate-on-blur`, required fields are validated with keyboard and screen reader users in
+mind:
+
+- Only tabbing through an empty field shows no error, so users can explore the form and hear all
+  labels and hints without being interrupted.
+- Typing in a field, clearing it and leaving it shows the required error.
+- Changing a value with the mouse, such as unchecking a checkbox, shows the error once the control
+  loses focus.
+
+`reportValidity()` shows the errors but does not move focus. After a failed submit, move focus to
+the first invalid control, or to your error summary, so keyboard and screen reader users know where
+to continue.
+
+Disabling the form with `disabled` disables all its controls, which takes them out of the tab order.

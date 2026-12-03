@@ -26,12 +26,6 @@ A toggle button uses an icon to represent its current state. Provide two distinc
 
 Users typically expect to see a switch when enabling or disabling features or settings. Using a toggle button instead can confuse users and disrupt the uniformity of the interface. In these situations, always opt for the [switch](/components/actions/switch), which provides a clear and intuitive way for users to understand the state of a feature. To let users pick one option from a few related ones, use a [toggle group](/components/actions/toggle-group).
 
-The toggle button renders a native `<button>` with `aria-pressed`, so screen readers announce whether it is pressed. Users activate it with Space or Enter. When the button opens something, such as a drawer, move the focus into it.
-
-Because the toggle button is icon-only, it needs an accessible name. Use the `tooltip` attribute: it shows the text on hover and focus, and labels the button. Alternatively, use `aria-label`.
-
-Choose a label that makes sense together with the "pressed" state that assistive technology announces, and keep it the same in both states. For a button that toggles a side panel, "Show side panel" is read as "Show side panel, toggle button" when the panel is hidden, and as "Show side panel, toggle button, pressed" when it is visible. Switching the label to "Hide side panel" when pressed would tell users the opposite of what they see.
-
 ### Anatomy
 
 <doc-component-anatomy>
@@ -137,3 +131,13 @@ Use the `disabled` attribute to prevent interaction with the button.
   <sl-icon name="fas-gear" slot="pressed"></sl-icon>
 </sl-toggle-button>
 ```
+
+## Accessibility
+
+The toggle button renders a native `<button>` with `aria-pressed`, so screen readers announce whether it is pressed. Users activate it with Space or Enter. When the button opens something, such as a drawer, move the focus into it.
+
+Because the toggle button is icon-only, it needs an accessible name. Use the `tooltip` attribute: it shows the text on hover and focus, and labels the button. Alternatively, use `aria-label`.
+
+Choose a label that makes sense together with the "pressed" state that assistive technology announces, and keep it the same in both states. For a button that toggles a side panel, "Show side panel" is read as "Show side panel, toggle button" when the panel is hidden, and as "Show side panel, toggle button, pressed" when it is visible. Switching the label to "Hide side panel" when pressed would tell users the opposite of what they see.
+
+`disabled` takes the button out of the tab order. Use `aria-disabled="true"` instead when the button should stay focusable, for example so users can still read its tooltip; it is announced as disabled and cannot be toggled.

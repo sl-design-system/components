@@ -41,11 +41,6 @@ Only link an avatar (with `href`) to navigate to another page, such as the user'
 expect a clickable avatar to take them somewhere, so don't use it to trigger an action.
 :::
 
-Always set `display-name`. It is the visible name next to the avatar, and when the avatar is
-`image-only` it becomes the alternative text of the picture. When the name is visible, the picture
-has no alternative text, so screen readers don't announce the name twice. Text in a slotted badge is
-read after the name.
-
 ### Anatomy
 
 <doc-component-anatomy>
@@ -161,10 +156,23 @@ the avatar.
 </sl-avatar>
 ```
 
-A badge on its own doesn't tell screen reader users what it means. When the badge shows
-information that doesn't change while the user is on the page, put visually hidden text in the
-badge, and don't give the badge an `aria-label` or a role. If the badge has no visible text, such as
-a small dot or an icon, put the full description in the hidden text.
+A badge on its own doesn't tell screen reader users what it means; see
+[accessibility](#accessibility) for how to describe it.
+
+## Accessibility
+
+Always set `display-name`. It is the visible name next to the avatar, and when the avatar is
+`image-only` it becomes the alternative text of the picture. When the name is visible, the picture
+has no alternative text, so screen readers don't announce the name twice. Without a picture, an
+`image-only` avatar shows the initials, and that is what screen readers read; show the name when
+users need to hear it.
+
+Screen readers read a slotted badge before the name, and the subheading after it.
+
+A badge needs text that says what it means. When the badge shows information that doesn't change
+while the user is on the page, put visually hidden text in the badge, and don't give the badge an
+`aria-label` or a role. If the badge has no visible text, such as a small dot or an icon, put the
+full description in the hidden text.
 
 ```html
 <sl-avatar display-name="Rose Nylund">
@@ -193,3 +201,6 @@ again, so every browser announces the full text.
   <span class="visually-hidden" role="status" slot="badge">2 unread messages</span>
 </sl-avatar>
 ```
+
+Don't rely on the badge color alone to convey a status, such as online or away; say it in the hidden
+text.

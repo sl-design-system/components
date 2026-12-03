@@ -44,3 +44,13 @@ For finer control you can set the `draggable-rows` attribute yourself:
 Use the `dropFilter` property to decide which rows are valid drop targets. The grid dispatches
 `sl-grid-dragstart`, `sl-grid-dragend` and `sl-grid-drop` events; use `sl-grid-drop` to update the
 underlying data.
+
+## Accessibility
+
+Dragging rows works only with a mouse or touch; the grid has no keyboard alternative. When the order
+matters, give keyboard and screen reader users another way to move a row, such as "Move up" and "Move
+down" buttons in the row, each with an accessible name that includes the row context, such as "Move
+Ada Lovelace up". Update the data and the grid in the same way as for `sl-grid-drop`.
+
+The drag handle column has a hidden "Reorder" header, so screen readers can tell what the column is
+for.

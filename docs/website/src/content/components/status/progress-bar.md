@@ -35,13 +35,6 @@ Set the progress with the `value` attribute (0–100), describe the task with th
 and optionally add helper text, such as the progress as a percentage or fraction, in the default
 slot.
 
-Always give the progress bar an accessible name: use `label`, or `aria-label` when there is no
-visible label. Screen readers announce the value as it changes, at most once every 1.5 seconds, and
-announce it immediately when it reaches 100%, together with the state (such as success or error). If
-the task fails and will never reach 100%, tell screen reader users what happened and what they can
-do about it, for example with an [inline message](/components/status/inline-message) or the
-[announcer](/components/utilities/announcer).
-
 ### Anatomy
 
 <doc-component-anatomy>
@@ -97,7 +90,7 @@ Use the `color` attribute for a decorative, non-semantic color such as `blue`, `
 ### Without a visible label
 
 When the context already makes clear what the progress bar is for, you can leave out `label`. Give it
-an `aria-label` instead, so screen reader users know what it shows.
+an `aria-label` instead; see [accessibility](#accessibility).
 
 ```html {.example .show-source .vertical}
 <sl-progress-bar value="30" aria-label="Uploading file">30% of 100%</sl-progress-bar>
@@ -110,3 +103,20 @@ When you can't measure progress, add the `indeterminate` attribute to show conti
 ```html {.example .show-source .vertical}
 <sl-progress-bar indeterminate label="Generating report">This may take a few minutes</sl-progress-bar>
 ```
+
+## Accessibility
+
+The progress bar has the `progressbar` role, with its value from 0 to 100; an indeterminate progress
+bar has no value. The helper text and the current state (active, or the variant, such as success or
+error) are its description, so the state isn't conveyed by the color and icon alone.
+
+Always give the progress bar an accessible name: use `label`, or `aria-label` when there is no
+visible label.
+
+Screen readers announce the value as it changes, at most once every 1.5 seconds, and announce it
+immediately when it reaches 100%, together with the state. An indeterminate progress bar has nothing
+to announce, so tell users when the task is done.
+
+If the task fails and will never reach 100%, tell screen reader users what happened and what they can
+do about it, for example with an [inline message](/components/status/inline-message) or the
+[announcer](/components/utilities/announcer).

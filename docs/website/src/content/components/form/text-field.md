@@ -31,7 +31,7 @@ Do not use a text field when:
 For a password, set `type="password"` so the text is hidden while the user types.
 
 Wrap it in an [`<sl-form-field>`](/components/form/form-field) to add a label, hint and validation
-messages. Without a visible label, set `aria-label` or `aria-labelledby` on the text field.
+messages.
 
 ### Anatomy
 
@@ -151,3 +151,33 @@ Use the `prefix` and `suffix` slots to add icons or text alongside the input.
   <sl-icon slot="prefix" name="far-magnifying-glass"></sl-icon>
 </sl-text-field>
 ```
+
+## Accessibility
+
+The text field renders a native `<input>`, so screen readers announce it as a text field with its
+value. It copies `aria-label`,
+`aria-labelledby`, `aria-required` and `aria-disabled` from `<sl-text-field>` to the input, and marks
+the input as invalid when validation fails.
+
+Give every text field an accessible name. Inside an `<sl-form-field>`, the label does this for you,
+and the hint and error message are linked to the input as its description; see
+[form field accessibility](/components/form/form-field/#accessibility). Without a visible label, set
+`aria-label`, or `aria-labelledby` with the id of a visible heading or text:
+
+```html
+<sl-text-field aria-label="Search courses"></sl-text-field>
+```
+
+- A placeholder is not a label: it disappears as soon as users type, and not every screen reader
+  reads it. Put instructions in the hint instead.
+- Text in the `prefix` and `suffix` slots, such as `https://` or a unit, is not part of the accessible
+  name or description. Mention it in the label or hint when users need it.
+- Icons in the slots are hidden from screen readers unless you give them a `label`.
+- Autocomplete is off by default. Set `autocomplete` to the type of data the field asks for, such as
+  `email` or `name`, so browsers and assistive tools can fill it in for users.
+- Use `disabled` when the field cannot be used: it is dimmed, skipped by Tab and announced as
+  unavailable. `aria-disabled="true"` only announces the state and keeps the field focusable, so you
+  have to block changes yourself. Prefer `readonly` when users should still be able to focus and
+  read the value.
+
+Pressing Enter in a text field submits the form it is in, like a native input.

@@ -1115,3 +1115,126 @@ a[href].component-card {
     font-weight: 500;
   }
 }
+
+/* Breadcrumbs above the title of the pages in the Components section */
+.breadcrumbs {
+  color: var(--sl-color-foreground-subtlest);
+  font-size: 14px;
+  margin-block-end: var(--sl-size-100);
+
+  ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sl-size-050);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  li {
+    margin: 0;
+
+    &:not(:last-child)::after {
+      content: '/';
+      margin-inline-start: var(--sl-size-050);
+    }
+  }
+
+  a {
+    color: inherit;
+
+    &:hover {
+      color: var(--sl-color-foreground-plain);
+    }
+  }
+}
+
+/* Category pages, such as Actions and Form */
+.content:has(.category-header) {
+  max-inline-size: 60rem;
+}
+
+.category-header {
+  margin-block-end: var(--sl-size-150);
+}
+
+.content .category-intro p {
+  font-size: 17.5px;
+  line-height: 25px;
+  margin-block: 0 var(--sl-size-100);
+  max-inline-size: 680px;
+
+  @media (width < 640px) {
+    font-size: 17px;
+  }
+}
+
+.content p.category-count {
+  color: var(--sl-color-foreground-subtlest);
+  margin-block: 0 var(--sl-size-400);
+
+  @media (width < 640px) {
+    margin-block-end: var(--sl-size-300);
+  }
+}
+
+.content .category-cards {
+  gap: var(--sl-size-200);
+
+  a[href].component-card {
+    padding: var(--sl-size-200) var(--sl-size-250);
+  }
+
+  /* A compact, single column list on small screens */
+  @media (width < 640px) {
+    gap: var(--sl-size-100);
+    grid-template-columns: 1fr;
+
+    a[href].component-card {
+      gap: var(--sl-size-025);
+      padding: var(--sl-size-150) var(--sl-size-200);
+    }
+
+    .component-card-tag {
+      display: none;
+    }
+
+    .component-card-description {
+      font-size: 14px;
+      margin-block-start: 0;
+    }
+  }
+}
+
+/* The topic pages of a component that is documented across several pages, such as Grid */
+.content .topic-cards {
+  gap: var(--sl-size-200);
+}
+
+a[href].topic-card {
+  align-items: flex-start;
+  flex-direction: row;
+  gap: var(--sl-size-175);
+  padding: var(--sl-size-200);
+
+  .topic-card-icon {
+    align-items: center;
+    background: var(--sl-color-background-neutral-subtle);
+    block-size: var(--sl-size-450);
+    border-radius: var(--sl-size-borderRadius-lg);
+    display: inline-flex;
+    flex: none;
+    inline-size: var(--sl-size-450);
+    justify-content: center;
+  }
+
+  .topic-card-text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sl-size-025);
+  }
+
+  .component-card-description {
+    margin-block-start: 0;
+  }
+}

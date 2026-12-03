@@ -5,6 +5,10 @@ eleventyNavigation:
   key: Grid scrolling
   title: Scrolling
   parent: Grid
+  order: 8
+topic:
+  icon: arrows-up-down
+  summary: Make the grid body scroll within a fixed height.
 ---
 
 By default the grid grows to fit all of its rows. To keep the header visible and let the body scroll

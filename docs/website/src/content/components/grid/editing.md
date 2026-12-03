@@ -5,6 +5,10 @@ eleventyNavigation:
   key: Grid editing
   title: Editing
   parent: Grid
+  order: 6
+topic:
+  icon: pen-to-square
+  summary: Edit cell values inline.
 ---
 
 The grid supports editing cell values inline. Use a column type that renders an editable control,

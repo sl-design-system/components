@@ -5,6 +5,10 @@ eleventyNavigation:
   key: Grid selection
   title: Selection
   parent: Grid
+  order: 5
+topic:
+  icon: square-check
+  summary: Select one or multiple rows.
 ---
 
 The grid supports selecting one or multiple rows. Add an `<sl-grid-selection-column>` to show

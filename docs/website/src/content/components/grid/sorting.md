@@ -5,6 +5,10 @@ eleventyNavigation:
   key: Grid sorting
   title: Sorting
   parent: Grid
+  order: 2
+topic:
+  icon: arrow-down-arrow-up
+  summary: Let users sort the data by column.
 ---
 
 To let users sort the data, use `<sl-grid-sort-column>` instead of `<sl-grid-column>`. This adds a

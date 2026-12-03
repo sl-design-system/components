@@ -42,20 +42,7 @@
 <ul class="component-cards">
   {% for card in cards %}
   <li data-name="{{ card.title | lower }}" data-tag="{{ card.tagName }}" data-category="{{ card.category }}" data-status="{{ card.status }}">
-    <a class="component-card" href="{{ card.url }}">
-      <span class="component-card-heading">
-        <span class="component-card-name">{{ card.title }}</span>
-        {% if card.status %}
-        <sl-badge
-          {% if card.status === 'stable' %}color="green"{% endif %}
-          {% if card.status === 'preview' %}color="blue"{% endif %}
-          {% if card.status === 'draft' %}color="grey"{% endif %}
-        >{{ card.status | capitalize }}</sl-badge>
-        {% endif %}
-      </span>
-      <code class="component-card-tag">&lt;{{ card.tagName }}&gt;</code>
-      <span class="component-card-description">{{ card.description }}</span>
-    </a>
+    {% include "component-card.njk" %}
   </li>
   {% endfor %}
 </ul>

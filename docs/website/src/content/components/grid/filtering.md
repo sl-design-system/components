@@ -5,6 +5,10 @@ eleventyNavigation:
   key: Grid filtering
   title: Filtering
   parent: Grid
+  order: 3
+topic:
+  icon: filter
+  summary: Let users narrow down the rows shown.
 ---
 
 Use `<sl-grid-filter-column>` to let users narrow down the rows. The column adds a filter control to

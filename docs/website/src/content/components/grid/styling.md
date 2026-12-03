@@ -5,6 +5,10 @@ eleventyNavigation:
   key: Grid styling
   title: Styling
   parent: Grid
+  order: 10
+topic:
+  icon: paintbrush
+  summary: Borders, stripes and custom cell parts.
 ---
 
 The grid offers several attributes and CSS parts to adjust its appearance.

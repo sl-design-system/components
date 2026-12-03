@@ -1,0 +1,14 @@
+{#
+  The trail of parent pages above the title, for pages in the Components section. The current page
+  is the title below it, so it isn't repeated here.
+#}
+{%- set crumbs = collections.all | componentBreadcrumbs(eleventyNavigation) -%}
+{%- if crumbs | length -%}
+<nav class="breadcrumbs" aria-label="Breadcrumb">
+  <ol>
+    {%- for crumb in crumbs %}
+    <li><a href="{{ crumb.url }}">{{ crumb.title }}</a></li>
+    {%- endfor %}
+  </ol>
+</nav>
+{%- endif -%}

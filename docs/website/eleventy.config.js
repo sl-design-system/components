@@ -69,7 +69,7 @@ export default async function (eleventyConfig) {
     const component = allComponents.find(c => c.tagName === tagName);
     if (!component) {
       throw new Error(
-        `Unable to find "<${tagName}>". Make sure the file name is the same as the tag name (without prefix).`
+        `Unable to find "<${tagName}>". Make sure the file name is the same as the tag name (without prefix), or set "tagName" in the front matter.`
       );
     }
     return component;
@@ -82,6 +82,49 @@ export default async function (eleventyConfig) {
   // The component page's URL plus the front matter links (Figma, Storybook) shown in its header
   eleventyConfig.addNunjucksGlobal('getComponentPage', packageName => componentPageMap.get(packageName) ?? null);
 
+  // Package metadata (status, version, repository) for a component whose main element isn't in the
+  // custom elements manifest, such as `<sl-grid>`. The package name is `@sl-design-system/<name>`.
+  eleventyConfig.addNunjucksGlobal('getComponentPackage', name => {
+    const packageJsonPath = resolve(repoRoot, 'packages/components', name, 'package.json'),
+      packageJson = JSON.parse(readFileSync(packageJsonPath, 'utf-8'));
+
+    return {
+      name,
+      packageName: packageJson.name,
+      repositoryUrl: packageJson.repository?.url,
+      repositoryDirectory: packageJson.repository?.directory,
+      status: packageJson.status ?? null,
+      version: packageJson.version ?? null
+    };
+  });
+
+  // The parent pages of a page in the Components section, from the top down. The navigation keys
+  // aren't unique across the site (the API reference uses the component titles too), so only the
+  // pages in the components folder are considered.
+  eleventyConfig.addFilter('componentBreadcrumbs', (pages, navigation) => {
+    const componentsDir = join(eleventyConfig.directories.input, 'components/'),
+      pagesByKey = new Map(
+        pages
+          .filter(page => page.inputPath.includes(componentsDir) && page.data.eleventyNavigation)
+          .map(page => [page.data.eleventyNavigation.key, page])
+      ),
+      crumbs = [];
+
+    for (let key = navigation?.parent; key; key = pagesByKey.get(key)?.data.eleventyNavigation.parent) {
+      const page = pagesByKey.get(key);
+      if (!page) {
+        return [];
+      }
+
+      crumbs.unshift({ title: page.data.eleventyNavigation.title ?? page.data.title, url: page.url });
+    }
+
+    return crumbs;
+  });
+
+  // The component cards of one category, for the category pages
+  eleventyConfig.addFilter('inCategory', (cards, category) => cards.filter(card => card.category === category));
+
   // The number of stable component packages, shown on the homepage
   eleventyConfig.addNunjucksGlobal(
     'getStableComponentCount',
@@ -93,10 +136,11 @@ export default async function (eleventyConfig) {
       join(eleventyConfig.directories.input, 'components/**/*.md')
     );
 
+    // Category pages (such as Form) list components; they don't document one themselves
     return componentPages.map(page => {
-      const componentName = basename(page.inputPath, '.md'),
-        tagName = `sl-${componentName}`,
-        component = allComponents.find(c => c.tagName === tagName);
+      const tagName = page.data.tagName ?? `sl-${basename(page.inputPath, '.md')}`,
+        component =
+          page.data.layout === 'category' ? undefined : allComponents.find(c => c.tagName === tagName);
 
       // Add component to the page's data
       if (component) {

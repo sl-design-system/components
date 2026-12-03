@@ -1116,36 +1116,25 @@ a[href].component-card {
   }
 }
 
-/* Breadcrumbs above the title of the pages in the Components section */
-.breadcrumbs {
-  color: var(--sl-color-foreground-subtlest);
-  font-size: 14px;
+/* Breadcrumbs above the title, on every page but the homepage. Small screens have no room for
+   them next to the top bar, so they are hidden there. */
+sl-breadcrumbs.breadcrumbs {
   margin-block-end: var(--sl-size-100);
 
-  ol {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--sl-size-050);
-    list-style: none;
-    margin: 0;
-    padding: 0;
+  /* The links have padding for a larger target; line their text up with the title. */
+  margin-block-start: calc(-1 * var(--sl-size-100));
+  margin-inline-start: calc(-1 * var(--sl-size-100));
+
+  @media (width < 640px) {
+    display: none;
   }
 
-  li {
-    margin: 0;
-
-    &:not(:last-child)::after {
-      content: '/';
-      margin-inline-start: var(--sl-size-050);
-    }
-  }
-
-  a {
-    color: inherit;
-
-    &:hover {
-      color: var(--sl-color-foreground-plain);
-    }
+  /* A parent without a page, such as Introduction */
+  span {
+    color: var(--sl-color-foreground-subtlest);
+    display: block;
+    padding: var(--sl-size-100);
+    white-space: nowrap;
   }
 }
 

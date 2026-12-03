@@ -13,6 +13,7 @@
   permalink: data => `api-reference/${data.element.tagName}/index.html`,
   eleventyComputed: {
     title: data => data.element.title,
+    breadcrumbTitle: data => `<${data.element.tagName}>`,
     eleventyNavigation: {
       key: data => data.element.title,
       parent: 'API Reference'

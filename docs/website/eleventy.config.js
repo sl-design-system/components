@@ -2,7 +2,7 @@ import eleventyNavigationPlugin from '@11ty/eleventy-navigation';
 import * as esbuild from 'esbuild';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { basename, dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 import { parse as HTMLParse } from 'node-html-parser';
 import { anchorHeadingsTransformer } from './src/transformers/anchor-headings.js';
 import { codeExamplesTransformer } from './src/transformers/code-examples.js';
@@ -98,25 +98,30 @@ export default async function (eleventyConfig) {
     };
   });
 
-  // The parent pages of a page in the Components section, from the top down. The navigation keys
-  // aren't unique across the site (the API reference uses the component titles too), so only the
-  // pages in the components folder are considered.
-  eleventyConfig.addFilter('componentBreadcrumbs', (pages, navigation) => {
-    const componentsDir = join(eleventyConfig.directories.input, 'components/'),
-      pagesByKey = new Map(
-        pages
-          .filter(page => page.inputPath.includes(componentsDir) && page.data.eleventyNavigation)
-          .map(page => [page.data.eleventyNavigation.key, page])
-      ),
-      crumbs = [];
+  // The parent pages of a page in the navigation, from the top down, as `{ title, url }`. The url is
+  // false for a parent that is only a navigation group (such as Introduction). The navigation keys
+  // aren't unique across the site (the API reference uses the component titles, so there are two
+  // "Form" pages), so a parent in the same section (the top folder in src/content) is preferred.
+  const sectionOf = inputPath =>
+    relative(eleventyConfig.directories.input, inputPath).split(/[\\/]/).at(0);
 
-    for (let key = navigation?.parent; key; key = pagesByKey.get(key)?.data.eleventyNavigation.parent) {
-      const page = pagesByKey.get(key);
-      if (!page) {
-        return [];
+  eleventyConfig.addFilter('breadcrumbParents', (pages, inputPath, navigation) => {
+    const section = sectionOf(inputPath),
+      crumbs = [],
+      seen = new Set();
+
+    for (let key = navigation?.parent; key && !seen.has(key); ) {
+      seen.add(key);
+
+      const candidates = pages.filter(page => page.data.eleventyNavigation?.key === key),
+        parent = candidates.find(page => sectionOf(page.inputPath) === section) ?? candidates.at(0);
+      if (!parent) {
+        break;
       }
 
-      crumbs.unshift({ title: page.data.eleventyNavigation.title ?? page.data.title, url: page.url });
+      const { eleventyNavigation: nav } = parent.data;
+      crumbs.unshift({ title: nav.title ?? parent.data.title, url: parent.url });
+      key = nav.parent;
     }
 
     return crumbs;

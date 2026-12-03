@@ -2,7 +2,6 @@ import {
   type DataSourceSortDirection,
   type DataSourceSortFunction
 } from '@sl-design-system/data-source';
-import { getNameByPath } from '@sl-design-system/shared';
 import { type PropertyValues, type TemplateResult, html, nothing } from 'lit';
 import { property } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
@@ -55,6 +54,10 @@ export class GridSortColumn<T = any> extends GridColumn<T> {
     if (changes.has('direction') && this.#sorterRef.value) {
       this.#sorterRef.value.direction = this.direction;
     }
+
+    if (changes.has('header') || changes.has('hideHeaderText')) {
+      this.grid?.requestUpdate();
+    }
   }
 
   override stateChanged(): void {
@@ -79,21 +82,26 @@ export class GridSortColumn<T = any> extends GridColumn<T> {
       return nothing;
     }
 
-    const parts = ['header', 'sort', ...this.getParts()];
+    const headerAriaLabel = this.headerAriaLabel,
+      parts = ['header', 'sort', ...this.getParts()];
 
     return html`
       <th
+        aria-colindex=${String(this.columnIndex)}
+        aria-label=${ifDefined(headerAriaLabel)}
         aria-sort=${ifDefined(this.ariaSorting)}
+        id=${this.headerCellId}
         part=${parts.join(' ')}
-        role="columnheader"
-        scope="col">
+        role=${this.headerRole}
+        scope=${ifDefined(this.headerScope)}>
         <sl-grid-sorter
           ${ref(this.#sorterRef)}
           .column=${this}
           .direction=${this.direction}
+          .headerAriaLabel=${headerAriaLabel}
           .path=${this.path}
           .sorter=${this.sorter}>
-          ${this.header ?? getNameByPath(this.path)}
+          ${this.renderHeaderLabel()}
         </sl-grid-sorter>
       </th>
     `;

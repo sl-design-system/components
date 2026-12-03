@@ -1,0 +1,65 @@
+{
+  "name": "sl-theme-token-checker",
+  "displayName": "SL Theme Token Checker",
+  "description": "Find CSS tokens that cannot be resolved in a selected theme.",
+  "version": "0.1.0",
+  "publisher": "sl-design-system",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sl-design-system/components.git",
+    "directory": "tools/vscode-theme-token-checker"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Linters"
+  ],
+  "main": "./src/extension.js",
+  "activationEvents": [
+    "onLanguage:css"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "slThemeTokens.createReport",
+        "title": "SL Theme Tokens: Create Workspace Report"
+      }
+    ],
+    "configuration": {
+      "title": "SL Theme Tokens",
+      "properties": {
+        "slThemeTokens.themePath": {
+          "type": "string",
+          "default": "packages/themes/sanoma-learning/theme.css",
+          "scope": "resource",
+          "description": "Path to the theme CSS file, relative to the workspace folder, or an absolute path."
+        },
+        "slThemeTokens.tokenPrefix": {
+          "type": "string",
+          "default": "--sl-",
+          "scope": "resource",
+          "description": "Only check CSS custom properties with this prefix."
+        },
+        "slThemeTokens.reportExclude": {
+          "type": "string",
+          "default": "**/{node_modules,.git,dist,build,coverage}/**",
+          "scope": "resource",
+          "description": "Glob of files to exclude from workspace reports."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "package": "vsce package"
+  },
+  "dependencies": {
+    "postcss": "^8.5.26",
+    "postcss-value-parser": "^4.2.0"
+  },
+  "devDependencies": {
+    "@vscode/vsce": "^3.6.2"
+  }
+}

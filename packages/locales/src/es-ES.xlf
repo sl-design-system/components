@@ -119,12 +119,12 @@
   <target>Año siguiente, <x id="0" equiv-text="${currentYear + 1}"/></target>
 </trans-unit>
 <trans-unit id="sl.calendar.previousYears">
-  <source>Go back 12 years</source>
-  <target>Retroceder 12 años</target>
+  <source>Go back <x id="0" equiv-text="${this.years.length}"/> years</source>
+  <target>Retroceder <x id="0" equiv-text="${this.years.length}"/> años</target>
 </trans-unit>
 <trans-unit id="sl.calendar.nextYears">
-  <source>Go forward 12 years</source>
-  <target>Avanzar 12 años</target>
+  <source>Go forward <x id="0" equiv-text="${this.years.length}"/> years</source>
+  <target>Avanzar <x id="0" equiv-text="${this.years.length}"/> años</target>
 </trans-unit>
 <trans-unit id="sl.grid.sortDescending">
   <source>Sort descending</source>
@@ -181,6 +181,14 @@
 <trans-unit id="sl.radioGroup.validation.valueMissing">
   <source>Please select an option.</source>
   <target>Selecciona una opción.</target>
+</trans-unit>
+<trans-unit id="sl.toggleGroup.selectOne">
+  <source>Select one</source>
+  <target>Selecciona una opción.</target>
+</trans-unit>
+<trans-unit id="sl.toggleGroup.selectOneOrMore">
+  <source>Select one or more</source>
+  <target>Selecciona una o más opciones.</target>
 </trans-unit>
 <trans-unit id="sl.tabs.showAll">
   <source>Show all</source>
@@ -254,9 +262,9 @@
   <source>Select page number</source>
   <target>Seleccionar número de página</target>
 </trans-unit>
-<trans-unit id="sl.paginator.currentPage">
-  <source><x id="0" equiv-text="${this.page}"/>, page</source>
-  <target><x id="0" equiv-text="${this.page}"/>, página</target>
+<trans-unit id="sl.paginator.page">
+  <source>Page</source>
+  <target>Página</target>
 </trans-unit>
 <trans-unit id="sl.paginator.pageOption">
   <source><x id="0" equiv-text="${index + 1}"/>, page</source>
@@ -486,10 +494,6 @@
   <source>In activated row <x id="0" equiv-text="${rowNumber}"/></source>
   <target>En la fila activada <x id="0" equiv-text="${rowNumber}"/></target>
 </trans-unit>
-<trans-unit id="sl.grid.selectGroup">
-  <source>Group</source>
-  <target>Grupo</target>
-</trans-unit>
 <trans-unit id="sl.textArea.charCountTooMany_one">
   <source><x id="0" equiv-text="${over}"/> character too many</source>
   <target><x id="0" equiv-text="${over}"/> carácter demasiado</target>
@@ -526,13 +530,53 @@
   <source>Please remove at least <x id="0" equiv-text="${over}"/> characters.</source>
   <target>Elimina al menos <x id="0" equiv-text="${over}"/> caracteres.</target>
 </trans-unit>
-<trans-unit id="sl.grid.selectGroupWithName">
-  <source><x id="0" equiv-text="${this.groupLabel}"/> group</source>
-  <target><x id="0" equiv-text="${this.groupLabel}"/> grupo</target>
-</trans-unit>
 <trans-unit id="link.opens-in-new-tab">
   <source>opens in a new tab</source>
   <target>se abre en una nueva pestaña</target>
+</trans-unit>
+<trans-unit id="sl.calendar.rangeStartSelected">
+  <source><x id="0" equiv-text="${format(date, this.locale, { day: 'numeric', month: 'long', year: 'numeric' })}"/> selected. Select second date.</source>
+  <target><x id="0" equiv-text="${format(date, this.locale, { day: 'numeric', month: 'long', year: 'numeric' })}"/> seleccionada. Selecciona una segunda fecha.</target>
+</trans-unit>
+<trans-unit id="sl.calendar.rangeSelected">
+  <source>You selected range from <x id="0" equiv-text="${format(range[0], this.locale, { day: 'numeric', month: 'long', year: 'numeric' })}"/> to <x id="1" equiv-text="${format(range[1], this.locale, { day: 'numeric', month: 'long', year: 'numeric' })}"/>.</source>
+  <target>Has seleccionado un intervalo desde <x id="0" equiv-text="${format(range[0], this.locale, { day: 'numeric', month: 'long', year: 'numeric' })}"/> hasta <x id="1" equiv-text="${format(range[1], this.locale, { day: 'numeric', month: 'long', year: 'numeric' })}"/>.</target>
+</trans-unit>
+<trans-unit id="sl.calendar.rangeStart">
+  <source>Start of range</source>
+  <target>Inicio del intervalo</target>
+</trans-unit>
+<trans-unit id="sl.calendar.rangeEnd">
+  <source>End of range</source>
+  <target>Fin del intervalo</target>
+</trans-unit>
+<trans-unit id="sl.grid.selectGroupLabel">
+  <source>Select group</source>
+  <target>Seleccionar grupo</target>
+</trans-unit>
+<trans-unit id="sl.grid.sortingAscending">
+  <source><x id="0" equiv-text="${columnName}"/> sorting ascending</source>
+  <target><x id="0" equiv-text="${columnName}"/>, orden ascendente</target>
+</trans-unit>
+<trans-unit id="sl.grid.sortingDescending">
+  <source><x id="0" equiv-text="${columnName}"/> sorting descending</source>
+  <target><x id="0" equiv-text="${columnName}"/>, orden descendente</target>
+</trans-unit>
+<trans-unit id="sl.grid.sortingRemoved">
+  <source><x id="0" equiv-text="${columnName}"/> sorting removed</source>
+  <target><x id="0" equiv-text="${columnName}"/>, ordenación eliminada</target>
+</trans-unit>
+<trans-unit id="sl.grid.sortAscendingByColumn">
+  <source>Sort ascending by <x id="0" equiv-text="${columnName}"/></source>
+  <target>Ordenar por <x id="0" equiv-text="${columnName}"/> en orden ascendente</target>
+</trans-unit>
+<trans-unit id="sl.grid.sortDescendingByColumn">
+  <source>Sort descending by <x id="0" equiv-text="${columnName}"/></source>
+  <target>Ordenar por <x id="0" equiv-text="${columnName}"/> en orden descendente</target>
+</trans-unit>
+<trans-unit id="sl.grid.removeSortByColumn">
+  <source>Remove sorting for <x id="0" equiv-text="${columnName}"/></source>
+  <target>Quitar la ordenación por <x id="0" equiv-text="${columnName}"/></target>
 </trans-unit>
 </body>
 </file>

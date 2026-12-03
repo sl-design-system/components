@@ -137,6 +137,33 @@ export const Disabled: Story = {
   }
 };
 
+export const ValidateOnBlur: Story = {
+  render: () => {
+    const onClick = (event: Event & { target: HTMLElement }): void => {
+      event.target.closest('sl-form')?.reportValidity();
+    };
+
+    return html`
+      <p>
+        This form uses <code>validate-on-blur</code>. Select values and remove them, then leave the
+        field to see the required validation on blur.
+      </p>
+      <sl-form validate-on-blur>
+        <sl-form-field label="Components" hint="Required field">
+          <sl-combobox multiple required>
+            <sl-listbox>
+              ${components.map(component => html`<sl-option>${component}</sl-option>`)}
+            </sl-listbox>
+          </sl-combobox>
+        </sl-form-field>
+        <sl-button-bar>
+          <sl-button @click=${onClick}>Report validity</sl-button>
+        </sl-button-bar>
+      </sl-form>
+    `;
+  }
+};
+
 export const FilterResults: Story = {
   args: {
     ...Basic.args,

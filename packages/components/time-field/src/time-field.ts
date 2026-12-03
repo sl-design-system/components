@@ -816,7 +816,7 @@ export class TimeField extends FormControlMixin(
 
       // Restore focus after the popover closes (browser handles closing via native popover API)
       requestAnimationFrame(() => {
-        this.renderRoot.querySelector<HTMLElement>('span[role="spinbutton"]')?.focus();
+        this.button?.focus();
       });
     } else if (['ArrowUp', 'ArrowDown'].includes(event.key)) {
       event.preventDefault();
@@ -1122,6 +1122,14 @@ export class TimeField extends FormControlMixin(
       return;
     }
 
+    // Keep the caret collapsed in individual parts to avoid text-selection announcements
+    // competing with the spinbutton's name and value. CSS highlights the focused part.
+    // Select-all still uses a text range so the complete time can be copied.
+    if (span.getAttribute('role') === 'spinbutton') {
+      selection.collapse(span, 0);
+      return;
+    }
+
     selection.removeAllRanges();
 
     // Prefer setBaseAndExtent when available (consistent with other components),
@@ -1254,6 +1262,12 @@ export class TimeField extends FormControlMixin(
 
       if (hadValue) {
         this.changeEvent.emit(this.value ?? '');
+      }
+
+      // Mark dirty when the user has entered any partial time data, not only when a complete
+      // value existed before; this ensures validate-on-blur skips the error only when the user
+      // has truly not interacted with the field at all.
+      if (hadValue || hour !== undefined || minute !== undefined) {
         this.updateState({ dirty: true });
       }
 

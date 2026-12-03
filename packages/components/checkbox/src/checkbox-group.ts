@@ -113,12 +113,20 @@ export class CheckboxGroup<T = any> extends FormControlMixin(ElementInternalsMix
     super.formValue = value;
   }
 
+  constructor() {
+    super();
+
+    // Reactive forms can read validity before the element is connected.
+    this.setFormControlElement(this);
+  }
+
   override connectedCallback(): void {
     super.connectedCallback();
 
     this.#observer.observe(this, OBSERVER_OPTIONS);
 
     this.elementInternals.role = 'group';
+    // Restore the invalid listener after reconnection as well.
     this.setFormControlElement(this);
 
     // Listen for i18n updates and update the validation message
@@ -205,7 +213,13 @@ export class CheckboxGroup<T = any> extends FormControlMixin(ElementInternalsMix
     this.focusEvent.emit();
   }
 
-  #onFocusout(): void {
+  #onFocusout(event: FocusEvent): void {
+    const relatedTarget = event.relatedTarget as Node | null;
+
+    if (relatedTarget && this.contains(relatedTarget)) {
+      return;
+    }
+
     this.blurEvent.emit();
     this.updateState({ touched: true });
   }
@@ -270,8 +284,10 @@ export class CheckboxGroup<T = any> extends FormControlMixin(ElementInternalsMix
   }
 
   #updateValidity(): void {
+    const isEmptyRequired = this.required && !this.boxes?.some(box => box.checked);
+
     this.elementInternals.setValidity(
-      { valueMissing: this.required && !this.boxes?.some(box => box.checked) },
+      { valueMissing: isEmptyRequired },
       msg('Please check at least one option.', {
         id: 'sl.checkbox.validation.valueMissingMultiple'
       })

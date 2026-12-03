@@ -1,6 +1,62 @@
-import { type Person, getPeople } from '@sl-design-system/example-data';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ListDataSource, type ListDataSourceItem } from './list-data-source.js';
+
+export type Person = {
+  id: number;
+  firstName: string;
+  lastName: string;
+  pictureUrl?: string | null;
+  profession: string;
+  status: string;
+  membership: string;
+};
+
+export const people: Person[] = [
+  {
+    id: 1,
+    firstName: 'Ann',
+    lastName: 'Smith',
+    pictureUrl: '',
+    profession: 'Endocrinologist',
+    status: 'Available',
+    membership: 'Regular'
+  },
+  {
+    id: 211,
+    firstName: 'John',
+    lastName: 'Doe',
+    pictureUrl: null,
+    profession: 'Nephrologist',
+    status: 'Busy',
+    membership: 'Premium'
+  },
+  {
+    id: 201,
+    firstName: 'Jane',
+    lastName: 'Doe',
+    pictureUrl: '  ',
+    profession: 'Ophthalmologist',
+    status: 'Available',
+    membership: 'Regular'
+  },
+  {
+    id: 3,
+    firstName: 'Ann',
+    lastName: 'Johnson',
+    profession: 'Gastroenterologist',
+    status: 'Busy',
+    membership: 'VIP'
+  },
+  {
+    id: 32,
+    firstName: 'Bob',
+    lastName: 'Smith',
+    pictureUrl: 'https://example.com',
+    profession: 'Gastroenterologist',
+    status: 'Busy',
+    membership: 'Premium'
+  }
+];
 
 class TestListDataSource extends ListDataSource<Person> {
   override get items() {
@@ -10,11 +66,11 @@ class TestListDataSource extends ListDataSource<Person> {
   override size: number;
   override totalSize: number;
 
-  constructor(size: number) {
+  constructor() {
     super({});
 
-    this.size = size;
-    this.totalSize = size;
+    this.size = people.length;
+    this.totalSize = people.length;
   }
 
   override expandGroup(id: unknown): void {
@@ -49,10 +105,8 @@ class TestListDataSource extends ListDataSource<Person> {
 describe('ListDataSource', () => {
   let ds: TestListDataSource;
 
-  beforeEach(async () => {
-    const { total } = await getPeople();
-
-    ds = new TestListDataSource(total);
+  beforeEach(() => {
+    ds = new TestListDataSource();
   });
 
   it('should not group by by default', () => {

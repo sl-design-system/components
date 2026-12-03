@@ -1,6 +1,5 @@
-import { type Person, getPeople } from '@sl-design-system/example-data';
 import { spy } from 'sinon';
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { ArrayListDataSource } from './array-list-data-source.js';
 import {
   LIST_DATA_SOURCE_DEFAULT_PAGE_SIZE,
@@ -9,26 +8,10 @@ import {
   isListDataSourceDataItem,
   isListDataSourceGroupItem
 } from './list-data-source.js';
-
-// First 10 people from example-data (count: 10):
-//  0: Aria Bailey,    Endocrinologist,   Busy,      Premium
-//  1: Aaliyah Butler, Nephrologist,      Available, VIP
-//  2: Eleanor Price,  Ophthalmologist,   Available, Regular
-//  3: Allison Torres, Allergist,         Available, Regular
-//  4: Madeline Lewis, Gastroenterologist,Busy,      VIP
-//  5: Anna Myers,     Anesthesiologist,  Available, Premium
-//  6: Ashley Howard,  Urologist,         Available, Regular
-//  7: Cooper Phillips,Cardiologist,      Busy,      Premium
-//  8: Lauren Wright,  Pediatrician,      Available, Regular
-//  9: Abigail Lewis,  Nephrologist,      Available, Regular
+import { type Person, people } from './list-data-source.spec.js';
 
 describe('ArrayListDataSource', () => {
-  let people: Person[];
   let ds: ArrayListDataSource<Person>;
-
-  beforeAll(async () => {
-    ({ people } = await getPeople({ count: 10 }));
-  });
 
   describe('basics', () => {
     beforeEach(() => {
@@ -121,7 +104,7 @@ describe('ArrayListDataSource', () => {
       ds.addFilter('id', 'profession', 'Gastroenterologist');
       ds.update();
 
-      expect(ds.items).to.have.length(1);
+      expect(ds.items).to.have.length(2);
       expect(
         ds.items
           .filter(item => isListDataSourceDataItem(item))
@@ -134,7 +117,7 @@ describe('ArrayListDataSource', () => {
       ds.addFilter('id2', 'membership', 'Premium');
       ds.update();
 
-      expect(ds.items).to.have.length(8);
+      expect(ds.items).to.have.length(4);
       expect(
         ds.items
           .filter(item => isListDataSourceDataItem(item))
@@ -142,32 +125,20 @@ describe('ArrayListDataSource', () => {
       ).to.be.true;
     });
 
-    it('should filter by status', () => {
-      ds.addFilter('id', 'status', 'Busy');
+    it('should filter numbers as well as strings', () => {
+      ds.addFilter('id', 'id', '1');
       ds.update();
 
-      expect(ds.items).to.have.length(3);
-      expect(
-        ds.items
-          .filter(item => isListDataSourceDataItem(item))
-          .every(({ data: { status } }) => status === 'Busy')
-      ).to.be.true;
+      expect(ds.items).to.have.length(1);
+      expect(ds.items[0].id).to.equal(1);
     });
 
     it('should filter whitespace, null and undefined as blank values', () => {
-      type PersonWithPicture = Person & { pictureUrl?: string | null };
-      const dsWithBlanks = new ArrayListDataSource<PersonWithPicture>([
-        { ...people[0], pictureUrl: '' },
-        { ...people[1], pictureUrl: null },
-        { ...people[2], pictureUrl: '  ' },
-        { ...people[3], pictureUrl: undefined },
-        { ...people[4], pictureUrl: 'https://example.com' }
-      ]);
+      ds.addFilter('id', 'pictureUrl', '');
+      ds.update();
 
-      dsWithBlanks.addFilter('id', 'pictureUrl', '');
-      dsWithBlanks.update();
-
-      expect(dsWithBlanks.items).to.have.length(4);
+      expect(ds.items).to.have.length(4);
+      expect(ds.items.map(({ id }) => id)).to.deep.equal([1, 211, 201, 3]);
     });
 
     it('should filter by function', () => {
@@ -176,7 +147,7 @@ describe('ArrayListDataSource', () => {
       });
       ds.update();
 
-      expect(ds.items).to.have.length(1);
+      expect(ds.items).to.have.length(2);
       expect(
         ds.items
           .filter(item => isListDataSourceDataItem(item))
@@ -185,24 +156,24 @@ describe('ArrayListDataSource', () => {
     });
 
     it('should combine filters', () => {
-      ds.addFilter('id1', 'profession', 'Nephrologist');
-      ds.addFilter('id2', 'status', 'Available');
-      ds.addFilter('id3', ({ firstName }) => /Abigail/.test(firstName));
+      ds.addFilter('id1', 'profession', 'Gastroenterologist');
+      ds.addFilter('id2', 'status', 'Busy');
+      ds.addFilter('id3', ({ firstName }) => /Bob/.test(firstName));
       ds.update();
 
       expect(ds.items).to.have.length(1);
 
       const { data } = ds.items[0] as ListDataSourceDataItem<Person>;
-      expect(data.firstName).to.equal('Abigail');
-      expect(data.profession).to.equal('Nephrologist');
-      expect(data.status).to.equal('Available');
+      expect(data.firstName).to.equal('Bob');
+      expect(data.profession).to.equal('Gastroenterologist');
+      expect(data.status).to.equal('Busy');
     });
 
     it('should reset the filtered items when removing a filter', () => {
       ds.addFilter('id', 'profession', 'Gastroenterologist');
       ds.update();
 
-      expect(ds.items).to.have.length(1);
+      expect(ds.items).to.have.length(2);
 
       ds.removeFilter('id');
       ds.update();
@@ -214,7 +185,7 @@ describe('ArrayListDataSource', () => {
       ds.addFilter('id', 'profession', 'Gastroenterologist');
       ds.update();
 
-      expect(ds.items).to.have.length(1);
+      expect(ds.items).to.have.length(2);
       expect(ds.unfilteredItems).to.have.length(people.length);
     });
   });
@@ -234,8 +205,7 @@ describe('ArrayListDataSource', () => {
       });
 
       it('should have an increased length to account for the group items', () => {
-        // 10 people in 9 profession groups (Nephrologist has 2 members)
-        expect(ds.items.length).to.equal(people.length + 9);
+        expect(ds.items.length).to.equal(people.length + 4);
       });
 
       it('should have group items at the start of each group', () => {
@@ -243,24 +213,14 @@ describe('ArrayListDataSource', () => {
 
         expect(types).to.deep.equal([
           'group',
-          'data', // Allergist
-          'group',
-          'data', // Anesthesiologist
-          'group',
-          'data', // Cardiologist
-          'group',
-          'data', // Endocrinologist
-          'group',
-          'data', // Gastroenterologist
+          'data',
           'group',
           'data',
-          'data', // Nephrologist (2 members)
+          'data',
           'group',
-          'data', // Ophthalmologist
+          'data',
           'group',
-          'data', // Pediatrician
-          'group',
-          'data' // Urologist
+          'data'
         ]);
       });
 
@@ -279,24 +239,14 @@ describe('ArrayListDataSource', () => {
         const types = ds.items.map(({ type }) => type);
 
         expect(types).to.deep.equal([
-          'group', // Allergist (collapsed, member hidden)
           'group',
-          'data', // Anesthesiologist
-          'group',
-          'data', // Cardiologist
-          'group',
-          'data', // Endocrinologist
-          'group',
-          'data', // Gastroenterologist
           'group',
           'data',
-          'data', // Nephrologist
+          'data',
           'group',
-          'data', // Ophthalmologist
+          'data',
           'group',
-          'data', // Pediatrician
-          'group',
-          'data' // Urologist
+          'data'
         ]);
       });
     });
@@ -310,15 +260,10 @@ describe('ArrayListDataSource', () => {
           .map(({ label }) => label);
 
         expect(groupLabels).to.deep.equal([
-          'Urologist',
-          'Pediatrician',
           'Ophthalmologist',
           'Nephrologist',
           'Gastroenterologist',
-          'Endocrinologist',
-          'Cardiologist',
-          'Anesthesiologist',
-          'Allergist'
+          'Endocrinologist'
         ]);
       });
 
@@ -347,14 +292,9 @@ describe('ArrayListDataSource', () => {
 
         expect(groupLabels).to.deep.equal([
           'Nephrologist',
-          'Allergist',
-          'Anesthesiologist',
-          'Cardiologist',
           'Endocrinologist',
           'Gastroenterologist',
-          'Ophthalmologist',
-          'Pediatrician',
-          'Urologist'
+          'Ophthalmologist'
         ]);
       });
     });
@@ -368,17 +308,11 @@ describe('ArrayListDataSource', () => {
       });
 
       it('should use the label path for the group label', () => {
-        const groups = ds.items.filter(item => isListDataSourceGroupItem(item));
+        const groupLabels = ds.items
+          .filter(item => isListDataSourceGroupItem(item))
+          .map(({ label }) => label);
 
-        // Each group's label should equal the membership of the first person with that profession
-        groups.forEach(group => {
-          const firstMember = people.find(p => p.profession === group.id);
-          expect(group.label).to.equal(firstMember?.membership);
-        });
-
-        // Groups should be sorted by their label (membership value)
-        const labels = groups.map(({ label }) => label ?? '');
-        expect(labels).to.deep.equal([...labels].sort((a, b) => a.localeCompare(b)));
+        expect(groupLabels).to.deep.equal(['Premium', 'Regular', 'Regular', 'VIP']);
       });
     });
   });
@@ -393,7 +327,7 @@ describe('ArrayListDataSource', () => {
         .filter(item => isListDataSourceDataItem(item))
         .map(({ data: { firstName } }) => firstName);
 
-      expect(firstNames).to.deep.equal(['Allison', 'Madeline', 'Anna']);
+      expect(firstNames).to.deep.equal(['Ann', 'Bob']);
     });
 
     it('should update pagination after changing the page', () => {
@@ -404,7 +338,7 @@ describe('ArrayListDataSource', () => {
         .filter(item => isListDataSourceDataItem(item))
         .map(({ data: { firstName } }) => firstName);
 
-      expect(firstNames).to.deep.equal(['Aria', 'Aaliyah', 'Eleanor']);
+      expect(firstNames).to.deep.equal(['Ann', 'John', 'Jane']);
     });
 
     it('should update pagination after changing the page size', () => {
@@ -415,7 +349,7 @@ describe('ArrayListDataSource', () => {
         .filter(item => isListDataSourceDataItem(item))
         .map(({ data: { firstName } }) => firstName);
 
-      expect(firstNames).to.deep.equal(['Eleanor', 'Allison']);
+      expect(firstNames).to.deep.equal(['Jane', 'Ann']);
     });
   });
 
@@ -628,6 +562,139 @@ describe('ArrayListDataSource', () => {
       });
     });
 
+    it('should preserve a selected singleton group member in single-selection batches', () => {
+      const source = new ArrayListDataSource([{ id: 1, group: 'A' }], {
+          selects: 'single',
+          groupBy: 'group'
+        }),
+        group = source.items.find(isListDataSourceGroupItem)!,
+        item = source.filteredItems[0];
+
+      source.toggleItems([item], true);
+
+      expect(source.selected).to.equal(1);
+      expect(source.isSelected(item)).to.be.true;
+      expect(source.isSelected(group)).to.be.true;
+      source.toggleItems([item], false);
+      expect(source.selected).to.equal(0);
+      expect(source.isSelected(group)).to.be.false;
+    });
+
+    it('should replace group markers when successive single-selection batches select different groups', () => {
+      const source = new ArrayListDataSource(
+          [
+            { id: 1, group: 'A' },
+            { id: 2, group: 'B' }
+          ],
+          { selects: 'single', groupBy: 'group' }
+        ),
+        [first, second] = source.filteredItems,
+        onSelectionChange = spy();
+
+      source.toggleItems([first], true);
+      source.update();
+      source.addEventListener('sl-selection-change', onSelectionChange);
+      source.toggleItems([second], true);
+      source.update();
+
+      expect(source.selected).to.equal(1);
+      expect(source.isSelected(first)).to.be.false;
+      expect(source.isSelected(second)).to.be.true;
+      expect(
+        source.items.filter(isListDataSourceDataItem).map(item => item.selected)
+      ).to.deep.equal([false, true]);
+      expect(
+        source.items.filter(isListDataSourceGroupItem).map(group => source.isSelected(group))
+      ).to.deep.equal([false, true]);
+      expect(onSelectionChange).to.have.been.calledOnce;
+    });
+
+    it('should preserve single-selection group markers for an empty batch', () => {
+      const source = new ArrayListDataSource([{ id: 1, group: 'A' }], {
+          selects: 'single',
+          groupBy: 'group'
+        }),
+        item = source.filteredItems[0];
+
+      source.toggleItems([item], true);
+      source.toggleItems([], true);
+      source.update();
+
+      expect(source.selected).to.equal(1);
+      expect(source.isSelected(item)).to.be.true;
+      expect(source.isSelected(source.items.find(isListDataSourceGroupItem))).to.be.true;
+    });
+
+    it('should preserve single-selection group markers when deselecting an unrelated row', () => {
+      const source = new ArrayListDataSource(
+          [
+            { id: 1, group: 'A' },
+            { id: 2, group: 'B' }
+          ],
+          { selects: 'single', groupBy: 'group' }
+        ),
+        [first, second] = source.filteredItems;
+
+      source.toggleItems([first], true);
+      source.toggleItems([second], false);
+      source.update();
+
+      expect(source.selected).to.equal(1);
+      expect(source.isSelected(first)).to.be.true;
+      expect(
+        source.items.filter(isListDataSourceGroupItem).map(group => source.isSelected(group))
+      ).to.deep.equal([true, false]);
+    });
+
+    it('should use updated unfiltered membership after replacing the dataset', () => {
+      const source = new ArrayListDataSource([{ id: 1, group: 'A' }], {
+        selects: 'multiple',
+        groupBy: 'group'
+      });
+
+      source.toggleItems(source.filteredItems, true);
+      source.setData([
+        { id: 1, group: 'A' },
+        { id: 2, group: 'A' }
+      ]);
+      source.update();
+      source.toggleItems([source.filteredItems[0]], true);
+
+      const group = source.items.find(isListDataSourceGroupItem)!;
+
+      expect(source.selected).to.equal(1);
+      expect(source.isSelected(group)).to.be.false;
+      expect(source.isSelected(source.filteredItems[1])).to.be.false;
+    });
+
+    it('should reconcile many groups without scanning the full dataset for each group', () => {
+      const count = 300,
+        source = new ArrayListDataSource(
+          Array.from({ length: count }, (_, id) => ({ id, group: id })),
+          { selects: 'multiple', groupBy: 'group' }
+        );
+      let membershipReads = 0;
+
+      source.unfilteredItems.forEach(item => {
+        const groupId = item.groupId;
+
+        Object.defineProperty(item, 'groupId', {
+          configurable: true,
+          get: () => {
+            membershipReads++;
+            return groupId;
+          }
+        });
+      });
+      source.toggleItems(source.filteredItems, true);
+
+      expect(source.selected).to.equal(count);
+      expect(
+        source.items.filter(isListDataSourceGroupItem).every(group => source.isSelected(group))
+      ).to.be.true;
+      expect(membershipReads).to.be.at.most(count * 2);
+    });
+
     describe('group select', () => {
       beforeEach(() => {
         ds = new ArrayListDataSource(people, { selects: 'multiple', groupBy: 'profession' });
@@ -636,7 +703,7 @@ describe('ArrayListDataSource', () => {
       it('should select all items in a group when calling select() with the group', () => {
         const group = ds.items
           .filter(item => isListDataSourceGroupItem(item))
-          .find(({ id }) => id === 'Nephrologist')!;
+          .find(({ id }) => id === 'Gastroenterologist')!;
 
         ds.select(group);
 
@@ -649,7 +716,7 @@ describe('ArrayListDataSource', () => {
       it('should deselect all items in a group when calling deselect() with the group', () => {
         const group = ds.items
           .filter(item => isListDataSourceGroupItem(item))
-          .find(({ id }) => id === 'Nephrologist')!;
+          .find(({ id }) => id === 'Gastroenterologist')!;
 
         ds.select(group);
         expect(ds.selection.size).to.equal(2);
@@ -664,7 +731,7 @@ describe('ArrayListDataSource', () => {
       it('should deselect the group if an item in the group is deselected', () => {
         const group = ds.items
           .filter(item => isListDataSourceGroupItem(item))
-          .find(({ id }) => id === 'Nephrologist')!;
+          .find(({ id }) => id === 'Gastroenterologist')!;
 
         ds.select(group);
         expect(ds.selection.size).to.equal(2);
@@ -680,7 +747,7 @@ describe('ArrayListDataSource', () => {
       it('should select the group if all items in the group are selected', () => {
         const group = ds.items
           .filter(item => isListDataSourceGroupItem(item))
-          .find(({ id }) => id === 'Nephrologist')!;
+          .find(({ id }) => id === 'Gastroenterologist')!;
 
         ds.select(group.members!.at(0)!);
         ds.select(group.members!.at(1)!);
@@ -689,6 +756,109 @@ describe('ArrayListDataSource', () => {
         expect(ds.isSelected(group)).to.be.true;
         expect(ds.isSelected(group.members?.at(0))).to.be.true;
         expect(ds.isSelected(group.members?.at(1))).to.be.true;
+      });
+
+      it('should not select the full group when selecting a single filtered member', () => {
+        const groupId = 'Gastroenterologist';
+
+        ds.addFilter('member', 'firstName', 'Bob');
+        ds.update();
+
+        const filteredGroup = ds.items
+            .filter(item => isListDataSourceGroupItem(item))
+            .find(({ id }) => id === groupId)!,
+          filteredMember = filteredGroup.members!.at(0)!;
+
+        expect(filteredGroup.members).to.have.length(1);
+
+        ds.select(filteredMember);
+        ds.update();
+
+        ds.removeFilter('member');
+        ds.update();
+
+        const fullGroup = ds.items
+            .filter(item => isListDataSourceGroupItem(item))
+            .find(({ id }) => id === groupId)!,
+          bob = fullGroup.members!.find(member => member.data.firstName === 'Bob')!,
+          ann = fullGroup.members!.find(member => member.data.firstName === 'Ann')!;
+
+        expect(ds.isSelected(fullGroup)).to.be.false;
+        expect(ds.isSelected(bob)).to.be.true;
+        expect(ds.isSelected(ann)).to.be.false;
+      });
+
+      it('should not keep a full group marker when selecting a filtered group header', () => {
+        const groupId = 'Gastroenterologist';
+
+        ds.addFilter('member', 'firstName', 'Bob');
+        ds.update();
+
+        const filteredGroup = ds.items
+          .filter(item => isListDataSourceGroupItem(item))
+          .find(({ id }) => id === groupId)!;
+
+        expect(filteredGroup.members).to.have.length(1);
+
+        ds.select(filteredGroup);
+        ds.update();
+
+        ds.removeFilter('member');
+        ds.update();
+
+        const fullGroup = ds.items
+            .filter(item => isListDataSourceGroupItem(item))
+            .find(({ id }) => id === groupId)!,
+          bob = fullGroup.members!.find(member => member.data.firstName === 'Bob')!,
+          ann = fullGroup.members!.find(member => member.data.firstName === 'Ann')!;
+
+        expect(ds.isSelected(fullGroup)).to.be.false;
+        expect(fullGroup.selected).to.equal('some');
+        expect(ds.isSelected(bob)).to.be.true;
+        expect(ds.isSelected(ann)).to.be.false;
+        expect(bob.selected).to.be.true;
+        expect(ann.selected).to.be.false;
+      });
+
+      it('should restore selected group state when all unfiltered members are selected again', () => {
+        const groupId = 'Gastroenterologist',
+          fullGroup = ds.items
+            .filter(item => isListDataSourceGroupItem(item))
+            .find(({ id }) => id === groupId)!;
+
+        ds.select(fullGroup);
+        expect(ds.isSelected(fullGroup)).to.be.true;
+
+        ds.addFilter('member', 'firstName', 'Bob');
+        ds.update();
+
+        const filteredGroup = ds.items
+            .filter(item => isListDataSourceGroupItem(item))
+            .find(({ id }) => id === groupId)!,
+          filteredMember = filteredGroup.members!.at(0)!;
+
+        expect(filteredGroup.members).to.have.length(1);
+
+        ds.deselect(filteredMember);
+        ds.select(filteredMember);
+
+        ds.removeFilter('member');
+        ds.update();
+
+        const restoredGroup = ds.items
+            .filter(item => isListDataSourceGroupItem(item))
+            .find(({ id }) => id === groupId)!,
+          [firstMember, secondMember] = restoredGroup.members!;
+
+        expect(ds.isSelected(restoredGroup)).to.be.true;
+        expect(ds.isSelected(firstMember)).to.be.true;
+        expect(ds.isSelected(secondMember)).to.be.true;
+
+        ds.toggle(restoredGroup);
+
+        expect(ds.isSelected(restoredGroup)).to.be.false;
+        expect(ds.isSelected(firstMember)).to.be.false;
+        expect(ds.isSelected(secondMember)).to.be.false;
       });
     });
 
@@ -787,18 +957,7 @@ describe('ArrayListDataSource', () => {
         .filter(item => isListDataSourceDataItem(item))
         .map(({ data: { firstName } }) => firstName);
 
-      expect(firstNames).to.deep.equal([
-        'Aaliyah',
-        'Abigail',
-        'Allison',
-        'Anna',
-        'Aria',
-        'Ashley',
-        'Cooper',
-        'Eleanor',
-        'Lauren',
-        'Madeline'
-      ]);
+      expect(firstNames).to.deep.equal(['Ann', 'Ann', 'Bob', 'Jane', 'John']);
     });
 
     it('should sort in a descending direction', () => {
@@ -809,40 +968,16 @@ describe('ArrayListDataSource', () => {
         .filter(item => isListDataSourceDataItem(item))
         .map(({ data: { firstName } }) => firstName);
 
-      expect(firstNames).to.deep.equal([
-        'Madeline',
-        'Lauren',
-        'Eleanor',
-        'Cooper',
-        'Ashley',
-        'Aria',
-        'Anna',
-        'Allison',
-        'Abigail',
-        'Aaliyah'
-      ]);
+      expect(firstNames).to.deep.equal(['John', 'Jane', 'Bob', 'Ann', 'Ann']);
     });
 
-    it('should sort by another field', () => {
-      ds.setSort('lastName', 'desc');
+    it('should sort numbers', () => {
+      ds.setSort('id', 'desc');
       ds.update();
 
-      const lastNames = ds.items
-        .filter(item => isListDataSourceDataItem(item))
-        .map(({ data: { lastName } }) => lastName);
+      const ids = ds.items.filter(item => isListDataSourceDataItem(item)).map(({ id }) => id);
 
-      expect(lastNames).to.deep.equal([
-        'Wright',
-        'Torres',
-        'Price',
-        'Phillips',
-        'Myers',
-        'Lewis',
-        'Lewis',
-        'Howard',
-        'Butler',
-        'Bailey'
-      ]);
+      expect(ids).to.deep.equal([211, 201, 32, 3, 1]);
     });
 
     it('should reset the original order when removing a sort', () => {
@@ -854,16 +989,11 @@ describe('ArrayListDataSource', () => {
         .map(({ data: { profession } }) => profession);
 
       expect(professions).to.deep.equal([
-        'Allergist',
-        'Anesthesiologist',
-        'Cardiologist',
         'Endocrinologist',
         'Gastroenterologist',
+        'Gastroenterologist',
         'Nephrologist',
-        'Nephrologist',
-        'Ophthalmologist',
-        'Pediatrician',
-        'Urologist'
+        'Ophthalmologist'
       ]);
 
       ds.removeSort();
@@ -877,13 +1007,8 @@ describe('ArrayListDataSource', () => {
         'Endocrinologist',
         'Nephrologist',
         'Ophthalmologist',
-        'Allergist',
         'Gastroenterologist',
-        'Anesthesiologist',
-        'Urologist',
-        'Cardiologist',
-        'Pediatrician',
-        'Nephrologist'
+        'Gastroenterologist'
       ]);
     });
   });
@@ -896,9 +1021,9 @@ describe('ArrayListDataSource', () => {
     it('should replace items when setData is called with new data', () => {
       const newPeople: Person[] = [
         {
+          id: 100,
           firstName: 'Alice',
           lastName: 'Wonder',
-          email: 'alice@example.com',
           profession: 'Surgeon',
           status: 'Available',
           membership: 'Regular'
@@ -917,17 +1042,17 @@ describe('ArrayListDataSource', () => {
     it('should update size after setData', () => {
       const newPeople: Person[] = [
         {
+          id: 100,
           firstName: 'Alice',
           lastName: 'Wonder',
-          email: 'alice@example.com',
           profession: 'Surgeon',
           status: 'Available',
           membership: 'Regular'
         },
         {
+          id: 101,
           firstName: 'Bob',
           lastName: 'Builder',
-          email: 'bob@example.com',
           profession: 'Surgeon',
           status: 'Busy',
           membership: 'Premium'
@@ -955,17 +1080,17 @@ describe('ArrayListDataSource', () => {
 
       const newPeople: Person[] = [
         {
+          id: 100,
           firstName: 'Alice',
           lastName: 'Wonder',
-          email: 'alice@example.com',
           profession: 'Surgeon',
           status: 'Available',
           membership: 'Regular'
         },
         {
+          id: 101,
           firstName: 'Bob',
           lastName: 'Builder',
-          email: 'bob@example.com',
           profession: 'Surgeon',
           status: 'Busy',
           membership: 'Premium'
@@ -987,17 +1112,17 @@ describe('ArrayListDataSource', () => {
 
       const newPeople: Person[] = [
         {
+          id: 100,
           firstName: 'Charlie',
           lastName: 'Brown',
-          email: 'charlie@example.com',
           profession: 'Surgeon',
           status: 'Available',
           membership: 'Regular'
         },
         {
+          id: 101,
           firstName: 'Alice',
           lastName: 'Wonder',
-          email: 'alice@example.com',
           profession: 'Surgeon',
           status: 'Available',
           membership: 'Premium'
@@ -1081,31 +1206,26 @@ describe('ArrayListDataSource', () => {
         .map(({ label }) => label);
 
       expect(groupsBefore).to.deep.equal([
-        'Allergist',
-        'Anesthesiologist',
-        'Cardiologist',
         'Endocrinologist',
         'Gastroenterologist',
         'Nephrologist',
-        'Ophthalmologist',
-        'Pediatrician',
-        'Urologist'
+        'Ophthalmologist'
       ]);
 
       // Replace with data that has different professions
       ds.setData([
         {
+          id: 100,
           firstName: 'Alice',
           lastName: 'Wonder',
-          email: 'alice@example.com',
           profession: 'Surgeon',
           status: 'Available',
           membership: 'Regular'
         },
         {
+          id: 101,
           firstName: 'Bob',
           lastName: 'Builder',
-          email: 'bob@example.com',
           profession: 'Dermatologist',
           status: 'Busy',
           membership: 'Premium'
@@ -1132,17 +1252,17 @@ describe('ArrayListDataSource', () => {
       // Update with data that still contains the 'Nephrologist' group
       ds.setData([
         {
+          id: 1,
           firstName: 'Ann',
           lastName: 'A',
-          email: 'ann.a@example.com',
           profession: 'Nephrologist',
           status: 'Available',
           membership: 'Regular'
         },
         {
+          id: 2,
           firstName: 'Bob',
           lastName: 'B',
-          email: 'bob.b@example.com',
           profession: 'Endocrinologist',
           status: 'Busy',
           membership: 'Premium'
@@ -1171,17 +1291,17 @@ describe('ArrayListDataSource', () => {
       // Replace with data that does not contain 'Ophthalmologist'
       ds.setData([
         {
+          id: 1,
           firstName: 'Ann',
           lastName: 'A',
-          email: 'ann.a@example.com',
           profession: 'Surgeon',
           status: 'Available',
           membership: 'Regular'
         },
         {
+          id: 2,
           firstName: 'Bob',
           lastName: 'B',
-          email: 'bob.b@example.com',
           profession: 'Dermatologist',
           status: 'Busy',
           membership: 'Premium'
@@ -1200,68 +1320,57 @@ describe('ArrayListDataSource', () => {
     it('should persist reordered items', () => {
       ds = new ArrayListDataSource(people);
 
-      const aria = ds.items.find(
+      const ann = ds.items.find(
           (item): item is ListDataSourceDataItem<Person> =>
-            isListDataSourceDataItem(item) && item.data.firstName === 'Aria'
+            isListDataSourceDataItem(item) && item.data.id === 1
         )!,
-        madeline = ds.items.find(
+        bob = ds.items.find(
           (item): item is ListDataSourceDataItem<Person> =>
-            isListDataSourceDataItem(item) && item.data.firstName === 'Madeline'
+            isListDataSourceDataItem(item) && item.data.id === 32
         )!;
 
-      ds.reorder(madeline, aria, 'before');
+      ds.reorder(bob, ann, 'before');
 
-      const firstNames = ds.items
+      const ids = ds.items
         .filter((item): item is ListDataSourceDataItem<Person> => isListDataSourceDataItem(item))
-        .map(({ data }) => data.firstName);
+        .map(({ data }) => data.id);
 
-      expect(firstNames).to.deep.equal([
-        'Madeline',
-        'Aria',
-        'Aaliyah',
-        'Eleanor',
-        'Allison',
-        'Anna',
-        'Ashley',
-        'Cooper',
-        'Lauren',
-        'Abigail'
-      ]);
+      expect(ids).to.deep.equal([32, 1, 211, 201, 3]);
     });
 
     it('should persist reordered items within a group', () => {
       ds = new ArrayListDataSource(people, { groupBy: 'profession' });
 
-      const aaliyah = ds.items.find(
+      const annJohnson = ds.items.find(
           (item): item is ListDataSourceDataItem<Person> =>
-            isListDataSourceDataItem(item) && item.data.firstName === 'Aaliyah'
+            isListDataSourceDataItem(item) && item.data.id === 3
         )!,
-        abigail = ds.items.find(
+        bob = ds.items.find(
           (item): item is ListDataSourceDataItem<Person> =>
-            isListDataSourceDataItem(item) && item.data.firstName === 'Abigail'
+            isListDataSourceDataItem(item) && item.data.id === 32
         )!;
 
-      ds.reorder(abigail, aaliyah, 'before');
+      ds.reorder(bob, annJohnson, 'before');
 
-      const nephrologistGroupMembers = ds.items
+      const gastroGroupMembers = ds.items
         .filter(
           (item): item is ListDataSourceDataItem<Person> =>
-            isListDataSourceDataItem(item) && item.data.profession === 'Nephrologist'
+            isListDataSourceDataItem(item) && item.data.profession === 'Gastroenterologist'
         )
-        .map(({ data }) => data.firstName);
+        .map(({ data }) => data.id);
 
-      expect(nephrologistGroupMembers).to.deep.equal(['Abigail', 'Aaliyah']);
+      expect(gastroGroupMembers).to.deep.equal([32, 3]);
 
       ds.update();
 
       const persistedGroupMembers = ds.items
         .filter(
           (item): item is ListDataSourceDataItem<Person> =>
-            isListDataSourceDataItem(item) && item.data.profession === 'Nephrologist'
+            isListDataSourceDataItem(item) && item.data.profession === 'Gastroenterologist'
         )
-        .map(({ data }) => data.firstName);
+        .map(({ data }) => data.id);
 
-      expect(persistedGroupMembers).to.deep.equal(['Abigail', 'Aaliyah']);
+      expect(persistedGroupMembers).to.deep.equal([32, 3]);
     });
 
     it('should reorder complete groups when dragging a group', () => {
@@ -1279,17 +1388,11 @@ describe('ArrayListDataSource', () => {
         .filter((item): item is ListDataSourceGroupItem<Person> => isListDataSourceGroupItem(item))
         .map(({ label }) => label);
 
-      // Once a group is dragged, the groups follow the (manual) order of the data
       expect(groupLabels).to.deep.equal([
         'Gastroenterologist',
         'Endocrinologist',
         'Nephrologist',
-        'Ophthalmologist',
-        'Allergist',
-        'Anesthesiologist',
-        'Urologist',
-        'Cardiologist',
-        'Pediatrician'
+        'Ophthalmologist'
       ]);
     });
 
@@ -1308,11 +1411,11 @@ describe('ArrayListDataSource', () => {
 
       ds.reorder(gastroenterologist, endocrinologist, 'before');
 
-      const allEmails = people.map(({ email }) => email).sort(),
-        unfilteredEmails = ds.unfilteredItems.map(({ data }) => data.email).sort();
+      const allIds = [...people.map(({ id }) => id)].sort((a, b) => a - b),
+        unfilteredIds = ds.unfilteredItems.map(({ data }) => data.id).sort((a, b) => a - b);
 
       expect(ds.totalSize).to.equal(people.length);
-      expect(unfilteredEmails).to.deep.equal(allEmails);
+      expect(unfilteredIds).to.deep.equal(allIds);
     });
   });
 });

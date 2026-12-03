@@ -65,7 +65,7 @@ Each component is located in `/packages/components/<component>/` with:
 - `package.json` - Package manifest with metadata and dependencies
 - `src/` - Source directory containing all implementation files
 
-`package.json` is the only file in the root of the package; everything else lives in `src/`. Components do **not** have their own TypeScript, ESLint or stylelint configuration — `packages/components/tsconfig.json`, `packages/components/eslint.config.mjs` and `packages/components/stylelint.config.mjs` cover every component in the monorepo.
+`package.json` is the only file in the root of the package; everything else lives in `src/`. Components do **not** have their own TypeScript, oxlint or stylelint configuration — `packages/components/tsconfig.json`, the root `.oxlintrc.json` and `packages/components/stylelint.config.mjs` cover every component in the monorepo.
 
 **Important:** A new component package needs no registration anywhere. The root `package.json` workspaces include `packages/components/*` and `packages/components/tsdown.config.mjs` builds every workspace under it, so a `yarn install` is all that is needed.
 
@@ -556,7 +556,7 @@ yarn vitest --project=unit --run packages/components/<component>
 ### Run Linting
 
 ```bash
-eslint --config packages/components/eslint.config.mjs 'packages/components/<component>/**/*.ts'
+oxlint packages/components/<component>
 stylelint --config packages/components/stylelint.config.mjs 'packages/components/<component>/**/*.css'
 ```
 

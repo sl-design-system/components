@@ -1744,7 +1744,7 @@ describe('sl-combobox', () => {
       });
     });
 
-    describe('disabled', () => {
+    describe('disabled with a single selected value', () => {
       beforeEach(async () => {
         el = await fixture(html`
           <sl-combobox disabled multiple .value=${['Option 1']}>

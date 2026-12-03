@@ -48,10 +48,10 @@ export type ListboxOptionGroup = {
   label: string;
 };
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export type ListboxItem<T = any, U = T> = ListboxOption<T, U> | ListboxOptionGroup;
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export type ListboxRenderer<T = any, U = T> = (
   item: ListboxItem<T, U>,
   index: number
@@ -60,7 +60,7 @@ export type ListboxRenderer<T = any, U = T> = (
 let nextUniqueId = 0;
 
 /** Container for a list of selectable options. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export class Listbox<T = any, U = T> extends ScopedElementsMixin(LitElement) {
   /** @internal */
   static override get scopedElements(): ScopedElementsMap {

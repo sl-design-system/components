@@ -19,7 +19,7 @@ export interface NestedTreeDataSourceOptions<T> extends NestedTreeDataSourceMapp
 }
 
 /** A tree model that represents a nested list of nodes. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export class NestedTreeDataSource<T = any> extends TreeDataSource<T> {
   /** The mapping from the source model to the tree model. */
   #mapping: NestedTreeDataSourceMapping<T>;

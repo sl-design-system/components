@@ -53,7 +53,7 @@ const priorAriaHidden = new WeakMap<HTMLElement, string | null>();
  * @slot infotip - The slot for the infotip element
  */
 @localized()
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export class Checkbox<T = any> extends ForwardAriaMixin(
   FormControlMixin(ScopedElementsMixin(LitElement))
 ) {

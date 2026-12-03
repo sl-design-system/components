@@ -13,7 +13,7 @@ export interface ClassElement {
   kind: 'field' | 'method';
   key: PropertyKey;
   placement: 'static' | 'prototype' | 'own';
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
+  // oxlint-disable-next-line typescript/no-unsafe-function-type
   initializer?: Function;
   extras?: ClassElement[];
   finisher?<T>(clazz: Constructor<T>): void | Constructor<T>;
@@ -43,7 +43,7 @@ export const decorateProperty =
     protoOrDescriptor: ReactiveElement | ClassElement,
     name?: PropertyKey
     // Note TypeScript requires the return type to be `void|any`
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    // oxlint-disable-next-line typescript/no-explicit-any
   ): any => {
     // TypeScript / Babel legacy mode
     if (name !== undefined) {
@@ -57,7 +57,7 @@ export const decorateProperty =
       // Note, the @property decorator saves `key` as `originalKey`
       // so try to use it here.
       const key: PropertyKey =
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access
+        // oxlint-disable-next-line typescript/no-explicit-any, typescript/no-unsafe-member-access
         ((protoOrDescriptor as unknown as any).originalKey as PropertyKey) ??
         (protoOrDescriptor as ClassElement).key;
       const info: ClassElement =

@@ -56,7 +56,7 @@ export type SwitchSize = 'sm' | 'md' | 'lg';
  * @cssstate has-infotip - Set when there is an infotip in the infotip slot.
  * @cssstate no-label - Set when there is no text in the default slot.
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export class Switch<T = any> extends ForwardAriaMixin(
   FormControlMixin(ScopedElementsMixin(ElementInternalsMixin(LitElement)))
 ) {

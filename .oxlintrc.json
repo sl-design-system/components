@@ -1,23 +1,137 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["eslint", "import", "jsdoc", "oxc", "promise", "typescript", "unicorn", "vitest"],
+  "plugins": ["eslint", "import", "oxc", "typescript", "unicorn", "vitest"],
+  "jsPlugins": [
+    { "name": "slds", "specifier": "@sl-design-system/eslint-plugin-slds" },
+    "eslint-plugin-lit",
+    "eslint-plugin-lit-a11y",
+    "eslint-plugin-storybook",
+    "eslint-plugin-wc"
+  ],
   "options": {
-    "typeAware": true,
-    "typeCheck": true
+    "reportUnusedDisableDirectives": "error",
+    "typeAware": true
+  },
+  "categories": {
+    "correctness": "error"
   },
   "env": {
     "browser": true,
-    "es2022": true
+    "es2024": true
   },
   "rules": {
+    "eslint/no-array-constructor": "error",
+    "eslint/no-case-declarations": "error",
+    "eslint/no-empty": "error",
+    "eslint/no-fallthrough": ["error", { "commentPattern": "Break[\\s\\w]*omitted" }],
+    "eslint/no-prototype-builtins": "error",
+    "eslint/no-regex-spaces": "error",
+    "eslint/no-unexpected-multiline": "error",
+    "eslint/no-unused-vars": ["error", { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }],
+    "eslint/no-var": "error",
+    "eslint/prefer-const": "error",
+    "eslint/prefer-rest-params": "error",
+    "eslint/prefer-spread": "error",
+    "eslint/sort-imports": ["error", { "ignoreDeclarationSort": true }],
+
     "import/consistent-type-specifier-style": ["error", "prefer-inline"],
-    "import/no-duplicates": "error",
-    "no-fallthrough": ["error", { "commentPattern": "Break[\\s\\w]*omitted" }],
-    "no-unused-vars": ["error", { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }],
-    "sort-imports": ["error", { "ignoreDeclarationSort": true }],
+    "import/no-duplicates": ["error", { "preferInline": true }],
+
     "typescript/array-type": ["error", { "default": "array-simple" }],
+    "typescript/ban-ts-comment": "error",
     "typescript/consistent-type-assertions": "off",
-    "typescript/unbound-method": "off"
+    "typescript/method-signature-style": ["error", "method"],
+    "typescript/no-confusing-void-expression": ["error", { "ignoreArrowShorthand": true }],
+    "typescript/no-empty-object-type": "error",
+    "typescript/no-explicit-any": "error",
+    // Not part of the previous ESLint ruleset; we use `void` to discard getter results on purpose
+    "typescript/no-meaningless-void-operator": "off",
+    "typescript/no-misused-promises": ["error", { "checksVoidReturn": false }],
+    "typescript/no-namespace": "error",
+    "typescript/no-require-imports": "error",
+    "typescript/no-unnecessary-type-assertion": "error",
+    "typescript/no-unnecessary-type-constraint": "error",
+    "typescript/no-unsafe-argument": "error",
+    "typescript/no-unsafe-assignment": "error",
+    "typescript/no-unsafe-call": "error",
+    "typescript/no-unsafe-enum-comparison": "error",
+    "typescript/no-unsafe-function-type": "error",
+    "typescript/no-unsafe-member-access": "error",
+    "typescript/no-unsafe-return": "error",
+    "typescript/only-throw-error": "error",
+    "typescript/prefer-promise-reject-errors": "error",
+    "typescript/require-await": "error",
+    "typescript/restrict-plus-operands": "error",
+    "typescript/return-await": ["error", "always"],
+    // https://github.com/43081j/eslint-plugin-lit/issues/188
+    "typescript/unbound-method": "off",
+
+    "lit/attribute-names": "error",
+    "lit/attribute-value-entities": "error",
+    "lit/ban-attributes": "error",
+    "lit/binding-positions": "error",
+    "lit/lifecycle-super": "error",
+    "lit/no-classfield-shadowing": "error",
+    "lit/no-duplicate-template-bindings": "error",
+    "lit/no-invalid-escape-sequences": "error",
+    "lit/no-invalid-html": "error",
+    "lit/no-legacy-imports": "error",
+    "lit/no-legacy-template-syntax": "error",
+    "lit/no-native-attributes": "error",
+    "lit/no-private-properties": "error",
+    "lit/no-property-change-update": "error",
+    "lit/no-template-bind": "error",
+    "lit/no-this-assign-in-render": "error",
+    "lit/no-useless-template-literals": "error",
+    "lit/no-value-attribute": "error",
+    "lit/prefer-nothing": "error",
+    "lit/prefer-static-styles": "error",
+    "lit/quoted-expressions": "error",
+    "lit/value-after-constraints": "error",
+
+    "lit-a11y/accessible-name": "error",
+    "lit-a11y/alt-text": "error",
+    "lit-a11y/aria-activedescendant-has-tabindex": "error",
+    "lit-a11y/aria-attr-valid-value": "error",
+    "lit-a11y/aria-attrs": "error",
+    "lit-a11y/aria-role": "error",
+    "lit-a11y/aria-unsupported-elements": "error",
+    "lit-a11y/autocomplete-valid": "error",
+    "lit-a11y/definition-list": "error",
+    "lit-a11y/heading-hidden": "error",
+    "lit-a11y/iframe-title": "error",
+    "lit-a11y/img-redundant-alt": "error",
+    "lit-a11y/list": "error",
+    "lit-a11y/mouse-events-have-key-events": "error",
+    "lit-a11y/no-access-key": "error",
+    "lit-a11y/no-aria-slot": "error",
+    "lit-a11y/no-distracting-elements": "error",
+    "lit-a11y/no-redundant-role": "error",
+    "lit-a11y/obj-alt": "error",
+    "lit-a11y/role-has-required-aria-attrs": "error",
+    "lit-a11y/role-supports-aria-attr": "error",
+    "lit-a11y/scope": "error",
+    "lit-a11y/tabindex-no-positive": "error",
+
+    "slds/button-has-label": "error",
+    "slds/checkbox-group-has-label": "error",
+    "slds/checkbox-has-label": "error",
+    "slds/combobox-has-label": "error",
+    "slds/date-field-has-label": "error",
+    "slds/multiline-html-template": "error",
+    "slds/number-field-has-label": "error",
+    "slds/radio-group-has-label": "error",
+    "slds/radio-has-label": "error",
+    "slds/select-has-label": "error",
+    "slds/singleline-html-template-trimmed": "error",
+    "slds/switch-has-label": "error",
+    "slds/text-area-has-label": "error",
+    "slds/text-field-has-label": "error",
+    "slds/time-field-has-label": "error",
+
+    "wc/no-constructor-attributes": "error",
+    "wc/no-invalid-element-name": "error",
+    "wc/no-self-class": "error"
   },
   "settings": {
     "jsdoc": {
@@ -33,10 +147,75 @@
   "overrides": [
     {
       "files": ["**/*.spec.ts"],
+      "jsPlugins": ["eslint-plugin-chai-expect", "eslint-plugin-chai-friendly"],
       "rules": {
-        "jest/valid-expect": "off",
-        "no-unused-expressions": "off",
-        "vitest/valid-expect": "off"
+        "chai-expect/missing-assertion": "error",
+        "chai-expect/no-inner-compare": "error",
+        "chai-expect/no-inner-literal": "error",
+        "chai-expect/terminating-properties": "error",
+        // Replaces `no-unused-expressions`, which flags chai's `expect(x).to.be.true`
+        "eslint/no-unused-expressions": "off",
+        "chai-friendly/no-unused-expressions": "error",
+
+        // False positives with chai's `expect(...)` and chai-as-promised
+        "typescript/no-floating-promises": "off",
+
+        // Replacements for the eslint-plugin-mocha rules, now that the tests run in Vitest
+        "vitest/expect-expect": "off",
+        "vitest/no-conditional-expect": "off",
+        "vitest/no-disabled-tests": "warn",
+        "vitest/no-duplicate-hooks": "error",
+        "vitest/no-focused-tests": "error",
+        "vitest/no-identical-title": "error",
+        "vitest/no-standalone-expect": "error",
+        "vitest/require-top-level-describe": "error",
+        "vitest/valid-describe-callback": "error",
+        "vitest/valid-expect": "off",
+        "vitest/valid-title": ["warn", { "mustMatch": { "it": "^should" } }],
+        "jest/no-export": "error",
+
+        // No warnings when using dummy images and hrefs
+        "lit-a11y/alt-text": "off",
+        "lit-a11y/anchor-is-valid": "off",
+
+        // Tests render bare form controls without labels on purpose
+        "slds/button-has-label": "off",
+        "slds/checkbox-group-has-label": "off",
+        "slds/checkbox-has-label": "off",
+        "slds/combobox-has-label": "off",
+        "slds/date-field-has-label": "off",
+        "slds/multiline-html-template": "off",
+        "slds/number-field-has-label": "off",
+        "slds/radio-group-has-label": "off",
+        "slds/radio-has-label": "off",
+        "slds/select-has-label": "off",
+        "slds/singleline-html-template-trimmed": "off",
+        "slds/switch-has-label": "off",
+        "slds/text-area-has-label": "off",
+        "slds/text-field-has-label": "off",
+        "slds/time-field-has-label": "off"
+      }
+    },
+    {
+      "files": ["**/*.stories.ts"],
+      "rules": {
+        "storybook/await-interactions": "error",
+        "storybook/context-in-play-function": "error",
+        "storybook/default-exports": "error",
+        "storybook/hierarchy-separator": "warn",
+        "storybook/no-redundant-story-name": "warn",
+        "storybook/no-renderer-packages": "error",
+        "storybook/prefer-pascal-case": "warn",
+        "storybook/story-exports": "error",
+        "storybook/use-storybook-expect": "error",
+        "storybook/use-storybook-testing-library": "error",
+
+        // Within stories, we regularly have inline styles
+        "lit/prefer-static-styles": "off",
+
+        // No warnings when using dummy images and hrefs
+        "lit-a11y/alt-text": "off",
+        "lit-a11y/anchor-is-valid": "off"
       }
     }
   ],

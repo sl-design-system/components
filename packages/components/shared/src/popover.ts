@@ -78,7 +78,7 @@ export const positionPopover = (
             ? Math.min(options.maxWidth, maxInlineSize)
             : maxInlineSize;
 
-          // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+          // oxlint-disable-next-line typescript/no-unsafe-member-access
           Object.assign(elements.floating.style, {
             maxInlineSize: `${maxInlineSize}px`,
             maxBlockSize: `${maxBlockSize}px`,

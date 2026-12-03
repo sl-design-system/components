@@ -33,6 +33,8 @@
     {% endif %}
 
     <main class="content">
+      {% include "breadcrumbs.njk" %}
+
       {% block header %}
       {% if hasGeneratedTitle %}
       <h1 class="title">{{ title }}</h1>

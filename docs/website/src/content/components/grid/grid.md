@@ -1,7 +1,9 @@
 ---
 title: Grid
 description: Displays data in rows and columns, with sorting, filtering, selection and more.
-layout: docs
+layout: component
+componentPackage: grid
+tagName: sl-grid
 eleventyNavigation:
   key: Grid
   parent: Components
@@ -38,34 +40,6 @@ examples throughout this section therefore configure the grid from JavaScript.
 
 ## Topics
 
-This section is organised by feature, mirroring the grid stories in Storybook:
+This section is organised by feature, mirroring the grid stories in Storybook.
 
-[Basics](/components/grid/basics)
-: Columns, headers, custom renderers and column groups.
-
-[Sorting](/components/grid/sorting)
-: Let users sort the data by column.
-
-[Filtering](/components/grid/filtering)
-: Let users narrow down the rows shown.
-
-[Grouping](/components/grid/grouping)
-: Group rows under collapsible headers.
-
-[Selection](/components/grid/selection)
-: Select one or multiple rows.
-
-[Editing](/components/grid/editing)
-: Edit cell values inline.
-
-[Pagination](/components/grid/pagination)
-: Split the rows across pages.
-
-[Scrolling](/components/grid/scrolling)
-: Make the grid body scroll within a fixed height.
-
-[Drag and drop](/components/grid/drag-and-drop)
-: Reorder rows by dragging.
-
-[Styling](/components/grid/styling)
-: Borders, stripes and custom cell parts.
+{% include "topic-cards.njk" %}

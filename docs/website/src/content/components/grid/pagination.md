@@ -5,6 +5,10 @@ eleventyNavigation:
   key: Grid pagination
   title: Pagination
   parent: Grid
+  order: 7
+topic:
+  icon: book-open-cover
+  summary: Split the rows across pages.
 ---
 
 For large data sets you can split the rows across pages and pair the grid with a

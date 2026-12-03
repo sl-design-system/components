@@ -2,7 +2,7 @@ import eleventyNavigationPlugin from '@11ty/eleventy-navigation';
 import * as esbuild from 'esbuild';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { basename, dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 import { parse as HTMLParse } from 'node-html-parser';
 import { anchorHeadingsTransformer } from './src/transformers/anchor-headings.js';
 import { codeExamplesTransformer } from './src/transformers/code-examples.js';
@@ -69,7 +69,7 @@ export default async function (eleventyConfig) {
     const component = allComponents.find(c => c.tagName === tagName);
     if (!component) {
       throw new Error(
-        `Unable to find "<${tagName}>". Make sure the file name is the same as the tag name (without prefix).`
+        `Unable to find "<${tagName}>". Make sure the file name is the same as the tag name (without prefix), or set "tagName" in the front matter.`
       );
     }
     return component;
@@ -82,6 +82,54 @@ export default async function (eleventyConfig) {
   // The component page's URL plus the front matter links (Figma, Storybook) shown in its header
   eleventyConfig.addNunjucksGlobal('getComponentPage', packageName => componentPageMap.get(packageName) ?? null);
 
+  // Package metadata (status, version, repository) for a component whose main element isn't in the
+  // custom elements manifest, such as `<sl-grid>`. The package name is `@sl-design-system/<name>`.
+  eleventyConfig.addNunjucksGlobal('getComponentPackage', name => {
+    const packageJsonPath = resolve(repoRoot, 'packages/components', name, 'package.json'),
+      packageJson = JSON.parse(readFileSync(packageJsonPath, 'utf-8'));
+
+    return {
+      name,
+      packageName: packageJson.name,
+      repositoryUrl: packageJson.repository?.url,
+      repositoryDirectory: packageJson.repository?.directory,
+      status: packageJson.status ?? null,
+      version: packageJson.version ?? null
+    };
+  });
+
+  // The parent pages of a page in the navigation, from the top down, as `{ title, url }`. The url is
+  // false for a parent that is only a navigation group (such as Introduction). The navigation keys
+  // aren't unique across the site (the API reference uses the component titles, so there are two
+  // "Form" pages), so a parent in the same section (the top folder in src/content) is preferred.
+  const sectionOf = inputPath =>
+    relative(eleventyConfig.directories.input, inputPath).split(/[\\/]/).at(0);
+
+  eleventyConfig.addFilter('breadcrumbParents', (pages, inputPath, navigation) => {
+    const section = sectionOf(inputPath),
+      crumbs = [],
+      seen = new Set();
+
+    for (let key = navigation?.parent; key && !seen.has(key); ) {
+      seen.add(key);
+
+      const candidates = pages.filter(page => page.data.eleventyNavigation?.key === key),
+        parent = candidates.find(page => sectionOf(page.inputPath) === section) ?? candidates.at(0);
+      if (!parent) {
+        break;
+      }
+
+      const { eleventyNavigation: nav } = parent.data;
+      crumbs.unshift({ title: nav.title ?? parent.data.title, url: parent.url });
+      key = nav.parent;
+    }
+
+    return crumbs;
+  });
+
+  // The component cards of one category, for the category pages
+  eleventyConfig.addFilter('inCategory', (cards, category) => cards.filter(card => card.category === category));
+
   // The number of stable component packages, shown on the homepage
   eleventyConfig.addNunjucksGlobal(
     'getStableComponentCount',
@@ -93,10 +141,11 @@ export default async function (eleventyConfig) {
       join(eleventyConfig.directories.input, 'components/**/*.md')
     );
 
+    // Category pages (such as Form) list components; they don't document one themselves
     return componentPages.map(page => {
-      const componentName = basename(page.inputPath, '.md'),
-        tagName = `sl-${componentName}`,
-        component = allComponents.find(c => c.tagName === tagName);
+      const tagName = page.data.tagName ?? `sl-${basename(page.inputPath, '.md')}`,
+        component =
+          page.data.layout === 'category' ? undefined : allComponents.find(c => c.tagName === tagName);
 
       // Add component to the page's data
       if (component) {

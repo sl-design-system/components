@@ -5,6 +5,10 @@ eleventyNavigation:
   key: Grid basics
   title: Basics
   parent: Grid
+  order: 1
+topic:
+  icon: table-layout
+  summary: Columns, headers, custom renderers and column groups.
 ---
 
 A grid is made up of an `<sl-grid>` element with the data set on its `items` property, and one

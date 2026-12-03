@@ -5,6 +5,10 @@ eleventyNavigation:
   key: Grid drag and drop
   title: Drag and drop
   parent: Grid
+  order: 9
+topic:
+  icon: grip-dots-vertical
+  summary: Reorder rows by dragging.
 ---
 
 The grid lets users reorder rows by dragging. The easiest way to enable this is to add an

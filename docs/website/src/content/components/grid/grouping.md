@@ -5,6 +5,10 @@ eleventyNavigation:
   key: Grid grouping
   title: Grouping
   parent: Grid
+  order: 4
+topic:
+  icon: list-tree
+  summary: Group rows under collapsible headers.
 ---
 
 Grouping organises rows under collapsible group headers. To enable it, provide the grid with an

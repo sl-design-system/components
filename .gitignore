@@ -32,6 +32,7 @@ scripts/studio-export
 *.tsbuildinfo
 .angular
 documentation.json
+packages/angular/stories/generated/
 
 # Test files
 coverage

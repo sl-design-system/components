@@ -49,6 +49,7 @@ export interface MessageDialogButton<T = any> {
  * ```
  *
  * @customElement sl-message-dialog
+ * @csspart dialog - The dialog element
  */
 @localized()
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -167,6 +168,7 @@ export class MessageDialog<T = any> extends ScopedElementsMixin(LitElement) {
         @click=${this.#onClick}
         @keydown=${this.#onKeydown}
         aria-labelledby="title"
+        part="dialog"
         role="alertdialog">
         <h1 id="title">${title}</h1>
         <p>${message}</p>

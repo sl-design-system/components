@@ -29,6 +29,13 @@ describe('sl-menu-item-group', () => {
     expect(el.renderRoot.querySelector('slot[name="header"]')).to.have.text('Group 1');
   });
 
+  it('should expose the heading as a part', async () => {
+    el.heading = 'Group 1';
+    await el.updateComplete;
+
+    expect(el.renderRoot.querySelector('.heading')).to.have.attribute('part', 'heading');
+  });
+
   it('should toggle the selected menu item when single select is set', async () => {
     el.selects = 'single';
 

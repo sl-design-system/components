@@ -1,20 +1,18 @@
-import { importCSSSheet } from '@roenlie/vite-plugin-import-css-sheet'
+import { importCssSheet } from '@sl-design-system/rolldown-plugin-css-sheet';
 import { type StorybookConfig } from '@storybook/web-components-vite';
 import { dirname } from 'path';
 import { fileURLToPath } from 'url';
 
 /**
- * This function is used to resolve the absolute path of a package.
- * It is needed in projects that use Yarn PnP or are set up within a monorepo.
+ * This function is used to resolve the absolute path of a package. It is needed in projects that
+ * use Yarn PnP or are set up within a monorepo.
  */
 function getAbsolutePath(value: string) {
-  return dirname(fileURLToPath(import.meta.resolve(`${value}/package.json`)))
+  return dirname(fileURLToPath(import.meta.resolve(`${value}/package.json`)));
 }
 
 const config: StorybookConfig = {
-  stories: [
-    '../src/**/*.stories.ts'
-  ],
+  stories: ['../src/**/*.stories.ts'],
   addons: [
     getAbsolutePath('@storybook/addon-vitest'),
     getAbsolutePath('@storybook/addon-a11y'),
@@ -24,14 +22,12 @@ const config: StorybookConfig = {
     disableTelemetry: true
   },
   framework: getAbsolutePath('@storybook/web-components-vite'),
-  staticDirs: [
-    { from: '../../../packages/themes', to: '/themes' },
-  ],
+  staticDirs: [{ from: '../../../packages/themes', to: '/themes' }],
   async viteFinal(config) {
     const { mergeConfig } = await import('vite');
 
     return mergeConfig(config, {
-      plugins: [importCSSSheet()]
+      plugins: [importCssSheet()]
     });
   }
 };

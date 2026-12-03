@@ -67,11 +67,7 @@ export default defineConfig({
                 reducedMotion: 'reduce'
               }
             }),
-            instances: [
-              {
-                browser: 'chromium'
-              }
-            ],
+            instances: [{ browser: 'chromium' }],
             viewport: { width: 1024, height: 768 }
           },
           setupFiles: 'vitest.setup.ts'

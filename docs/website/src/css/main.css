@@ -247,11 +247,15 @@ dl {
   }
 }
 
-/* Keeps the badges and resource links together when they wrap below a long title */
+/*
+ * Keeps the badges and resource links together when they wrap below a long title.
+ * Wraps internally too, so the links move under the badges in narrow content areas.
+ */
 .component-meta {
   align-items: center;
   display: flex;
   flex: 1 1 auto;
+  flex-wrap: wrap;
   gap: var(--sl-size-150);
 }
 

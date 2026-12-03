@@ -6813,17 +6813,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@roenlie/vite-plugin-import-css-sheet@npm:^0.0.7":
-  version: 0.0.7
-  resolution: "@roenlie/vite-plugin-import-css-sheet@npm:0.0.7"
-  dependencies:
-    lightningcss: "npm:^1.29.3"
-  peerDependencies:
-    vite: ^6.2.4
-  checksum: 10c0/ac47e0df132dcdc273e1f378699c80013bb7c73a17ffa09a8d7a2f6a6404f44ddba60ab3b72ef7744e0e938c3ffe3f154314ed292662f81219e01e5b8be901eb
-  languageName: node
-  linkType: hard
-
 "@rolldown/binding-android-arm-eabi@npm:1.2.5":
   version: 1.2.5
   resolution: "@rolldown/binding-android-arm-eabi@npm:1.2.5"
@@ -8029,9 +8018,9 @@ __metadata:
   resolution: "@sl-design-system/doc-components@workspace:docs/components"
   dependencies:
     "@open-wc/scoped-elements": "npm:^3.0.6"
-    "@roenlie/vite-plugin-import-css-sheet": "npm:^0.0.7"
     "@sl-design-system/badge": "workspace:^"
     "@sl-design-system/icon": "workspace:^"
+    "@sl-design-system/rolldown-plugin-css-sheet": "workspace:^"
     "@sl-design-system/search-field": "workspace:^"
     "@sl-design-system/switch": "workspace:^"
     "@sl-design-system/toggle-button": "workspace:^"
@@ -8043,6 +8032,7 @@ __metadata:
     "@storybook/web-components-vite": "npm:^10.3.5"
     "@tsdown/css": "npm:^0.21.7"
     "@types/prismjs": "npm:^1.26.6"
+    "@types/react": "npm:^19.2.18"
     "@typescript/native-preview": "npm:^7.0.0-dev.20260413.1"
     lit: "npm:^3.3.2"
     minisearch: "npm:^7.2.0"
@@ -8051,6 +8041,7 @@ __metadata:
     storybook: "npm:^10.3.5"
     tsdown: "npm:^0.21.7"
     typescript: "npm:^5.9.3"
+    vite: "npm:^8.2.1"
     wireit: "npm:^0.14.12"
   peerDependencies:
     lit: ^3.3.2
@@ -8603,7 +8594,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@sl-design-system/rolldown-plugin-css-sheet@workspace:tools/rolldown-plugin-css-sheet":
+"@sl-design-system/rolldown-plugin-css-sheet@workspace:^, @sl-design-system/rolldown-plugin-css-sheet@workspace:tools/rolldown-plugin-css-sheet":
   version: 0.0.0-use.local
   resolution: "@sl-design-system/rolldown-plugin-css-sheet@workspace:tools/rolldown-plugin-css-sheet"
   peerDependencies:
@@ -19366,7 +19357,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"lightningcss@npm:^1.29.3, lightningcss@npm:^1.32.0, lightningcss@npm:^1.33.0":
+"lightningcss@npm:^1.32.0, lightningcss@npm:^1.33.0":
   version: 1.33.0
   resolution: "lightningcss@npm:1.33.0"
   dependencies:

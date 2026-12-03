@@ -1,7 +1,5 @@
 // eslint-disable-next-line import/order
 import '@webcomponents/scoped-custom-element-registry/scoped-custom-element-registry.min.js';
-// Polyfills `ariaNotify()` in browsers that don't support it yet (e.g. Safari < 27)
-import '@github/arianotify-polyfill';
 import { configureLocalization } from '@lit/localize';
 import { sourceLocale, targetLocales } from '@sl-design-system/locales';
 import { type Preview } from '@storybook/web-components-vite';
@@ -33,6 +31,11 @@ if (!('command' in HTMLButtonElement.prototype)) {
 // Load the polyfill for the scrollend event if needed
 if (!('onscrollend' in window)) {
   await import('@af-utils/scrollend-polyfill' as any);
+}
+
+// Load the polyfill for ariaNotify() if needed (e.g. Safari < 27)
+if (!('ariaNotify' in Element.prototype)) {
+  await import('@github/arianotify-polyfill');
 }
 
 // Set a fixed date in non-development environments for consistent Storybook snapshots

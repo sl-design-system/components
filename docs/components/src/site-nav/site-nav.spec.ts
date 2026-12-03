@@ -94,6 +94,19 @@ describe('doc-site-nav', () => {
       expect(document.title).to.equal('New page');
     });
 
+    it('should run the scripts in the new content', async () => {
+      vi.mocked(window.fetch).mockResolvedValue(
+        new Response(
+          '<main class="content"><script>document.currentScript.dataset.ran = "";</script></main>',
+          { headers: { 'content-type': 'text/html' } }
+        )
+      );
+
+      await navigation.navigate('/doc-site-nav-test/').finished;
+
+      expect(main.querySelector('script')).to.have.attribute('data-ran');
+    });
+
     it('should emit a doc-content-change event from the new content', async () => {
       const onContentChange = vi.fn((event: Event) => (event.target as HTMLElement).textContent);
       document.addEventListener('doc-content-change', onContentChange);

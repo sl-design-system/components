@@ -39,6 +39,17 @@ plenty of room, so no ellipsis or tooltip is added.
 <sl-ellipsize-text style="width: 200px">Short text</sl-ellipsize-text>
 ```
 
+## Accessibility
+
+The truncation is visual only: the full text stays in the page, so screen readers always read all of
+it, whether or not the ellipsis shows. The tooltip is a visual aid for sighted users and adds nothing
+for screen reader users.
+
+`<sl-ellipsize-text>` is not focusable itself, so the tooltip appears on focus only when the text
+contains something focusable, such as a link. Keyboard users and users who cannot hover cannot read
+truncated text otherwise. Don't truncate text people need to read in full to complete a task, and
+offer another way to see it, such as a details view, where the text matters.
+
 ## API
 
 See the [API reference](/api-reference/sl-ellipsize-text) for all attributes and properties.

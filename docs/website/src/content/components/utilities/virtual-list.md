@@ -78,6 +78,20 @@ sl-virtual-list::part(item) {
 }
 ```
 
+## Accessibility
+
+The virtual list adds no roles or ARIA and does not manage focus: it renders what `renderItem`
+returns inside plain wrappers. Only the visible items exist in the page, which has consequences:
+
+- Screen readers in browse mode, and the browser's find in page, only see the rendered items, and
+  cannot tell how long the list is. To give the list structure, set `role="list"` on
+  `<sl-virtual-list>` and, in `renderItem`, `role="listitem"` with `aria-posinset` (index + 1) and
+  `aria-setsize` (the number of items) on each item.
+- An item that scrolls out of view is removed, so focus on that item is lost. Keep focusable
+  content inside items simple, and don't rely on focus staying in an item while the user scrolls.
+- For a list of options to choose from, use [listbox](/components/utilities/listbox) instead; it
+  virtualizes large lists and sets the right roles for you.
+
 ## API
 
 `<sl-virtual-list>` is configured through the `items`, `renderItem`, `estimateSize`, `gap` and

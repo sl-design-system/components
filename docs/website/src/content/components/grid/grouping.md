@@ -34,6 +34,12 @@ Grouping organises rows under collapsible group headers. To enable it, provide t
 The grid renders a header for each group, which users can collapse and expand. For full control over
 how a group header looks, set the grid's `groupHeaderRenderer` property.
 
-## API
+## Accessibility
 
-See the [API reference](/api-reference/sl-grid) for all attributes and properties.
+The button that collapses and expands a group is named "Toggle group" followed by the group heading,
+and tells screen readers whether the group is expanded. With a selection column, each group header
+also gets a "Select group" checkbox named after the group.
+
+When you use a `groupHeaderRenderer`, put the group's heading in the `group-heading` slot, so the
+toggle button and checkbox are named after it. Without it, the grid uses the group's label as their
+name.

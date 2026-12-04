@@ -20,6 +20,22 @@ eleventyNavigation:
 action or the state of a part of the interface. Unlike a toast, it stays in the layout next to the
 content it relates to.
 
+Use an inline message to:
+
+- give additional context or supporting information about a particular part of the interface;
+- give real-time feedback about what is going to happen, or what has just happened.
+
+Don't use an inline message for:
+
+- **Critical, system-level messages**, such as an error that causes a loss of functionality. These
+  need immediate attention and shouldn't be buried in the flow of the page; use a component that
+  interrupts the user, such as a [dialog](/components/overlay/dialog), instead.
+- **Context for a single input**, such as a text field. An inline message there clutters the
+  interface; use the hint of a [form field](/components/form/form-field) instead.
+- **Interactive content**. An inline message only informs; putting buttons or links in it is
+  confusing and causes accessibility problems. Use a [callout](/components/layout/callout) when you
+  need interactive elements.
+
 Put the main content in the default slot, and an optional heading in the `title` slot.
 
 ### Anatomy
@@ -50,7 +66,19 @@ Put the main content in the default slot, and an optional heading in the `title`
 
 ### Variants
 
-The `variant` attribute sets the tone and icon: `info`, `success`, `warning` or `danger`.
+The `variant` attribute sets the tone and icon.
+
+Info
+: General information (the default).
+
+Success
+: The successful completion of an action.
+
+Warning
+: A potential problem that needs attention.
+
+Danger
+: An error or issue that needs to be fixed.
 
 ```html {.example .show-source .vertical}
 <sl-inline-message variant="info">An informational message.</sl-inline-message>
@@ -83,6 +111,17 @@ stay visible.
 <sl-inline-message variant="info" indismissible>This message cannot be dismissed.</sl-inline-message>
 ```
 
+### Size
+
+By default (`size="auto"`) the message picks its size from its content: `lg` when it has a title or
+its content spans more than two lines, `md` otherwise. Use the `size` attribute to set `sm`, `md` or
+`lg` yourself; `sm` and `md` are not meant for a message with a title.
+
+```html {.example .show-source .vertical}
+<sl-inline-message size="sm">A small message.</sl-inline-message>
+<sl-inline-message size="md">A medium message.</sl-inline-message>
+```
+
 ### Custom icon
 
 Use the `icon` slot to override the default variant icon.
@@ -94,6 +133,19 @@ Use the `icon` slot to override the default variant icon.
 </sl-inline-message>
 ```
 
-## API
+## Accessibility
 
-See the [API reference](/api-reference/sl-inline-message) for all attributes, properties and events.
+When an inline message is added to the page, or its title or content changes, it announces the title
+and content to screen reader users through the [announcer](/components/utilities/announcer):
+politely, or assertively for the `danger` variant. You don't have to announce it yourself, and the
+same text is not announced twice.
+
+Use a heading element (such as `<h2>`) for the title, so screen readers announce it as a heading and
+users can find out quickly what the message is about.
+
+The variant icon is not announced, so make sure the text itself says what kind of message it is,
+such as an error or a warning; don't rely on the color and icon alone.
+
+The close button is labelled "Close". When the user dismisses the message, it emits an `sl-dismiss`
+event and removes itself, which takes the focus away with it. Listen to that event and move the
+keyboard focus to a logical place, such as the element that triggered the message.

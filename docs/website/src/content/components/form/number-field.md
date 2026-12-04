@@ -18,8 +18,23 @@ eleventyNavigation:
 `<sl-number-field>` is an input for numeric values. It supports minimum and maximum bounds, a step
 increment, optional step buttons, and locale-aware formatting for currencies, percentages and units.
 
+Use a number field when:
+
+- users adjust a value in steps within a well-defined, preferably small, range, such as a quantity,
+  a measurement or a numeric setting; the step buttons help avoid typing errors;
+- the value needs formatting, such as a currency symbol, a percentage sign or a unit, so users
+  recognise what they are entering.
+
+When users choose from a small, fixed set of numbers, use a [select](/components/form/select)
+instead: it is quicker and rules out invalid values. For free-form text, use a
+[text field](/components/form/text-field).
+
 Wrap it in an [`<sl-form-field>`](/components/form/form-field) to add a label, hint and validation
 messages.
+
+The field validates the value against `min` and `max`, and shows an error when the text is not a
+valid number. The value is formatted, with thousand separators for example, when the field loses
+focus.
 
 ### Anatomy
 
@@ -69,6 +84,19 @@ so you can format the value as a currency, percentage or unit.
 <sl-number-field format-options='{"style":"unit","unit":"kilometer"}' placeholder="Distance"></sl-number-field>
 ```
 
+### Required
+
+Add `required` so the field must have a value. Inside an `<sl-form>`, the error message appears when
+validation runs.
+
+```html {.example .show-source}
+<sl-form>
+  <sl-form-field label="Number of students">
+    <sl-number-field max="30" min="1" required></sl-number-field>
+  </sl-form-field>
+</sl-form>
+```
+
 ### Disabled and readonly
 
 ```html {.example .show-source .vertical}
@@ -76,6 +104,32 @@ so you can format the value as a currency, percentage or unit.
 <sl-number-field value="42" readonly></sl-number-field>
 ```
 
-## API
+## Accessibility
 
-See the [API reference](/api-reference/sl-number-field) for all attributes and properties.
+The number field is a native text `<input>` with a numeric keyboard on touch devices. It copies
+`aria-label`, `aria-labelledby`, `aria-required` and `aria-disabled` from `<sl-number-field>` to the
+input, and marks it as invalid when the value is not a number or is outside `min` and `max`.
+
+Give every number field an accessible name. Inside an `<sl-form-field>`, the label does this for
+you; see [form field accessibility](/components/form/form-field/#accessibility). Without a visible
+label, set `aria-label`:
+
+```html
+<sl-number-field aria-label="Quantity" min="1"></sl-number-field>
+```
+
+- Screen readers do not announce `min`, `max` or `step`. When the range matters, say it in the label
+  or hint, such as "Between 1 and 30".
+- The step buttons have the accessible names "Step up" and "Step down", but they are not in the tab
+  order: keyboard users change the value with the arrow keys instead.
+- With `format-options`, make sure the label or hint says what the number means when the formatting
+  is not shown yet, for example the currency of an empty field.
+
+### Keyboard interactions
+
+| Key        | Action                                                       |
+| ---------- | ------------------------------------------------------------ |
+| Tab        | Moves focus to the input; the step buttons are skipped.      |
+| Arrow up   | Increases the value by `step` (1 by default), up to `max`.   |
+| Arrow down | Decreases the value by `step` (1 by default), down to `min`. |
+| Enter      | Submits the form the field is in.                            |

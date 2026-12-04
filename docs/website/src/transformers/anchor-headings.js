@@ -14,6 +14,16 @@ function createId(text) {
   return slug;
 }
 
+function isInCustomElement(element) {
+  for (let parent = element.parentNode; parent?.rawTagName; parent = parent.parentNode) {
+    if (parent.rawTagName.includes('-')) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 export function anchorHeadingsTransformer(options = {}) {
   options = {
     container: 'body',
@@ -27,6 +37,12 @@ export function anchorHeadingsTransformer(options = {}) {
     }
 
     container.querySelectorAll('h2, h3').forEach(heading => {
+      // Leave headings that are content of a component alone, such as the slotted title of a
+      // drawer in an anatomy: they aren't page sections, and replacing them drops their slot.
+      if (heading.hasAttribute('slot') || isInCustomElement(heading)) {
+        return;
+      }
+
       const level = heading.rawTagName === 'h2' ? 2 : 3,
         id = heading.getAttribute('id') || createId(heading.text),
         attrs = ` id="${id}" level="${level}"`,

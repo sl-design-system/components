@@ -9,8 +9,10 @@ eleventyNavigation:
   parent: Actions
 ---
 
+`<sl-menu-button>` is a button that opens a menu of actions, such as the extra actions for an item in a list.
+
 ```html {.example .show-source}
-<sl-menu-button aria-labelledby="tooltip-actions">
+<sl-menu-button tooltip="Contextual actions">
   <sl-icon name="far-gear" slot="button"></sl-icon>
   <sl-menu-item>
     <sl-icon name="far-pen"></sl-icon>
@@ -21,20 +23,21 @@ eleventyNavigation:
     Delete...
   </sl-menu-item>
 </sl-menu-button>
-<sl-tooltip id="tooltip-actions">Contextual actions</sl-tooltip>
 ```
 
 ## Usage
 
-The menu button is a trigger that opens a contextual [Menu](/categories/components/overlay/menu/). It wraps a button and manages the popover lifecycle, so no JavaScript is needed to open or close the menu.
+The menu button is a trigger that opens a contextual [menu](/components/overlay/menu). It wraps a button and manages the popover lifecycle, so no JavaScript is needed to open or close the menu. The content of the button goes in the `button` slot, the `<sl-menu-item>` elements in the default slot. See the menu for everything you can put in it, such as groups, submenus and selectable items.
 
-Use a menu button instead of a [button bar](/categories/components/actions/button-bar/) or toolbar when:
+Use a menu button instead of a [button bar](/components/actions/button-bar) or [tool bar](/components/actions/tool-bar) when:
 
-- **Space is limited**: A menu button collapses multiple actions behind a single trigger, keeping the interface uncluttered.
+- **Space is limited**: A menu button collapses multiple actions behind a single trigger, keeping the interface uncluttered. This works well for repeated elements, such as cards or table rows, that each need the same secondary actions.
 - **Actions are secondary or infrequent**: Actions that are rarely needed do not warrant a permanent spot in the UI.
 - **Actions are contextual**: The available actions change based on the selected item or current state, making a fixed set of visible buttons impractical.
 
-Prefer a button bar or toolbar when actions are primary, frequently used, or benefit from being immediately visible and comparable to one another.
+Prefer a button bar or tool bar when actions are primary, frequently used, or benefit from being immediately visible and comparable to one another.
+
+Do not use a menu button for primary navigation. The menu is hidden until users open it, which makes its items hard to discover; essential features should always be visible.
 
 ### Anatomy
 
@@ -66,12 +69,11 @@ Prefer a button bar or toolbar when actions are primary, frequently used, or ben
 Place content in the `button` slot to control what is shown inside the trigger. Use an icon-only button for compact UIs, an icon and text for additional clarity, or text only when no icon is available.
 
 ```html {.example .horizontal}
-<sl-menu-button aria-labelledby="tooltip-settings">
+<sl-menu-button tooltip="Settings">
   <sl-icon name="far-gear" slot="button"></sl-icon>
   <sl-menu-item>Rename...</sl-menu-item>
   <sl-menu-item>Delete...</sl-menu-item>
 </sl-menu-button>
-<sl-tooltip id="tooltip-settings">Settings</sl-tooltip>
 <sl-menu-button>
   <sl-icon name="far-gear" slot="button"></sl-icon>
   <span slot="button">Settings</span>
@@ -85,11 +87,11 @@ Place content in the `button` slot to control what is shown inside the trigger. 
 </sl-menu-button>
 ```
 
-Don't forget to provide an accessible name for icon-only buttons using `aria-label` or `aria-labelledby` (e.g. referencing a tooltip) so screen readers can announce the purpose of the button.
+When the button has text, a chevron shows that it opens a menu. Don't forget to give icon-only buttons an accessible name, with the `tooltip` attribute or `aria-label`, see [Accessibility](#accessibility).
 
 ### Fill
 
-Use the `fill` attribute to control the visual weight of the trigger button.
+Use the `fill` attribute to control the visual weight of the trigger button. The default is `outline`. The `variant` and `shape` attributes work as on the [button](/components/actions/button).
 
 ```html {.example .horizontal}
 <sl-menu-button aria-label="Settings">
@@ -124,9 +126,21 @@ Menu buttons are available in two sizes:
 </sl-menu-button>
 ```
 
+### Position
+
+By default the menu opens below the button, aligned to its start. Use the `position` attribute to place it elsewhere, such as `bottom-end` for a menu button at the end of a row. When there is not enough room, the menu moves to fit on the screen.
+
+```html {.example .show-source .justify-end}
+<sl-menu-button position="bottom-end" tooltip="More options">
+  <sl-icon name="ellipsis" slot="button"></sl-icon>
+  <sl-menu-item>Update</sl-menu-item>
+  <sl-menu-item>Remove</sl-menu-item>
+</sl-menu-button>
+```
+
 ### Disabled
 
-Use the `disabled` attribute to prevent interaction. `aria-disabled="true"` is an alternative that keeps the button focusable — useful when combined with a tooltip to explain why the action is unavailable.
+Use the `disabled` attribute to prevent interaction. `aria-disabled="true"` is an alternative that keeps the button focusable — useful when combined with a tooltip to explain why the action is unavailable. See [Accessibility](#accessibility).
 
 ```html {.example .horizontal}
 <sl-menu-button aria-label="Settings" disabled>
@@ -134,25 +148,31 @@ Use the `disabled` attribute to prevent interaction. `aria-disabled="true"` is a
   <sl-menu-item>Rename...</sl-menu-item>
   <sl-menu-item>Delete...</sl-menu-item>
 </sl-menu-button>
-<sl-menu-button aria-labelledby="tooltip-disabled" aria-disabled="true">
+<sl-menu-button aria-disabled="true" tooltip="Settings are unavailable while offline">
   <sl-icon name="far-gear" slot="button"></sl-icon>
   <sl-menu-item>Rename...</sl-menu-item>
   <sl-menu-item>Delete...</sl-menu-item>
 </sl-menu-button>
-<sl-tooltip id="tooltip-disabled">Settings are unavailable while offline</sl-tooltip>
 ```
 
 ## Accessibility
 
-The menu button manages `aria-haspopup` and `aria-expanded` automatically, so screen readers announce the control as a menu button and reflect its open/closed state.
+The menu button renders a [button](/components/actions/button) that controls a [menu](/components/overlay/menu). It sets `aria-haspopup`, `aria-expanded` and `aria-controls` on the button, so screen readers announce it as a menu button and tell whether the menu is open. When the menu opens, the focus moves into it; when it closes, the focus returns to the button.
 
-When the button only contains an icon and no visible text, always provide an accessible name using `aria-label` or by referencing a tooltip with `aria-labelledby`.
+When the button only contains an icon and no visible text, always give it an accessible name: use the `tooltip` attribute, which shows the text on hover and labels the button, or `aria-label`, or `aria-labelledby` to reference another element. Use `aria-describedby` to reference additional context for the button. These attributes are moved to the inner button.
 
-### ARIA
+Both `disabled` and `aria-disabled="true"` stop the menu from opening and make screen readers announce the button as disabled. `disabled` also takes the button out of the tab order; `aria-disabled` keeps it focusable, so users can still reach a tooltip that explains why it is unavailable.
 
-| Attribute          | Description                                                                                                               |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------- |
-| `aria-describedby` | Use to reference additional context or description for the button.                                                        |
-| `aria-disabled`    | Announces the button as disabled to screen readers while keeping it focusable. See [Disabled](#disabled) for more detail. |
-| `aria-label`       | Use when the button is icon-only and its purpose is clear from context.                                                   |
-| `aria-labelledby`  | Use when another element (e.g. a tooltip) serves as the label.                                                            |
+For accessible menu items, such as unavailable items and selectable items, see the [menu](/components/overlay/menu#accessibility).
+
+### Keyboard interactions
+
+| Key                 | Action                                                                                   |
+| ------------------- | ---------------------------------------------------------------------------------------- |
+| Enter / Space       | Opens or closes the menu. When the menu opens, the focus moves into it.                  |
+| Arrow Down          | Opens the menu and moves the focus into it.                                              |
+| Arrow Up / Down     | Moves the focus between the menu items; see the [menu](/components/overlay/menu).        |
+| Escape              | Closes the menu and moves the focus back to the button.                                  |
+
+When the user chooses a menu item, the menu closes and the focus returns to the button. Selectable menu items toggle their state and keep the menu open.
+Escape only closes the menu, not a dialog or other container the menu button is in.

@@ -9,11 +9,13 @@ eleventyNavigation:
   parent: Actions
 ---
 
+`<sl-button-bar>` groups related buttons side by side with consistent spacing, such as the actions at the bottom of a form.
+
 ```html {.example .show-source}
 <sl-button-bar>
-  <sl-button>Foo</sl-button>
-  <sl-button>Bar</sl-button>
-  <sl-button>Baz</sl-button>
+  <sl-button fill="link">Cancel</sl-button>
+  <sl-button fill="outline" variant="primary">Save for later</sl-button>
+  <sl-button variant="primary">Send</sl-button>
 </sl-button-bar>
 ```
 
@@ -30,8 +32,23 @@ Typical use cases include:
 - **Content actions**: Group actions like "Edit", "Delete", or "Save" for a specific piece of content in a logically cohesive way.
 
 ::: info
-Do not use a button bar when you need a toolbar — a UI region that contains controls for operating on the content of an application (such as text formatting controls or drawing tools). A toolbar has distinct keyboard navigation semantics (`role="toolbar"` with arrow-key navigation between items) and is intended for persistent, application-level controls rather than contextual actions. Use the `<sl-toolbar>` component for that purpose instead.
+Do not use a button bar when you need a toolbar — a UI region that contains controls for operating on the content of an application (such as text formatting controls or drawing tools). A toolbar has distinct keyboard navigation semantics (`role="toolbar"` with arrow-key navigation between items) and is intended for persistent, application-level controls rather than contextual actions. Use the [tool bar](/components/actions/tool-bar) for that purpose instead.
 :::
+
+### Anatomy
+
+<doc-component-anatomy>
+  <sl-button-bar>
+    <sl-button fill="outline">Back</sl-button>
+    <sl-button variant="primary">Next</sl-button>
+  </sl-button-bar>
+  <doc-component-anatomy-item selector=":host" heading="Container">
+    Places the buttons side by side with consistent spacing, and wraps them when there is not enough room.
+  </doc-component-anatomy-item>
+  <doc-component-anatomy-item selector="sl-button" heading="Button">
+    An action in the group. A button bar can hold any number of buttons.
+  </doc-component-anatomy-item>
+</doc-component-anatomy>
 
 ## Examples
 
@@ -53,24 +70,24 @@ Space between
 
 ```html {.example .justify-stretch .vertical}
 <sl-button-bar>
-  <sl-button>Foo</sl-button>
-  <sl-button>Bar</sl-button>
-  <sl-button>Baz</sl-button>
+  <sl-button>Edit</sl-button>
+  <sl-button>Duplicate</sl-button>
+  <sl-button>Delete</sl-button>
 </sl-button-bar>
 <sl-button-bar align="center">
-  <sl-button>Foo</sl-button>
-  <sl-button>Bar</sl-button>
-  <sl-button>Baz</sl-button>
+  <sl-button>Edit</sl-button>
+  <sl-button>Duplicate</sl-button>
+  <sl-button>Delete</sl-button>
 </sl-button-bar>
 <sl-button-bar align="end">
-  <sl-button>Foo</sl-button>
-  <sl-button>Bar</sl-button>
-  <sl-button>Baz</sl-button>
+  <sl-button>Edit</sl-button>
+  <sl-button>Duplicate</sl-button>
+  <sl-button>Delete</sl-button>
 </sl-button-bar>
 <sl-button-bar align="space-between">
-  <sl-button>Foo</sl-button>
-  <sl-button>Bar</sl-button>
-  <sl-button>Baz</sl-button>
+  <sl-button>Edit</sl-button>
+  <sl-button>Duplicate</sl-button>
+  <sl-button>Delete</sl-button>
 </sl-button-bar>
 ```
 
@@ -91,19 +108,19 @@ Use the `size` attribute to set the size of all buttons in the bar at once, inst
 
 ```html {.example .justify-stretch .vertical}
 <sl-button-bar size="sm">
-  <sl-button>Foo</sl-button>
-  <sl-button>Bar</sl-button>
-  <sl-button>Baz</sl-button>
+  <sl-button>Edit</sl-button>
+  <sl-button>Duplicate</sl-button>
+  <sl-button>Delete</sl-button>
 </sl-button-bar>
 <sl-button-bar size="md">
-  <sl-button>Foo</sl-button>
-  <sl-button>Bar</sl-button>
-  <sl-button>Baz</sl-button>
+  <sl-button>Edit</sl-button>
+  <sl-button>Duplicate</sl-button>
+  <sl-button>Delete</sl-button>
 </sl-button-bar>
 <sl-button-bar size="lg">
-  <sl-button>Foo</sl-button>
-  <sl-button>Bar</sl-button>
-  <sl-button>Baz</sl-button>
+  <sl-button>Edit</sl-button>
+  <sl-button>Duplicate</sl-button>
+  <sl-button>Delete</sl-button>
 </sl-button-bar>
 ```
 
@@ -113,19 +130,19 @@ Use the `fill` attribute to set the fill of all buttons in the bar at once.
 
 ```html {.example .vertical}
 <sl-button-bar fill="solid">
-  <sl-button>Foo</sl-button>
-  <sl-button>Bar</sl-button>
-  <sl-button>Baz</sl-button>
+  <sl-button>Edit</sl-button>
+  <sl-button>Duplicate</sl-button>
+  <sl-button>Delete</sl-button>
 </sl-button-bar>
 <sl-button-bar fill="outline">
-  <sl-button>Foo</sl-button>
-  <sl-button>Bar</sl-button>
-  <sl-button>Baz</sl-button>
+  <sl-button>Edit</sl-button>
+  <sl-button>Duplicate</sl-button>
+  <sl-button>Delete</sl-button>
 </sl-button-bar>
 <sl-button-bar fill="ghost">
-  <sl-button>Foo</sl-button>
-  <sl-button>Bar</sl-button>
-  <sl-button>Baz</sl-button>
+  <sl-button>Edit</sl-button>
+  <sl-button>Duplicate</sl-button>
+  <sl-button>Delete</sl-button>
 </sl-button-bar>
 ```
 
@@ -146,18 +163,18 @@ When there is not enough horizontal space, buttons automatically wrap to the nex
 
 ```html {.example}
 <sl-button-bar>
-  <sl-button>Lorem</sl-button>
-  <sl-button>dolor</sl-button>
-  <sl-button>sit</sl-button>
-  <sl-button>amet</sl-button>
-  <sl-button>officia</sl-button>
-  <sl-button>esse</sl-button>
-  <sl-button>sunt</sl-button>
-  <sl-button>nulla</sl-button>
-  <sl-button>et</sl-button>
-  <sl-button>sint</sl-button>
-  <sl-button>nostrud</sl-button>
-  <sl-button>nisi</sl-button>
+  <sl-button>Edit</sl-button>
+  <sl-button>Duplicate</sl-button>
+  <sl-button>Move</sl-button>
+  <sl-button>Rename</sl-button>
+  <sl-button>Share</sl-button>
+  <sl-button>Download</sl-button>
+  <sl-button>Print</sl-button>
+  <sl-button>Archive</sl-button>
+  <sl-button>Export</sl-button>
+  <sl-button>Import</sl-button>
+  <sl-button>Restore</sl-button>
+  <sl-button>Delete</sl-button>
 </sl-button-bar>
 ```
 
@@ -167,21 +184,23 @@ When all slotted buttons are icon-only ghost buttons, the button bar automatical
 
 ```html {.example}
 <sl-button-bar fill="ghost">
-  <sl-button aria-labelledby="tooltip-home">
+  <sl-button tooltip="Home">
     <sl-icon name="home-blank"></sl-icon>
   </sl-button>
-  <sl-tooltip id="tooltip-home">Home</sl-tooltip>
-  <sl-button aria-labelledby="tooltip-pinata">
+  <sl-button tooltip="Pinata">
     <sl-icon name="pinata"></sl-icon>
   </sl-button>
-  <sl-tooltip id="tooltip-pinata">Pinata</sl-tooltip>
-  <sl-button aria-labelledby="tooltip-smile">
+  <sl-button tooltip="Smile">
     <sl-icon name="face-smile"></sl-icon>
   </sl-button>
-  <sl-tooltip id="tooltip-smile">Smile</sl-tooltip>
 </sl-button-bar>
 ```
 
 ## Accessibility
 
-The button bar is a layout component and does not add any ARIA roles or attributes. Each slotted button retains its own accessible semantics. Make sure each button has an accessible name — especially icon-only buttons, which require either an `aria-label` or an associated tooltip.
+The button bar is a layout component: it has no ARIA role, so ARIA attributes on the bar itself are not interpreted by assistive technologies.
+Each button keeps its own semantics and stays in the tab order, so users move between the buttons with Tab.
+
+Make sure every button has an accessible name, especially icon-only buttons, which need a `tooltip` or an `aria-label`. See [Button](/components/actions/button#accessibility).
+
+The `reverse` attribute only changes the visual order. Keyboard and screen reader users follow the DOM order, so put the buttons in the order in which they should be read.

@@ -64,6 +64,20 @@ When the date is missing or invalid, the slotted content is rendered instead.
 <sl-format-date>No date available</sl-format-date>
 ```
 
+## Accessibility
+
+The formatted date is plain text, so screen readers read it exactly as it appears. The component
+does not render a `<time>` element and adds no ARIA.
+
+- Prefer a `long` or `full` date style, or a written-out month, where the date matters. Screen
+  readers read a short date such as "15/01/2024" as numbers, and its order differs per locale.
+- By default the date is formatted in the language of the page (`<html lang>`). When you set a
+  different `locale`, also set a matching `lang` on the element, so screen readers pronounce the
+  date in that language.
+- If you need a machine-readable date as well, wrap the component in a `<time>` element with a
+  `datetime` attribute yourself.
+- Keep the fallback content meaningful; it is what screen readers read when there is no date.
+
 ## API
 
 See the [API reference](/api-reference/sl-format-date) for all attributes and properties.

@@ -62,7 +62,7 @@ export type SelectSize = 'md' | 'lg';
  * @csspart placeholder - The placeholder text when no option is selected within the select's internal `sl-select-button`, exposed for styling via `<sl-select>`
  */
 @localized()
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export class Select<T = any> extends ObserveAttributesMixin(
   FormControlMixin(ScopedElementsMixin(ElementInternalsMixin(LitElement))),
   ['aria-describedby', 'aria-label', 'aria-labelledby']

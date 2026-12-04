@@ -19,7 +19,7 @@ declare global {
   }
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export interface MessageDialogConfig<T = any> {
   title?: string;
   message: string | TemplateResult;
@@ -27,7 +27,7 @@ export interface MessageDialogConfig<T = any> {
   disableCancel?: boolean;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export interface MessageDialogButton<T = any> {
   action?(): void;
   autofocus?: boolean;
@@ -51,7 +51,7 @@ export interface MessageDialogButton<T = any> {
  * @csspart dialog - The dialog element
  */
 @localized()
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export class MessageDialog<T = any> extends ScopedElementsMixin(LitElement) {
   /** @internal */
   static override get scopedElements(): ScopedElementsMap {
@@ -126,7 +126,7 @@ export class MessageDialog<T = any> extends ScopedElementsMixin(LitElement) {
    *
    * @param config - The configuration for the dialog.
    */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // oxlint-disable-next-line typescript/no-explicit-any
   static async show<T = any>(config: MessageDialogConfig<T>): Promise<T | undefined> {
     return await new Promise<T | undefined>(resolve => {
       config.buttons = config.buttons?.map(button => {

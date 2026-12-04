@@ -663,7 +663,7 @@ describe('FetchListDataSource', () => {
     it('should update the size after fetching for the first time', async () => {
       ds.update();
 
-      // eslint-disable-next-line chai-friendly/no-unused-expressions
+      // oxlint-disable-next-line chai-friendly/no-unused-expressions
       ds.items[0];
 
       // Wait for the fetch to complete
@@ -716,7 +716,7 @@ describe('FetchListDataSource', () => {
       it('should be called when accessing the first item', () => {
         spy(ds, 'fetchPage');
 
-        // eslint-disable-next-line chai-friendly/no-unused-expressions
+        // oxlint-disable-next-line chai-friendly/no-unused-expressions
         ds.items[0];
 
         expect(ds.fetchPage).to.have.been.calledOnce;
@@ -872,7 +872,7 @@ describe('FetchListDataSource', () => {
     it('should have an array of items with the same length as the page size', async () => {
       ds.update();
 
-      // eslint-disable-next-line chai-friendly/no-unused-expressions
+      // oxlint-disable-next-line chai-friendly/no-unused-expressions
       ds.items[0];
 
       // Wait for the fetch to complete
@@ -885,7 +885,7 @@ describe('FetchListDataSource', () => {
       ds.setPage(2);
       ds.update();
 
-      // eslint-disable-next-line chai-friendly/no-unused-expressions
+      // oxlint-disable-next-line chai-friendly/no-unused-expressions
       ds.items[0];
 
       // Wait for the fetch to complete
@@ -902,7 +902,7 @@ describe('FetchListDataSource', () => {
 
         ds.setPage(1);
 
-        // eslint-disable-next-line chai-friendly/no-unused-expressions
+        // oxlint-disable-next-line chai-friendly/no-unused-expressions
         ds.items[0];
 
         expect(ds.fetchPage).to.have.been.calledOnce;

@@ -51,6 +51,12 @@ jobs:
         with:
           autoAcceptChanges: main
           exitOnceUploaded: true
+          # Theme CSS is served from `staticDirs` and loaded at runtime via `<link>` elements, outside
+          # the Vite dependency graph, so TurboSnap needs to know about these files and their inputs.
+          externals: |
+            packages/themes/**/*.css
+            packages/themes/**/*.json
+            scripts/themes/**
           onlyChanged: true
           projectToken: ${{ secrets.CHROMATIC_TOKEN_THEMES }}
           storybookBaseDir: chromatic

@@ -171,6 +171,38 @@ describe('sl-menu', () => {
   });
 
   describe('initial focus', () => {
+    it('does not throw when focusing an empty menu or its last item', async () => {
+      el = await fixture(html`<sl-menu><div>Static identity</div></sl-menu>`);
+      el.showPopover();
+
+      expect(() => el.focus()).not.to.throw();
+      expect(() => el.focusLastItem()).not.to.throw();
+      expect(el).to.match(':popover-open');
+    });
+
+    it('can focus an item added after an empty menu and remains safe after its removal', async () => {
+      el = await fixture(html`<sl-menu></sl-menu>`);
+      el.showPopover();
+      el.focus();
+
+      const item = document.createElement('sl-menu-item');
+      item.textContent = 'New item';
+      el.append(item);
+      await expect.poll(() => item.menu).toBe(el);
+      el.focus();
+      expect(document.activeElement).to.equal(item);
+
+      const slotChanged = new Promise<void>(resolve =>
+        el.renderRoot.querySelector('slot')!.addEventListener('slotchange', () => resolve(), {
+          once: true
+        })
+      );
+      item.remove();
+      await slotChanged;
+      expect(() => el.focus()).not.to.throw();
+      expect(() => el.focusLastItem()).not.to.throw();
+    });
+
     it('should focus the first menu item when the menu is opened', async () => {
       el = await fixture(html`
         <sl-menu>

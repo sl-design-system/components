@@ -578,6 +578,10 @@
   <source>Remove sorting for <x id="0" equiv-text="${columnName}"/></source>
   <target>Rimuovi l'ordinamento per <x id="0" equiv-text="${columnName}"/></target>
 </trans-unit>
+<trans-unit id="sl.avatarMenu.accountMenu">
+  <source>Account menu, <x id="0" equiv-text="${name}"/></source>
+  <target>Menu account, <x id="0" equiv-text="${name}"/></target>
+</trans-unit>
 </body>
 </file>
 </xliff>

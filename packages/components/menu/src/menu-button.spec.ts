@@ -12,6 +12,7 @@ import { html } from 'lit';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { type MenuButton } from './menu-button.js';
+import { type MenuItem } from './menu-item.js';
 import { type Menu } from './menu.js';
 import './register.js';
 
@@ -52,6 +53,75 @@ describe('sl-menu-button', () => {
     expect(document.activeElement).to.equal(items[1]);
     await userEvent.keyboard('{ArrowUp}');
     expect(items[0].shadowRoot?.activeElement).to.equal(link);
+  });
+
+  it('keeps grouped submenu descendants in their own menus and out of parent navigation', async () => {
+    el = await fixture(html`
+      <sl-menu-button>
+        <span slot="button">Account</span>
+        <sl-menu-item-group>
+          <sl-menu-item id="first">First</sl-menu-item>
+          <sl-menu-item id="parent">
+            Language
+            <sl-menu slot="submenu">
+              <sl-menu-item id="child">English</sl-menu-item>
+              <sl-menu-item id="nested-parent">
+                More
+                <sl-menu slot="submenu"><sl-menu-item id="grandchild">Other</sl-menu-item></sl-menu>
+              </sl-menu-item>
+            </sl-menu>
+          </sl-menu-item>
+          <sl-menu-item id="last">Last</sl-menu-item>
+        </sl-menu-item-group>
+      </sl-menu-button>
+    `);
+    button = el.button;
+    menu = el.menu;
+    const first = el.querySelector<MenuItem>('#first')!,
+      parent = el.querySelector<MenuItem>('#parent')!,
+      last = el.querySelector<MenuItem>('#last')!,
+      child = el.querySelector<MenuItem>('#child')!,
+      nestedParent = el.querySelector<MenuItem>('#nested-parent')!,
+      grandchild = el.querySelector<MenuItem>('#grandchild')!,
+      submenu = parent.querySelector<Menu>('sl-menu')!,
+      nestedSubmenu = nestedParent.querySelector<Menu>('sl-menu')!;
+
+    await expect.poll(() => first.menu).toBe(menu);
+    await expect.poll(() => child.menu).toBe(submenu);
+    await expect.poll(() => grandchild.menu).toBe(nestedSubmenu);
+    expect(parent.menu).to.equal(menu);
+    expect(last.menu).to.equal(menu);
+    expect(nestedParent.menu).to.equal(submenu);
+
+    button.click();
+    expect(document.activeElement).to.equal(first);
+    await userEvent.keyboard('{ArrowDown}');
+    expect(document.activeElement).to.equal(parent);
+    await userEvent.keyboard('{ArrowDown}');
+    expect(document.activeElement).to.equal(last);
+    await userEvent.keyboard('{ArrowUp}');
+    expect(document.activeElement).to.equal(parent);
+    await userEvent.keyboard('{ArrowRight}');
+    expect(submenu).to.match(':popover-open');
+    expect(menu).to.match(':popover-open');
+    expect(document.activeElement).to.equal(child);
+    await userEvent.keyboard('{ArrowDown}');
+    expect(document.activeElement).to.equal(nestedParent);
+    await userEvent.keyboard('{ArrowRight}');
+    expect(nestedSubmenu).to.match(':popover-open');
+    expect(document.activeElement).to.equal(grandchild);
+    nestedSubmenu.setAttribute('actual-placement', 'right-start');
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(document.activeElement).to.equal(nestedParent);
+    expect(submenu).to.match(':popover-open');
+    expect(menu).to.match(':popover-open');
+
+    const extra = document.createElement('sl-menu-item');
+    extra.textContent = 'Extra';
+    el.append(extra);
+    await expect.poll(() => extra.menu).toBe(menu);
+    expect(child.menu).to.equal(submenu);
+    expect(grandchild.menu).to.equal(nestedSubmenu);
   });
 
   describe('defaults', () => {

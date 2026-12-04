@@ -1,0 +1,75 @@
+/* Inline layout makes the host size itself to the trigger. */
+:host {
+  display: inline-flex;
+  padding-inline-start: var(--sl-size-050);
+}
+
+.visually-hidden {
+  block-size: 1px;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  inline-size: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+}
+
+sl-menu-button::part(internal-button) {
+  background: var(--sl-elevation-surface-raised-default);
+  block-size: var(--sl-size-450);
+  border-color: var(--sl-color-border-bold);
+  color: var(--sl-color-foreground-plain);
+  gap: var(--sl-size-100);
+  inline-size: calc(var(--sl-size-800) + var(--sl-size-050));
+  justify-content: flex-start;
+  padding: calc(var(--sl-size-025) / 2);
+}
+
+sl-menu-button::part(internal-button):not(:disabled, [aria-disabled='true']):hover {
+  background: color-mix(
+    in srgb,
+    var(--sl-elevation-surface-raised-default),
+    var(--sl-color-background-neutral-interactive-plain)
+      calc(100% * var(--sl-opacity-interactive-plain-hover))
+  );
+}
+
+sl-menu-button::part(internal-button):not(:disabled, [aria-disabled='true']):active {
+  background: color-mix(
+    in srgb,
+    var(--sl-elevation-surface-raised-default),
+    var(--sl-color-background-neutral-interactive-plain)
+      calc(100% * var(--sl-opacity-interactive-plain-active))
+  );
+}
+
+sl-menu-button::part(internal-button):is(:disabled, [aria-disabled='true']) {
+  border-color: var(--sl-color-border-disabled);
+}
+
+sl-menu-button::part(menu) {
+  inline-size: calc(var(--sl-size-1000) * 3);
+}
+
+.identity {
+  min-inline-size: 0;
+}
+
+.identity::part(wrapper) {
+  padding: var(--sl-size-050) 0;
+}
+
+.identity sl-avatar {
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.identity sl-avatar::part(wrapper) {
+  grid-template-columns: auto var(--sl-size-200) minmax(0, 1fr);
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.static {
+  padding: var(--sl-size-050) var(--sl-size-150);
+}

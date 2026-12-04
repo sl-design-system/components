@@ -137,12 +137,16 @@ export class Menu extends LitElement {
    * any of the menu items in the light DOM into account.
    */
   override focus(): void {
-    this.#rovingTabindexController.focus();
+    if (this.#menuItems.length) {
+      this.#rovingTabindexController.focus();
+    }
   }
 
   /** @internal */
   focusLastItem(): void {
-    this.#rovingTabindexController.focusToElement(this.#menuItems.length - 1);
+    if (this.#menuItems.length) {
+      this.#rovingTabindexController.focusToElement(this.#menuItems.length - 1);
+    }
   }
 
   #onFocusout(event: FocusEvent): void {
@@ -233,7 +237,12 @@ export class Menu extends LitElement {
           if (element instanceof MenuItem) {
             return [element];
           } else {
-            return Array.from(element.querySelectorAll('sl-menu-item'));
+            // A group can contain items with submenus; those descendants belong to the
+            // nested menu, not to the menu receiving this flattened slot.
+            const containingMenu = element.closest('sl-menu');
+            return Array.from(element.querySelectorAll('sl-menu-item')).filter(
+              item => item.closest('sl-menu') === containingMenu
+            );
           }
         })
         .flat(2);

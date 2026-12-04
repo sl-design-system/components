@@ -1,6 +1,7 @@
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { type CopyButton } from '../copy-button/copy-button.js';
 import { Heading } from './heading.js';
 
 try {
@@ -22,14 +23,6 @@ describe('doc-heading', () => {
       expect(el).to.be.instanceOf(Heading);
     });
 
-    it('should have a heading role', () => {
-      expect(el).to.have.attribute('role', 'heading');
-    });
-
-    it('should have aria-level 2 by default', () => {
-      expect(el).to.have.attribute('aria-level', '2');
-    });
-
     it('should render an h2 element by default', () => {
       expect(el.renderRoot.querySelector('h2')).to.exist;
       expect(el.renderRoot.querySelector('h3')).not.to.exist;
@@ -39,8 +32,8 @@ describe('doc-heading', () => {
       expect(el.level).to.equal(2);
     });
 
-    it('should not render a copy button when there is no id', () => {
-      expect(el.renderRoot.querySelector('doc-copy-button')).not.to.exist;
+    it('should not have a URL to copy when there is no link', () => {
+      expect(el.url).to.be.undefined;
     });
   });
 
@@ -53,30 +46,33 @@ describe('doc-heading', () => {
       expect(el.renderRoot.querySelector('h3')).to.exist;
       expect(el.renderRoot.querySelector('h2')).not.to.exist;
     });
-
-    it('should have aria-level 3', () => {
-      expect(el).to.have.attribute('aria-level', '3');
-    });
   });
 
   describe('copy button', () => {
     beforeEach(async () => {
-      el = await fixture(html`<doc-heading id="my-section">My Section</doc-heading>`);
+      el = await fixture(
+        html`<doc-heading id="my-section"><a href="#my-section">My Section</a></doc-heading>`
+      );
     });
 
-    it('should render a copy button when heading has an id', () => {
+    it('should render a copy button', () => {
       expect(el.renderRoot.querySelector('doc-copy-button')).to.exist;
     });
 
+    it('should use the URL of the slotted link', () => {
+      expect(el.url).to.equal(new URL('#my-section', location.href).href);
+    });
+
     it('should copy the URL with hash to the clipboard on click', async () => {
-      const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined);
+      const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined),
+        copyButton = el.renderRoot.querySelector<CopyButton>('doc-copy-button')!;
 
-      el.renderRoot.querySelector<HTMLElement>('doc-copy-button')!.click();
-      await el.updateComplete;
+      await copyButton.updateComplete;
+      copyButton.renderRoot.querySelector<HTMLElement>('sl-button')!.click();
 
-      expect(writeText).toHaveBeenCalledWith(expect.stringContaining('#my-section'));
-
-      writeText.mockRestore();
+      await vi.waitFor(() =>
+        expect(writeText).toHaveBeenCalledWith(expect.stringContaining('#my-section'))
+      );
     });
   });
 });

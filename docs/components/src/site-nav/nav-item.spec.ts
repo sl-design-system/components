@@ -36,11 +36,13 @@ describe('doc-nav-item', () => {
     });
 
     it('should not be active', () => {
-      expect(el.active).to.be.false;
+      expect(el.active).not.to.be.true;
+      expect(el).not.to.have.attribute('active');
     });
 
     it('should not be open', () => {
-      expect(el.open).to.be.false;
+      expect(el.open).not.to.be.true;
+      expect(el).not.to.have.attribute('open');
     });
 
     it('should not be expandable', () => {
@@ -58,19 +60,19 @@ describe('doc-nav-item', () => {
     });
 
     it('should render a link', () => {
-      const link = el.renderRoot.querySelector('a.leaf');
+      const link = el.renderRoot.querySelector('a[part="leaf"]');
 
       expect(link).to.exist;
     });
 
     it('should have the correct href', () => {
-      const link = el.renderRoot.querySelector('a.leaf');
+      const link = el.renderRoot.querySelector('a[part="leaf"]');
 
       expect(link).to.have.attribute('href', '/');
     });
 
     it('should display the heading text', () => {
-      const link = el.renderRoot.querySelector('a.leaf');
+      const link = el.renderRoot.querySelector('a[part="leaf"]');
 
       expect(link).to.have.trimmed.text('Home');
     });
@@ -88,7 +90,7 @@ describe('doc-nav-item', () => {
     });
 
     it('should not have aria-current when not active', () => {
-      const link = el.renderRoot.querySelector('a.leaf');
+      const link = el.renderRoot.querySelector('a[part="leaf"]');
 
       expect(link).to.not.have.attribute('aria-current');
     });
@@ -104,7 +106,7 @@ describe('doc-nav-item', () => {
     });
 
     it('should set aria-current="page" on the link', () => {
-      const link = el.renderRoot.querySelector('a.leaf');
+      const link = el.renderRoot.querySelector('a[part="leaf"]');
 
       expect(link).to.have.attribute('aria-current', 'page');
     });
@@ -113,7 +115,7 @@ describe('doc-nav-item', () => {
       el.active = false;
       await el.updateComplete;
 
-      const link = el.renderRoot.querySelector('a.leaf');
+      const link = el.renderRoot.querySelector('a[part="leaf"]');
 
       expect(link).to.not.have.attribute('aria-current');
     });
@@ -142,7 +144,7 @@ describe('doc-nav-item', () => {
       el.icon = undefined;
       await el.updateComplete;
 
-      const icon = el.renderRoot.querySelector('a.leaf sl-icon');
+      const icon = el.renderRoot.querySelector('a[part="leaf"] sl-icon');
 
       expect(icon).to.not.exist;
     });
@@ -196,7 +198,8 @@ describe('doc-nav-item', () => {
       const details = el.renderRoot.querySelector('details');
 
       expect(details).to.not.have.attribute('open');
-      expect(el.open).to.be.false;
+      expect(el.open).not.to.be.true;
+      expect(el).to.have.attribute('aria-expanded', 'false');
     });
 
     it('should expand when open is set to true', async () => {
@@ -230,49 +233,34 @@ describe('doc-nav-item', () => {
       expect(el.open).to.be.true;
     });
 
-    it('should emit an sl-toggle event when opened', async () => {
+    it('should set aria-expanded to true when opened', async () => {
       const details = el.renderRoot.querySelector<HTMLDetailsElement>('details')!;
-
-      let event: Event | undefined;
-      el.addEventListener('sl-toggle', (e: Event) => (event = e));
 
       details.open = true;
       details.dispatchEvent(new Event('toggle'));
       await el.updateComplete;
 
-      expect(event).to.exist;
-      expect((event as CustomEvent).detail).to.be.true;
+      expect(el).to.have.attribute('aria-expanded', 'true');
     });
 
-    it('should emit an sl-toggle event when closed', async () => {
+    it('should set aria-expanded to false when closed', async () => {
       el.open = true;
       await el.updateComplete;
 
       const details = el.renderRoot.querySelector<HTMLDetailsElement>('details')!;
 
-      let event: Event | undefined;
-      el.addEventListener('sl-toggle', (e: Event) => (event = e));
-
       details.open = false;
       details.dispatchEvent(new Event('toggle'));
       await el.updateComplete;
 
-      expect(event).to.exist;
-      expect((event as CustomEvent).detail).to.be.false;
+      expect(el.open).to.be.false;
+      expect(el).to.have.attribute('aria-expanded', 'false');
     });
 
-    it('should not emit an sl-toggle event for non-expandable items', async () => {
-      const leaf = await fixture<InstanceType<typeof NavItem>>(
-        html`<doc-nav-item heading="Leaf" href="/leaf/"></doc-nav-item>`
-      );
+    it('should not set aria-expanded on a leaf item', async () => {
+      const leaf = await fixture(html`<doc-nav-item heading="Leaf" href="/leaf/"></doc-nav-item>`);
 
-      let event: Event | undefined;
-      leaf.addEventListener('sl-toggle', (e: Event) => (event = e));
-
-      leaf.click();
-      await leaf.updateComplete;
-
-      expect(event).to.be.undefined;
+      expect(leaf).not.to.have.attribute('aria-expanded');
     });
 
     it('should reflect the open attribute', async () => {

@@ -37,8 +37,7 @@ describe('doc-open-issue-count', () => {
     });
 
     it('should render nothing when no issue is set', () => {
-      const count = el.renderRoot.querySelector('.count');
-      expect(count).to.not.exist;
+      expect(el.renderRoot).to.have.trimmed.text('');
     });
   });
 
@@ -48,10 +47,8 @@ describe('doc-open-issue-count', () => {
       el = await fixture(html`<doc-open-issue-count .issue=${42}></doc-open-issue-count>`);
     });
 
-    it('should render the count of open sub-issues', () => {
-      const count = el.renderRoot.querySelector('.count');
-      expect(count).to.exist;
-      expect(count).to.have.trimmed.text('2');
+    it('should render the count of open sub-issues', async () => {
+      await vi.waitFor(() => expect(el.renderRoot).to.have.trimmed.text('2'));
     });
 
     it('should fetch sub-issues from the GitHub API', () => {
@@ -70,10 +67,8 @@ describe('doc-open-issue-count', () => {
       el = await fixture(html`<doc-open-issue-count .issue=${10}></doc-open-issue-count>`);
     });
 
-    it('should render 0 open sub-issues', () => {
-      const count = el.renderRoot.querySelector('.count');
-      expect(count).to.exist;
-      expect(count).to.have.trimmed.text('0');
+    it('should render 0 open sub-issues', async () => {
+      await vi.waitFor(() => expect(el.renderRoot).to.have.trimmed.text('0'));
     });
   });
 
@@ -83,10 +78,8 @@ describe('doc-open-issue-count', () => {
       el = await fixture(html`<doc-open-issue-count .issue=${99}></doc-open-issue-count>`);
     });
 
-    it('should render 0', () => {
-      const count = el.renderRoot.querySelector('.count');
-      expect(count).to.exist;
-      expect(count).to.have.trimmed.text('0');
+    it('should render 0', async () => {
+      await vi.waitFor(() => expect(el.renderRoot).to.have.trimmed.text('0'));
     });
   });
 
@@ -96,9 +89,11 @@ describe('doc-open-issue-count', () => {
       el = await fixture(html`<doc-open-issue-count .issue=${1}></doc-open-issue-count>`);
     });
 
-    it('should render nothing on error', () => {
-      const count = el.renderRoot.querySelector('.count');
-      expect(count).to.not.exist;
+    it('should render nothing on error', async () => {
+      await new Promise(resolve => setTimeout(resolve));
+      await el.updateComplete;
+
+      expect(el.renderRoot).to.have.trimmed.text('');
     });
   });
 
@@ -108,9 +103,11 @@ describe('doc-open-issue-count', () => {
       el = await fixture(html`<doc-open-issue-count .issue=${1}></doc-open-issue-count>`);
     });
 
-    it('should render nothing on network failure', () => {
-      const count = el.renderRoot.querySelector('.count');
-      expect(count).to.not.exist;
+    it('should render nothing on network failure', async () => {
+      await new Promise(resolve => setTimeout(resolve));
+      await el.updateComplete;
+
+      expect(el.renderRoot).to.have.trimmed.text('');
     });
   });
 
@@ -123,10 +120,7 @@ describe('doc-open-issue-count', () => {
     it('should re-fetch when the issue number changes', async () => {
       mockSubIssues([{ state: 'open' }, { state: 'open' }, { state: 'open' }]);
       el.issue = 2;
-      await el.updateComplete;
-
-      const count = el.renderRoot.querySelector('.count');
-      expect(count).to.have.trimmed.text('3');
+      await vi.waitFor(() => expect(el.renderRoot).to.have.trimmed.text('3'));
     });
   });
 });

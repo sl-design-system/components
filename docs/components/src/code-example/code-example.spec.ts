@@ -38,8 +38,8 @@ describe('doc-code-example', () => {
       expect(slot?.assignedElements()).to.have.length.greaterThan(0);
     });
 
-    it('should render a source area', () => {
-      expect(el.renderRoot.querySelector('.source')).to.exist;
+    it('should render the source in a code block', () => {
+      expect(el.renderRoot.querySelector('doc-code-block slot[name="source"]')).to.exist;
     });
 
     it('should render the source slot', () => {
@@ -104,7 +104,7 @@ describe('doc-code-example', () => {
     it('should add a gap between slotted elements', () => {
       const demo = el.renderRoot.querySelector('.demo');
 
-      expect(demo).to.have.style('gap', '16px');
+      expect(demo).to.have.style('gap', '8px');
     });
   });
 

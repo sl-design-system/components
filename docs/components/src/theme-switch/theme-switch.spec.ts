@@ -41,10 +41,15 @@ describe('doc-theme-switch', () => {
       expect(switchEl).to.have.attribute('icon-on', 'fas-moon-stars');
     });
 
-    it('should have an aria-label on the switch', () => {
-      const switchEl = el.renderRoot.querySelector('sl-switch');
+    it('should label the switch', async () => {
+      const switchEl = el.renderRoot.querySelector<Switch>('sl-switch')!;
+      await switchEl.updateComplete;
 
-      expect(switchEl).to.have.attribute('aria-label', 'Switch between light and dark mode');
+      // The switch forwards its aria-label to the native input inside it
+      expect(switchEl.renderRoot.querySelector('input')).to.have.attribute(
+        'aria-label',
+        'Switch between light and dark mode'
+      );
     });
 
     it('should set the data-color-scheme attribute on the document', () => {

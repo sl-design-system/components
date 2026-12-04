@@ -1,6 +1,6 @@
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { type LitElement, html } from 'lit';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { Search: SearchClass } = await import('./search.js');
 
@@ -75,6 +75,21 @@ describe('doc-search', () => {
   });
 
   describe('show', () => {
+    /** Waits until the (failed) search index fetch is done and the start content is shown. */
+    const waitForIndex = async (): Promise<void> => {
+      await vi.waitFor(() => expect((el as LitElement & { loading: boolean }).loading).to.be.false);
+      await el.updateComplete;
+    };
+
+    beforeEach(() => {
+      // Don't fetch the real index; the start content is shown once loading is done
+      vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('No search index in tests'));
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
     it('should open the dialog', () => {
       (el as LitElement & { show(): void }).show();
 
@@ -94,7 +109,7 @@ describe('doc-search', () => {
       localStorage.setItem('sl-docs-recent-searches', JSON.stringify(pages));
 
       (el as LitElement & { show(): void }).show();
-      await el.updateComplete;
+      await waitForIndex();
 
       const options = Array.from(el.renderRoot.querySelectorAll('.recent [role="option"]'));
       expect(
@@ -141,7 +156,7 @@ describe('doc-search', () => {
       await el.updateComplete;
 
       search.show();
-      await el.updateComplete;
+      await waitForIndex();
 
       expect(field.value).to.equal('');
       expect(search.query).to.equal('');
@@ -283,10 +298,12 @@ describe('doc-search', () => {
       expect(el.renderRoot.querySelector('.options .heading')).not.to.exist;
     });
 
-    it('should highlight the query in the title', () => {
-      const mark = el.renderRoot.querySelector('[role="option"] mark');
+    it('should highlight the query in the title, keeping its case', () => {
+      const marks = Array.from(
+        el.renderRoot.querySelectorAll('[role="option"] .option-title mark')
+      );
 
-      expect(mark?.textContent).to.equal('Butt');
+      expect(marks.map(mark => mark.textContent)).to.deep.equal(['butt', 'Butt', 'Butt']);
     });
 
     it('should show the status of a component', () => {

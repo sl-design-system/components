@@ -40,11 +40,11 @@ describe('doc-command-palette', () => {
       expect(el.renderRoot.querySelector('sl-search-field')).not.to.exist;
     });
 
-    it('should render a legend with keyboard hints', () => {
-      const legend = el.renderRoot.querySelector('.legend');
+    it('should render a footer with keyboard hints', () => {
+      const footer = el.renderRoot.querySelector('footer');
 
-      expect(legend).to.exist;
-      expect(legend!.querySelectorAll('kbd').length).to.be.greaterThan(0);
+      expect(footer).to.exist;
+      expect(footer!.querySelectorAll('kbd').length).to.be.greaterThan(0);
     });
 
     it('should open when show() is called and focus the input', async () => {

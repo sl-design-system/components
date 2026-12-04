@@ -34,7 +34,7 @@ export class EventEmitter<T extends CustomEvent> {
   }
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export function event(options?: EventOptions): any {
   return decorateProperty({
     descriptor: (key: PropertyKey) => {

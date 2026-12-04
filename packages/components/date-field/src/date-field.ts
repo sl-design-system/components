@@ -67,7 +67,7 @@ export class DateField extends FormControlMixin(ScopedElementsMixin(DateInput)) 
   static override styles: CSSResultGroup = [DateInput.styles, styles];
 
   /** Events controller. */
-  // eslint-disable-next-line no-unused-private-class-members
+  // oxlint-disable-next-line no-unused-private-class-members
   #events = new EventsController(this, {
     click: this.#onClick
   });

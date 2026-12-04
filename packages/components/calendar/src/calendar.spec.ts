@@ -1331,7 +1331,7 @@ describe('sl-calendar', () => {
 
     it('should keep February visible when changing from a leap year to a non-leap year', async () => {
       const selected = new Date(2024, 1, 29),
-        onChange = vi.fn();
+        onChange = vi.fn<(event: Event) => void>();
 
       el = await fixture(
         html`<sl-calendar .selected=${selected} @sl-change=${onChange}></sl-calendar>`

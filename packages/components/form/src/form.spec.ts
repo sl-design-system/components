@@ -518,16 +518,15 @@ describe('sl-form', () => {
       await new Promise(resolve => setTimeout(resolve, 50));
 
       const checkbox = el.querySelector<
-          HTMLElement & {
-            checked?: boolean;
-            showValidity?: string;
-            updateComplete: Promise<boolean>;
-          }
-        >('sl-checkbox[name="checkbox"]')!,
-        label = checkbox.querySelector('label')!;
+        HTMLElement & {
+          checked?: boolean;
+          showValidity?: string;
+          updateComplete: Promise<boolean>;
+        }
+      >('sl-checkbox[name="checkbox"]')!;
 
-      await userEvent.click(label);
-      await userEvent.click(label);
+      await userEvent.click(checkbox);
+      await userEvent.click(checkbox);
       await userEvent.click(document.body);
       await new Promise(resolve => requestAnimationFrame(resolve));
       await checkbox.updateComplete;
@@ -553,11 +552,10 @@ describe('sl-form', () => {
       const checkboxGroup = el.querySelector<
           HTMLElement & { showValidity?: string; updateComplete: Promise<boolean> }
         >('sl-checkbox-group[name="checkboxGroup"]')!,
-        checkbox = checkboxGroup.querySelector('sl-checkbox')!,
-        label = checkbox.querySelector('label')!;
+        checkbox = checkboxGroup.querySelector('sl-checkbox')!;
 
-      await userEvent.click(label);
-      await userEvent.click(label);
+      await userEvent.click(checkbox);
+      await userEvent.click(checkbox);
       await userEvent.click(document.body);
       await new Promise(resolve => requestAnimationFrame(resolve));
       await checkboxGroup.updateComplete;

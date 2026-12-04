@@ -39,8 +39,6 @@ export type TreeNodeContextMenu<T> = (node: TreeDataSourceNode<T>) => Menu | und
 
 export type TreeNodeType = 'node' | 'placeholder' | 'skeleton';
 
-let nextCheckboxId = 0;
-
 /**
  * A tree node component. Used to represent a node in a tree. This component is not public API and
  * is used internally by `<sl-tree>`.
@@ -68,8 +66,6 @@ export class TreeNode<T = any> extends ScopedElementsMixin(LitElement) {
     click: this.#onClick,
     keydown: this.#onKeydown
   });
-
-  #checkboxInputId = `sl-tree-node-checkbox-${nextCheckboxId++}`;
 
   /** @internal Emits when the checked state of the checkbox changes. */
   @event({ name: 'sl-change' }) changeEvent!: EventEmitter<SlChangeEvent<boolean>>;
@@ -201,7 +197,6 @@ export class TreeNode<T = any> extends ScopedElementsMixin(LitElement) {
     }
   }
 
-  /* eslint-disable slds/checkbox-has-label -- internal sl-checkbox uses slotted input + label to provide its accessible name */
   override render(): TemplateResult {
     return html`
       <sl-indent-guides
@@ -248,19 +243,10 @@ export class TreeNode<T = any> extends ScopedElementsMixin(LitElement) {
                       ?disabled=${this.disabled}
                       exportparts="label"
                       part="checkbox"
-                      size="sm">
-                      <input
-                        id=${this.#checkboxInputId}
-                        slot="input"
-                        tabindex="-1"
-                        type="checkbox" />
-                      <label
-                        id=${`${this.#checkboxInputId}-label`}
-                        for=${this.#checkboxInputId}
-                        slot="label"
-                        ><slot></slot
-                      ></label>
-                    </sl-checkbox>
+                      size="sm"
+                      tabindex="-1"
+                      ><slot></slot
+                    ></sl-checkbox>
                   `
                 : html`
                     <div part="content">
@@ -277,7 +263,6 @@ export class TreeNode<T = any> extends ScopedElementsMixin(LitElement) {
       </div>
     `;
   }
-  /* eslint-enable slds/checkbox-has-label */
 
   toggle(expanded = !this.expanded): void {
     this.expanded = expanded;

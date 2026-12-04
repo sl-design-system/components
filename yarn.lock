@@ -4847,6 +4847,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@microsoft/focusgroup-polyfill@npm:^1.6.0":
+  version: 1.6.0
+  resolution: "@microsoft/focusgroup-polyfill@npm:1.6.0"
+  checksum: 10c0/77d9734353fcdcd7e8010527147ccb70c6c097ca03bac2d4a60efb108ac62119551a8f65deed857f16df3803f07a1926fd90839380ea708d55f3f7712bbb107a
+  languageName: node
+  linkType: hard
+
 "@modelcontextprotocol/sdk@npm:1.29.0":
   version: 1.29.0
   resolution: "@modelcontextprotocol/sdk@npm:1.29.0"
@@ -7943,6 +7950,7 @@ __metadata:
     "@custom-elements-manifest/analyzer": "npm:^0.11.0"
     "@faker-js/faker": "npm:^10.5.0"
     "@lit/localize-tools": "npm:^0.8.2"
+    "@microsoft/focusgroup-polyfill": "npm:^1.6.0"
     "@oddbird/css-anchor-positioning": "npm:0.10.1"
     "@playwright/test": "npm:^1.62.1"
     "@storybook/addon-a11y": "npm:^10.5.10"

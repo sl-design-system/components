@@ -18,7 +18,11 @@ declare global {
   }
 }
 
-/** A grid column that can be used to select items in the grid. */
+/**
+ * A grid column that can be used to select items in the grid.
+ *
+ * @customElement sl-grid-selection-column
+ */
 // oxlint-disable-next-line typescript/no-explicit-any
 export class GridSelectionColumn<T = any> extends GridColumn<T> {
   /** Counter used to generate unique ids for the hidden row labels. */

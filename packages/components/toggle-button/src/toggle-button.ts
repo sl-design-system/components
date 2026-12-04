@@ -33,9 +33,8 @@ export type ToggleButtonShape = 'rect' | 'pill';
 export type ToggleButtonSize = 'sm' | 'md' | 'lg';
 
 /**
- * A button that lets the user toggle between two states.
- *
- * @element sl-toggle-button
+ * @customElement sl-toggle-button
+ * @summary Lets the user toggle between two states.
  *
  * @slot - The icon shown in the default state of the button
  * @slot pressed - The icon shown in the pressed state of the button

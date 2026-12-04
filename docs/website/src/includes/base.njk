@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+{% if hasGeneratedTitle == undefined %}{% set hasGeneratedTitle = true %}{% endif %}
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ title }} | SL Design System</title>
+  {% if description %}<meta name="description" content="{{ description }}">{% endif %}
+  <script type="importmap">
+    {
+      "imports": {
+        "@sl-design-system/message-dialog": "/js/main.js",
+        "@sl-design-system/tree": "/js/main.js"
+      }
+    }
+  </script>
+  <script>
+    (function() {
+      // Light only: sl-ecosystem doesn't define its dark mode tokens yet.
+      const scheme = 'light';
+      document.documentElement.setAttribute('data-color-scheme', scheme);
+      // The theme switches its color tokens with a `--color-scheme` style query.
+      document.documentElement.style.setProperty('--color-scheme', scheme);
+    })();
+  </script>
+  <link rel="stylesheet" href="/theme/fonts.css">
+  <link rel="stylesheet" href="/theme/theme.css">
+  <link rel="stylesheet" href="/theme/global.css">
+  <link rel="stylesheet" href="/css/main.css">
+</head>
+<body>
+  {% block body %}
+  <div class="site-layout">
+    {% if hasSidebar %}
+    <doc-sidebar>
+      {% include "sidebar.njk" %}
+    </doc-sidebar>
+    {% endif %}
+
+    <main class="content">
+      {% include "breadcrumbs.njk" %}
+
+      {% block header %}
+      {% if hasGeneratedTitle %}
+      <h1 class="title">{{ title }}</h1>
+      {% endif %}
+      {% endblock %}
+
+      {% block beforeContent %}{% endblock %}
+
+      {% if hasTableOfContents and inlineToc !== false %}
+      <doc-page-toc collapsible></doc-page-toc>
+      {% endif %}
+
+      {% block content %}
+      {{ content | safe }}
+      {% endblock %}
+
+      {% block afterContent %}{% endblock %}
+    </main>
+
+    {% if hasTableOfContents %}
+    <doc-page-toc></doc-page-toc>
+    {% endif %}
+  </div>
+  {% endblock %}
+
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+{#
+  A component category, such as Actions or Form: the intro from the page's content, followed by a
+  card for every component page in the category (the pages whose navigation parent is this page).
+#}
+{% set hasSidebar = true %}
+{% set hasGeneratedTitle = false %}
+{% extends "../includes/base.njk" %}
+
+{% block header %}
+<header class="category-header">
+  <h1 class="title">{{ title }}</h1>
+</header>
+{% endblock %}
+
+{% block content %}
+{% set cards = collections.componentCatalog | inCategory(eleventyNavigation.key) %}
+
+<div class="category-intro">{{ content | safe }}</div>
+
+<p class="category-count">{{ cards | length }} {{ 'component' if cards | length == 1 else 'components' }}</p>
+
+<ul class="component-cards category-cards">
+  {% for card in cards %}
+  <li>{% include "component-card.njk" %}</li>
+  {% endfor %}
+</ul>
+{% endblock %}

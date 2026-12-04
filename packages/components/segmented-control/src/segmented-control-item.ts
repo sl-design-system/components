@@ -36,7 +36,9 @@ declare global {
  * </sl-segmented-control>
  * ```
  *
- * @slot default - The label of the option.
+ * @customElement sl-segmented-control-item
+ *
+ * @slot - The label of the option.
  * @slot icon - The icon shown before the label.
  * @slot selected-icon - The icon shown instead of the `icon` when the option is selected.
  */

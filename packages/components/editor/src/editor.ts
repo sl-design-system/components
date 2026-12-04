@@ -27,6 +27,7 @@ declare global {
   }
 }
 
+/** @customElement sl-editor */
 export class Editor extends FormControlMixin(ElementInternalsMixin(LitElement)) {
   /** @internal */
   static formAssociated = true;

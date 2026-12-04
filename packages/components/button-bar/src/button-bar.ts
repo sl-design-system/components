@@ -21,9 +21,8 @@ declare global {
 export type ButtonBarAlign = 'start' | 'center' | 'end' | 'space-between';
 
 /**
- * Groups buttons together in a bar separated by whitespace.
- *
- * @element sl-button-bar
+ * @customElement sl-button-bar
+ * @summary Groups buttons together in a bar separated by whitespace.
  *
  * @slot - Buttons to be grouped in the bar.
  *

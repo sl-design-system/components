@@ -42,6 +42,8 @@ declare global {
 /**
  * A calendar component for displaying and selecting dates.
  *
+ * @customElement sl-calendar
+ *
  * @csspart in-range - A day between the start and end of a selected range.
  * @csspart range-end - The last day in a selected range.
  * @csspart range-month-end - A range bridge fading out at the end of a month.

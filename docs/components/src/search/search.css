@@ -1,0 +1,539 @@
+/* stylelint-disable custom-property-pattern */
+
+:host {
+  container-type: inline-size;
+  display: block;
+}
+
+/* The compact button is always icon only, and size containment would collapse it to 0 width. */
+:host([compact]) {
+  container-type: normal;
+}
+
+button {
+  align-items: center;
+  background: var(--sl-color-background-input-plain);
+  border: var(--sl-size-borderWidth-default) solid var(--sl-color-border-input);
+  border-radius: var(--sl-size-borderRadius-default);
+  box-sizing: border-box;
+  color: var(--sl-color-foreground-subtlest);
+  cursor: pointer;
+  display: flex;
+  font: inherit;
+  gap: var(--sl-size-100);
+  inline-size: 100%;
+  outline: transparent solid var(--sl-size-borderWidth-focusRing);
+  outline-offset: var(--sl-size-outlineOffset-default);
+  padding-block: calc(var(--sl-size-100) - var(--sl-size-borderWidth-default));
+  padding-inline: calc(var(--sl-size-150) - var(--sl-size-borderWidth-default));
+
+  &:hover {
+    background: color-mix(
+      in srgb,
+      var(--sl-color-background-input-plain),
+      var(--sl-color-background-input-interactive)
+        calc(100% * var(--sl-opacity-interactive-plain-hover))
+    );
+  }
+
+  &:focus-visible {
+    outline-color: var(--sl-color-border-focused);
+  }
+
+  sl-icon {
+    color: var(--sl-color-foreground-plain);
+    font-size: var(--sl-size-200);
+  }
+
+  span {
+    flex: 1;
+    text-align: start;
+  }
+
+  kbd {
+    background: var(--sl-elevation-surface-raised-sunken);
+    border: var(--sl-size-borderWidth-default) solid var(--sl-color-border-default);
+    border-radius: var(--sl-size-borderRadius-sm);
+    font: var(--sl-text-body-sm);
+    line-height: 1;
+    padding: var(--sl-size-050) var(--sl-size-100);
+  }
+}
+
+/*
+ * The dialog covers the whole viewport, so it catches all scrolling: as a scroll container with
+ * `overscroll-behavior: contain` the page behind it doesn't scroll. The panel is the `.container`.
+ */
+dialog {
+  background: transparent;
+  block-size: 100dvh;
+  border: 0;
+  box-sizing: border-box;
+  inline-size: 100dvw;
+  margin: 0;
+  max-block-size: none;
+  max-inline-size: none;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 12vh var(--sl-size-300) var(--sl-size-300);
+
+  &[open] {
+    align-items: flex-start;
+    display: flex;
+    justify-content: center;
+
+    &::backdrop {
+      backdrop-filter: blur(3px);
+      background: var(--sl-color-blanket-plain);
+      opacity: 1;
+
+      @starting-style {
+        opacity: 0;
+      }
+    }
+  }
+
+  /*
+   * The dark theme's `--sl-color-blanket-plain` is based on `grey-900`, which is white in the
+   * dark palette, so it lightens the page instead of dimming it. Dim with black until it's fixed.
+   */
+  :host-context([data-color-scheme='dark']) &[open]::backdrop {
+    background: color-mix(in srgb, black calc(var(--sl-opacity-moderate) * 100%), transparent);
+  }
+
+  &::backdrop {
+    opacity: 0;
+    transition: opacity 0.2s ease-in-out;
+    transition-behavior: allow-discrete;
+  }
+}
+
+.container {
+  background: var(--sl-elevation-surface-raised-default);
+  border: var(--sl-size-borderWidth-default) solid var(--sl-color-border-plain);
+  border-radius: var(--sl-size-200);
+  box-shadow: var(--sl-elevation-shadow-overlay);
+  display: flex;
+  flex-direction: column;
+  inline-size: min(680px, 100%);
+  max-block-size: 76dvh;
+  overflow: hidden;
+}
+
+/* Icon-only button, e.g. in the top bar on small screens. */
+button.compact {
+  background: transparent;
+  block-size: calc(var(--sl-size-500) + var(--sl-size-050));
+  border: 0;
+  inline-size: calc(var(--sl-size-500) + var(--sl-size-050));
+  justify-content: center;
+  outline-offset: calc(var(--sl-size-borderWidth-focusRing) * -1);
+  padding: 0;
+
+  &:hover {
+    background: color-mix(
+      in srgb,
+      transparent,
+      var(--sl-color-background-secondary-interactive-plain)
+        calc(100% * var(--sl-opacity-interactive-plain-hover))
+    );
+  }
+
+  sl-icon {
+    font-size: var(--sl-size-250);
+  }
+}
+
+.field {
+  align-items: center;
+  border-block-end: var(--sl-size-borderWidth-default) solid var(--sl-color-border-plain);
+  display: flex;
+  flex: none;
+  gap: var(--sl-size-050);
+  padding: var(--sl-size-150) var(--sl-size-100) var(--sl-size-150) var(--sl-size-200);
+}
+
+sl-search-field {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+button.cancel {
+  background: transparent;
+  border: 0;
+  border-radius: var(--sl-size-borderRadius-default);
+  color: var(--sl-color-foreground-accent-blue-bold);
+  display: inline-flex;
+  flex: none;
+  font-weight: var(--sl-text-typeset-fontWeight-semibold);
+  inline-size: auto;
+  min-block-size: calc(var(--sl-size-500) + var(--sl-size-050));
+  outline-offset: calc(var(--sl-size-borderWidth-focusRing) * -1);
+  padding: 0 var(--sl-size-150);
+
+  &:hover {
+    background: color-mix(
+      in srgb,
+      transparent,
+      var(--sl-color-background-secondary-interactive-plain)
+        calc(100% * var(--sl-opacity-interactive-plain-hover))
+    );
+  }
+}
+
+.body {
+  flex: 1;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-block-end: var(--sl-size-150);
+}
+
+.message {
+  color: var(--sl-color-foreground-subtle);
+  font: var(--sl-text-body-md);
+  margin: 0;
+  padding: var(--sl-size-300) var(--sl-size-250);
+}
+
+.filters {
+  box-sizing: border-box;
+  max-inline-size: 100%;
+  overflow-x: auto;
+  padding: var(--sl-size-175) var(--sl-size-250) var(--sl-size-075);
+  scrollbar-width: none;
+
+  sl-toggle-button {
+    flex: none;
+  }
+
+  sl-badge {
+    margin-inline-start: var(--sl-size-075);
+  }
+}
+
+/* Section headings, both the `<h2>`s and the group rows in the results. */
+.heading {
+  color: var(--sl-color-foreground-subtle);
+  font: var(--sl-text-body-sm);
+  font-weight: var(--sl-text-typeset-fontWeight-semibold);
+  letter-spacing: 0.06em;
+  margin: 0;
+  padding: var(--sl-size-200) var(--sl-size-250) var(--sl-size-100);
+  text-transform: uppercase;
+}
+
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sl-size-025);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Without section headings, keep the results clear of the filters (or the field on small screens). */
+.results {
+  padding-block-start: var(--sl-size-100);
+}
+
+[role='option'],
+.jump a {
+  align-items: center;
+  border-radius: var(--sl-size-125);
+  color: var(--sl-color-foreground-default);
+  cursor: pointer;
+  display: flex;
+  gap: var(--sl-size-175);
+  text-decoration: none;
+}
+
+[role='option'] {
+  margin-inline: var(--sl-size-100);
+  padding: var(--sl-size-125) var(--sl-size-150);
+
+  &.active {
+    background: var(--sl-color-background-selected-subtlest);
+  }
+}
+
+.tile {
+  align-items: center;
+  background: var(--sl-color-background-accent-grey-subtle);
+  block-size: var(--sl-size-450);
+  border-radius: var(--sl-size-125);
+  color: var(--sl-color-foreground-default);
+  display: inline-flex;
+  flex: none;
+  inline-size: var(--sl-size-450);
+  justify-content: center;
+
+  sl-icon {
+    font-size: calc(var(--sl-size-200) + var(--sl-size-025));
+  }
+}
+
+.option-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sl-size-025);
+  min-inline-size: 0;
+}
+
+.option-heading {
+  align-items: center;
+  display: flex;
+  gap: var(--sl-size-100);
+}
+
+.option-title {
+  font: var(--sl-text-body-md);
+  font-weight: var(--sl-text-typeset-fontWeight-semibold);
+
+  &.code {
+    font-family: ui-monospace, monospace;
+    font-size: 0.9em;
+    font-weight: var(--sl-text-typeset-fontWeight-semibold);
+  }
+}
+
+mark {
+  background: var(--sl-color-background-accent-orange-subtle);
+  border-radius: var(--sl-size-borderRadius-sm);
+  color: inherit;
+  padding-inline: 1px;
+}
+
+.option-description,
+.option-path,
+.option-meta,
+.option-open {
+  color: var(--sl-color-foreground-subtle);
+  font: var(--sl-text-body-sm);
+}
+
+.option-meta {
+  color: var(--sl-color-foreground-subtlest);
+}
+
+.option-description {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The path is shown in the results only on small screens; the category is on the right. */
+.options .option-path {
+  display: none;
+}
+
+.option-trailing {
+  flex: none;
+}
+
+.option-open {
+  align-items: center;
+  color: var(--sl-color-foreground-accent-blue-bold);
+  display: none;
+  gap: var(--sl-size-075);
+}
+
+.active {
+  .option-meta {
+    display: none;
+  }
+
+  .option-open {
+    display: inline-flex;
+  }
+}
+
+.jump {
+  display: grid;
+  gap: var(--sl-size-125);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0 var(--sl-size-250);
+
+  a {
+    border: var(--sl-size-borderWidth-default) solid var(--sl-color-border-plain);
+    outline: transparent solid var(--sl-size-borderWidth-focusRing);
+    outline-offset: var(--sl-size-outlineOffset-default);
+    padding: var(--sl-size-150);
+
+    &:hover {
+      background: var(--sl-color-background-selected-subtlest);
+    }
+
+    &:focus-visible {
+      outline-color: var(--sl-color-border-focused);
+    }
+  }
+
+  .tile {
+    block-size: var(--sl-size-500);
+    inline-size: var(--sl-size-500);
+  }
+}
+
+kbd {
+  align-items: center;
+  background: var(--sl-elevation-surface-raised-default);
+  border: var(--sl-size-borderWidth-default) solid var(--sl-color-border-plain);
+  border-block-end-width: 2px;
+  border-radius: var(--sl-size-075);
+  box-sizing: border-box;
+  color: var(--sl-color-foreground-default);
+  display: inline-flex;
+  font: var(--sl-text-body-sm);
+  font-weight: var(--sl-text-typeset-fontWeight-semibold);
+  justify-content: center;
+  line-height: 1;
+  min-block-size: 22px;
+  min-inline-size: 22px;
+  padding: 0 var(--sl-size-075);
+}
+
+.footer {
+  align-items: center;
+  background: var(--sl-elevation-surface-base-default);
+  border-block-start: var(--sl-size-borderWidth-default) solid var(--sl-color-border-plain);
+  color: var(--sl-color-foreground-subtle);
+  display: flex;
+  flex: none;
+  font: var(--sl-text-body-sm);
+  gap: var(--sl-size-250);
+  padding: var(--sl-size-150) var(--sl-size-250);
+
+  span {
+    align-items: center;
+    display: inline-flex;
+    gap: var(--sl-size-075);
+  }
+
+  .count {
+    margin-inline-start: auto;
+  }
+}
+
+/* Small screens: the search takes over the whole screen. */
+@media (width < 640px) {
+  dialog {
+    padding: 0;
+  }
+
+  .container {
+    background: var(--sl-elevation-surface-base-default);
+    block-size: 100%;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    max-block-size: none;
+  }
+
+  .field {
+    padding: var(--sl-size-100) var(--sl-size-050) var(--sl-size-100) var(--sl-size-150);
+  }
+
+  .body {
+    padding-block-end: var(--sl-size-200);
+  }
+
+  .heading {
+    padding-inline: var(--sl-size-200);
+  }
+
+  h2.heading {
+    padding-block-start: var(--sl-size-250);
+  }
+
+  .options {
+    gap: 0;
+  }
+
+  [role='option'] {
+    align-items: flex-start;
+    border-radius: 0;
+    gap: var(--sl-size-150);
+    margin: 0;
+    padding: var(--sl-size-125) var(--sl-size-200);
+
+    .tile {
+      block-size: var(--sl-size-400);
+      inline-size: var(--sl-size-400);
+    }
+  }
+
+  .options {
+    .option-title {
+      color: var(--sl-color-foreground-accent-blue-bold);
+    }
+
+    .option-description {
+      color: var(--sl-color-foreground-default);
+    }
+
+    .option-path {
+      display: block;
+    }
+
+    sl-badge,
+    .option-trailing {
+      display: none;
+    }
+  }
+
+  /* The "Jump to" links are a single column, title above description. */
+  .jump a {
+    align-items: center;
+    min-block-size: 56px;
+    padding: var(--sl-size-075) var(--sl-size-200);
+
+    .option-text {
+      align-items: stretch;
+      flex-direction: column;
+      gap: 0;
+    }
+  }
+
+  .option-path {
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  .jump {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    padding: 0;
+
+    a {
+      border: 0;
+      border-radius: 0;
+      outline-offset: calc(var(--sl-size-borderWidth-focusRing) * -1);
+    }
+
+    .tile {
+      block-size: var(--sl-size-400);
+      inline-size: var(--sl-size-400);
+    }
+  }
+}
+
+/* When there is no room for the text, show only the icon */
+@container (inline-size < 120px) {
+  button {
+    aspect-ratio: 1;
+    background: transparent;
+    border-color: transparent;
+    justify-content: center;
+    padding: 0;
+
+    span,
+    kbd {
+      display: none;
+    }
+  }
+}

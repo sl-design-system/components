@@ -56,7 +56,9 @@ export type SegmentedControlSize = 'md' | 'lg';
  *
  * The control is a single tab stop, use the left and right arrow keys to move between options.
  *
- * @slot default - The `sl-segmented-control-item` elements.
+ * @customElement sl-segmented-control
+ *
+ * @slot - The `sl-segmented-control-item` elements.
  * @csspart select - The `sl-select` that is shown when the options don't fit. Use it to change the
  *   width of the select, for example to let it fill the full width of the control.
  */

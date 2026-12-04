@@ -40,6 +40,8 @@ const priorAriaHidden = new WeakMap<HTMLElement, string | null>();
 /**
  * A checkbox with 3 states; unchecked, checked and intermediate.
  *
+ * @customElement sl-checkbox
+ *
  * @csspart outer - The outer container of the checkbox.
  * @csspart inner - The inner container of the checkbox.
  * @csspart content - The container for the label and description.
@@ -47,7 +49,7 @@ const priorAriaHidden = new WeakMap<HTMLElement, string | null>();
  * @csspart description - The description of the checkbox.
  * @csspart tooltip - The tooltip element shown when tooltip property is set.
  *
- * @slot default - Text label of the checkbox. Technically there are no limits what can be put here; text, images, icons etc.
+ * @slot - Text label of the checkbox. Technically there are no limits what can be put here; text, images, icons etc.
  * @slot description - Description text shown below the label.
  * @slot input - The slot for the input element
  * @slot infotip - The slot for the infotip element

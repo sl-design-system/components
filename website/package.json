@@ -5,12 +5,11 @@
   "private": true,
   "repository": {
     "type": "git",
-    "url": "https://github.com/sl-design-system/components.git",
+    "url": "https://github.com/sl-design-system/components",
     "directory": "website"
   },
   "type": "module",
   "main": "index.js",
-  "customElements": "src/_data/custom-elements/custom-elements.json",
   "scripts": {
     "build": "wireit",
     "lint": "wireit",
@@ -19,7 +18,7 @@
   },
   "wireit": {
     "analyze": {
-      "command": "cem analyze",
+      "command": "custom-elements-manifest analyze",
       "files": [
         "../packages/components/**/*.ts",
         "!../packages/components/**/*.{d,spec,stories}.ts",
@@ -165,8 +164,6 @@
     "@11ty/eleventy-img": "^4.0.2",
     "@11ty/eleventy-navigation": "^0.3.5",
     "@11ty/eleventy-plugin-syntaxhighlight": "^5.0.0",
-    "@custom-elements-manifest/analyzer": "^0.11.0",
-    "@custom-elements-manifest/to-markdown": "^0.1.0",
     "@fortawesome/free-brands-svg-icons": "^7.3.0",
     "@fortawesome/pro-regular-svg-icons": "^7.2.0",
     "@fortawesome/pro-solid-svg-icons": "^7.2.0",

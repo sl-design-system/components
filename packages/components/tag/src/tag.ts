@@ -35,7 +35,8 @@ export type TagVariant = 'neutral' | 'info';
  * <sl-tag>Tag label</sl-tag>
  * ```
  *
- * @slot default - The tag label.
+ * @customElement sl-tag
+ * @slot - The tag label.
  *
  * @csspart label - The wrapper around the tag label.
  * @csspart button - The remove button.

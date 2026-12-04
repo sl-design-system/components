@@ -31,6 +31,8 @@ const priorAriaHidden = new WeakMap<HTMLElement, string | null>();
 /**
  * A radio button with 2 states; unchecked and checked.
  *
+ * @customElement sl-radio
+ *
  * @csspart svg - The svg element that contains the radio button circle.
  * @csspart box - The box element that contains the radio button background and border.
  * @csspart wrapper - The wrapper element that carries the radio role.
@@ -39,11 +41,10 @@ const priorAriaHidden = new WeakMap<HTMLElement, string | null>();
  * @csspart description - The description of the radio button.
  * @csspart tooltip - The tooltip element shown when tooltip property is set.
  *
- * @slot default - Text label of the radio button. Technically there are no limits what can be put here; text, images, icons etc.
+ * @slot - Text label of the radio button. Technically there are no limits what can be put here; text, images, icons etc.
  * @slot description - Description text shown below the label.
  * @slot infotip - The slot for the infotip element
  */
-
 // oxlint-disable-next-line typescript/no-explicit-any
 export class Radio<T = any> extends ScopedElementsMixin(LitElement) {
   /** @internal */

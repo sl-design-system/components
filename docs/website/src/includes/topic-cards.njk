@@ -1,0 +1,14 @@
+{#-
+  Cards for the topic pages of a component that is documented across several pages (such as Grid):
+  the pages whose navigation parent is the current page, with the icon and summary from their
+  `topic` front matter. This is included from Markdown, so the output has no blank lines: a blank
+  line would end the HTML block.
+-#}
+<ul class="component-cards topic-cards">
+{%- for entry in collections.all | eleventyNavigation(eleventyNavigation.key) %}
+<li><a class="component-card topic-card" href="{{ entry.url }}">
+{%- if entry.data.topic.icon %}<span class="topic-card-icon"><sl-icon name="far-{{ entry.data.topic.icon }}"></sl-icon></span>{% endif -%}
+<span class="topic-card-text"><span class="component-card-name">{{ entry.title }}</span><span class="component-card-description">{{ entry.data.topic.summary }}</span></span>
+</a></li>
+{%- endfor %}
+</ul>

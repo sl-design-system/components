@@ -36,9 +36,8 @@ declare global {
 export type SwitchSize = 'sm' | 'md' | 'lg';
 
 /**
- * A toggle switch.
- *
- * @element sl-switch
+ * @customElement sl-switch
+ * @summary A toggle switch.
  *
  * @slot - Text label of the switch. Technically there are no limits what can be put here; text, images, icons etc.
  * @slot description - Additional information about the switch, displayed below the label.

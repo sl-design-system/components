@@ -9,6 +9,7 @@ declare global {
   }
 }
 
+/** @customElement sl-grid-column-group */
 // oxlint-disable-next-line typescript/no-explicit-any
 export class GridColumnGroup<T = any> extends GridColumn<T> {
   #width?: number;

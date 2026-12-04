@@ -55,6 +55,8 @@ let nextUniqueId = 0;
  * composed/rendered tree. An unslotted element is invisible to the accessibility layer and the
  * count therefore stops being announced when the textarea is focused.
  *
+ * @customElement sl-text-area
+ *
  * @slot textarea - The slot for the textarea element.
  */
 @localized()

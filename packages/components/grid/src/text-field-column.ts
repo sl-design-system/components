@@ -11,6 +11,7 @@ declare global {
   }
 }
 
+/** @customElement sl-grid-text-field-column */
 // oxlint-disable-next-line typescript/no-explicit-any
 export class GridTextFieldColumn<T = any> extends GridColumn<T> {
   /** @internal */

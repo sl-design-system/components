@@ -1,0 +1,15 @@
+{#
+  The trail from the homepage to the current page, above the title. A parent that is only a
+  navigation group (such as Introduction) has no page, so it is shown without a link. The current
+  page is last; <sl-breadcrumbs> marks it with aria-current. Pages set `breadcrumbTitle` when the
+  navigation title isn't what the page is called (the API reference shows the tag name).
+#}
+{%- if eleventyNavigation and page.url != '/' -%}
+{%- set parents = collections.all | breadcrumbParents(page.inputPath, eleventyNavigation) -%}
+<sl-breadcrumbs class="breadcrumbs">
+  {%- for crumb in parents %}
+  {% if crumb.url %}<a href="{{ crumb.url }}">{{ crumb.title }}</a>{% else %}<span>{{ crumb.title }}</span>{% endif %}
+  {%- endfor %}
+  <a href="{{ page.url }}">{{ breadcrumbTitle or eleventyNavigation.title or title }}</a>
+</sl-breadcrumbs>
+{%- endif -%}

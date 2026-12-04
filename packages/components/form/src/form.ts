@@ -41,6 +41,8 @@ const announceErrorsConverter = {
  *
  * This wrapper is necessary because the native form lacks this behavior. See
  * https://github.com/whatwg/html/issues/9878
+ *
+ * @customElement sl-form
  */
 // oxlint-disable-next-line typescript/no-explicit-any
 export class Form<T extends Record<string, any> = Record<string, any>> extends LitElement {

@@ -46,9 +46,7 @@ export type AvatarSize = 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl';
  *   picture-url="http://sanomalearning.design/avatars/lynn.png"></sl-avatar>
  * ```
  *
- * @slot - The subheading of the avatar.
- * @slot badge - The badge to display on the avatar.
- * @slot fallback - The fallback content to display when no picture is set.
+ * @customElement sl-avatar
  *
  * @csspart avatar - The container for positioning the badge.
  * @csspart initials - The initials to display when no picture is set.
@@ -56,6 +54,10 @@ export type AvatarSize = 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl';
  * @csspart picture - The element containing the image, initials or fallback content.
  * @csspart tooltip - The tooltip that is shown when the display name overflows.
  * @csspart wrapper - The wrapper element around the image and name.
+ *
+ * @slot badge - The badge to display on the avatar.
+ * @slot - The subheading of the avatar.
+ * @slot fallback - The fallback content to display when no picture is set.
  */
 export class Avatar extends ScopedElementsMixin(LitElement) {
   /** @internal */

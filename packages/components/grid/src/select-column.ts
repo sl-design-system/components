@@ -13,6 +13,7 @@ declare global {
   }
 }
 
+/** @customElement sl-grid-select-column */
 // oxlint-disable-next-line typescript/no-explicit-any
 export class GridSelectColumn<T = any> extends GridColumn<T> {
   /** @internal */

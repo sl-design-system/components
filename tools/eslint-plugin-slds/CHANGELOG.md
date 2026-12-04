@@ -1,5 +1,14 @@
 # @sl-design-system/eslint-plugin-slds
 
+## 0.2.2
+
+### Patch Changes
+
+- [#3665](https://github.com/sl-design-system/components/pull/3665) [`6f3f466`](https://github.com/sl-design-system/components/commit/6f3f466cf3c7d4387da8a459cad7a6533c2b6f55) - Support ESLint 10, `eslint-plugin-lit-a11y` 5 and running the plugin in oxlint
+
+  - Use `context.sourceCode` instead of the deprecated `context.getSourceCode()`, which ESLint 10 and oxlint no longer provide.
+  - Allow ESLint 10 and `eslint-plugin-lit-a11y` 5 as peer dependencies.
+
 ## 0.2.1
 
 ### Patch Changes

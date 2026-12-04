@@ -1,5 +1,14 @@
 # @sl-design-system/paginator
 
+## 0.2.13
+
+### Patch Changes
+
+- [#3906](https://github.com/sl-design-system/components/pull/3906) [`af3a438`](https://github.com/sl-design-system/components/commit/af3a438763f6a800dac45b4675c031ba48d3f022) - Fixed incorrect token for page size label
+
+- Updated dependencies [[`3edf0ad`](https://github.com/sl-design-system/components/commit/3edf0ad2f04e964f4bd7a9672e180bddd006bd93), [`a5aee4b`](https://github.com/sl-design-system/components/commit/a5aee4be8245176df02bf651e7924eeec3289e20)]:
+  - @sl-design-system/menu@1.1.2
+
 ## 0.2.12
 
 ### Patch Changes

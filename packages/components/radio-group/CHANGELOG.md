@@ -1,5 +1,11 @@
 # @sl-design-system/radio-group
 
+## 1.3.3
+
+### Patch Changes
+
+- [#3799](https://github.com/sl-design-system/components/pull/3799) [`61cd74d`](https://github.com/sl-design-system/components/commit/61cd74df6e1e0d9ee14f0fe610f32355d9d8268a) - Initialize the form control element before connection so synchronous validation by Angular reactive forms does not throw when checkbox and radio groups first render.
+
 ## 1.3.2
 
 ### Patch Changes

@@ -6,15 +6,17 @@ import { LitElement, type TemplateResult, html } from 'lit';
 import { spy } from 'sinon';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import '../register.js';
 import { Checkbox } from './checkbox.js';
+import './register.js';
 
 /**
  * Returns the text of a node as the accessible name computation sees it: `<slot>` elements resolve
  * to the nodes assigned to them, rather than to their (empty) own text content.
  */
 function flattenedText(node: Node): string {
-  if (node instanceof HTMLSlotElement) {
+  if (node.nodeType === Node.COMMENT_NODE) {
+    return '';
+  } else if (node instanceof HTMLSlotElement) {
     return node.assignedNodes({ flatten: true }).map(flattenedText).join(' ');
   } else if (node instanceof Element) {
     return Array.from(node.childNodes).map(flattenedText).join(' ');
@@ -29,7 +31,16 @@ function flattenedText(node: Node): string {
  * flattened.
  */
 function accessibleName(el: Checkbox): string {
-  return (el.internals.ariaLabelledByElements ?? [])
+  return (el.elementInternals.ariaLabelledByElements ?? [])
+    .map(flattenedText)
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** Same as `accessibleName()`, but for the elements `ariaDescribedByElements` points at. */
+function accessibleDescription(el: Checkbox): string {
+  return (el.elementInternals.ariaDescribedByElements ?? [])
     .map(flattenedText)
     .join(' ')
     .replace(/\s+/g, ' ')
@@ -121,6 +132,185 @@ describe('sl-checkbox', () => {
     expect(el.checked).not.to.be.true;
   });
 
+  describe('description', () => {
+    it('should render the description property', async () => {
+      el = await fixture(html`<sl-checkbox description="Helper text">Option</sl-checkbox>`);
+
+      const description = el.renderRoot.querySelector('[part="description"]')!;
+
+      expect(el.matches(':state(has-description)')).to.be.true;
+      expect(flattenedText(description).trim()).to.equal('Helper text');
+    });
+
+    it('should render a slotted description', async () => {
+      el = await fixture(html`
+        <sl-checkbox>
+          Option
+          <span slot="description">Slotted description</span>
+        </sl-checkbox>
+      `);
+
+      const description = el.renderRoot.querySelector('[part="description"]')!;
+
+      expect(el.matches(':state(has-description)')).to.be.true;
+      expect(flattenedText(description).trim()).to.equal('Slotted description');
+    });
+
+    it('should prefer a slotted description over the property', async () => {
+      el = await fixture(html`
+        <sl-checkbox description="Property fallback">
+          Option
+          <span slot="description"></span>
+        </sl-checkbox>
+      `);
+
+      expect(el.matches(':state(has-description)')).to.be.false;
+      expect(accessibleDescription(el)).to.equal('');
+    });
+
+    it('should not render anything into the light DOM', async () => {
+      el = await fixture(html`<sl-checkbox description="Helper text">Option</sl-checkbox>`);
+
+      expect(el.children).to.have.length(0);
+    });
+
+    it('should use the description as the accessible description', async () => {
+      el = await fixture(html`<sl-checkbox description="Helper text">Option</sl-checkbox>`);
+
+      expect(accessibleDescription(el)).to.equal('Helper text');
+    });
+
+    it('should use all slotted descriptions as the accessible description', async () => {
+      el = await fixture(html`
+        <sl-checkbox>
+          Option
+          <span slot="description">First description</span>
+          <span slot="description">Second description</span>
+        </sl-checkbox>
+      `);
+
+      expect(accessibleDescription(el)).to.equal('First description Second description');
+    });
+
+    it('should update the has-description state dynamically', async () => {
+      el = await fixture(html`<sl-checkbox>Option</sl-checkbox>`);
+
+      expect(el.matches(':state(has-description)')).to.be.false;
+      expect(accessibleDescription(el)).to.equal('');
+
+      el.description = 'Added description';
+      await el.updateComplete;
+
+      expect(el.matches(':state(has-description)')).to.be.true;
+      expect(accessibleDescription(el)).to.equal('Added description');
+
+      el.description = undefined;
+      await el.updateComplete;
+
+      expect(el.matches(':state(has-description)')).to.be.false;
+      expect(accessibleDescription(el)).to.equal('');
+    });
+
+    it('should update the has-description state when a slotted description is removed', async () => {
+      el = await fixture(html`
+        <sl-checkbox>
+          Option
+          <span slot="description">Slotted description</span>
+        </sl-checkbox>
+      `);
+
+      el.querySelector('[slot="description"]')?.remove();
+      await new Promise(resolve => setTimeout(resolve));
+      await el.updateComplete;
+
+      expect(el.matches(':state(has-description)')).to.be.false;
+    });
+
+    it('should let aria-describedby on the host override the description', async () => {
+      el = await fixture(html`
+        <div>
+          <span id="external">External description</span>
+          <sl-checkbox aria-describedby="external" description="Helper text">Option</sl-checkbox>
+        </div>
+      `).then(div => div.querySelector('sl-checkbox')!);
+
+      // The internals description is a default; the host attribute takes precedence over it
+      expect(el).to.have.attribute('aria-describedby', 'external');
+    });
+  });
+
+  describe('tooltip', () => {
+    it('should render an sl-tooltip when the tooltip property is set', async () => {
+      el = await fixture(html`<sl-checkbox tooltip="Tooltip text">Option</sl-checkbox>`);
+
+      const tooltip = el.renderRoot.querySelector('[part="tooltip"]');
+
+      expect(tooltip).to.exist;
+      expect(tooltip).to.have.trimmed.text('Tooltip text');
+    });
+
+    it('should not render an sl-tooltip without the tooltip property', async () => {
+      el = await fixture(html`<sl-checkbox>Option</sl-checkbox>`);
+
+      expect(el.renderRoot.querySelector('[part="tooltip"]')).not.to.exist;
+    });
+
+    it('should use the tooltip as the accessible description when the checkbox has a label', async () => {
+      el = await fixture(html`<sl-checkbox tooltip="Tooltip text">Option</sl-checkbox>`);
+
+      expect(accessibleName(el)).to.equal('Option');
+      expect(accessibleDescription(el)).to.equal('Tooltip text');
+    });
+
+    it('should describe the checkbox with the description followed by the tooltip', async () => {
+      el = await fixture(html`
+        <sl-checkbox description="Helper text" tooltip="Tooltip text">Option</sl-checkbox>
+      `);
+
+      expect(accessibleDescription(el)).to.equal('Helper text Tooltip text');
+    });
+
+    it('should use the tooltip as the accessible name when the checkbox has no label', async () => {
+      el = await fixture(html`<sl-checkbox tooltip="Tooltip text"></sl-checkbox>`);
+
+      expect(accessibleName(el)).to.equal('Tooltip text');
+      expect(accessibleDescription(el)).to.equal('');
+    });
+
+    it('should use the tooltip as the accessible description when the host has an aria-label', async () => {
+      el = await fixture(
+        html`<sl-checkbox aria-label="Name" tooltip="Tooltip text"></sl-checkbox>`
+      );
+
+      expect(accessibleDescription(el)).to.equal('Tooltip text');
+    });
+
+    it('should remove the tooltip from the accessible description when the property is cleared', async () => {
+      el = await fixture(html`<sl-checkbox tooltip="Tooltip text">Option</sl-checkbox>`);
+
+      el.tooltip = undefined;
+      await el.updateComplete;
+
+      expect(el.renderRoot.querySelector('[part="tooltip"]')).not.to.exist;
+      expect(accessibleDescription(el)).to.equal('');
+    });
+
+    it('should show the tooltip when the checkbox receives keyboard focus', async () => {
+      el = await fixture(html`<sl-checkbox tooltip="Tooltip text">Option</sl-checkbox>`);
+
+      const tooltip = el.renderRoot.querySelector<HTMLElement>('[part="tooltip"]')!;
+
+      await userEvent.keyboard('{Tab}');
+
+      expect(document.activeElement).to.equal(el);
+      expect(tooltip.matches(':popover-open')).to.be.true;
+
+      await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+
+      expect(tooltip.matches(':popover-open')).to.be.false;
+    });
+  });
+
   describe('defaults', () => {
     beforeEach(async () => {
       el = await fixture(html`<sl-checkbox>Hello world</sl-checkbox>`);
@@ -128,7 +318,7 @@ describe('sl-checkbox', () => {
 
     it('should be a form associated custom element', () => {
       expect(Checkbox.formAssociated).to.be.true;
-      expect(el.internals).to.exist;
+      expect(el.elementInternals).to.exist;
       expect(el.formControlElement).to.equal(el);
     });
 
@@ -137,7 +327,7 @@ describe('sl-checkbox', () => {
     });
 
     it('should have a checkbox role', () => {
-      expect(el.internals.role).to.equal('checkbox');
+      expect(el.elementInternals.role).to.equal('checkbox');
     });
 
     it('should be focusable', () => {
@@ -146,7 +336,7 @@ describe('sl-checkbox', () => {
 
     it('should not be checked', () => {
       expect(el.checked).not.to.be.true;
-      expect(el.internals.ariaChecked).to.equal('false');
+      expect(el.elementInternals.ariaChecked).to.equal('false');
     });
 
     it('should be checked when set', async () => {
@@ -154,7 +344,7 @@ describe('sl-checkbox', () => {
       await el.updateComplete;
 
       expect(el).to.have.attribute('checked');
-      expect(el.internals.ariaChecked).to.equal('true');
+      expect(el.elementInternals.ariaChecked).to.equal('true');
     });
 
     it('should not have an explicit size', () => {
@@ -192,13 +382,13 @@ describe('sl-checkbox', () => {
       await el.updateComplete;
 
       expect(el).to.have.attribute('indeterminate');
-      expect(el.internals.ariaChecked).to.equal('mixed');
+      expect(el.elementInternals.ariaChecked).to.equal('mixed');
     });
 
     it('should not be required', () => {
       expect(el).not.to.have.attribute('required');
       expect(el.required).not.to.be.true;
-      expect(el.internals.ariaRequired).not.to.equal('true');
+      expect(el.elementInternals.ariaRequired).not.to.equal('true');
     });
 
     it('should be required when set', async () => {
@@ -206,7 +396,7 @@ describe('sl-checkbox', () => {
       await el.updateComplete;
 
       expect(el).to.have.attribute('required');
-      expect(el.internals.ariaRequired).to.equal('true');
+      expect(el.elementInternals.ariaRequired).to.equal('true');
     });
 
     it('should use the slotted text as the accessible name', () => {
@@ -275,14 +465,14 @@ describe('sl-checkbox', () => {
 
       expect(el).to.have.attribute('checked');
       expect(el.checked).to.be.true;
-      expect(el.internals.ariaChecked).to.equal('true');
+      expect(el.elementInternals.ariaChecked).to.equal('true');
 
       el.click();
       await el.updateComplete;
 
       expect(el).not.to.have.attribute('checked');
       expect(el.checked).to.be.false;
-      expect(el.internals.ariaChecked).to.equal('false');
+      expect(el.elementInternals.ariaChecked).to.equal('false');
     });
 
     it('should change the state to checked on when pressing enter', async () => {
@@ -341,6 +531,41 @@ describe('sl-checkbox', () => {
       el.toggle();
 
       expect(onChange).to.have.been.calledOnce;
+    });
+
+    it('should not emit an sl-change event when calling toggle() with the current state', () => {
+      const onChange = spy();
+
+      el.addEventListener('sl-change', onChange);
+      el.toggle(false);
+
+      expect(onChange).not.to.have.been.called;
+      expect(el.dirty).to.be.false;
+    });
+
+    it('should clear the indeterminate state when calling toggle()', async () => {
+      el.indeterminate = true;
+      await el.updateComplete;
+
+      expect(el.elementInternals.ariaChecked).to.equal('mixed');
+
+      el.toggle();
+      await el.updateComplete;
+
+      expect(el.indeterminate).to.be.false;
+      expect(el.checked).to.be.true;
+      expect(el.elementInternals.ariaChecked).to.equal('true');
+    });
+
+    it('should clear the indeterminate state when calling toggle() with the current state', async () => {
+      el.indeterminate = true;
+      await el.updateComplete;
+
+      el.toggle(false);
+      await el.updateComplete;
+
+      expect(el.indeterminate).to.be.false;
+      expect(el.checked).to.be.false;
     });
 
     it('should emit an sl-change event when clicking an option', async () => {
@@ -529,7 +754,7 @@ describe('sl-checkbox', () => {
       el.disabled = true;
       await el.updateComplete;
 
-      expect(el.internals.ariaDisabled).to.equal('true');
+      expect(el.elementInternals.ariaDisabled).to.equal('true');
       expect(el.tabIndex).to.equal(-1);
     });
   });
@@ -541,7 +766,7 @@ describe('sl-checkbox', () => {
 
     it('should be marked as disabled', () => {
       expect(el.disabled).to.be.true;
-      expect(el.internals.ariaDisabled).to.equal('true');
+      expect(el.elementInternals.ariaDisabled).to.equal('true');
     });
 
     it('should not be reachable with the keyboard', () => {
@@ -660,6 +885,50 @@ describe('sl-checkbox', () => {
       await el.updateComplete;
 
       expect(el.validationMessage).to.equal('Custom validation message');
+    });
+
+    it('should show invalid on blur after mouse unchecking a required checkbox in a validate-on-blur form', async () => {
+      const form = await fixture(html`
+        <sl-form validate-on-blur>
+          <sl-checkbox required>Hello world</sl-checkbox>
+        </sl-form>
+      `);
+
+      const checkbox = form.querySelector<Checkbox>('sl-checkbox')!;
+
+      await userEvent.click(checkbox);
+      await checkbox.updateComplete;
+
+      expect(checkbox.checked).to.be.true;
+      expect(checkbox.showValidity).to.be.undefined;
+
+      await userEvent.click(checkbox);
+      await checkbox.updateComplete;
+
+      expect(checkbox.checked).to.be.false;
+      expect(checkbox.showValidity).to.be.undefined;
+
+      await userEvent.click(document.body);
+      await new Promise(resolve => requestAnimationFrame(resolve));
+      await checkbox.updateComplete;
+
+      expect(checkbox.showValidity).to.equal('invalid');
+    });
+
+    it('should not force immediate invalid state outside a validate-on-blur form', async () => {
+      el = await fixture(html`<sl-checkbox required>Hello world</sl-checkbox>`);
+
+      await userEvent.click(el);
+      await el.updateComplete;
+
+      expect(el.checked).to.be.true;
+      expect(el.showValidity).to.be.undefined;
+
+      await userEvent.click(el);
+      await el.updateComplete;
+
+      expect(el.checked).to.be.false;
+      expect(el.showValidity).to.be.undefined;
     });
   });
 

@@ -1,7 +1,7 @@
 import '@sl-design-system/form/register.js';
 import { type Meta, type StoryObj } from '@storybook/web-components-vite';
 import { type TemplateResult, html } from 'lit';
-import '../register.js';
+import './register.js';
 import { type TextArea } from './text-area.js';
 
 type Props = Pick<
@@ -82,23 +82,25 @@ export default {
     return html`
       <sl-form>
         <sl-form-field .hint=${hint} .label=${label}>
-          ${slot?.() ??
-          html`
-            <sl-text-area
-              ?disabled=${disabled}
-              ?readonly=${readonly}
-              ?required=${required}
-              .maxLength=${maxLength}
-              .minLength=${minLength}
-              .placeholder=${placeholder ?? ''}
-              .resize=${resize}
-              .rows=${rows}
-              .showCount=${showCount}
-              .showValid=${showValid}
-              .size=${size}
-              .value=${value}
-              .wrap=${wrap}></sl-text-area>
-          `}
+          ${
+            slot?.() ??
+            html`
+              <sl-text-area
+                ?disabled=${disabled}
+                ?readonly=${readonly}
+                ?required=${required}
+                .maxLength=${maxLength}
+                .minLength=${minLength}
+                .placeholder=${placeholder ?? ''}
+                .resize=${resize}
+                .rows=${rows}
+                .showCount=${showCount}
+                .showValid=${showValid}
+                .size=${size}
+                .value=${value}
+                .wrap=${wrap}></sl-text-area>
+            `
+          }
         </sl-form-field>
         <sl-button-bar>
           <sl-button @click=${onClick}>Report validity</sl-button>
@@ -135,6 +137,29 @@ export const Required: Story = {
   args: {
     hint: 'This field is required, if you leave it empty you will see an error message when clicking the button.',
     required: true
+  }
+};
+
+export const ValidateOnBlur: Story = {
+  render: () => {
+    const onClick = (event: Event & { target: HTMLElement }): void => {
+      event.target.closest('sl-form')?.reportValidity();
+    };
+
+    return html`
+      <p>
+        This form uses <code>validate-on-blur</code>. Type something and delete it, then leave the
+        field to see the required validation on blur.
+      </p>
+      <sl-form validate-on-blur>
+        <sl-form-field hint="Required field" label="Text area">
+          <sl-text-area required></sl-text-area>
+        </sl-form-field>
+        <sl-button-bar>
+          <sl-button @click=${onClick}>Report validity</sl-button>
+        </sl-button-bar>
+      </sl-form>
+    `;
   }
 };
 

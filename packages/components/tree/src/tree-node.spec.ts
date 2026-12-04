@@ -32,6 +32,7 @@ describe('sl-tree-node', () => {
 
     it('should not be disabled', () => {
       expect(el).not.to.have.attribute('disabled');
+      expect(el).not.to.have.attribute('aria-disabled');
       expect(el.disabled).to.not.be.true;
     });
 
@@ -40,6 +41,20 @@ describe('sl-tree-node', () => {
       await el.updateComplete;
 
       expect(el).to.have.attribute('disabled');
+      expect(el).to.have.attribute('aria-disabled', 'true');
+    });
+
+    it('should remove aria-disabled when enabled again', async () => {
+      el.disabled = true;
+      await el.updateComplete;
+
+      expect(el).to.have.attribute('aria-disabled', 'true');
+
+      el.disabled = false;
+      await el.updateComplete;
+
+      expect(el).not.to.have.attribute('disabled');
+      expect(el).not.to.have.attribute('aria-disabled');
     });
 
     it('should not be expandable', () => {
@@ -159,6 +174,27 @@ describe('sl-tree-node', () => {
       await el.updateComplete;
 
       expect(el).to.have.attribute('aria-expanded', 'false');
+    });
+
+    it('should expand a disabled node when clicking the expander without selecting it', async () => {
+      const onToggle = spy(),
+        onSelect = spy();
+
+      el.disabled = true;
+      await el.updateComplete;
+      el.addEventListener('sl-toggle', onToggle);
+      el.addEventListener('sl-select', onSelect);
+
+      el.renderRoot
+        .querySelector('.expander-inner')
+        ?.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
+      await el.updateComplete;
+
+      expect(el).to.have.attribute('aria-expanded', 'true');
+      expect(el.selected).not.to.be.true;
+      expect(el).to.have.attribute('aria-selected', 'false');
+      expect(onToggle).to.have.been.calledOnce;
+      expect(onSelect).not.to.have.been.called;
     });
 
     it('should toggle the expanded state when using the keyboard', async () => {
@@ -288,7 +324,7 @@ describe('sl-tree-node', () => {
       expect(checkbox).to.exist;
     });
 
-    it('should render the node text in the checkbox label', () => {
+    it('should render the node text in the checkbox label', async () => {
       const checkbox = el.renderRoot.querySelector('sl-checkbox'),
         labelText = checkbox?.shadowRoot
           ?.querySelector<HTMLSlotElement>('slot:not([name])')
@@ -297,6 +333,9 @@ describe('sl-tree-node', () => {
           .join('')
           .trim();
 
+      await new Promise(requestAnimationFrame);
+
+      expect(checkbox?.matches(':state(no-label)')).to.be.false;
       expect(labelText).to.equal('Lorem');
     });
 
@@ -305,7 +344,7 @@ describe('sl-tree-node', () => {
 
       await new Promise(requestAnimationFrame);
 
-      const labelText = (checkbox?.internals.ariaLabelledByElements ?? [])
+      const labelText = (checkbox?.elementInternals.ariaLabelledByElements ?? [])
         .flatMap(element => Array.from(element.querySelectorAll('slot')))
         .flatMap(slot => slot.assignedNodes({ flatten: true }))
         .map(node => node.textContent ?? '')
@@ -352,6 +391,58 @@ describe('sl-tree-node', () => {
       expect(onChange).to.have.been.calledTwice;
       expect(onChange.lastCall.firstArg).to.not.be.true;
     });
+  });
+
+  describe.each([false, true])('disabled with multiple=%s', multiple => {
+    beforeEach(async () => {
+      el = await fixture(html`
+        <sl-tree-node disabled selectable ?multiple=${multiple}>
+          <span>Lorem</span>
+        </sl-tree-node>
+      `);
+    });
+
+    it('should not select or emit selection events when node is disabled', async () => {
+      const onSelect = spy(),
+        onChange = spy();
+
+      el.addEventListener('sl-select', onSelect);
+      el.addEventListener('sl-change', onChange);
+
+      el.querySelector('span')?.click();
+      await el.updateComplete;
+
+      expect(el.selected).not.to.be.true;
+      expect(el).to.have.attribute('aria-selected', 'false');
+      expect(onSelect).not.to.have.been.called;
+      expect(onChange).not.to.have.been.called;
+      if (multiple) {
+        expect(el.renderRoot.querySelector('sl-checkbox')).not.to.have.property('checked', true);
+      }
+    });
+
+    it.each(['{Enter}', '{Space}'])(
+      'should not select or emit selection events when pressing %s',
+      async key => {
+        const onSelect = spy(),
+          onChange = spy();
+
+        el.addEventListener('sl-select', onSelect);
+        el.addEventListener('sl-change', onChange);
+        el.focus();
+
+        await userEvent.keyboard(key);
+        await el.updateComplete;
+
+        expect(el.selected).not.to.be.true;
+        expect(el).to.have.attribute('aria-selected', 'false');
+        expect(onSelect).not.to.have.been.called;
+        expect(onChange).not.to.have.been.called;
+        if (multiple) {
+          expect(el.renderRoot.querySelector('sl-checkbox')).not.to.have.property('checked', true);
+        }
+      }
+    );
   });
 
   describe('not selectable', () => {

@@ -1,0 +1,171 @@
+:host {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex-direction: column;
+  gap: var(--sl-size-100);
+  padding: var(--sl-size-025);
+}
+
+:host([show-current]) .current span {
+  border-color: var(--sl-color-border-bold);
+}
+
+:host([show-current]) .current.selected span {
+  border-color: var(--sl-color-border-primary-plain);
+  box-shadow: inset 0 0 0 var(--sl-size-borderWidth-subtle)
+    var(--sl-elevation-surface-raised-default);
+}
+
+header {
+  align-items: center;
+  display: grid;
+  gap: var(--sl-size-300);
+  grid-template-columns: repeat(3, minmax(0, 1fr)) max-content;
+  margin-block-end: var(--sl-size-050);
+  /* Extend the header through the selector padding to align with the day view. */
+  margin-block-start: calc(-1 * var(--sl-size-025));
+  margin-inline: calc(-1 * var(--sl-size-025));
+  padding-block: var(--sl-size-025);
+  padding-inline: var(--sl-size-050) var(--sl-size-025);
+
+  > .current-year {
+    font-weight: var(--sl-text-new-typeset-fontWeight-semiBold);
+    grid-column: 1 / span 3;
+    justify-self: start;
+  }
+}
+
+:host([number-of-months='2']) header {
+  gap: 0;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+
+  > .current-year {
+    grid-column: 1 / span 2;
+  }
+}
+
+.following-year-label {
+  color: var(--sl-color-foreground-subtlest);
+  font-weight: var(--sl-text-new-typeset-fontWeight-semiBold);
+  grid-column: 3;
+  padding-inline-start: calc(var(--sl-size-300) / 2);
+}
+
+.month-grids {
+  display: grid;
+  flex: 1;
+  gap: var(--sl-size-300);
+  grid-template-columns: minmax(0, 1fr);
+  min-block-size: 0;
+}
+
+:host([number-of-months='2']) .month-grids {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.arrows {
+  display: flex;
+  gap: var(--sl-size-050);
+  grid-column: 4 / span 1;
+  justify-self: end;
+}
+
+sl-button {
+  user-select: none;
+}
+
+.current-year {
+  font-weight: var(--sl-text-new-typeset-fontWeight-semiBold);
+}
+
+/* Fill the space below the header without overflowing the host in Safari. */
+table {
+  border-collapse: separate;
+  border-spacing: var(--sl-size-010);
+  box-sizing: content-box;
+  flex: 1;
+  inline-size: 100%;
+  margin: 0;
+  padding: 0 0 var(--sl-size-100) 0;
+  table-layout: fixed;
+}
+
+td {
+  margin: 0;
+  padding: 0;
+  text-align: center;
+}
+
+button {
+  --_bg-color: transparent;
+  --_bg-mix-color: var(--sl-color-background-info-interactive-plain);
+  --_bg-opacity: var(--sl-opacity-interactive-plain-idle);
+
+  appearance: none;
+  background: transparent;
+  border: 0;
+  border-radius: var(--sl-size-borderRadius-default);
+  box-sizing: border-box;
+  color: var(--sl-color-foreground-plain);
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  inline-size: 100%;
+  max-inline-size: 92px;
+  outline: none;
+  padding: var(--sl-size-050);
+  place-items: center;
+
+  &:disabled {
+    color: var(--sl-color-foreground-disabled);
+    cursor: default;
+    pointer-events: none;
+  }
+
+  &:hover {
+    --_bg-opacity: var(--sl-opacity-interactive-plain-hover);
+  }
+
+  &:active {
+    --_bg-opacity: var(--sl-opacity-interactive-plain-active);
+  }
+
+  &:is(:focus, :focus-visible) span {
+    outline-color: var(--sl-color-border-focused);
+  }
+
+  span {
+    align-content: center;
+    background: color-mix(
+      in srgb,
+      var(--_bg-color),
+      var(--_bg-mix-color) calc(100% * var(--_bg-opacity))
+    );
+    border: var(--sl-size-borderWidth-subtle) solid transparent;
+    border-radius: var(--sl-size-borderRadius-default);
+    box-sizing: border-box;
+    display: block;
+    flex: 1;
+    min-block-size: var(--sl-size-500);
+    min-inline-size: 0;
+    outline: transparent solid var(--sl-size-outlineWidth-default);
+    outline-offset: calc(var(--sl-size-050) - var(--sl-size-outlineWidth-default));
+    overflow: hidden;
+    padding: calc(var(--sl-size-025) - var(--sl-size-borderWidth-subtle))
+      calc(var(--sl-size-025) - var(--sl-size-borderWidth-action));
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition: 0.2s ease-in-out;
+      transition-property: background, border-radius, color;
+    }
+  }
+}
+
+.selected {
+  --_bg-color: var(--sl-color-background-selected-bold);
+  --_bg-mix-color: var(--sl-color-background-selected-interactive-bold);
+
+  color: var(--sl-color-foreground-selected-onBold);
+}

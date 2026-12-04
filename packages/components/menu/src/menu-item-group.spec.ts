@@ -1,9 +1,9 @@
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
 import { beforeEach, describe, expect, it } from 'vitest';
-import '../register.js';
 import { MenuItemGroup } from './menu-item-group.js';
 import { type MenuItem } from './menu-item.js';
+import './register.js';
 
 describe('sl-menu-item-group', () => {
   let el: MenuItemGroup;
@@ -27,6 +27,13 @@ describe('sl-menu-item-group', () => {
     await el.updateComplete;
 
     expect(el.renderRoot.querySelector('slot[name="header"]')).to.have.text('Group 1');
+  });
+
+  it('should expose the heading as a part', async () => {
+    el.heading = 'Group 1';
+    await el.updateComplete;
+
+    expect(el.renderRoot.querySelector('.heading')).to.have.attribute('part', 'heading');
   });
 
   it('should toggle the selected menu item when single select is set', async () => {

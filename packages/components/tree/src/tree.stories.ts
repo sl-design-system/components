@@ -35,11 +35,12 @@ import '@sl-design-system/search-field/register.js';
 import { type SlChangeEvent } from '@sl-design-system/shared/events.js';
 import { type Meta, type StoryObj } from '@storybook/web-components-vite';
 import { html, nothing } from 'lit';
-import '../register.js';
 import { FlatTreeDataSource } from './flat-tree-data-source.js';
 import { NestedTreeDataSource } from './nested-tree-data-source.js';
+import './register.js';
 import { type TreeDataSourceNode } from './tree-data-source.js';
 import { type Tree } from './tree.js';
+import { toggleSelectedDescendants, toggleSelectedNodes } from './tree.stories-utils.js';
 
 type Props = Pick<Tree, 'dataSource' | 'hideGuides' | 'renderer' | 'scopedElements'> & {
   maxWidth?: string;
@@ -53,12 +54,14 @@ export interface FlatDataNode {
   level: number;
   name: string;
   badge?: string;
+  disabled?: boolean;
 }
 
 export interface NestedDataNode {
   id: number;
   name: string;
   description?: string;
+  disabled?: boolean;
   children?: NestedDataNode[];
 }
 
@@ -196,6 +199,14 @@ export const flatData: FlatDataNode[] = [
     level: 3,
     name: 'M1A',
     badge: '27'
+  },
+  {
+    id: 13,
+    expandable: false,
+    level: 3,
+    name: 'M1B',
+    badge: '23',
+    disabled: true
   }
 ];
 
@@ -282,7 +293,11 @@ export const nestedData: NestedDataNode[] = [
             name: 'Spanish',
             children: [
               { id: 18, name: 'Basic Greetings', description: 'Everyday words and phrases' },
-              { id: 19, name: 'Verb Conjugation', description: 'Present tense regular verbs' }
+              {
+                id: 19,
+                name: 'Verb Conjugation',
+                description: 'Present tense regular verbs'
+              }
             ]
           }
         ]
@@ -291,7 +306,7 @@ export const nestedData: NestedDataNode[] = [
   }
 ];
 
-export default {
+const meta = {
   title: 'Navigation/Tree',
   excludeStories: ['flatData', 'nestedData'],
   parameters: {
@@ -323,23 +338,26 @@ export default {
     styles: { table: { disable: true } }
   },
   render: ({ dataSource, hideGuides, maxWidth, renderer, scopedElements, styles }) => {
-    const onToggle = () => dataSource?.selection.forEach(node => dataSource?.toggle(node)),
-      onToggleDescendants = () =>
-        dataSource?.selection.forEach(node => dataSource?.toggleDescendants(node)),
+    const onToggle = () => toggleSelectedNodes(dataSource),
+      onToggleDescendants = () => toggleSelectedDescendants(dataSource),
       onExpandAll = () => dataSource?.expandAll(),
       onCollapseAll = () => dataSource?.collapseAll();
 
     return html`
-      ${styles
-        ? html`
-            <style>
-              ${styles}
-            </style>
-          `
-        : nothing}
+      ${
+        styles
+          ? html`
+              <style>
+                ${styles}
+              </style>
+            `
+          : nothing
+      }
       <sl-button-bar style="margin-block-end: 1rem">
         <sl-button @click=${onToggle}>Toggle selected</sl-button>
-        <sl-button @click=${onToggleDescendants}>Toggle descendants</sl-button>
+        <sl-button @click=${onToggleDescendants} aria-label="Toggle descendants of selected item">
+          Toggle descendants
+        </sl-button>
         <sl-button @click=${onExpandAll}>Expand all</sl-button>
         <sl-button @click=${onCollapseAll}>Collapse all</sl-button>
       </sl-button-bar>
@@ -354,17 +372,55 @@ export default {
   }
 } satisfies Meta<Props>;
 
+export default meta;
+
+const renderWithDisabledToggle = (args: Props, label: string) => {
+  const findNode = (
+      nodes: Array<TreeDataSourceNode<unknown>>
+    ): TreeDataSourceNode<unknown> | undefined => {
+      for (const node of nodes) {
+        if (node.label === label) {
+          return node;
+        }
+
+        const child = findNode(node.children ?? []);
+        if (child) {
+          return child;
+        }
+      }
+
+      return undefined;
+    },
+    node = findNode(args.dataSource?.nodes ?? []),
+    onChange = (event: Event) => {
+      if (node) {
+        node.disabled = (event.target as HTMLInputElement).checked;
+        args.dataSource?.update();
+      }
+    };
+
+  return html`
+    <label>
+      <input type="checkbox" .checked=${!!node?.disabled} @change=${onChange} />
+      Disable ${label}
+    </label>
+    ${meta.render(args)}
+  `;
+};
+
 export const Basic: Story = {
   args: {
     dataSource: new FlatTreeDataSource(flatData, {
       getId: item => item.id,
       getLabel: ({ name }) => name,
       getLevel: ({ level }) => level,
+      isDisabled: ({ disabled }) => !!disabled,
       isExpandable: ({ expandable }) => expandable,
       isExpanded: ({ name }) => ['Location A', 'Upper school', 'HAVO', 'VWO'].includes(name),
       isSelected: ({ name }) => name === 'H3B'
     })
-  }
+  },
+  render: args => renderWithDisabledToggle(args, 'H3B')
 };
 
 export const Badges: Story = {
@@ -374,6 +430,7 @@ export const Badges: Story = {
       getId: item => item.id,
       getLabel: ({ name }) => name,
       getLevel: ({ level }) => level,
+      isDisabled: ({ disabled }) => !!disabled,
       isExpandable: ({ expandable }) => expandable,
       isExpanded: ({ name }) => ['Location A', 'Upper school', 'HAVO', 'VWO'].includes(name),
       isSelected: ({ name }) => name === 'H3B'
@@ -648,6 +705,7 @@ export const Selectable: Story = {
       isExpanded: ({ name }) => ['Curriculum', 'Mathematics', 'Algebra I'].includes(name),
       // Only the parent nodes are selectable, the leaf nodes are not.
       isSelectable: ({ children }) => !!children,
+      isDisabled: ({ name }) => ['Spanish'].includes(name),
       multiple: true
     }),
     renderer: ({ dataNode, label }: TreeDataSourceNode<NestedDataNode>) => {
@@ -668,7 +726,8 @@ export const Selectable: Story = {
     },
     hideGuides: true,
     maxWidth: '350px'
-  }
+  },
+  render: args => renderWithDisabledToggle(args, 'Biology')
 };
 
 export const Skeleton: Story = {

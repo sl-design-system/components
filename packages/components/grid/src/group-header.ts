@@ -14,7 +14,7 @@ import {
 } from '@sl-design-system/shared/events.js';
 import { type CSSResultGroup, LitElement, type TemplateResult, html, nothing } from 'lit';
 import { property } from 'lit/decorators.js';
-import styles from './group-header.scss.js';
+import styles from './group-header.css' with { type: 'css' };
 
 declare global {
   interface HTMLElementTagNameMap {
@@ -42,6 +42,9 @@ export class GridGroupHeader extends ScopedElementsMixin(LitElement) {
   /** Whether the group is draggable. */
   @property({ type: Boolean, attribute: 'drag-handle' }) dragHandle?: boolean;
 
+  /** Accessible label for the group selection checkbox. */
+  @property({ attribute: 'group-label' }) groupLabel?: string;
+
   /** Whether you can select the entire group. */
   @property({ type: Boolean, reflect: true }) selectable?: boolean;
 
@@ -56,37 +59,55 @@ export class GridGroupHeader extends ScopedElementsMixin(LitElement) {
 
   override render(): TemplateResult {
     return html`
-      ${this.dragHandle
-        ? html`
-            <div part="drag-handle">
-              <sl-icon name="grip-lines"></sl-icon>
-            </div>
-          `
-        : nothing}
-      ${this.selectable
-        ? html`
-            <div part="checkbox">
-              <sl-checkbox
-                @sl-change=${this.#onChange}
-                .checked=${this.selected === 'all'}
-                .indeterminate=${this.selected === 'some'}
-                size="sm"></sl-checkbox>
-            </div>
-          `
-        : nothing}
-      <sl-button
-        @click=${this.#onClick}
-        aria-expanded=${this.collapsed ? 'false' : 'true'}
-        aria-label=${msg('Toggle group', { id: 'sl.grid.toggleGroup' })}
-        fill="ghost"
-        size="sm">
-        <sl-icon name="chevron-down"></sl-icon>
-      </sl-button>
       <div part="wrapper">
-        <div part="group-heading">
-          <slot name="group-heading"></slot>
+        <div part="group-heading-wrapper">
+          ${
+            this.dragHandle
+              ? html`
+                  <div draggable="true" part="drag-handle">
+                    <sl-icon name="grip-lines"></sl-icon>
+                  </div>
+                `
+              : nothing
+          }
+          ${
+            this.selectable
+              ? html`
+                  <span hidden id="select-label">
+                    ${msg('Select group', { id: 'sl.grid.selectGroupLabel' })}
+                  </span>
+                  <div part="checkbox">
+                    <sl-checkbox
+                      @sl-change=${this.#onChange}
+                      aria-labelledby="select-label group-heading"
+                      .checked=${this.selected === 'all'}
+                      .indeterminate=${this.selected === 'some'}
+                      size="sm"></sl-checkbox>
+                  </div>
+                `
+              : nothing
+          }
+          <span hidden id="toggle-label">
+            ${msg('Toggle group', { id: 'sl.grid.toggleGroup' })}
+          </span>
+          <sl-button
+            @click=${this.#onClick}
+            aria-expanded=${this.collapsed ? 'false' : 'true'}
+            aria-labelledby="toggle-label group-heading"
+            fill="ghost"
+            size="sm">
+            <sl-icon name="chevron-down"></sl-icon>
+          </sl-button>
+          <div id="group-heading" part="group-heading">
+            <slot name="group-heading">
+              <!-- Fallback when a custom renderer does not provide a heading: keeps the name unique for assistive technology -->
+              <span class="visually-hidden">${this.groupLabel}</span>
+            </slot>
+          </div>
         </div>
-        <slot></slot>
+        <div part="actions">
+          <slot></slot>
+        </div>
       </div>
     `;
   }

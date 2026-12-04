@@ -16,10 +16,10 @@ import '@sl-design-system/text-field/register.js';
 import { type Meta, type StoryObj } from '@storybook/web-components-vite';
 import { type TemplateResult, html, nothing } from 'lit';
 import { userEvent, within } from 'storybook/test';
-import '../register.js';
 import { type Dialog } from './dialog.js';
+import './register.js';
 
-type Props = Pick<Dialog, 'closeButton' | 'disableCancel'> & {
+type Props = Pick<Dialog, 'closeButton' | 'disableBodyAnimation' | 'disableCancel'> & {
   body?(): string | TemplateResult;
   footerButtons?(props: Props): TemplateResult;
   headerButtons?(props: Props): TemplateResult;
@@ -35,11 +35,9 @@ Icon.register(faBurst, faTrash);
 
 export default {
   title: 'Overlay/Dialog',
-  globals: {
-    viewport: undefined
-  },
   args: {
     closeButton: false,
+    disableBodyAnimation: false,
     disableCancel: false,
     title: 'Title'
   },
@@ -47,6 +45,7 @@ export default {
     const {
       body,
       closeButton,
+      disableBodyAnimation,
       disableCancel,
       footerButtons,
       headerButtons,
@@ -62,17 +61,22 @@ export default {
     };
 
     return html`
-      ${maxWidth
-        ? html`
-            <style>
-              sl-dialog::part(dialog) {
-                max-inline-size: ${maxWidth};
-              }
-            </style>
-          `
-        : nothing}
+      ${
+        maxWidth
+          ? html`
+              <style>
+                sl-dialog::part(dialog) {
+                  max-inline-size: ${maxWidth};
+                }
+              </style>
+            `
+          : nothing
+      }
       <sl-button @click=${onClick}>Show Dialog</sl-button>
-      <sl-dialog ?close-button=${closeButton} ?disable-cancel=${disableCancel}>
+      <sl-dialog
+        ?close-button=${closeButton}
+        ?disable-body-animation=${disableBodyAnimation}
+        ?disable-cancel=${disableCancel}>
         <h1 slot="title">${title}</h1>
         ${subtitle ? html`<span slot="subtitle">${subtitle}</span>` : nothing} ${body?.()}
         ${headerButtons ? headerButtons(args) : nothing}
@@ -186,13 +190,24 @@ export const Lazy: Story = {
 export const Mobile: Story = {
   globals: {
     viewport: {
-      value: 'mobile'
+      value: 'mobile',
+      isRotated: false
     }
   },
   args: {
     ...Basic.args,
     body: () =>
       'The dialog behaves differently on mobile. It will animate in from the bottom of the screen. The contents behind the dialog will scale down to give the appearance if the dialog being on top.'
+  }
+};
+
+export const MobileWithoutBodyAnimation: Story = {
+  ...Mobile,
+  args: {
+    ...Mobile.args,
+    disableBodyAnimation: true,
+    body: () =>
+      'The dialog animates in from the bottom of the screen while the contents behind it remain unchanged. Use disable-body-animation in hybrid mobile apps to avoid scaling the web UI independently of the native UI.'
   }
 };
 
@@ -266,9 +281,9 @@ export const DialogWithOverlayComponents: Story = {
         <div class="container">
           This dialog should not close when any overlay component is closed using the Escape key.
           <sl-form>
-            <sl-date-field autofocus select-only placeholder="Choose a date" style="width: fit-content"> </sl-date-field>
+            <sl-date-field aria-label="Choose a date" autofocus select-only placeholder="Choose a date" style="width: fit-content"> </sl-date-field>
 
-            <sl-select placeholder="Select an option">
+            <sl-select aria-label="Select an option" placeholder="Select an option">
               <sl-option value="1">Option 1</sl-option>
               <sl-option value="2">Option 2</sl-option>
               <sl-option value="3">Option 3</sl-option>
@@ -276,7 +291,7 @@ export const DialogWithOverlayComponents: Story = {
               <sl-option value="3">Option 5</sl-option>
             </sl-select>
 
-            <sl-combobox multiple value='["0","2"]'>
+            <sl-combobox aria-label="Select subjects" multiple value='["0","2"]'>
               <sl-listbox>
                 <sl-option value="0">Mathematics</sl-option>
                 <sl-option value="1">Geography</sl-option>

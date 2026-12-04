@@ -7,7 +7,7 @@ import {
   nothing
 } from 'lit';
 import { property } from 'lit/decorators.js';
-import styles from './menu-item-group.scss.js';
+import styles from './menu-item-group.css' with { type: 'css' };
 import { MenuItem } from './menu-item.js';
 
 declare global {
@@ -21,6 +21,7 @@ declare global {
  *
  * @slot default - The menu items within a group.
  * @slot header - The header of the group.
+ * @csspart heading - The heading of the group.
  */
 export class MenuItemGroup extends LitElement {
   /** @internal */
@@ -54,9 +55,11 @@ export class MenuItemGroup extends LitElement {
     return html`
       <div part="wrapper">
         <slot name="header" @slotchange=${this.#onHeaderSlotchange}
-          >${this.heading
-            ? html`<div class="heading" aria-hidden="true">${this.heading}</div>`
-            : nothing}</slot
+          >${
+            this.heading
+              ? html`<div aria-hidden="true" class="heading" part="heading">${this.heading}</div>`
+              : nothing
+          }</slot
         >
         <slot @slotchange=${this.#onSlotchange} @sl-select=${this.#onSelect}></slot>
       </div>

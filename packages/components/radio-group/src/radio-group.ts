@@ -12,6 +12,7 @@ import {
   type SlChangeEvent,
   type SlFocusEvent
 } from '@sl-design-system/shared/events.js';
+import { ElementInternalsMixin } from '@sl-design-system/shared/mixins/element-internals.js';
 import {
   type CSSResultGroup,
   LitElement,
@@ -20,7 +21,7 @@ import {
   html
 } from 'lit';
 import { property, queryAssignedElements } from 'lit/decorators.js';
-import styles from './radio-group.scss.js';
+import styles from './radio-group.css' with { type: 'css' };
 import { type Radio, type RadioButtonSize } from './radio.js';
 
 declare global {
@@ -50,7 +51,7 @@ const OBSERVER_OPTIONS: MutationObserverInit = {
  */
 @localized()
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export class RadioGroup<T = any> extends FormControlMixin(LitElement) {
+export class RadioGroup<T = any> extends FormControlMixin(ElementInternalsMixin(LitElement)) {
   /** @internal */
   static formAssociated = true;
 
@@ -112,9 +113,6 @@ export class RadioGroup<T = any> extends FormControlMixin(LitElement) {
         : this.#isRadioElement(el.parentElement) && !el.parentElement.disabled
   });
 
-  /** @internal Element internals. */
-  readonly internals = this.attachInternals();
-
   /** @internal The slotted radios. */
   @queryAssignedElements() radios?: Array<Radio<T>>;
 
@@ -152,10 +150,18 @@ export class RadioGroup<T = any> extends FormControlMixin(LitElement) {
   /** The value for the radio group, to be used in forms. */
   @property() override value?: T;
 
+  constructor() {
+    super();
+
+    // Reactive forms can read validity before the element is connected.
+    this.setFormControlElement(this);
+  }
+
   override connectedCallback(): void {
     super.connectedCallback();
 
-    this.internals.role = 'radiogroup';
+    this.elementInternals.role = 'radiogroup';
+    // Restore the invalid listener after reconnection as well.
     this.setFormControlElement(this);
 
     // Listen for i18n updates and update the validation message
@@ -196,7 +202,7 @@ export class RadioGroup<T = any> extends FormControlMixin(LitElement) {
     }
 
     if (changes.has('required')) {
-      this.internals.ariaRequired = this.required ? 'true' : 'false';
+      this.elementInternals.ariaRequired = Boolean(this.required).toString();
 
       this.#updateValueAndValidity();
     }
@@ -237,7 +243,13 @@ export class RadioGroup<T = any> extends FormControlMixin(LitElement) {
     this.focusEvent.emit();
   }
 
-  #onFocusout(): void {
+  #onFocusout(event: FocusEvent): void {
+    const relatedTarget = event.relatedTarget as Node | null;
+
+    if (relatedTarget && this.contains(relatedTarget)) {
+      return;
+    }
+
     this.blurEvent.emit();
     this.updateState({ touched: true });
   }
@@ -279,8 +291,8 @@ export class RadioGroup<T = any> extends FormControlMixin(LitElement) {
   }
 
   #updateValueAndValidity(): void {
-    this.internals.setFormValue(this.nativeFormValue);
-    this.internals.setValidity(
+    this.elementInternals.setFormValue(this.nativeFormValue);
+    this.elementInternals.setValidity(
       { valueMissing: this.required && !this.radios?.some(radio => radio.checked) },
       msg('Please select an option.', { id: 'sl.radioGroup.validation.valueMissing' })
     );

@@ -1,3 +1,4 @@
+import { localized, msg } from '@lit/localize';
 import { RovingTabindexController } from '@sl-design-system/shared';
 import { type SlToggleEvent } from '@sl-design-system/shared/events.js';
 import { ToggleButton } from '@sl-design-system/toggle-button';
@@ -9,7 +10,7 @@ import {
   html
 } from 'lit';
 import { property } from 'lit/decorators.js';
-import styles from './toggle-group.scss.js';
+import styles from './toggle-group.css' with { type: 'css' };
 
 declare global {
   interface HTMLElementTagNameMap {
@@ -29,6 +30,7 @@ export type ToggleGroupSize = 'sm' | 'md' | 'lg';
  * @slot default - The default slot for toggle buttons.
  * For toggle group there is a possibility to use toggle buttons with text only.
  */
+@localized()
 export class ToggleGroup extends LitElement {
   /** @internal */
   static override styles: CSSResultGroup = styles;
@@ -38,7 +40,7 @@ export class ToggleGroup extends LitElement {
       this.renderRoot
         .querySelector('slot')
         ?.assignedElements({ flatten: true })
-        .filter((element): element is ToggleButton => element instanceof ToggleButton) ?? []
+        .filter(element => element instanceof ToggleButton) ?? []
     );
   }
 
@@ -50,12 +52,22 @@ export class ToggleGroup extends LitElement {
     isFocusableElement: (el: ToggleButton) => !el.disabled
   });
 
+  /** @internal */
+  readonly internals = this.attachInternals();
+
   /**
    * If set, will disable all buttons in the group.
    *
    * @default false
    */
   @property({ type: Boolean, reflect: true }) disabled?: boolean;
+
+  /**
+   * If set, the toggle buttons are rendered with spacing between them.
+   *
+   * @default false
+   */
+  @property({ type: Boolean, reflect: true }) chips?: boolean;
 
   /**
    * By default, only a single toggle button inside the group can be active. This means that the
@@ -93,8 +105,8 @@ export class ToggleGroup extends LitElement {
   override connectedCallback(): void {
     super.connectedCallback();
 
-    // https://twitter.com/LeonieWatson/status/1545788775644667904
-    this.setAttribute('role', 'region');
+    this.internals.role = 'group';
+    this.#updateAriaDescription();
   }
 
   override updated(changes: PropertyValues<this>): void {
@@ -103,6 +115,8 @@ export class ToggleGroup extends LitElement {
     if (changes.has('disabled') || changes.has('fill') || changes.has('size')) {
       this.#updateButtonProperties();
     }
+
+    this.#updateAriaDescription();
   }
 
   override render(): TemplateResult {
@@ -111,14 +125,11 @@ export class ToggleGroup extends LitElement {
 
   #onSlotChange(): void {
     this.#rovingTabindexController.clearElementCache();
-
     this.#updateButtonProperties();
   }
 
   #onToggle(event: SlToggleEvent): void {
-    if (this.multiple) {
-      return;
-    } else if (event.detail) {
+    if (!this.multiple && event.detail) {
       this.#buttons
         .filter(button => button !== event.target)
         .forEach(button => (button.pressed = false));
@@ -130,11 +141,18 @@ export class ToggleGroup extends LitElement {
       if (typeof this.disabled === 'boolean') {
         button.disabled = this.disabled;
       }
+
       button.fill = this.fill;
 
       if (this.size) {
         button.size = this.size;
       }
     });
+  }
+
+  #updateAriaDescription(): void {
+    this.internals.ariaDescription = this.multiple
+      ? msg('Select one or more', { id: 'sl.toggleGroup.selectOneOrMore' })
+      : msg('Select one', { id: 'sl.toggleGroup.selectOne' });
   }
 }

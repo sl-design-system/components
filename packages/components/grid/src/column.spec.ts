@@ -5,9 +5,9 @@ import { Person } from '@sl-design-system/example-data';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
 import { beforeEach, describe, expect, it } from 'vitest';
-import '../register.js';
 import { GridColumnDataRenderer } from './column.js';
 import { type Grid } from './grid.js';
+import './register.js';
 
 describe('sl-column', () => {
   let el: Grid;
@@ -43,15 +43,40 @@ describe('sl-column', () => {
       expect(columns).to.deep.equal(['First name', 'Last name', 'Current age']);
     });
 
+    it('should expose the header label on the th', () => {
+      const headers = Array.from(el.renderRoot.querySelectorAll('th'));
+
+      headers.forEach((header, index) => {
+        expect(header).not.to.have.attribute('aria-label');
+        expect(header).not.to.have.attribute('aria-labelledby');
+        expect(header.querySelector('span')).not.to.exist;
+        expect(header.textContent?.trim()).to.equal(
+          ['First name', 'Last name', 'Current age'][index]
+        );
+      });
+    });
+
     it('should visually hide the header text when set', async () => {
       el.querySelector('sl-grid-column')!.hideHeaderText = true;
       el.requestUpdate();
       await el.updateComplete;
 
-      const span = el.renderRoot.querySelector('th span');
+      const header = el.renderRoot.querySelector('th');
 
-      expect(span).to.have.trimmed.text('First name');
-      expect(span).to.have.class('visually-hidden');
+      expect(header).to.have.attribute('aria-label', 'First name');
+      expect(header?.textContent?.trim()).to.equal('');
+    });
+
+    it('should not use the form control column label as the hidden header label', async () => {
+      const column = el.querySelector('sl-grid-column')!;
+
+      column.hideHeaderText = true;
+      column.formControlColumnLabel = 'Action';
+      el.requestUpdate();
+      await el.updateComplete;
+
+      expect(el.renderRoot.querySelector('th')).to.have.attribute('aria-label', 'First name');
+      expect(column.getFormControlLabel({ firstName: 'John' })).to.equal('Action');
     });
 
     it('should have the right justify-content value', () => {
@@ -72,6 +97,13 @@ describe('sl-column', () => {
         'data last-name',
         'data age'
       ]);
+    });
+
+    it('should not override the value of ungrouped cells with aria-labelledby', () => {
+      cells.forEach((cell, index) => {
+        expect(cell).not.to.have.attribute('aria-labelledby');
+        expect(cell.textContent?.trim()).to.equal(['John', 'Doe', '20'][index]);
+      });
     });
 
     it('should not ellipsize the text in the cells', () => {
@@ -99,6 +131,25 @@ describe('sl-column', () => {
           cell => cell.firstElementChild?.tagName === 'SL-ELLIPSIZE-TEXT'
         )
       ).to.deep.equal([true, false, false]);
+    });
+
+    it('should keep cell padding when ellipsized text adds a tooltip', async () => {
+      el.querySelector('sl-grid-column')!.ellipsizeText = true;
+      el.requestUpdate();
+      await el.updateComplete;
+
+      const cell = el.renderRoot.querySelector<HTMLTableCellElement>(
+        'tbody tr:first-of-type td:first-of-type'
+      )!;
+
+      const { paddingBlockStart: beforeStart, paddingBlockEnd: beforeEnd } = getComputedStyle(cell);
+
+      cell.append(document.createElement('sl-tooltip'));
+
+      const { paddingBlockStart: afterStart, paddingBlockEnd: afterEnd } = getComputedStyle(cell);
+
+      expect(afterStart).to.equal(beforeStart);
+      expect(afterEnd).to.equal(beforeEnd);
     });
   });
 
@@ -190,6 +241,15 @@ describe('sl-column', () => {
 
       expect(data).to.deep.equal(['Bar', '']);
     });
+
+    it('should not set aria-labelledby or an id on ungrouped cells', () => {
+      const dataCells = Array.from(el.renderRoot.querySelectorAll('tbody td'));
+
+      expect(dataCells[0].getAttribute('aria-labelledby')).to.equal(null);
+      expect(dataCells[0].id).to.equal('');
+      expect(dataCells[1].getAttribute('aria-labelledby')).to.equal(null);
+      expect(dataCells[1].id).to.equal('');
+    });
   });
 
   describe('custom renderer', () => {
@@ -223,10 +283,12 @@ describe('sl-column', () => {
     });
 
     it('should render the elements set with the custom renderer', () => {
-      const avatar = cells[0].querySelector('sl-avatar') as Avatar;
+      const avatar = cells[0].querySelector('sl-avatar');
 
       expect(avatar).to.exist;
-      expect(avatar?.shadowRoot?.querySelector('[part="name"]')?.textContent).to.equal('John Doe');
+      expect(
+        (avatar as unknown as Avatar).shadowRoot?.querySelector('[part="name"]')?.textContent
+      ).to.equal('John Doe');
     });
 
     it('should have the right parts, including one set on the column', () => {

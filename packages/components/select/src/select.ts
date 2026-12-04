@@ -9,7 +9,6 @@ import { Listbox, Option, OptionGroup } from '@sl-design-system/listbox';
 import {
   type EventEmitter,
   EventsController,
-  ObserveAttributesMixin,
   RovingTabindexController,
   anchor,
   event,
@@ -21,6 +20,8 @@ import {
   type SlClearEvent,
   type SlFocusEvent
 } from '@sl-design-system/shared/events.js';
+import { ElementInternalsMixin } from '@sl-design-system/shared/mixins/element-internals.js';
+import { ObserveAttributesMixin } from '@sl-design-system/shared/mixins/observe-attributes.js';
 import {
   type CSSResultGroup,
   LitElement,
@@ -31,7 +32,7 @@ import {
 } from 'lit';
 import { property, query, queryAssignedElements, state } from 'lit/decorators.js';
 import { SelectButton } from './select-button.js';
-import styles from './select.scss.js';
+import styles from './select.css' with { type: 'css' };
 
 declare global {
   interface HTMLElementTagNameMap {
@@ -48,6 +49,7 @@ declare global {
 }
 
 export type SelectFill = 'ghost' | 'outline';
+export type SelectShape = 'rect' | 'pill';
 export type SelectSize = 'md' | 'lg';
 
 /**
@@ -62,7 +64,7 @@ export type SelectSize = 'md' | 'lg';
 @localized()
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export class Select<T = any> extends ObserveAttributesMixin(
-  FormControlMixin(ScopedElementsMixin(LitElement)),
+  FormControlMixin(ScopedElementsMixin(ElementInternalsMixin(LitElement))),
   ['aria-describedby', 'aria-label', 'aria-labelledby']
 ) {
   /** @internal */
@@ -133,6 +135,16 @@ export class Select<T = any> extends ObserveAttributesMixin(
   /** Since we can't use `popovertarget`, we need to monitor the closing state manually. */
   #popoverClosing = false;
 
+  /** Prevent duplicate blur emits within the same focus session. */
+  #blurEmitted = false;
+
+  /**
+   * Tracks pointer events outside to emit blur. This is necessary because: - When the button has
+   * focus and you click non-focusable content, focus doesn't move - So focusout never fires and
+   * blur is never emitted
+   */
+  #outsidePointer?: AbortController;
+
   /** Manage keyboard navigation. */
   #rovingTabindexController = new RovingTabindexController<Option>(this, {
     direction: 'vertical',
@@ -193,9 +205,6 @@ export class Select<T = any> extends ObserveAttributesMixin(
   /** @internal Emits when the component gains focus. */
   @event({ name: 'sl-focus' }) focusEvent!: EventEmitter<SlFocusEvent>;
 
-  /** @internal */
-  readonly internals = this.attachInternals();
-
   /** @internal The clear button element. */
   @query('button') clearButton?: HTMLButtonElement;
 
@@ -221,6 +230,13 @@ export class Select<T = any> extends ObserveAttributesMixin(
 
   /** Whether the select is a required field. */
   @property({ type: Boolean, reflect: true }) override required?: boolean;
+
+  /**
+   * The shape of the select.
+   *
+   * @default 'rect'
+   */
+  @property({ reflect: true }) shape?: SelectShape;
 
   /** @internal The selected option in the listbox. */
   @state() selectedOption?: Option<T>;
@@ -259,6 +275,7 @@ export class Select<T = any> extends ObserveAttributesMixin(
       this.button.fill = this.fill;
       this.button.placeholder = this.placeholder;
       this.button.required = !!this.required;
+      this.button.shape = this.shape;
       this.button.selected = this.selectedOption;
       this.button.showValid = !!this.showValid;
       this.button.showValidity = this.showValidity;
@@ -289,6 +306,7 @@ export class Select<T = any> extends ObserveAttributesMixin(
       cancelAnimationFrame(this.#widthCalculationFrame);
       this.#widthCalculationFrame = undefined;
     }
+    this.#removeOutsidePointerListener();
 
     super.disconnectedCallback();
   }
@@ -326,9 +344,13 @@ export class Select<T = any> extends ObserveAttributesMixin(
 
     if (changes.has('required')) {
       this.button.required = this.required;
-      this.internals.ariaRequired = Boolean(this.required).toString();
+      this.elementInternals.ariaRequired = Boolean(this.required).toString();
 
       this.#updateValueAndValidity();
+    }
+
+    if (changes.has('shape')) {
+      this.button.shape = this.shape;
     }
 
     if (changes.has('showValid')) {
@@ -363,7 +385,7 @@ export class Select<T = any> extends ObserveAttributesMixin(
          * (https://developer.mozilla.org/en-US/docs/Web/API/Element/ariaControlsElements) when
          * browser support is sufficient.
          */
-        this.button.internals.ariaControlsElements = [this.listbox];
+        this.button.elementInternals.ariaControlsElements = [this.listbox];
       }
 
       this.#syncListboxLabeling();
@@ -375,18 +397,20 @@ export class Select<T = any> extends ObserveAttributesMixin(
 
     return html`
       <slot name="button"></slot>
-      ${showClearButton
-        ? html`
-            <button
-              @click=${this.#onClearButtonClick}
-              @focusin=${this.#onClearButtonFocusin}
-              @focusout=${this.#onClearButtonFocusout}
-              aria-label=${msg('Clear selection', { id: 'sl.select.clearSelection' })}>
-              <sl-icon name="circle-xmark"></sl-icon>
-              <sl-icon name="circle-xmark-solid"></sl-icon>
-            </button>
-          `
-        : nothing}
+      ${
+        showClearButton
+          ? html`
+              <button
+                @click=${this.#onClearButtonClick}
+                @focusin=${this.#onClearButtonFocusin}
+                @focusout=${this.#onClearButtonFocusout}
+                aria-label=${msg('Clear selection', { id: 'sl.select.clearSelection' })}>
+                <sl-icon name="circle-xmark"></sl-icon>
+                <sl-icon name="circle-xmark-solid"></sl-icon>
+              </button>
+            `
+          : nothing
+      }
       <sl-listbox
         ${anchor({
           element: this.button,
@@ -513,6 +537,8 @@ export class Select<T = any> extends ObserveAttributesMixin(
       );
 
       this.currentOption = this.selectedOption ?? this.options[0];
+      this.#blurEmitted = false;
+      this.#listenForOutsidePointer();
     } else {
       this.#popoverClosing = true;
       this.button.setAttribute('aria-expanded', 'false');
@@ -541,7 +567,6 @@ export class Select<T = any> extends ObserveAttributesMixin(
   }
 
   #onClearButtonClick(event: Event): void {
-    event.preventDefault();
     event.stopPropagation();
 
     if (this.listbox && isPopoverOpen(this.listbox)) {
@@ -552,6 +577,9 @@ export class Select<T = any> extends ObserveAttributesMixin(
     this.#onClear();
     this.clearEvent.emit();
     this.button.focus();
+
+    // Listen for outside clicks to emit blur after clearing, even if popover is closed
+    this.#listenForOutsidePointer();
   }
 
   #onClearButtonFocusin(): void {
@@ -569,6 +597,8 @@ export class Select<T = any> extends ObserveAttributesMixin(
   }
 
   #onFocusin(): void {
+    this.#blurEmitted = false;
+    this.#listenForOutsidePointer();
     this.focusEvent.emit();
   }
 
@@ -594,9 +624,56 @@ export class Select<T = any> extends ObserveAttributesMixin(
         this.#popoverClosing = true;
       }
 
-      this.blurEvent.emit();
-      this.updateState({ touched: true });
+      this.#removeOutsidePointerListener();
+      this.#emitBlurAndTouch();
     }
+  }
+
+  #emitBlurAndTouch(): void {
+    if (this.#blurEmitted) {
+      return;
+    }
+
+    this.#blurEmitted = true;
+    this.blurEvent.emit();
+    this.updateState({ touched: true });
+  }
+
+  #listenForOutsidePointer(): void {
+    this.#removeOutsidePointerListener();
+
+    const abortController = new AbortController();
+    this.#outsidePointer = abortController;
+
+    window.addEventListener(
+      'pointerdown',
+      (event: PointerEvent): void => {
+        if (event.composedPath().includes(this)) {
+          return;
+        }
+
+        // Defer so focusout (triggered by clicking a focusable element) can run first
+        // and remove this listener. If it does, skip here to avoid a double sl-blur.
+        setTimeout(() => {
+          if (!this.#outsidePointer) {
+            return;
+          }
+
+          this.#emitBlurAndTouch();
+          this.#removeOutsidePointerListener();
+        });
+      },
+      { capture: true, signal: abortController.signal }
+    );
+  }
+
+  #removeOutsidePointerListener(): void {
+    if (!this.#outsidePointer) {
+      return;
+    }
+
+    this.#outsidePointer.abort();
+    this.#outsidePointer = undefined;
   }
 
   #onKeydown(event: KeyboardEvent): void {
@@ -803,7 +880,7 @@ export class Select<T = any> extends ObserveAttributesMixin(
     this.#buttonAriaObserver.disconnect();
 
     try {
-      const labels = Array.from(this.internals.labels) as Element[],
+      const labels = Array.from(this.elementInternals.labels) as Element[],
         { ariaLabel, explicitLabelledBy, explicitLabelledByElements, hasExplicitLabel } =
           this.#getExplicitLabelState();
 
@@ -931,10 +1008,10 @@ export class Select<T = any> extends ObserveAttributesMixin(
   }
 
   #updateValueAndValidity(): void {
-    this.internals.setFormValue(this.nativeFormValue);
+    this.elementInternals.setFormValue(this.nativeFormValue);
 
     if (!this.validity.customError) {
-      this.internals.setValidity(
+      this.elementInternals.setValidity(
         { valueMissing: this.required && !this.selectedOption },
         msg('Please choose an option from the list.', { id: 'sl.select.validation.valueMissing' })
       );

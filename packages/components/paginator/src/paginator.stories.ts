@@ -2,17 +2,14 @@ import { type SlChangeEvent } from '@sl-design-system/shared/events.js';
 import { type Meta, type StoryObj } from '@storybook/web-components-vite';
 import { html } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
-import '../register.js';
 import { type Paginator } from './paginator.js';
+import './register.js';
 
 type Props = Pick<Paginator, 'emphasis' | 'page' | 'pageSize' | 'size' | 'totalItems' | 'width'>;
 type Story = StoryObj<Props>;
 
 export default {
   title: 'Navigation/Paginator/Paginator',
-  globals: {
-    viewport: undefined
-  },
   args: {
     page: 2,
     pageSize: 10,
@@ -50,7 +47,8 @@ export const Basic: Story = {};
 export const Mobile: Story = {
   globals: {
     viewport: {
-      value: 'mobileSmall'
+      value: 'mobile',
+      isRotated: false
     }
   }
 };

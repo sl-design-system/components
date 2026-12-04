@@ -10,10 +10,10 @@ import { LitElement, type TemplateResult, html } from 'lit';
 import { spy } from 'sinon';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { Listbox, Option, OptionGroup } from '../index.js';
-import '../register.js';
+import './register.js';
 import { SelectButton } from './select-button.js';
 import { Select } from './select.js';
+import { Listbox, Option, OptionGroup } from './index.js';
 
 describe('sl-select', () => {
   it('should export and register listbox option components', () => {
@@ -31,7 +31,7 @@ describe('sl-select', () => {
   describe('defaults', () => {
     beforeEach(async () => {
       el = await fixture(html`
-        <sl-select>
+        <sl-select aria-label="Select an option">
           <sl-option value="1">Option 1</sl-option>
           <sl-option value="2">Option 2</sl-option>
           <sl-option value="3">Option 3</sl-option>
@@ -81,10 +81,24 @@ describe('sl-select', () => {
       expect(button).to.have.attribute('fill', 'ghost');
     });
 
+    it('should not have an explicit shape', () => {
+      expect(el).not.to.have.attribute('shape');
+      expect(el.shape).to.be.undefined;
+    });
+
+    it('should pass shape="pill" to the button and reflect it as an attribute', async () => {
+      el.shape = 'pill';
+      await el.updateComplete;
+
+      expect(el).to.have.attribute('shape', 'pill');
+      expect(button.shape).to.equal('pill');
+      expect(button).to.have.attribute('shape', 'pill');
+    });
+
     it('should not be required', () => {
       expect(el).not.to.have.attribute('required');
       expect(el.required).not.to.be.true;
-      expect(el.internals.ariaRequired).not.to.equal('true');
+      expect(el.elementInternals.ariaRequired).not.to.equal('true');
       expect(button).not.to.have.attribute('aria-required');
     });
 
@@ -93,7 +107,7 @@ describe('sl-select', () => {
       await new Promise(resolve => setTimeout(resolve));
 
       expect(el).to.have.attribute('required');
-      expect(el.internals.ariaRequired).to.equal('true');
+      expect(el.elementInternals.ariaRequired).to.equal('true');
       expect(button).to.have.attribute('aria-required', 'true');
     });
 
@@ -144,7 +158,7 @@ describe('sl-select', () => {
     it('should set ariaControlsElements on the button pointing to the listbox', async () => {
       await new Promise(resolve => requestAnimationFrame(() => resolve(undefined)));
 
-      expect(el.button.internals.ariaControlsElements).to.deep.equal([el.listbox]);
+      expect(el.button.elementInternals.ariaControlsElements).to.deep.equal([el.listbox]);
     });
 
     it('should have set aria-selected to false on all options', () => {
@@ -267,6 +281,47 @@ describe('sl-select', () => {
       otherButton.remove();
     });
 
+    it('should emit sl-blur when outside pointerdown happens on non-focusable content', async () => {
+      const onBlur = spy(),
+        outside = document.createElement('div');
+
+      el.after(outside);
+      el.addEventListener('sl-blur', onBlur);
+      el.focus();
+
+      outside.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true }));
+      await new Promise(resolve => setTimeout(resolve));
+
+      expect(onBlur).to.have.been.calledOnce;
+
+      outside.remove();
+    });
+
+    it('should not emit sl-blur twice when outside pointer happens before later focusout', async () => {
+      const onBlur = spy(),
+        outside = document.createElement('div'),
+        otherButton = document.createElement('button');
+
+      el.after(outside, otherButton);
+      el.addEventListener('sl-blur', onBlur);
+
+      // Focus starts the focus session and installs the outside pointer listener.
+      el.focus();
+
+      // Click-like pointer interaction on non-focusable outside content triggers the outside
+      // pointer path without moving focus away from the select button.
+      outside.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true }));
+      await new Promise(resolve => setTimeout(resolve));
+
+      // Later, an actual focus transition out should not emit a second blur.
+      otherButton.focus();
+
+      expect(onBlur).to.have.been.calledOnce;
+
+      outside.remove();
+      otherButton.remove();
+    });
+
     it('should emit an sl-validate event when calling reportValidity', () => {
       const onValidate = spy();
 
@@ -326,7 +381,7 @@ describe('sl-select', () => {
   describe('groups', () => {
     beforeEach(async () => {
       el = await fixture(html`
-        <sl-select>
+        <sl-select aria-label="Select an option">
           <sl-option-group label="Group 1">
             <sl-option value="1">Option 1</sl-option>
             <sl-option value="2">Option 2</sl-option>
@@ -441,7 +496,7 @@ describe('sl-select', () => {
   describe('disabled', () => {
     beforeEach(async () => {
       el = await fixture(html`
-        <sl-select disabled>
+        <sl-select aria-label="Select an option" disabled>
           <sl-option>Option 1</sl-option>
           <sl-option>Option 2</sl-option>
           <sl-option>Option 3</sl-option>
@@ -480,7 +535,7 @@ describe('sl-select', () => {
   describe('required', () => {
     beforeEach(async () => {
       el = await fixture(html`
-        <sl-select required>
+        <sl-select aria-label="Select an option" required>
           <sl-option value="1">Option 1</sl-option>
           <sl-option value="2">Option 2</sl-option>
           <sl-option value="3">Option 3</sl-option>
@@ -567,7 +622,7 @@ describe('sl-select', () => {
       beforeEach(async () => {
         form = await fixture(html`
           <form>
-            <sl-select value="2">
+            <sl-select aria-label="Select an option" value="2">
               <sl-option value="1">Option 1</sl-option>
               <sl-option value="2">Option 2</sl-option>
               <sl-option value="3">Option 3</sl-option>
@@ -612,7 +667,7 @@ describe('sl-select', () => {
       beforeEach(async () => {
         form = await fixture(html`
           <form>
-            <sl-select>
+            <sl-select aria-label="Select an option">
               <sl-option value="1">Option 1</sl-option>
               <sl-option value="2">Option 2</sl-option>
               <sl-option value="3">Option 3</sl-option>
@@ -700,7 +755,7 @@ describe('sl-select', () => {
     it('should set ariaLabelledByElements on the select button from associated labels', async () => {
       const select = el.renderRoot.querySelector('sl-select') as Select,
         button = select.querySelector('sl-select-button') as SelectButton,
-        labels = Array.from(select.internals.labels) as Element[];
+        labels = Array.from(select.elementInternals.labels) as Element[];
 
       await new Promise(resolve => requestAnimationFrame(() => resolve(undefined)));
 
@@ -710,7 +765,7 @@ describe('sl-select', () => {
 
     it('should set ariaLabelledByElements on the listbox from associated labels', async () => {
       const select = el.renderRoot.querySelector('sl-select') as Select,
-        labels = Array.from(select.internals.labels) as Element[];
+        labels = Array.from(select.elementInternals.labels) as Element[];
 
       await new Promise(resolve => requestAnimationFrame(() => resolve(undefined)));
 
@@ -722,7 +777,7 @@ describe('sl-select', () => {
   describe('keyboard interactions', () => {
     beforeEach(async () => {
       el = await fixture(html`
-        <sl-select>
+        <sl-select aria-label="Select an option">
           <sl-option value="1">Option 1</sl-option>
           <sl-option value="2">Option 2</sl-option>
           <sl-option value="3">Option 3</sl-option>
@@ -924,7 +979,7 @@ describe('sl-select', () => {
     it('should not use the full available width if options are smaller', async () => {
       el = await fixture(html`
         <div style="inline-size: 800px; inset: 0 auto auto 0; position: fixed">
-          <sl-select>
+          <sl-select aria-label="Select an option">
             <sl-option value="short">Short</sl-option>
             <sl-option value="medium-length">Medium length option</sl-option>
             <sl-option value="longer">This is a longer option text.</sl-option>
@@ -941,7 +996,7 @@ describe('sl-select', () => {
     it('should respect parent max-width when option text is wider', async () => {
       el = await fixture(html`
         <div style="max-inline-size: 400px; inset: 0 auto auto 0; position: fixed">
-          <sl-select>
+          <sl-select aria-label="Select an option">
             <sl-option value="short">Short</sl-option>
             <sl-option value="medium-length">Medium length option</sl-option>
             <sl-option value="very-long"
@@ -960,7 +1015,7 @@ describe('sl-select', () => {
 
     it('should set the listbox width custom property to the button width when opening', async () => {
       el = await fixture(html`
-        <sl-select>
+        <sl-select aria-label="Select an option">
           <sl-option value="1">Option 1</sl-option>
           <sl-option value="2">Option 2</sl-option>
           <sl-option value="3">Option 3</sl-option>
@@ -983,7 +1038,7 @@ describe('sl-select', () => {
   describe('selected content rendering', () => {
     beforeEach(async () => {
       el = await fixture(html`
-        <sl-select>
+        <sl-select aria-label="Select an option">
           <sl-option value="1">Option 1</sl-option>
           <sl-option value="2">Option 2</sl-option>
           <sl-option value="3">Option 3</sl-option>
@@ -1149,11 +1204,11 @@ describe('sl-select', () => {
           }
         });
 
-        window.requestAnimationFrame = ((callback: FrameRequestCallback) => {
+        window.requestAnimationFrame = (callback: FrameRequestCallback) => {
           frameCallbacks.push(callback);
 
           return frameCallbacks.length;
-        }) as typeof window.requestAnimationFrame;
+        };
 
         const option = el.querySelector('sl-option[value="1"]')!;
         option.textContent = 'Update 1';
@@ -1175,7 +1230,7 @@ describe('sl-select', () => {
     it('should sync value and form value when selected option implicit value changes', async () => {
       const form = await fixture<HTMLFormElement>(html`
         <form>
-          <sl-select name="fruit">
+          <sl-select aria-label="Select fruit" name="fruit">
             <sl-option>Apple</sl-option>
             <sl-option>Banana</sl-option>
           </sl-select>
@@ -1210,7 +1265,7 @@ describe('sl-select', () => {
     it('should sync value when selected option value attribute changes', async () => {
       const form = await fixture<HTMLFormElement>(html`
         <form>
-          <sl-select name="fruit">
+          <sl-select aria-label="Select fruit" name="fruit">
             <sl-option value="apple">Apple</sl-option>
             <sl-option value="banana">Banana</sl-option>
           </sl-select>
@@ -1240,7 +1295,7 @@ describe('sl-select', () => {
 
     it('should not recalculate width when only selected option value attribute changes', async () => {
       el = await fixture(html`
-        <sl-select>
+        <sl-select aria-label="Select an option">
           <sl-option value="apple">Apple</sl-option>
           <sl-option value="banana">Banana</sl-option>
         </sl-select>
@@ -1277,11 +1332,11 @@ describe('sl-select', () => {
           }
         });
 
-        window.requestAnimationFrame = ((callback: FrameRequestCallback) => {
+        window.requestAnimationFrame = (callback: FrameRequestCallback) => {
           frameCallbacks.push(callback);
 
           return frameCallbacks.length;
-        }) as typeof window.requestAnimationFrame;
+        };
 
         const option = el.querySelector('sl-option[value="apple"]')!;
         option.setAttribute('value', 'green-apple');
@@ -1297,7 +1352,7 @@ describe('sl-select', () => {
 
     it('should handle options with slotted element content', async () => {
       el = await fixture(html`
-        <sl-select>
+        <sl-select aria-label="Select an option">
           <sl-option value="1"> <strong>Bold</strong> text </sl-option>
           <sl-option value="2">Normal text</sl-option>
         </sl-select>
@@ -1321,7 +1376,7 @@ describe('sl-select', () => {
 
     it('should render selected content when a slotted node root is not a document', async () => {
       el = await fixture(html`
-        <sl-select>
+        <sl-select aria-label="Select an option">
           <sl-option value="1"><span>Option 1</span></sl-option>
           <sl-option value="2">Option 2</sl-option>
         </sl-select>
@@ -1346,7 +1401,7 @@ describe('sl-select', () => {
 
     it('should handle options with multiple slotted nodes', async () => {
       el = await fixture(html`
-        <sl-select>
+        <sl-select aria-label="Select an option">
           <sl-option value="1">
             <span>First</span>
             <span>Second</span>
@@ -1374,7 +1429,7 @@ describe('sl-select', () => {
 
     it('should clone slotted nodes deeply', async () => {
       el = await fixture(html`
-        <sl-select>
+        <sl-select aria-label="Select an option">
           <sl-option value="1">
             <div>
               <span class="nested"> <strong>Deep</strong> content </span>
@@ -1404,7 +1459,7 @@ describe('sl-select', () => {
 
     it('should handle empty option text', async () => {
       el = await fixture(html`
-        <sl-select>
+        <sl-select aria-label="Select an option">
           <sl-option value="empty"></sl-option>
           <sl-option value="filled">Has text</sl-option>
         </sl-select>
@@ -1423,7 +1478,7 @@ describe('sl-select', () => {
 
     it('should update content when option content changes', async () => {
       el = await fixture(html`
-        <sl-select>
+        <sl-select aria-label="Select an option">
           <sl-option value="1">Initial</sl-option>
         </sl-select>
       `);
@@ -1462,7 +1517,7 @@ describe('sl-select', () => {
 
         override render(): TemplateResult {
           return html`
-            <sl-select>
+            <sl-select aria-label="Select an option">
               <sl-option value="1" label="Option 1">
                 <sl-icon name="far-star"></sl-icon>
                 Option 1
@@ -1504,7 +1559,7 @@ describe('sl-select', () => {
   describe('focus management', () => {
     beforeEach(async () => {
       el = await fixture(html`
-        <sl-select>
+        <sl-select aria-label="Select an option">
           <sl-option value="1">Option 1</sl-option>
           <sl-option value="2">Option 2</sl-option>
           <sl-option value="3">Option 3</sl-option>
@@ -1548,7 +1603,7 @@ describe('sl-select', () => {
 
     beforeEach(async () => {
       el = await fixture(html`
-        <sl-select clearable value="1">
+        <sl-select aria-label="Select an option" clearable value="1">
           <sl-option value="1">Option 1</sl-option>
           <sl-option value="2">Option 2</sl-option>
           <sl-option value="3">Option 3</sl-option>
@@ -1837,7 +1892,7 @@ describe('sl-select', () => {
       `);
 
       const select = wrapper.querySelector('sl-select') as Select,
-        labels = Array.from(select.internals.labels) as Element[];
+        labels = Array.from(select.elementInternals.labels) as Element[];
 
       await new Promise(resolve => requestAnimationFrame(() => resolve(undefined)));
 

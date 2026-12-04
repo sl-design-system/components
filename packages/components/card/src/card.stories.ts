@@ -10,8 +10,8 @@ import '@sl-design-system/toggle-button/register.js';
 import { type Meta, type StoryObj } from '@storybook/web-components-vite';
 import { html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
-import '../register.js';
 import { type Card, CardOrientation } from './card.js';
+import './register.js';
 
 type Props = Pick<Card, 'orientation'> & {
   media?: boolean;
@@ -143,46 +143,60 @@ const card = (
       ?media-margin=${card.mediaMargin}
       ?subgrid=${card.subgrid}
       ?image-backdrop=${card.imageBackdrop}>
-      ${card.media && card.imageUrl
-        ? html`<img slot="media" src=${images[contentId]} alt="Picture of ${titles[contentId]}" />`
-        : nothing}
-      ${card.link
-        ? html`<a href="javascript:console.log('link clicked');">${titles[contentId]}</a>`
-        : html`<h2>${titles[contentId]}</h2>`}
-      ${card.subheaderContent
-        ? html`
-            <span slot="header">
-              ${card.subheaderBadge
-                ? html`<sl-badge color="purple" size="lg">${card.subheaderBadge}</sl-badge>`
-                : nothing}
-              ${card.subheaderText}
-            </span>
-          `
-        : nothing}
-      ${card.menuButton
-        ? html`
-            <sl-menu-button slot="menu-button" aria-label="Card actions">
-              <sl-menu-item>
-                <sl-icon name="far-pen"></sl-icon>
-                Rename...
-              </sl-menu-item>
-              <sl-menu-item>
-                <sl-icon name="far-trash"></sl-icon>
-                Delete...
-              </sl-menu-item>
-            </sl-menu-button>
-          `
-        : nothing}
+      ${
+        card.media && card.imageUrl
+          ? html`
+              <img slot="media" src=${images[contentId]} alt="Picture of ${titles[contentId]}" />
+            `
+          : nothing
+      }
+      ${
+        card.link
+          ? html`<a href="javascript:console.log('link clicked');">${titles[contentId]}</a>`
+          : html`<h2>${titles[contentId]}</h2>`
+      }
+      ${
+        card.subheaderContent
+          ? html`
+              <span slot="header">
+                ${
+                  card.subheaderBadge
+                    ? html`<sl-badge color="purple" size="lg">${card.subheaderBadge}</sl-badge>`
+                    : nothing
+                }
+                ${card.subheaderText}
+              </span>
+            `
+          : nothing
+      }
+      ${
+        card.menuButton
+          ? html`
+              <sl-menu-button slot="menu-button" aria-label="Card actions">
+                <sl-menu-item>
+                  <sl-icon name="far-pen"></sl-icon>
+                  Rename...
+                </sl-menu-item>
+                <sl-menu-item>
+                  <sl-icon name="far-trash"></sl-icon>
+                  Delete...
+                </sl-menu-item>
+              </sl-menu-button>
+            `
+          : nothing
+      }
       ${card.bodyText ? html`<p slot="body">${bodyCopy[contentId]}</p>` : nothing}
-      ${card.actionButton
-        ? html`
-            <sl-button-bar slot="actions"
-              ><sl-button variant="primary" @click=${() => console.log('action button clicked')}>
-                <sl-icon name="far-download"></sl-icon> Download
-              </sl-button>
-            </sl-button-bar>
-          `
-        : nothing}
+      ${
+        card.actionButton
+          ? html`
+              <sl-button-bar slot="actions"
+                ><sl-button variant="primary" @click=${() => console.log('action button clicked')}>
+                  <sl-icon name="far-download"></sl-icon> Download
+                </sl-button>
+              </sl-button-bar>
+            `
+          : nothing
+      }
     </sl-card>
   `;
 };
@@ -815,10 +829,6 @@ export const LinkWithToggleButton: Story = {
           gap: 8px;
         }
 
-        .link-with-toggle__favorite {
-          clip-path: circle(50%);
-        }
-
         .link-with-toggle__favorite::part(wrapper) {
           padding: var(--sl-size-075);
         }
@@ -957,10 +967,7 @@ export const RealWorldExamples: Story = {
           <h2>L'aventura più grande</h2>
           <p slot="body">Linda Cavadini, Loretta De Martin, Agnese Pianigiani</p>
           <sl-button-bar slot="actions"
-            ><sl-button
-              variant="inverted"
-              @click=${() => console.log('action button clicked')}
-              style="flex-grow: 1">
+            ><sl-button @click=${() => console.log('action button clicked')} style="flex-grow: 1">
               Open 12 volumes
             </sl-button>
           </sl-button-bar>
@@ -970,10 +977,7 @@ export const RealWorldExamples: Story = {
           <h2>Gli snodi della storia</h2>
           <p slot="body">Giovanni Borgognone, Dino Carpanetto</p>
           <sl-button-bar slot="actions"
-            ><sl-button
-              variant="inverted"
-              @click=${() => console.log('action button clicked')}
-              style="flex-grow: 1">
+            ><sl-button @click=${() => console.log('action button clicked')} style="flex-grow: 1">
               Open 9 volumes
             </sl-button>
           </sl-button-bar>

@@ -11,7 +11,7 @@ import { type SlCancelEvent } from '@sl-design-system/shared/events.js';
 import { type CSSResultGroup, LitElement, type TemplateResult, html } from 'lit';
 import { property, query } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
-import styles from './message-dialog.scss.js';
+import styles from './message-dialog.css' with { type: 'css' };
 
 declare global {
   interface HTMLElementTagNameMap {
@@ -47,6 +47,8 @@ export interface MessageDialogButton<T = any> {
  * await MessageDialog.alert('Hello, world!');
  * // Dialog has been closed or cancelled at this point
  * ```
+ *
+ * @csspart dialog - The dialog element
  */
 @localized()
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -165,6 +167,7 @@ export class MessageDialog<T = any> extends ScopedElementsMixin(LitElement) {
         @click=${this.#onClick}
         @keydown=${this.#onKeydown}
         aria-labelledby="title"
+        part="dialog"
         role="alertdialog">
         <h1 id="title">${title}</h1>
         <p>${message}</p>

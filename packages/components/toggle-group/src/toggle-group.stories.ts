@@ -25,10 +25,10 @@ import '@sl-design-system/toggle-button/register.js';
 import { type Meta, type StoryObj } from '@storybook/web-components-vite';
 import { type TemplateResult, html } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
-import '../register.js';
+import './register.js';
 import { type ToggleGroup, ToggleGroupFill } from './toggle-group.js';
 
-type Props = Pick<ToggleGroup, 'disabled' | 'fill' | 'multiple' | 'shape' | 'size'> & {
+type Props = Pick<ToggleGroup, 'chips' | 'disabled' | 'fill' | 'multiple' | 'shape' | 'size'> & {
   slot?(): TemplateResult;
 };
 type Story = StoryObj<Props>;
@@ -55,13 +55,17 @@ Icon.register(
 export default {
   title: 'Actions/Toggle group',
   args: {
+    chips: false,
     disabled: false,
     multiple: false
   },
   argTypes: {
+    chips: {
+      control: 'boolean'
+    },
     size: {
       control: 'inline-radio',
-      options: ['md', 'lg']
+      options: ['sm', 'md', 'lg']
     },
     fill: {
       control: 'inline-radio',
@@ -75,9 +79,10 @@ export default {
       table: { disable: true }
     }
   },
-  render: ({ disabled, fill, multiple, shape, size, slot }) => {
+  render: ({ chips, disabled, fill, multiple, shape, size, slot }) => {
     return html`
       <sl-toggle-group
+        ?chips=${chips}
         ?disabled=${disabled}
         ?multiple=${multiple}
         fill=${ifDefined(fill)}
@@ -92,15 +97,15 @@ export default {
 export const Basic: Story = {
   args: {
     slot: () => html`
-      <sl-toggle-button aria-label="Align left">
+      <sl-toggle-button tooltip="Align left">
         <sl-icon name="far-align-left" slot="default"></sl-icon>
         <sl-icon name="fas-align-left" slot="pressed"></sl-icon>
       </sl-toggle-button>
-      <sl-toggle-button aria-label="Justify">
+      <sl-toggle-button tooltip="Justify">
         <sl-icon name="far-align-justify" slot="default"></sl-icon>
         <sl-icon name="fas-align-justify" slot="pressed"></sl-icon>
       </sl-toggle-button>
-      <sl-toggle-button aria-label="Align right">
+      <sl-toggle-button tooltip="Align right">
         <sl-icon name="far-align-right" slot="default"></sl-icon>
         <sl-icon name="fas-align-right" slot="pressed"></sl-icon>
       </sl-toggle-button>
@@ -119,18 +124,31 @@ export const Multiple: Story = {
   args: {
     multiple: true,
     slot: () => html`
-      <sl-toggle-button aria-label="Bold">
+      <sl-toggle-button tooltip="Bold">
         <sl-icon name="far-bold" slot="default"></sl-icon>
         <sl-icon name="fas-bold" slot="pressed"></sl-icon>
       </sl-toggle-button>
-      <sl-toggle-button aria-label="Italic">
+      <sl-toggle-button tooltip="Italic">
         <sl-icon name="far-italic" slot="default"></sl-icon>
         <sl-icon name="fas-italic" slot="pressed"></sl-icon>
       </sl-toggle-button>
-      <sl-toggle-button aria-label="Underline">
+      <sl-toggle-button tooltip="Underline">
         <sl-icon name="far-underline" slot="default"></sl-icon>
         <sl-icon name="fas-underline" slot="pressed"></sl-icon>
       </sl-toggle-button>
+    `
+  }
+};
+
+export const Chips: Story = {
+  args: {
+    chips: true,
+    multiple: true,
+    shape: 'pill',
+    slot: () => html`
+      <sl-toggle-button>Science</sl-toggle-button>
+      <sl-toggle-button pressed>Math</sl-toggle-button>
+      <sl-toggle-button>History</sl-toggle-button>
     `
   }
 };
@@ -196,57 +214,57 @@ export const AllFunctionalVariants: Story = {
 
       <span>md</span>
       <sl-toggle-group multiple>
-        <sl-toggle-button aria-label="Bold">
+        <sl-toggle-button tooltip="Bold">
           <sl-icon name="far-bold" slot="default"></sl-icon>
           <sl-icon name="fas-bold" slot="pressed"></sl-icon>
         </sl-toggle-button>
-        <sl-toggle-button aria-label="Italic">
+        <sl-toggle-button tooltip="Italic">
           <sl-icon name="far-italic" slot="default"></sl-icon>
           <sl-icon name="fas-italic" slot="pressed"></sl-icon>
         </sl-toggle-button>
-        <sl-toggle-button aria-label="Underline">
+        <sl-toggle-button tooltip="Underline">
           <sl-icon name="far-underline" slot="default"></sl-icon>
           <sl-icon name="fas-underline" slot="pressed"></sl-icon>
         </sl-toggle-button>
       </sl-toggle-group>
       <sl-toggle-group multiple>
-        <sl-toggle-button aria-label="Bold" pressed>
+        <sl-toggle-button tooltip="Bold" pressed>
           <sl-icon name="far-bold" slot="default"></sl-icon>
           <sl-icon name="fas-bold" slot="pressed"></sl-icon>
         </sl-toggle-button>
-        <sl-toggle-button aria-label="Italic">
+        <sl-toggle-button tooltip="Italic">
           <sl-icon name="far-italic" slot="default"></sl-icon>
           <sl-icon name="fas-italic" slot="pressed"></sl-icon>
         </sl-toggle-button>
-        <sl-toggle-button aria-label="Underline" pressed>
+        <sl-toggle-button tooltip="Underline" pressed>
           <sl-icon name="far-underline" slot="default"></sl-icon>
           <sl-icon name="fas-underline" slot="pressed"></sl-icon>
         </sl-toggle-button>
       </sl-toggle-group>
       <sl-toggle-group disabled>
-        <sl-toggle-button aria-label="Bold">
+        <sl-toggle-button tooltip="Bold">
           <sl-icon name="far-bold" slot="default"></sl-icon>
           <sl-icon name="fas-bold" slot="pressed"></sl-icon>
         </sl-toggle-button>
-        <sl-toggle-button aria-label="Italic">
+        <sl-toggle-button tooltip="Italic">
           <sl-icon name="far-italic" slot="default"></sl-icon>
           <sl-icon name="fas-italic" slot="pressed"></sl-icon>
         </sl-toggle-button>
-        <sl-toggle-button aria-label="Underline">
+        <sl-toggle-button tooltip="Underline">
           <sl-icon name="far-underline" slot="default"></sl-icon>
           <sl-icon name="fas-underline" slot="pressed"></sl-icon>
         </sl-toggle-button>
       </sl-toggle-group>
       <sl-toggle-group>
-        <sl-toggle-button aria-label="Align left" pressed>
+        <sl-toggle-button tooltip="Align left" pressed>
           <sl-icon name="far-align-left" slot="default"></sl-icon>
           <sl-icon name="fas-align-left" slot="pressed"></sl-icon>
         </sl-toggle-button>
-        <sl-toggle-button aria-label="Justify">
+        <sl-toggle-button tooltip="Justify">
           <sl-icon name="far-align-justify" slot="default"></sl-icon>
           <sl-icon name="fas-align-justify" slot="pressed"></sl-icon>
         </sl-toggle-button>
-        <sl-toggle-button aria-label="Align right">
+        <sl-toggle-button tooltip="Align right">
           <sl-icon name="far-align-right" slot="default"></sl-icon>
           <sl-icon name="fas-align-right" slot="pressed"></sl-icon>
         </sl-toggle-button>
@@ -254,57 +272,57 @@ export const AllFunctionalVariants: Story = {
 
       <span>lg</span>
       <sl-toggle-group multiple size="lg">
-        <sl-toggle-button aria-label="Bold">
+        <sl-toggle-button tooltip="Bold">
           <sl-icon name="far-bold" slot="default"></sl-icon>
           <sl-icon name="fas-bold" slot="pressed"></sl-icon>
         </sl-toggle-button>
-        <sl-toggle-button aria-label="Italic">
+        <sl-toggle-button tooltip="Italic">
           <sl-icon name="far-italic" slot="default"></sl-icon>
           <sl-icon name="fas-italic" slot="pressed"></sl-icon>
         </sl-toggle-button>
-        <sl-toggle-button aria-label="Underline">
+        <sl-toggle-button tooltip="Underline">
           <sl-icon name="far-underline" slot="default"></sl-icon>
           <sl-icon name="fas-underline" slot="pressed"></sl-icon>
         </sl-toggle-button>
       </sl-toggle-group>
       <sl-toggle-group multiple size="lg">
-        <sl-toggle-button aria-label="Bold" pressed>
+        <sl-toggle-button tooltip="Bold" pressed>
           <sl-icon name="far-bold" slot="default"></sl-icon>
           <sl-icon name="fas-bold" slot="pressed"></sl-icon>
         </sl-toggle-button>
-        <sl-toggle-button aria-label="Italic">
+        <sl-toggle-button tooltip="Italic">
           <sl-icon name="far-italic" slot="default"></sl-icon>
           <sl-icon name="fas-italic" slot="pressed"></sl-icon>
         </sl-toggle-button>
-        <sl-toggle-button aria-label="Underline" pressed>
+        <sl-toggle-button tooltip="Underline" pressed>
           <sl-icon name="far-underline" slot="default"></sl-icon>
           <sl-icon name="fas-underline" slot="pressed"></sl-icon>
         </sl-toggle-button>
       </sl-toggle-group>
       <sl-toggle-group disabled size="lg">
-        <sl-toggle-button aria-label="Bold">
+        <sl-toggle-button tooltip="Bold">
           <sl-icon name="far-bold" slot="default"></sl-icon>
           <sl-icon name="fas-bold" slot="pressed"></sl-icon>
         </sl-toggle-button>
-        <sl-toggle-button aria-label="Italic">
+        <sl-toggle-button tooltip="Italic">
           <sl-icon name="far-italic" slot="default"></sl-icon>
           <sl-icon name="fas-italic" slot="pressed"></sl-icon>
         </sl-toggle-button>
-        <sl-toggle-button aria-label="Underline">
+        <sl-toggle-button tooltip="Underline">
           <sl-icon name="far-underline" slot="default"></sl-icon>
           <sl-icon name="fas-underline" slot="pressed"></sl-icon>
         </sl-toggle-button>
       </sl-toggle-group>
       <sl-toggle-group size="lg">
-        <sl-toggle-button aria-label="Align left" pressed>
+        <sl-toggle-button tooltip="Align left" pressed>
           <sl-icon name="far-align-left" slot="default"></sl-icon>
           <sl-icon name="fas-align-left" slot="pressed"></sl-icon>
         </sl-toggle-button>
-        <sl-toggle-button aria-label="Justify">
+        <sl-toggle-button tooltip="Justify">
           <sl-icon name="far-align-justify" slot="default"></sl-icon>
           <sl-icon name="fas-align-justify" slot="pressed"></sl-icon>
         </sl-toggle-button>
-        <sl-toggle-button aria-label="Align right">
+        <sl-toggle-button tooltip="Align right">
           <sl-icon name="far-align-right" slot="default"></sl-icon>
           <sl-icon name="fas-align-right" slot="pressed"></sl-icon>
         </sl-toggle-button>
@@ -380,18 +398,22 @@ export const AllFunctionalVariants: Story = {
 
 export const All: Story = {
   render: () => {
-    const renderRow = (options: { fill: ToggleGroupFill; content?: 'button' | 'text' }) => {
+    const renderRow = (options: {
+      chips?: boolean;
+      content?: 'button' | 'text';
+      fill: ToggleGroupFill;
+    }) => {
       const buttons = (buttonoptions: string[]) => {
         return html`
-          <sl-toggle-button aria-label="Bold" ?pressed=${buttonoptions.includes('pressed')}>
+          <sl-toggle-button tooltip="Bold" ?pressed=${buttonoptions.includes('pressed')}>
             <sl-icon name="far-bold" slot="default"></sl-icon>
             <sl-icon name="fas-bold" slot="pressed"></sl-icon>
           </sl-toggle-button>
-          <sl-toggle-button aria-label="Italic" ?pressed=${buttonoptions.includes('pressed')}>
+          <sl-toggle-button tooltip="Italic" ?pressed=${buttonoptions.includes('pressed')}>
             <sl-icon name="far-italic" slot="default"></sl-icon>
             <sl-icon name="fas-italic" slot="pressed"></sl-icon>
           </sl-toggle-button>
-          <sl-toggle-button aria-label="Underline">
+          <sl-toggle-button tooltip="Underline">
             <sl-icon name="far-underline" slot="default"></sl-icon>
             <sl-icon name="fas-underline" slot="pressed"></sl-icon>
           </sl-toggle-button>
@@ -403,74 +425,158 @@ export const All: Story = {
           <sl-toggle-button>Write</sl-toggle-button>
         `;
       };
+
+      const rowLabel = [options.fill, options.chips ? 'chips' : undefined]
+        .filter(Boolean)
+        .join(' + ');
+
       return html`
         <tr>
-          <th>${options.fill}</th>
+          <th>${rowLabel}</th>
           <td>
-            <sl-toggle-group multiple fill=${ifDefined(options.fill)} size="sm">
-              ${options.content === 'text' ? text(['pressed']) : buttons(['pressed'])}
-            </sl-toggle-group>
-            <sl-toggle-group multiple fill=${ifDefined(options.fill)} shape="pill" size="sm">
-              ${options.content === 'text' ? text(['pressed']) : buttons(['pressed'])}
-            </sl-toggle-group>
+            <div class="cell-stack">
+              <sl-toggle-group
+                ?chips=${options.chips}
+                multiple
+                fill=${ifDefined(options.fill)}
+                size="sm">
+                ${options.content === 'text' ? text(['pressed']) : buttons(['pressed'])}
+              </sl-toggle-group>
+              <sl-toggle-group
+                ?chips=${options.chips}
+                multiple
+                fill=${ifDefined(options.fill)}
+                shape="pill"
+                size="sm">
+                ${options.content === 'text' ? text(['pressed']) : buttons(['pressed'])}
+              </sl-toggle-group>
+            </div>
           </td>
           <td>
-            <sl-toggle-group multiple fill=${ifDefined(options.fill)} disabled size="sm">
-              ${options.content === 'text' ? text(['pressed']) : buttons(['pressed'])}
-            </sl-toggle-group>
-            <sl-toggle-group
-              multiple
-              disabled
-              fill=${ifDefined(options.fill)}
-              shape="pill"
-              size="sm">
-              ${options.content === 'text' ? text(['pressed']) : buttons(['pressed'])}
-            </sl-toggle-group>
+            <div class="cell-stack">
+              <sl-toggle-group
+                ?chips=${options.chips}
+                multiple
+                fill=${ifDefined(options.fill)}
+                disabled
+                size="sm">
+                ${options.content === 'text' ? text(['pressed']) : buttons(['pressed'])}
+              </sl-toggle-group>
+              <sl-toggle-group
+                ?chips=${options.chips}
+                multiple
+                disabled
+                fill=${ifDefined(options.fill)}
+                shape="pill"
+                size="sm">
+                ${options.content === 'text' ? text(['pressed']) : buttons(['pressed'])}
+              </sl-toggle-group>
+            </div>
           </td>
           <td>
-            <sl-toggle-group multiple fill=${ifDefined(options.fill)}>
-              ${options.content === 'text' ? text(['pressed']) : buttons(['pressed'])}
-            </sl-toggle-group>
-            <sl-toggle-group multiple fill=${ifDefined(options.fill)} shape="pill">
-              ${options.content === 'text' ? text(['pressed']) : buttons(['pressed'])}
-            </sl-toggle-group>
+            <div class="cell-stack">
+              <sl-toggle-group ?chips=${options.chips} multiple fill=${ifDefined(options.fill)}>
+                ${options.content === 'text' ? text(['pressed']) : buttons(['pressed'])}
+              </sl-toggle-group>
+              <sl-toggle-group
+                ?chips=${options.chips}
+                multiple
+                fill=${ifDefined(options.fill)}
+                shape="pill">
+                ${options.content === 'text' ? text(['pressed']) : buttons(['pressed'])}
+              </sl-toggle-group>
+            </div>
           </td>
           <td>
-            <sl-toggle-group multiple fill=${ifDefined(options.fill)} disabled>
-              ${options.content === 'text' ? text(['pressed']) : buttons(['pressed'])}
-            </sl-toggle-group>
-            <sl-toggle-group multiple disabled fill=${ifDefined(options.fill)} shape="pill">
-              ${options.content === 'text' ? text(['pressed']) : buttons(['pressed'])}
-            </sl-toggle-group>
+            <div class="cell-stack">
+              <sl-toggle-group
+                ?chips=${options.chips}
+                multiple
+                fill=${ifDefined(options.fill)}
+                disabled>
+                ${options.content === 'text' ? text(['pressed']) : buttons(['pressed'])}
+              </sl-toggle-group>
+              <sl-toggle-group
+                ?chips=${options.chips}
+                multiple
+                disabled
+                fill=${ifDefined(options.fill)}
+                shape="pill">
+                ${options.content === 'text' ? text(['pressed']) : buttons(['pressed'])}
+              </sl-toggle-group>
+            </div>
           </td>
           <td>
-            <sl-toggle-group multiple fill=${ifDefined(options.fill)} size="lg">
-              ${options.content === 'text' ? text(['pressed']) : buttons(['pressed'])}
-            </sl-toggle-group>
-            <sl-toggle-group multiple fill=${ifDefined(options.fill)} shape="pill" size="lg">
-              ${options.content === 'text' ? text(['pressed']) : buttons(['pressed'])}
-            </sl-toggle-group>
+            <div class="cell-stack">
+              <sl-toggle-group
+                ?chips=${options.chips}
+                multiple
+                fill=${ifDefined(options.fill)}
+                size="lg">
+                ${options.content === 'text' ? text(['pressed']) : buttons(['pressed'])}
+              </sl-toggle-group>
+              <sl-toggle-group
+                ?chips=${options.chips}
+                multiple
+                fill=${ifDefined(options.fill)}
+                shape="pill"
+                size="lg">
+                ${options.content === 'text' ? text(['pressed']) : buttons(['pressed'])}
+              </sl-toggle-group>
+            </div>
           </td>
           <td>
-            <sl-toggle-group multiple fill=${ifDefined(options.fill)} disabled size="lg">
-              ${options.content === 'text' ? text(['pressed']) : buttons(['pressed'])}
-            </sl-toggle-group>
-            <sl-toggle-group
-              multiple
-              disabled
-              fill=${ifDefined(options.fill)}
-              shape="pill"
-              size="lg">
-              ${options.content === 'text' ? text(['pressed']) : buttons(['pressed'])}
-            </sl-toggle-group>
+            <div class="cell-stack">
+              <sl-toggle-group
+                ?chips=${options.chips}
+                multiple
+                fill=${ifDefined(options.fill)}
+                disabled
+                size="lg">
+                ${options.content === 'text' ? text(['pressed']) : buttons(['pressed'])}
+              </sl-toggle-group>
+              <sl-toggle-group
+                ?chips=${options.chips}
+                multiple
+                disabled
+                fill=${ifDefined(options.fill)}
+                shape="pill"
+                size="lg">
+                ${options.content === 'text' ? text(['pressed']) : buttons(['pressed'])}
+              </sl-toggle-group>
+            </div>
           </td>
         </tr>
       `;
     };
     return html`
       <style>
-        sl-toggle-group {
-          margin-bottom: 4px;
+        table {
+          border-collapse: separate;
+          border-spacing: 0 var(--sl-size-100);
+        }
+
+        table + table {
+          margin-block-start: var(--sl-size-400);
+        }
+
+        th,
+        td {
+          padding-inline-end: var(--sl-size-400);
+          text-align: start;
+          vertical-align: top;
+        }
+
+        th:last-child,
+        td:last-child {
+          padding-inline-end: 0;
+        }
+
+        .cell-stack {
+          display: flex;
+          flex-direction: column;
+          gap: var(--sl-size-200);
+          align-items: flex-start;
         }
       </style>
       <table>
@@ -487,6 +593,14 @@ export const All: Story = {
           fill: 'outline'
         })}
         ${renderRow({
+          fill: 'solid'
+        })}
+        ${renderRow({
+          chips: true,
+          fill: 'outline'
+        })}
+        ${renderRow({
+          chips: true,
           fill: 'solid'
         })}
       </table>
@@ -506,6 +620,16 @@ export const All: Story = {
           content: 'text'
         })}
         ${renderRow({
+          fill: 'solid',
+          content: 'text'
+        })}
+        ${renderRow({
+          chips: true,
+          fill: 'outline',
+          content: 'text'
+        })}
+        ${renderRow({
+          chips: true,
           fill: 'solid',
           content: 'text'
         })}

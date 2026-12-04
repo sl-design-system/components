@@ -1,11 +1,12 @@
 import { LOCALE_STATUS_EVENT, localized, msg } from '@lit/localize';
 import { FormControlMixin, type SlFormControlEvent } from '@sl-design-system/form';
-import { type EventEmitter, ForwardAriaMixin, event } from '@sl-design-system/shared';
+import { type EventEmitter, event } from '@sl-design-system/shared';
 import {
   type SlBlurEvent,
   type SlChangeEvent,
   type SlFocusEvent
 } from '@sl-design-system/shared/events.js';
+import { ElementInternalsMixin } from '@sl-design-system/shared/mixins/element-internals.js';
 import {
   type CSSResultGroup,
   LitElement,
@@ -14,7 +15,7 @@ import {
   html
 } from 'lit';
 import { property, queryAssignedElements } from 'lit/decorators.js';
-import styles from './checkbox-group.scss.js';
+import styles from './checkbox-group.css' with { type: 'css' };
 import { Checkbox, type CheckboxSize } from './checkbox.js';
 
 declare global {
@@ -40,7 +41,7 @@ const OBSERVER_OPTIONS: MutationObserverInit = {
  */
 @localized()
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export class CheckboxGroup<T = any> extends FormControlMixin(ForwardAriaMixin(LitElement)) {
+export class CheckboxGroup<T = any> extends FormControlMixin(ElementInternalsMixin(LitElement)) {
   /** @internal */
   static formAssociated = true;
 
@@ -57,9 +58,6 @@ export class CheckboxGroup<T = any> extends FormControlMixin(ForwardAriaMixin(Li
     this.updateState({ dirty: true });
     this.#updateValidity();
   });
-
-  /** @internal */
-  readonly internals = this.attachInternals();
 
   /** @internal Emits when the component loses focus. */
   @event({ name: 'sl-blur' }) blurEvent!: EventEmitter<SlBlurEvent>;
@@ -78,14 +76,14 @@ export class CheckboxGroup<T = any> extends FormControlMixin(ForwardAriaMixin(Li
    *
    * @default false
    */
-  @property({ type: Boolean }) override disabled?: boolean;
+  @property({ type: Boolean, reflect: true }) override disabled?: boolean;
 
   /**
    * At least one checkbox in the group must be checked if true.
    *
    * @default false
    */
-  @property({ type: Boolean }) override required?: boolean;
+  @property({ type: Boolean, reflect: true }) override required?: boolean;
 
   /**
    * The size of the checkboxes in the group.
@@ -105,11 +103,20 @@ export class CheckboxGroup<T = any> extends FormControlMixin(ForwardAriaMixin(Li
     super.formValue = value;
   }
 
+  constructor() {
+    super();
+
+    // Reactive forms can read validity before the element is connected.
+    this.setFormControlElement(this);
+  }
+
   override connectedCallback(): void {
     super.connectedCallback();
 
     this.#observer.observe(this, OBSERVER_OPTIONS);
 
+    this.elementInternals.role = 'group';
+    // Restore the invalid listener after reconnection as well.
     this.setFormControlElement(this);
 
     if (this.#eventController.signal.aborted) {
@@ -122,10 +129,6 @@ export class CheckboxGroup<T = any> extends FormControlMixin(ForwardAriaMixin(Li
     this.addEventListener('focusin', this.#onFocusin, { signal });
     this.addEventListener('focusout', this.#onFocusout, { signal });
     window.addEventListener(LOCALE_STATUS_EVENT, this.#updateValidity, { signal });
-
-    requestAnimationFrame(() =>
-      this.setProxyTarget(this.renderRoot.querySelector('[part="wrapper"]')!)
-    );
   }
 
   override disconnectedCallback(): void {
@@ -151,7 +154,7 @@ export class CheckboxGroup<T = any> extends FormControlMixin(ForwardAriaMixin(Li
     }
 
     if (changes.has('required')) {
-      this.internals.ariaRequired = Boolean(this.required).toString();
+      this.elementInternals.ariaRequired = Boolean(this.required).toString();
 
       this.#updateValidity();
     }
@@ -180,8 +183,10 @@ export class CheckboxGroup<T = any> extends FormControlMixin(ForwardAriaMixin(Li
   }
 
   override render(): TemplateResult {
+    // The host carries the group role, so the wrapper opts out of the toolbar role `focusgroup`
+    // would otherwise infer for it.
     return html`
-      <div focusgroup="toolbar block wrap" part="wrapper" role="group">
+      <div focusgroup="toolbar block wrap" part="wrapper" role="none">
         <slot
           @slotchange=${this.#onSlotChange}
           @sl-blur=${this.#stopEvent}
@@ -222,7 +227,13 @@ export class CheckboxGroup<T = any> extends FormControlMixin(ForwardAriaMixin(Li
     this.focusEvent.emit();
   };
 
-  #onFocusout = (): void => {
+  #onFocusout = (event: FocusEvent): void => {
+    const relatedTarget = event.relatedTarget as Node | null;
+
+    if (relatedTarget && this.contains(relatedTarget)) {
+      return;
+    }
+
     this.blurEvent.emit();
     this.updateState({ touched: true });
   };
@@ -276,8 +287,10 @@ export class CheckboxGroup<T = any> extends FormControlMixin(ForwardAriaMixin(Li
   }
 
   #updateValidity = (): void => {
-    this.internals.setValidity(
-      { valueMissing: this.required && !this.boxes?.some(box => box.checked) },
+    const isEmptyRequired = this.required && !this.boxes?.some(box => box.checked);
+
+    this.elementInternals.setValidity(
+      { valueMissing: isEmptyRequired },
       msg('Please check at least one option.', {
         id: 'sl.checkbox.validation.valueMissingMultiple'
       })

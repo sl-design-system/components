@@ -3,9 +3,8 @@ import { type Meta, type StoryObj } from '@storybook/web-components-vite';
 import { html } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { useArgs } from 'storybook/internal/preview-api';
-import '../register.js';
 import { type Calendar } from './calendar.js';
-import { IndicatorColor } from './utils.js';
+import './register.js';
 
 type Props = Pick<
   Calendar,
@@ -15,7 +14,10 @@ type Props = Pick<
   | 'locale'
   | 'max'
   | 'min'
+  | 'mode'
   | 'month'
+  | 'numberOfMonths'
+  | 'range'
   | 'readonly'
   | 'selected'
   | 'showToday'
@@ -49,6 +51,8 @@ export default {
   title: 'Date & Time/Calendar',
   args: {
     readonly: false,
+    mode: 'single',
+    numberOfMonths: 1,
     showToday: false,
     showWeekNumbers: false
   },
@@ -73,8 +77,19 @@ export default {
     min: {
       control: 'date'
     },
+    mode: {
+      control: 'inline-radio',
+      options: ['single', 'range']
+    },
     month: {
       control: 'date'
+    },
+    numberOfMonths: {
+      control: 'inline-radio',
+      options: [1, 2]
+    },
+    range: {
+      control: 'object'
     },
     selected: {
       control: 'date'
@@ -87,7 +102,10 @@ export default {
     locale,
     max,
     min,
+    mode,
     month,
+    numberOfMonths,
+    range,
     readonly,
     selected,
     showToday,
@@ -102,8 +120,12 @@ export default {
       return value instanceof Date ? value : new Date(value);
     };
 
-    const onSelectDate = (event: SlChangeEvent<Date>) => {
-      updateArgs({ selected: event.detail.getTime() }); //needs to be set to the 'time' otherwise Storybook chokes on the date format 🤷
+    const onSelectDate = (event: SlChangeEvent<Date | Date[]>) => {
+      if (Array.isArray(event.detail)) {
+        updateArgs({ range: event.detail.map(date => date.getTime()) });
+      } else {
+        updateArgs({ selected: event.detail.getTime() }); //needs to be set to the 'time' otherwise Storybook chokes on the date format 🤷
+      }
     };
 
     return html`
@@ -130,7 +152,10 @@ export default {
         locale=${ifDefined(locale)}
         max=${ifDefined(parseDate(max)?.toISOString())}
         min=${ifDefined(parseDate(min)?.toISOString())}
+        mode=${ifDefined(mode)}
         month=${ifDefined(parseDate(month)?.toISOString())}
+        number-of-months=${ifDefined(numberOfMonths)}
+        .range=${range?.map(date => parseDate(date)).filter(date => date !== undefined)}
         selected=${ifDefined(parseDate(selected)?.toISOString())}></sl-calendar>
     `;
   }
@@ -180,29 +205,57 @@ export const Selected: Story = {
   }
 };
 
+export const Range: Story = {
+  args: {
+    mode: 'range',
+    month: new Date(2025, 8, 1),
+    numberOfMonths: 2,
+    showWeekNumbers: true
+  }
+};
+
+export const SelectedRange: Story = {
+  args: {
+    ...Range.args,
+    range: [new Date(2025, 8, 17), new Date(2025, 9, 8)]
+  }
+};
+
+export const RangeMobile: Story = {
+  args: {
+    ...Range.args
+  },
+  globals: {
+    viewport: {
+      value: 'mobileSmall',
+      isRotated: false
+    }
+  }
+};
+
 export const IndicatorDates: Story = {
   args: {
     indicatorDates: [
       { date: new Date(), color: 'red', label: indicatorLabels.red.label },
       {
         date: new Date('2025-09-05'),
-        color: 'blue' as IndicatorColor,
+        color: 'blue',
         label: indicatorLabels.blue.label
       },
       { date: new Date('2025-09-24'), label: indicatorLabels.default.label },
       {
         date: new Date('2025-09-09'),
-        color: 'green' as IndicatorColor,
+        color: 'green',
         label: indicatorLabels.green.label
       },
       {
         date: new Date('2025-09-11'),
-        color: 'grey' as IndicatorColor,
+        color: 'grey',
         label: indicatorLabels.grey.label
       },
       {
         date: new Date('2025-09-12'),
-        color: 'yellow' as IndicatorColor,
+        color: 'yellow',
         label: indicatorLabels.yellow.label
       },
       { date: new Date('2025-09-18'), color: 'red', label: indicatorLabels.red.label }

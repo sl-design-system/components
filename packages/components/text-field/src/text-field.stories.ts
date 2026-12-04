@@ -6,7 +6,8 @@ import { Icon } from '@sl-design-system/icon';
 import '@sl-design-system/icon/register.js';
 import { type Meta, type StoryObj } from '@storybook/web-components-vite';
 import { type TemplateResult, html, nothing } from 'lit';
-import '../register.js';
+import { ifDefined } from 'lit/directives/if-defined.js';
+import './register.js';
 import { TextField } from './text-field.js';
 
 type Props = Pick<
@@ -18,6 +19,7 @@ type Props = Pick<
   | 'placeholder'
   | 'readonly'
   | 'required'
+  | 'shape'
   | 'showValid'
   | 'size'
   | 'type'
@@ -45,6 +47,10 @@ export default {
   argTypes: {
     maxLength: { type: 'number' },
     minLength: { type: 'number' },
+    shape: {
+      control: 'inline-radio',
+      options: ['rect', 'pill']
+    },
     size: {
       control: 'inline-radio',
       options: ['md', 'lg']
@@ -65,6 +71,7 @@ export default {
     placeholder,
     readonly,
     required,
+    shape,
     showValid,
     size,
     slot,
@@ -78,23 +85,26 @@ export default {
     return html`
       <sl-form>
         <sl-form-field .hint=${hint} .label=${label}>
-          ${control?.() ??
-          html`
-            <sl-text-field
-              ?disabled=${disabled}
-              ?readonly=${readonly}
-              ?required=${required}
-              .maxLength=${maxLength}
-              .minLength=${minLength}
-              .pattern=${pattern}
-              .placeholder=${placeholder ?? ''}
-              .showValid=${showValid}
-              .size=${size ?? 'md'}
-              .type=${type ?? 'text'}
-              .value=${value}
-              >${slot?.() ?? nothing}</sl-text-field
-            >
-          `}
+          ${
+            control?.() ??
+            html`
+              <sl-text-field
+                ?disabled=${disabled}
+                ?readonly=${readonly}
+                ?required=${required}
+                .maxLength=${maxLength}
+                .minLength=${minLength}
+                .pattern=${pattern}
+                .placeholder=${placeholder ?? ''}
+                shape=${ifDefined(shape)}
+                .showValid=${showValid}
+                .size=${size ?? 'md'}
+                .type=${type ?? 'text'}
+                .value=${value}
+                >${slot?.() ?? nothing}</sl-text-field
+              >
+            `
+          }
         </sl-form-field>
         <sl-button-bar>
           <sl-button @click=${onClick}>Report validity</sl-button>
@@ -137,6 +147,13 @@ export const PrefixSuffix: Story = {
   }
 };
 
+export const Pill: Story = {
+  args: {
+    hint: 'This field uses the pill shape.',
+    shape: 'pill'
+  }
+};
+
 export const Readonly: Story = {
   args: {
     hint: 'The field is readonly, you can focus it, but you cannot enter any text.',
@@ -148,6 +165,29 @@ export const Required: Story = {
   args: {
     hint: 'This field is required, if you leave it empty you will see an error message when clicking the button.',
     required: true
+  }
+};
+
+export const ValidateOnBlur: Story = {
+  render: () => {
+    const onClick = (event: Event & { target: HTMLElement }): void => {
+      event.target.closest('sl-form')?.reportValidity();
+    };
+
+    return html`
+      <p>
+        This form uses <code>validate-on-blur</code>. Type something and delete it, then leave the
+        field to see the required validation on blur.
+      </p>
+      <sl-form validate-on-blur>
+        <sl-form-field hint="Required field" label="Text">
+          <sl-text-field required></sl-text-field>
+        </sl-form-field>
+        <sl-button-bar>
+          <sl-button @click=${onClick}>Report validity</sl-button>
+        </sl-button-bar>
+      </sl-form>
+    `;
   }
 };
 
@@ -276,6 +316,56 @@ export const All: Story = {
         <span>Disabled</span>
         <sl-text-field aria-label="Text field" disabled value="Value"></sl-text-field>
         <sl-text-field aria-label="Text field" disabled size="lg" value="Value"></sl-text-field>
+
+        <span>Empty (pill)</span>
+        <sl-text-field
+          aria-label="Text field"
+          placeholder="Placeholder"
+          shape="pill"></sl-text-field>
+        <sl-text-field
+          aria-label="Text field"
+          placeholder="Placeholder"
+          shape="pill"
+          size="lg"></sl-text-field>
+
+        <span>Value (pill)</span>
+        <sl-text-field aria-label="Text field" shape="pill" value="Value"></sl-text-field>
+        <sl-text-field aria-label="Text field" shape="pill" size="lg" value="Value"></sl-text-field>
+
+        <span>Valid (pill)</span>
+        <sl-text-field
+          aria-label="Text field"
+          show-validity="valid"
+          shape="pill"
+          value="Valid"></sl-text-field>
+        <sl-text-field
+          aria-label="Text field"
+          show-validity="valid"
+          shape="pill"
+          size="lg"
+          value="Valid"></sl-text-field>
+
+        <span>Prefix/suffix (pill)</span>
+        <sl-text-field aria-label="Text field" placeholder="Placeholder" shape="pill">
+          <sl-icon slot="prefix" name="face-smile"></sl-icon>
+          <sl-icon slot="suffix" name="face-smile"></sl-icon>
+        </sl-text-field>
+        <sl-text-field aria-label="Text field" placeholder="Placeholder" shape="pill" size="lg">
+          <sl-icon slot="prefix" name="face-smile"></sl-icon>
+          <sl-icon slot="suffix" name="face-smile"></sl-icon>
+        </sl-text-field>
+
+        <span>Field button (pill)</span>
+        <sl-text-field aria-label="Text field" placeholder="Placeholder" shape="pill">
+          <sl-field-button aria-label="Show calendar" slot="suffix">
+            <sl-icon name="far-calendar"></sl-icon>
+          </sl-field-button>
+        </sl-text-field>
+        <sl-text-field aria-label="Text field" placeholder="Placeholder" shape="pill" size="lg">
+          <sl-field-button aria-label="Show calendar" slot="suffix">
+            <sl-icon name="far-calendar"></sl-icon>
+          </sl-field-button>
+        </sl-text-field>
       </div>
     `;
   }

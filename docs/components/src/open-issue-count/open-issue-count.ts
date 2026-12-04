@@ -17,7 +17,7 @@ export class OpenIssueCount extends LitElement {
   }
 
   override render(): TemplateResult | typeof nothing {
-    return html`${this.count}` ?? nothing;
+    return this.count === undefined ? nothing : html`${this.count}`;
   }
 
   async #fetchCount(): Promise<void> {
@@ -36,9 +36,13 @@ export class OpenIssueCount extends LitElement {
         const subIssues = (await response.json()) as Array<{ state: string }>;
 
         this.count = subIssues.filter(i => i.state === 'open').length;
+      } else {
+        // Don't keep showing the count of a previous issue
+        this.count = undefined;
       }
     } catch {
       // Render nothing on failure
+      this.count = undefined;
     }
   }
 }

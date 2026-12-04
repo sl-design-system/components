@@ -62,9 +62,9 @@ type DatePartType = 'day' | 'month' | 'year';
  * @slot - Optional action controls rendered below the calendar. Add `hide-picker` to a control to
  *   close the picker automatically after it is clicked.
  * @slot calendar - Optional custom calendar content.
- * @cssState has-focus - Set when the date field has focus.
- * @cssState has-value - Set when the date field has a value.
- * @cssState placeholder-shown - Set when the date field is empty and has a placeholder.
+ * @cssstate has-focus - Set when the date field has focus.
+ * @cssstate has-value - Set when the date field has a value.
+ * @cssstate placeholder-shown - Set when the date field is empty and has a placeholder.
  */
 @localized()
 export class DateField extends LocaleMixin(

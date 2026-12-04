@@ -60,9 +60,9 @@ const timeSeparators = new Map<string, string>();
  * part for improved accessibility.
  *
  * @customElement sl-time-field
- * @cssState has-focus - Set when the time field has focus.
- * @cssState has-value - Set when the time field has a value.
- * @cssState placeholder-shown - Set when the time field is empty and has a placeholder.
+ * @cssstate has-focus - Set when the time field has focus.
+ * @cssstate has-value - Set when the time field has a value.
+ * @cssstate placeholder-shown - Set when the time field is empty and has a placeholder.
  */
 @localized()
 export class TimeField extends FormControlMixin(

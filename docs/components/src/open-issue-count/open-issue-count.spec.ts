@@ -111,6 +111,22 @@ describe('doc-open-issue-count', () => {
     });
   });
 
+  describe('failure after a count', () => {
+    beforeEach(async () => {
+      mockSubIssues([{ state: 'open' }]);
+      el = await fixture(html`<doc-open-issue-count .issue=${1}></doc-open-issue-count>`);
+    });
+
+    it('should clear the count when the next fetch fails', async () => {
+      await vi.waitFor(() => expect(el.renderRoot).to.have.trimmed.text('1'));
+
+      vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null, { status: 404 }));
+      el.issue = 2;
+
+      await vi.waitFor(() => expect(el.renderRoot).to.have.trimmed.text(''));
+    });
+  });
+
   describe('issue change', () => {
     beforeEach(async () => {
       mockSubIssues([{ state: 'open' }]);

@@ -619,7 +619,10 @@ doc-page-toc:not([collapsible]) {
   position: relative;
 
   @media (width >= 640px) {
-    padding-block-end: 240px;
+    /* Room for the mosaic below the text. The wider the screen, the further right the mosaic
+       sits, so the higher it can rise next to the buttons without touching them.
+       Percentages here are relative to the page width. */
+    padding-block-end: clamp(64px, calc(164px - (100% - 640px) * 0.4), 164px);
     padding-inline: var(--sl-size-500);
   }
 

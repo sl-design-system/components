@@ -89,8 +89,14 @@ export class EmojiBrowser extends LocaleMixin(ScopedElementsMixin(LitElement)) {
   /** @internal */
   static override styles: CSSResultGroup = styles;
 
+  /** The emojibase locale the emojis were loaded for. */
+  #loadedLocale?: SupportedLocale;
+
   /** The base URL where the emoji data can be found. */
   @property({ attribute: 'base-url' }) baseUrl = '';
+
+  /** @internal The emojis, grouped by group. */
+  @state() emojis?: Map<EmojiGroup, Emoji[]>;
 
   /** @internal The filtered emojis based on the `query` value. */
   @state() filteredEmojis: Emoji[] = [];
@@ -101,9 +107,6 @@ export class EmojiBrowser extends LocaleMixin(ScopedElementsMixin(LitElement)) {
   /** @internals The frequently used emojis. */
   @state() frequentlyUsedEmojis: Emoji[] = [];
 
-  /** @internal The emojis, grouped by group. */
-  @state() emojis?: Map<EmojiGroup, Emoji[]>;
-
   /** The query string to filter emojis. */
   @property() query?: string;
 
@@ -112,9 +115,6 @@ export class EmojiBrowser extends LocaleMixin(ScopedElementsMixin(LitElement)) {
 
   /** @internal Service for getting the data. */
   service?: EmojiService;
-
-  /** The emojibase locale the emojis were loaded for. */
-  #loadedLocale?: SupportedLocale;
 
   override connectedCallback(): void {
     super.connectedCallback();

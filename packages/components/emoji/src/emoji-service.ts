@@ -71,6 +71,24 @@ export class EmojiService {
     return emojis.filter(e => e.label.includes(q) || e.tags?.some(t => t.includes(q)));
   }
 
+  async getEmojiMessages(locale: SupportedLocale): Promise<Messages> {
+    if (cachedMessages.has(locale)) {
+      return cachedMessages.get(locale)!;
+    }
+
+    const response = await fetch(`${this.baseUrl}/${locale.toString()}/messages.json`);
+
+    if (response.ok) {
+      const messages = (await response.json()) as Messages;
+
+      cachedMessages.set(locale, messages);
+
+      return messages;
+    } else {
+      throw new Error(`Failed to load emoji messages: ${response.statusText}`);
+    }
+  }
+
   async getEmojis(locale: SupportedLocale): Promise<Emoji[]> {
     if (cachedEmojis.has(locale)) {
       return cachedEmojis.get(locale)!;
@@ -89,24 +107,6 @@ export class EmojiService {
       return emojis;
     } else {
       throw new Error(`Failed to load emoji data: ${response.statusText}`);
-    }
-  }
-
-  async getEmojiMessages(locale: SupportedLocale): Promise<Messages> {
-    if (cachedMessages.has(locale)) {
-      return cachedMessages.get(locale)!;
-    }
-
-    const response = await fetch(`${this.baseUrl}/${locale.toString()}/messages.json`);
-
-    if (response.ok) {
-      const messages = (await response.json()) as Messages;
-
-      cachedMessages.set(locale, messages);
-
-      return messages;
-    } else {
-      throw new Error(`Failed to load emoji messages: ${response.statusText}`);
     }
   }
 

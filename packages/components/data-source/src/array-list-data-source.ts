@@ -15,7 +15,7 @@ import {
  * this data source when you have all the data you need in memory and you don't need to load any
  * additional data.
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export class ArrayListDataSource<T = any> extends ListDataSource<T> {
   /** The groups within the data source. */
   #groups?: Map<unknown, ListDataSourceGroupItem>;

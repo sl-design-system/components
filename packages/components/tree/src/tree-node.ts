@@ -46,7 +46,7 @@ let nextCheckboxId = 0;
  * is used internally by `<sl-tree>`.
  */
 @localized()
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export class TreeNode<T = any> extends ScopedElementsMixin(LitElement) {
   /** @internal */
   static override styles: CSSResultGroup = styles;
@@ -63,7 +63,7 @@ export class TreeNode<T = any> extends ScopedElementsMixin(LitElement) {
     };
   }
 
-  // eslint-disable-next-line no-unused-private-class-members
+  // oxlint-disable-next-line no-unused-private-class-members
   #events = new EventsController(this, {
     click: this.#onClick,
     keydown: this.#onKeydown
@@ -166,6 +166,7 @@ export class TreeNode<T = any> extends ScopedElementsMixin(LitElement) {
      * Virtualizer.
      */
     this.setAttribute('role', 'row');
+    this.#syncAriaDisabled();
 
     if (this.selectable) {
       this.setAttribute('aria-selected', Boolean(this.selected).toString());
@@ -187,6 +188,10 @@ export class TreeNode<T = any> extends ScopedElementsMixin(LitElement) {
       }
     }
 
+    if (changes.has('disabled')) {
+      this.#syncAriaDisabled();
+    }
+
     if (changes.has('indeterminate') || changes.has('selectable') || changes.has('selected')) {
       if (this.selectable) {
         this.setAttribute('aria-selected', Boolean(this.selected).toString());
@@ -196,7 +201,7 @@ export class TreeNode<T = any> extends ScopedElementsMixin(LitElement) {
     }
   }
 
-  /* eslint-disable slds/checkbox-has-label -- internal sl-checkbox uses slotted input + label to provide its accessible name */
+  /* oxlint-disable slds/checkbox-has-label -- internal sl-checkbox uses slotted input + label to provide its accessible name */
   override render(): TemplateResult {
     return html`
       <sl-indent-guides
@@ -240,6 +245,7 @@ export class TreeNode<T = any> extends ScopedElementsMixin(LitElement) {
                       @sl-change=${this.#onChange}
                       ?checked=${this.selected}
                       ?indeterminate=${this.indeterminate}
+                      ?disabled=${this.disabled}
                       exportparts="label"
                       part="checkbox"
                       size="sm">
@@ -271,11 +277,19 @@ export class TreeNode<T = any> extends ScopedElementsMixin(LitElement) {
       </div>
     `;
   }
-  /* eslint-enable slds/checkbox-has-label */
+  /* oxlint-enable slds/checkbox-has-label */
 
   toggle(expanded = !this.expanded): void {
     this.expanded = expanded;
     this.toggleEvent.emit(this.expanded);
+  }
+
+  #syncAriaDisabled(): void {
+    if (this.disabled) {
+      this.setAttribute('aria-disabled', 'true');
+    } else {
+      this.removeAttribute('aria-disabled');
+    }
   }
 
   #onChange(event: SlChangeEvent<boolean>): void {
@@ -299,7 +313,16 @@ export class TreeNode<T = any> extends ScopedElementsMixin(LitElement) {
       .filter((el): el is HTMLElement => el instanceof HTMLElement)
       .find(el => el === wrapper);
 
-    if (insideWrapper && this.selectable) {
+    const insideExpander = !!event
+      .composedPath()
+      .filter((el): el is HTMLElement => el instanceof HTMLElement)
+      .find(el => el.matches('.expander'));
+
+    if (this.disabled && !insideExpander) {
+      return;
+    }
+
+    if (insideWrapper && this.selectable && !this.disabled) {
       event.preventDefault();
 
       this.selected = !this.selected;
@@ -320,7 +343,7 @@ export class TreeNode<T = any> extends ScopedElementsMixin(LitElement) {
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
 
-      if (!this.selectable) {
+      if (!this.selectable || this.disabled) {
         return;
       }
 

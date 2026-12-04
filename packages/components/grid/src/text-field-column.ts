@@ -17,7 +17,7 @@ declare global {
   }
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export class GridTextFieldColumn<T = any> extends GridColumn<T> {
   /** Hint shown in an empty field and on its edit button in arrow navigation mode. */
   @property() placeholder?: string;

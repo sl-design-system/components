@@ -12,6 +12,12 @@ cd "$root" || exit 0
 # Nothing to test unless component code changed (staged, unstaged or untracked).
 [ -n "$(git status --porcelain -- packages/components)" ] || exit 0
 
+# vitest.setup.ts loads the generated (Git-ignored) theme CSS; without a build every run fails in setup.
+if [ ! -f packages/themes/sanoma-learning/theme.css ]; then
+  echo '{"systemMessage": "Changed-tests hook skipped: the theme CSS is not built. Run: yarn build"}'
+  exit 0
+fi
+
 if ! out="$(node_modules/.bin/vitest run --project=unit --changed --passWithNoTests 2>&1)"; then
   # A missing browser is a setup problem, not a test failure: tell the user, don't block.
   if grep -q "browserType.launch: Executable doesn't exist" <<<"$out"; then

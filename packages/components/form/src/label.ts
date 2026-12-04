@@ -17,9 +17,15 @@ declare global {
   }
 }
 
+export type LabelEmphasis = 'subtle' | 'bold';
+
 export type LabelMark = 'optional' | 'required';
 
 export type LabelSize = 'sm' | 'md' | 'lg';
+
+/** A form control, with the optional properties a label adapts itself to. */
+type LabelFormControl = HTMLElement &
+  FormControl & { labelEmphasis?: LabelEmphasis; size?: string };
 
 let nextUniqueId = 0;
 
@@ -45,16 +51,22 @@ export class Label extends LitElement {
   #observer = new MutationObserver(() => this.#update());
 
   /** Track the previous form control to clean up data-label-id when it changes. */
-  #previousFormControl: (HTMLElement & FormControl & { size?: string }) | null = null;
+  #previousFormControl: LabelFormControl | null = null;
 
   /** Whether the form control is disabled; when set no interaction is possible. */
   @property({ type: Boolean, reflect: true }) disabled = false;
+
+  /**
+   * The emphasis of the label text: `bold` by default, or `subtle` for a regular font weight. A
+   * form control can ask for an emphasis by exposing a `labelEmphasis` property.
+   */
+  @property({ reflect: true }) emphasis?: LabelEmphasis;
 
   /** The DOM id of the form control this is linked to. */
   @property() for?: string;
 
   /** @internal The associated form control. */
-  @state() formControl: (HTMLElement & FormControl & { size?: string }) | null = null;
+  @state() formControl: LabelFormControl | null = null;
 
   /**
    * Indicates whether the label should indicate if the field is optional or required. If you have a
@@ -94,9 +106,9 @@ export class Label extends LitElement {
 
     if (changes.has('for')) {
       if (this.for) {
-        this.formControl = (this.getRootNode() as Element)?.querySelector<
-          HTMLElement & FormControl & { size?: string }
-        >(`#${this.for}`);
+        this.formControl = (this.getRootNode() as Element)?.querySelector<LabelFormControl>(
+          `#${this.for}`
+        );
 
         if (this.formControl instanceof LitElement) {
           // If the form control is a LitElement, wait for it to render the form control element
@@ -140,6 +152,10 @@ export class Label extends LitElement {
         if (typeof this.formControl.size === 'string') {
           this.size =
             (['sm', 'md', 'lg'].find(s => s === this.formControl!.size) as LabelSize) || 'md';
+        }
+
+        if (this.formControl.labelEmphasis) {
+          this.emphasis = this.formControl.labelEmphasis;
         }
 
         this.#observer.observe(target, {

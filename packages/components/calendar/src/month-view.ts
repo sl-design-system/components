@@ -438,9 +438,7 @@ export class MonthView extends LocaleMixin(ScopedElementsMixin(LitElement)) {
         parts.includes('selected') ||
         (this.rangeStart
           ? isSameDate(day.date, this.rangeStart)
-          : parts.includes('range-start') ||
-            parts.includes('range-end') ||
-            parts.includes('in-range'));
+          : parts.includes('range-start') || parts.includes('range-end'));
 
     // If the custom renderer returned `undefined`, we fall back to the default rendering
     if (!template) {
@@ -466,6 +464,7 @@ export class MonthView extends LocaleMixin(ScopedElementsMixin(LitElement)) {
                 @keydown=${(event: KeyboardEvent) => this.#onKeydown(event, day)}
                 @pointerenter=${() => this.#setHoveredRangePreview(day)}
                 @pointerleave=${this.#clearHoveredRangePreview}
+                @pointermove=${() => this.#onRangePointerMove(day)}
                 ?autofocus=${autofocus}
                 aria-current=${ifDefined(parts.includes('today') ? 'date' : undefined)}
                 aria-label=${this.getDayLabel(day)}
@@ -613,6 +612,14 @@ export class MonthView extends LocaleMixin(ScopedElementsMixin(LitElement)) {
     if (this.rangeStart && !this.readonly && !this.keyboardRangeSelection) {
       this.hoveredDate = day.date;
       this.#emitRangePreview('hover');
+    }
+  }
+
+  #onRangePointerMove(day: Day): void {
+    if (this.rangeStart && !this.readonly && (this.keyboardRangeSelection || !this.hoveredDate)) {
+      this.keyboardRangeSelection = false;
+      this.hoveredDate = day.date;
+      this.rangePreviewChange?.(day.date, 'pointer');
     }
   }
 
@@ -779,19 +786,43 @@ export class MonthView extends LocaleMixin(ScopedElementsMixin(LitElement)) {
 
   /**
    * Determines if a button should autofocus. A button should autofocus when: - it is the selected
-   * date - or it is today - or it is the first enabled day of the month
+   * date - or it is today - or it is the first enabled day of the month and the month shows neither
+   * a selected date nor today
    */
   #hasAutofocus(day: Day, selected: boolean): boolean {
-    const isFirstEnabledDay =
-      day.currentMonth &&
-      !day.disabled &&
-      !day.outOfRange &&
-      !this.selected &&
-      !this.showToday &&
-      !this.calendar?.weeks.some(week =>
-        week.days.some(d => d.currentMonth && !d.disabled && !d.outOfRange && d.date < day.date)
-      );
+    if (selected || (day.today && !this.selected)) {
+      return true;
+    }
 
-    return !!(selected || (day.today && !this.selected) || isFirstEnabledDay);
+    const isEnabled = (d: Day): boolean => !d.disabled && !d.outOfRange,
+      isRendered = (d: Day): boolean => !!d.currentMonth || !this.hideDaysOtherMonths;
+
+    // Without this fallback, focus is delegated to the first button in the grid, which can be a
+    // day of the previous month.
+    return (
+      !!day.currentMonth &&
+      isEnabled(day) &&
+      !this.calendar?.weeks.some(week =>
+        week.days.some(
+          d =>
+            isEnabled(d) &&
+            ((d.currentMonth && d.date < day.date) || (isRendered(d) && this.#takesFocusFirst(d)))
+        )
+      )
+    );
+  }
+
+  /** Whether the day is a selected date or today, which take focus before any other day. */
+  #takesFocusFirst(day: Day): boolean {
+    const { range, rangeStart, selected } = this,
+      isDay = (date?: Date): boolean => isSameDate(day.date, date);
+
+    return (
+      (!!day.today && !selected) ||
+      isDay(selected) ||
+      (rangeStart
+        ? isDay(rangeStart)
+        : !!this.rangeSelection && !!range && range.length >= 2 && range.slice(0, 2).some(isDay))
+    );
   }
 }

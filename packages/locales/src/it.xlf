@@ -578,6 +578,26 @@
   <source>Remove sorting for <x id="0" equiv-text="${columnName}"/></source>
   <target>Rimuovi l'ordinamento per <x id="0" equiv-text="${columnName}"/></target>
 </trans-unit>
+<trans-unit id="sl.dateRangeField.selectRange">
+  <source>Select date range</source>
+  <target>Seleziona un intervallo di date</target>
+</trans-unit>
+<trans-unit id="sl.dateRangeField.startDate">
+  <source>Start date</source>
+  <target>Data di inizio</target>
+</trans-unit>
+<trans-unit id="sl.dateRangeField.endDate">
+  <source>End date</source>
+  <target>Data di fine</target>
+</trans-unit>
+<trans-unit id="sl.dateRangeField.unavailable">
+  <source>Please choose dates that are available.</source>
+  <target>Seleziona date disponibili.</target>
+</trans-unit>
+<trans-unit id="sl.dateRangeField.incomplete">
+  <source>Please enter a start and end date.</source>
+  <target>Inserisci una data di inizio e una data di fine.</target>
+</trans-unit>
 </body>
 </file>
 </xliff>

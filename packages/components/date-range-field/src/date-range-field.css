@@ -1,0 +1,155 @@
+/* stylelint-disable custom-property-pattern -- Use the existing SLDS token and internal property naming conventions. */
+:host {
+  --_bg-color: var(--sl-color-background-input-plain);
+  --_bg-mix-color: var(--sl-color-background-input-interactive);
+  --_button-width: var(--_field-height);
+  --_border-color: var(--sl-color-border-input);
+  --_radius: var(--sl-size-borderRadius-default);
+  --_field-height: var(--sl-size-450);
+  --_field-padding: var(--sl-size-150);
+
+  anchor-scope: --date-range-field;
+  display: inline-block;
+  max-inline-size: 100%;
+  vertical-align: middle;
+}
+
+:host([size='lg']) {
+  --_field-height: var(--sl-size-600);
+  --_field-padding: var(--sl-size-200);
+}
+
+:host([shape='pill']) {
+  --_button-width: calc(var(--_field-height) + var(--sl-size-075));
+  --_radius: var(--sl-size-borderRadius-full);
+  --_field-padding: var(--sl-size-175);
+}
+
+:host([shape='pill'][size='lg']) {
+  --_field-padding: var(--sl-size-250);
+}
+
+:host([show-validity='valid']) {
+  --_bg-mix-color: var(--sl-color-background-positive-interactive-plain);
+  --_border-color: var(--sl-color-border-positive-plain);
+}
+
+:host([show-validity='invalid']) {
+  --_bg-mix-color: var(--sl-color-background-negative-interactive-plain);
+  --_border-color: var(--sl-color-border-negative-plain);
+}
+
+.field {
+  align-items: stretch;
+  anchor-name: --date-range-field;
+  background: color-mix(
+    in srgb,
+    var(--_bg-color),
+    var(--_bg-mix-color) calc(100% * var(--sl-opacity-interactive-plain-idle))
+  );
+  border: var(--sl-size-borderWidth-default) solid var(--_border-color);
+  border-radius: var(--_radius);
+  box-sizing: border-box;
+  color: var(--sl-color-foreground-plain);
+  display: grid;
+  font: var(--sl-text-new-typeset-fontWeight-regular) var(--sl-size-text-new-body-md) /
+    var(--sl-size-lineHeight-250) var(--sl-text-new-typeset-fontFamily-body);
+  grid-template-columns: minmax(min-content, 1fr) auto;
+  min-block-size: var(--_field-height);
+  outline: transparent solid var(--sl-size-borderWidth-focusRing);
+  outline-offset: var(--sl-size-outlineOffset-default);
+
+  &:has(sl-date-input:focus-within) {
+    outline-color: var(--sl-color-border-focused);
+  }
+
+  /* Like the date field: not while editing, and not while the calendar button is hovered. */
+  &:hover:not([data-disabled], :has(sl-date-input:focus-within), :has(sl-field-button:hover))
+    .wrapper {
+    background: color-mix(
+      in srgb,
+      var(--_bg-color),
+      var(--_bg-mix-color) calc(100% * var(--sl-opacity-interactive-plain-hover))
+    );
+  }
+
+  &[data-disabled] {
+    --_border-color: var(--sl-color-border-disabled);
+
+    background: var(--sl-color-background-disabled);
+    color: var(--sl-color-foreground-disabled);
+  }
+}
+
+.wrapper {
+  border-end-start-radius: inherit;
+  border-start-start-radius: inherit;
+  column-gap: var(--sl-size-100);
+  display: grid;
+  grid-template-columns: minmax(min-content, 1fr) auto minmax(min-content, 1fr);
+  padding-inline: calc(var(--_field-padding) - var(--sl-size-borderWidth-default))
+    var(--sl-size-100);
+}
+
+.range-arrow {
+  align-self: center;
+  color: var(--sl-color-foreground-plain);
+  margin-inline: var(--sl-size-100);
+
+  &:dir(rtl) {
+    transform: scaleX(-1);
+  }
+}
+
+sl-field-button {
+  aspect-ratio: auto;
+  block-size: calc(var(--_field-height) - 2 * var(--sl-size-borderWidth-default));
+  border-color: var(--_border-color);
+  border-end-end-radius: inherit;
+  border-inline-start-width: var(--sl-size-borderWidth-action);
+  border-start-end-radius: inherit;
+  box-sizing: border-box;
+  inline-size: calc(var(--_button-width) - var(--sl-size-borderWidth-default));
+
+  &:not([disabled]) {
+    color: var(--sl-color-foreground-plain);
+  }
+}
+
+#picker {
+  background: var(--sl-elevation-surface-raised-default);
+  border: var(--sl-size-borderWidth-default) solid var(--sl-color-border-plain);
+  border-radius: var(--sl-size-borderRadius-default);
+  box-shadow: var(--sl-elevation-shadow-overlay);
+  box-sizing: border-box;
+  color: var(--sl-color-foreground-plain);
+  inset: auto;
+  margin: var(--sl-size-100) 0;
+  max-block-size: calc(100dvb - var(--sl-size-400));
+  max-inline-size: calc(100dvi - var(--sl-size-400));
+  padding: var(--sl-size-010);
+  position-anchor: --date-range-field;
+  position-area: block-end span-inline-end;
+  position-try-fallbacks:
+    flip-block,
+    flip-inline,
+    flip-block flip-inline;
+
+  &[open] {
+    display: grid;
+  }
+
+  &::backdrop {
+    background: transparent;
+  }
+}
+
+sl-button-bar {
+  gap: var(--sl-size-300);
+  padding-block: var(--sl-size-025);
+  padding-inline: var(--sl-size-050) var(--sl-size-025);
+}
+
+sl-button {
+  margin-inline-start: auto;
+}

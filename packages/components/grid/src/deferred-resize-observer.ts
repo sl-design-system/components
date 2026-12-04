@@ -30,7 +30,9 @@ export class DeferredResizeObserver implements ResizeObserver {
         this.#task = undefined;
         this.#entries.clear();
 
-        callback(pending, this);
+        if (pending.length > 0) {
+          callback(pending, this);
+        }
       });
     });
   }

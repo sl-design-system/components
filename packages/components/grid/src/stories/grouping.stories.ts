@@ -70,7 +70,7 @@ export const Collapsed: Story = {
     async () => {
       const response = await fetch('https://dummyjson.com/products/categories');
 
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+      // oxlint-disable-next-line typescript/no-unsafe-assignment
       return { categories: await response.json() };
     }
   ],

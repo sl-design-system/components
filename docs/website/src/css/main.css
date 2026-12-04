@@ -512,6 +512,12 @@ doc-page-toc:not([collapsible]) {
     display: block;
     inset-block: auto 0;
 
+    /* Between the phone and desktop layouts there's room for a larger mosaic */
+    @media (width >= 640px) {
+      block-size: auto;
+      inline-size: 312px;
+    }
+
     @media (width >= 1024px) {
       display: none;
     }
@@ -613,6 +619,7 @@ doc-page-toc:not([collapsible]) {
   position: relative;
 
   @media (width >= 640px) {
+    padding-block-end: 240px;
     padding-inline: var(--sl-size-500);
   }
 

@@ -33,8 +33,9 @@ describe('doc-copy-button', () => {
       expect(el.fill).to.equal('ghost');
     });
 
-    it('should have the button role', () => {
-      expect(el).to.have.attribute('role', 'button');
+    it('should render a button and no button role on the host', () => {
+      expect(el).not.to.have.attribute('role');
+      expect(el.renderRoot.querySelector('sl-button')).to.exist;
     });
 
     it('should have cursor copy style', () => {
@@ -68,7 +69,7 @@ describe('doc-copy-button', () => {
     it('should copy the target text to the clipboard on click', async () => {
       const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined);
 
-      el.click();
+      el.renderRoot.querySelector<HTMLElement>('sl-button')!.click();
       await el.updateComplete;
 
       expect(writeText).toHaveBeenCalledWith('Text to copy');
@@ -82,7 +83,7 @@ describe('doc-copy-button', () => {
 
       const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined);
 
-      el.click();
+      el.renderRoot.querySelector<HTMLElement>('sl-button')!.click();
       await el.updateComplete;
 
       expect(writeText).toHaveBeenCalledWith('padded text');
@@ -99,7 +100,7 @@ describe('doc-copy-button', () => {
     it('should not attempt to copy when no target is set', async () => {
       const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined);
 
-      el.click();
+      el.renderRoot.querySelector<HTMLElement>('sl-button')!.click();
       await el.updateComplete;
 
       expect(writeText).not.toHaveBeenCalled();
@@ -116,7 +117,7 @@ describe('doc-copy-button', () => {
     it('should not attempt to copy when the target element does not exist', async () => {
       const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined);
 
-      el.click();
+      el.renderRoot.querySelector<HTMLElement>('sl-button')!.click();
       await el.updateComplete;
 
       expect(writeText).not.toHaveBeenCalled();

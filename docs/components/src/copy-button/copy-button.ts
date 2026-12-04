@@ -46,15 +46,7 @@ export class CopyButton extends ScopedElementsMixin(LitElement) {
   /** @internal The tooltip element. */
   @query('sl-tooltip') tooltip!: Tooltip;
 
-  override connectedCallback(): void {
-    super.connectedCallback();
-    this.setAttribute('role', 'button');
-    this.addEventListener('click', this.#onClick);
-  }
-
   override disconnectedCallback(): void {
-    this.removeEventListener('click', this.#onClick);
-
     if (this.#setTimeoutId) {
       clearTimeout(this.#setTimeoutId);
       this.#setTimeoutId = undefined;
@@ -66,6 +58,7 @@ export class CopyButton extends ScopedElementsMixin(LitElement) {
   override render(): TemplateResult {
     return html`
       <sl-button
+        @click=${this.#onClick}
         aria-labelledby="tooltip"
         ?disabled=${!this.content && !this.target}
         fill=${this.fill}>

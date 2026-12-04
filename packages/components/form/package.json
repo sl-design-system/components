@@ -48,7 +48,6 @@
     "test": "echo \"Error: run tests from monorepo root.\" && exit 1"
   },
   "dependencies": {
-    "@sl-design-system/announcer": "^0.1.3",
     "@sl-design-system/icon": "^1.4.6",
     "@sl-design-system/inline-message": "^2.1.4",
     "@sl-design-system/shared": "^0.14.2"

@@ -1,4 +1,3 @@
-import { type SlAnnounceEvent } from '@sl-design-system/announcer';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
 import { type SinonSpy, spy } from 'sinon';
@@ -191,11 +190,10 @@ describe('sl-inline-message', () => {
   });
 
   describe('announcements', () => {
-    let announce: SinonSpy;
+    let ariaNotify: SinonSpy<Parameters<Element['ariaNotify']>>;
 
     beforeEach(async () => {
-      announce = spy();
-      document.body.addEventListener('sl-announce', announce);
+      ariaNotify = spy(Element.prototype, 'ariaNotify');
 
       el = await fixture(html`
         <sl-inline-message>
@@ -205,19 +203,17 @@ describe('sl-inline-message', () => {
       `);
     });
 
-    afterEach(() => document.body.removeEventListener('sl-announce', announce));
+    afterEach(() => ariaNotify.restore());
 
     it('should announce title and content', async () => {
       await new Promise(resolve => setTimeout(resolve, 100));
 
-      expect(announce).to.have.been.calledOnce;
+      expect(ariaNotify).to.have.been.calledOnce;
 
-      const announcement = announce.lastCall.firstArg as SlAnnounceEvent;
-
-      expect(announcement.detail).to.deep.equal({
-        message: 'Title  Inline message',
-        urgency: 'polite'
-      });
+      expect(ariaNotify.lastCall.args).to.deep.equal([
+        'Title  Inline message',
+        { priority: 'normal' }
+      ]);
     });
   });
 });

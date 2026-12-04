@@ -3,7 +3,6 @@ import {
   type ScopedElementsMap,
   ScopedElementsMixin
 } from '@open-wc/scoped-elements/lit-element.js';
-import { announce } from '@sl-design-system/announcer';
 import { Button } from '@sl-design-system/button';
 import { FormatDate, format } from '@sl-design-system/format-date';
 import { Icon } from '@sl-design-system/icon';
@@ -477,14 +476,13 @@ export class SelectMonth extends LocaleMixin(ScopedElementsMixin(LitElement)) {
 
     // Set a short timeout to debounce multiple calls
     this.#announceTimeoutId = setTimeout(() => {
-      announce(
+      this.ariaNotify?.(
         msg(
           str`Months of the year ${Intl.DateTimeFormat(this.locale, { year: 'numeric' }).format(month)}`,
           {
             id: 'sl.calendar.announceMonthsOfYear'
           }
-        ),
-        'polite'
+        )
       );
 
       this.#announceTimeoutId = undefined;

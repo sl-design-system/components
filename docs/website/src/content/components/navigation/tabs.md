@@ -249,8 +249,9 @@ keys move between the tabs. The "Show all" button for overflowing tabs has an ac
 
 What you have to do:
 
-- Give the tab group an accessible name that describes its purpose with `aria-labelledby`, pointing
-  to a visible heading, or `aria-label`.
+- Put a visible heading before the tab group that says what the tabs are about. The tab list is
+  inside the tab group's shadow DOM, and `aria-label` or `aria-labelledby` on `<sl-tab-group>` is
+  not passed on to it, so the tab list can't be given an accessible name yet.
 - Give an icon-only tab an accessible name by setting `label` on the icon. An `aria-label` on
   `<sl-icon>` is removed, because the icon hides itself from screen readers when it has no `label`.
 

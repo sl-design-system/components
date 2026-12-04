@@ -69,12 +69,14 @@ it; see [Accessibility](#accessibility).
 
 ## Reacting to selection
 
-The selection is kept by the grid's data source. Use its `isSelected()` method to find the selected
-rows, and listen for its `sl-selection-change` event to know when the selection changes.
+The selection is kept by the grid's data source. Listen for its `sl-selection-change` event to know
+when the selection changes. With the `items` property or an `ArrayListDataSource`, use
+`getSelectedItems()` to get the selected items, including rows hidden by pagination, a filter or a
+collapsed group. `dataSource.items` only holds the rows in the current view, so don't filter that.
 
 ```js
 grid.dataSource.addEventListener('sl-selection-change', () => {
-  const selected = grid.dataSource.items.filter(item => grid.dataSource.isSelected(item));
+  const selected = grid.dataSource.getSelectedItems();
 });
 ```
 

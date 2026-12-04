@@ -11,7 +11,9 @@ eleventyNavigation:
 range.
 
 ```html {.example .show-source}
-<sl-calendar aria-label="Choose an exam date" show-today></sl-calendar>
+<div role="group" aria-label="Choose an exam date">
+  <sl-calendar show-today></sl-calendar>
+</div>
 ```
 
 ## Usage
@@ -123,10 +125,15 @@ Sunday.
 ### Min and max
 
 Use `min` and `max` to limit the dates users can select. Dates outside the range stay visible but
-cannot be selected, and a hint below the calendar tells users which dates are available.
+cannot be selected, and a hint below the calendar tells users which dates are available. `min` and
+`max` don't change the month the calendar opens on, so set `month` (or `selected`) as well when the
+range is not in the current month.
 
 ```html {.example .show-source}
-<sl-calendar max="2025-09-26T00:00:00" min="2025-09-08T00:00:00"></sl-calendar>
+<sl-calendar
+  max="2025-09-26T00:00:00"
+  min="2025-09-08T00:00:00"
+  month="2025-09-01T00:00:00"></sl-calendar>
 ```
 
 ### Disabled dates
@@ -172,8 +179,10 @@ Dates that cannot be selected, because they are disabled or outside `min` and `m
 buttons, so keyboard focus skips them. The calendar announces the new month when the user moves to another month, and in
 range mode it announces the first date and the selected range.
 
-When the calendar is used on its own, without a labelled control around it, give it an accessible
-name with `aria-label` or `aria-labelledby`.
+When the calendar is used on its own, without a labelled control around it, wrap it in an element
+that names its purpose, such as `<div role="group" aria-label="Choose an exam date">` or a section
+with a visible heading. `aria-label` and `aria-labelledby` on `<sl-calendar>` itself are not passed
+on to the grid of days, so they don't name the calendar.
 
 Things to keep in mind:
 

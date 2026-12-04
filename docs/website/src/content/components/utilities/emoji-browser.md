@@ -17,9 +17,10 @@ eleventyNavigation:
 searching by name, and can highlight a set of frequently used emojis at the top.
 
 The emoji data is loaded at runtime, so you must tell the component where to find it through the
-`base-url` attribute.
+`base-url` attribute. The emojis are in the page's language, unless you set another with `locale`.
 
-Make sure the emoji data files are served from the URL you pass to `base-url`.
+Serve the emoji data from the URL you pass to `base-url`: the `compact.json` and `messages.json`
+files of each locale you use, from the `emojibase-data` package (`<base-url>/en/compact.json`).
 
 ## Examples
 

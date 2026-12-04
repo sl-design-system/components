@@ -54,12 +54,10 @@
   },
   "devDependencies": {
     "@lit/localize": "^0.12.2",
-    "@open-wc/scoped-elements": "^3.0.10",
-    "lit": "^3.3.3"
+    "@open-wc/scoped-elements": "^3.0.10"
   },
   "peerDependencies": {
     "@lit/localize": "^0.12.1",
-    "@open-wc/scoped-elements": "^3.0.10",
-    "lit": "^3.1.4"
+    "@open-wc/scoped-elements": "^3.0.10"
   }
 }

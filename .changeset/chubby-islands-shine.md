@@ -1,5 +1,5 @@
 ---
-'@sl-design-system/tree': patch
+'@sl-design-system/tree': minor
 ---
 
 Render the checkbox of a selectable tree node without the slotted `<input>` and `<label>`, now that

@@ -23,6 +23,7 @@ Create changeset files for the changes on the current branch compared to the `ma
 
 - **Always create the file with `yarn changeset`**, never by hand: it picks a unique, random name (`few-queens-end.md`). See step 6.
 - **Never mix `major` with `minor` or `patch` in one changeset**, unless it can't be avoided. A breaking change goes in a changeset of its own, so its changelog entry is only about what consumers have to change. See step 4.
+- **A change that depends on a `major` change is never `patch`**: bump it `minor` at least. See step 3.
 
 ## Procedure
 
@@ -67,6 +68,8 @@ Summarize the changes found and prompt the user what kind of version bump is app
 - **patch**: Bug fixes, documentation updates, accessibility fixes
 - **minor**: New features, new components, new public API methods/properties, and changes to what a component depends on or how it integrates with the app (e.g. dropping or swapping a dependency on another package)
 - **major**: Breaking changes (removed/renamed public API, changed behavior consumers have to adapt to)
+
+A change that depends on a `major` change in another package is at least `minor`, never `patch`: the package now needs the new major version of its dependency. For example, a component adapting to a breaking change in `sl-checkbox` gets a `minor` changeset.
 
 ### 4. Determine the Number of Changesets
 

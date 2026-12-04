@@ -394,6 +394,21 @@ describe('sl-date-input', () => {
 
       expect(el.matches(':state(placeholder-shown)')).to.be.false;
     });
+
+    it.each([
+      { kind: 'partial', digits: '03', parts: ['03', 'DD', 'YYYY'] },
+      { kind: 'impossible', digits: '02312026', parts: ['02', '31', '2026'] }
+    ])('should keep a $kind date visible after leaving the input', async ({ digits, parts }) => {
+      segments(el)[0].focus();
+      await type(digits);
+      await userEvent.tab();
+      await el.updateComplete;
+
+      expect(el.parentElement!.querySelector('button')!.matches(':focus')).to.be.true;
+      expect(el.value).to.be.undefined;
+      expect(el.matches(':state(placeholder-shown)')).to.be.false;
+      expect(segments(el).map(segment => segment.textContent?.trim())).to.deep.equal(parts);
+    });
   });
 
   describe('select all', () => {

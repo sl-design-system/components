@@ -379,7 +379,7 @@ export class DateInput extends LocaleMixin(ElementInternalsMixin(LitElement)) {
       !relatedTarget ||
       (!this.contains(relatedTarget) && !this.renderRoot.contains(relatedTarget))
     ) {
-      this.placeholderShown = !this.value && !!this.placeholder;
+      this.placeholderShown = !this.value && !this.#hasPartialDate() && !!this.placeholder;
     }
   };
 

@@ -419,6 +419,32 @@ describe('sl-date-range-field', () => {
     expect(field.formValue).to.equal('2026-03-14/2026-03-20');
   });
 
+  it('should discard an unfinished range in a slotted calendar when confirming', async () => {
+    const field = await fixture<DateRangeField>(html`
+        <sl-date-range-field require-confirmation>
+          <sl-calendar slot="calendar" mode="range" .month=${month}></sl-calendar>
+        </sl-date-range-field>
+      `),
+      calendar = field.querySelector('sl-calendar')!,
+      button = pickerButton();
+
+    await button.click();
+    await expect.poll(() => calendar.matches(':focus-within')).toBe(true);
+    await userEvent.click(dayButton(calendar, 14));
+    expect(calendar.rangeStart).to.equalDate(month);
+
+    await page.getByRole('button', { name: 'Confirm' }).click();
+    await expect.element(button).toHaveAttribute('aria-expanded', 'false');
+    expect(field.value).to.be.undefined;
+
+    await button.click();
+    await expect.poll(() => calendar.matches(':focus-within')).toBe(true);
+    await userEvent.click(dayButton(calendar, 20));
+
+    expect(calendar.range).to.be.undefined;
+    expect(calendar.rangeStart).to.equalDate(new Date(2026, 2, 20));
+  });
+
   it('should ask its label for the subtle emphasis under any tag name', async () => {
     class BookingRangeField extends DateRangeField {}
 
@@ -658,6 +684,47 @@ describe('sl-date-range-field', () => {
       await field.updateComplete;
 
       expect(field.valid).to.be.true;
+    });
+
+    it.each([
+      {
+        action: 'resetting the form',
+        clear: (form: HTMLFormElement, _field: DateRangeField) => form.reset()
+      },
+      {
+        action: 'clearing the value',
+        clear: (_form: HTMLFormElement, field: DateRangeField) => {
+          field.value = undefined;
+        }
+      }
+    ])('should clear mixed date drafts and restore validity after $action', async ({ clear }) => {
+      const form = await fixture<HTMLFormElement>(html`
+          <form>
+            <sl-date-range-field locale="en-US" name="dates"></sl-date-range-field>
+          </form>
+        `),
+        field = form.querySelector('sl-date-range-field')!,
+        start = editor(field, 'start'),
+        end = editor(field, 'end');
+
+      (await firstSegment(field, 'start')).focus();
+      await userEvent.keyboard('3');
+      paste(await firstSegment(field, 'end'), '2026-03-20');
+      await end.updateComplete;
+
+      expect(start.dateParts).to.deep.equal({ month: 3 });
+      expect(end.value).to.equalDate(new Date(2026, 2, 20));
+      expect(form.checkValidity()).to.be.false;
+
+      clear(form, field);
+      await field.updateComplete;
+      await Promise.all([start.updateComplete, end.updateComplete]);
+
+      expect(start.dateParts).to.deep.equal({});
+      expect(end.dateParts).to.deep.equal({});
+      expect(field.validationMessage).to.equal('');
+      expect(form.checkValidity()).to.be.true;
+      expect(new FormData(form).get('dates')).to.be.null;
     });
 
     it('should submit nothing while the range is invalid', async () => {

@@ -286,9 +286,10 @@ export class DateRangeField extends LocaleMixin(
     super.updated(changes);
 
     if (this.#syncInputs && this.startInput && this.endInput) {
-      this.#syncInputs = false;
+      // Clearing a partial date fires an input event before the other editor is updated.
       this.startInput.value = this.value?.[0];
       this.endInput.value = this.value?.[1];
+      this.#syncInputs = false;
     }
 
     if (this.#isDisabled) {
@@ -550,6 +551,7 @@ export class DateRangeField extends LocaleMixin(
     const calendar = this.#slottedCalendar;
 
     if (calendar) {
+      calendar.rangeStart = undefined;
       calendar.range = this.value && [...this.value];
     }
   }

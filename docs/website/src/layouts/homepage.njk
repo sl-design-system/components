@@ -7,10 +7,7 @@
 #}
 {% block body %}
 <div class="homepage">
-  <div class="homepage-top">
-    <img class="homepage-mosaic" src="/assets/homepage/hero-mosaic.svg" alt="" width="672" height="728">
-    <img class="homepage-mosaic homepage-mosaic-small" src="/assets/homepage/hero-mosaic-small.svg" alt="" width="208" height="182">
-
+  <div class="homepage-top-bar">
     <header class="homepage-header">
       <a class="homepage-logo" href="/" aria-label="SL Design System home">
         <img src="/assets/logo-black.svg" alt="" width="179" height="32">
@@ -26,31 +23,36 @@
         <sl-icon name="far-bars"></sl-icon>
       </sl-button>
     </header>
-
-    <section class="hero">
-      <p class="hero-eyebrow">
-        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-          <rect x="0" y="0" width="7" height="7" rx="1" fill="#7042ee"/>
-          <rect x="9" y="0" width="7" height="7" rx="1" fill="#b4a3f4"/>
-          <rect x="0" y="9" width="7" height="7" rx="1" fill="#b4a3f4"/>
-          <rect x="9" y="9" width="7" height="7" rx="1" fill="#7042ee"/>
-        </svg>
-        The design system of Sanoma Learning
-      </p>
-      <h1>Learn,<br>develop,<br><span>deploy.</span></h1>
-      <p class="hero-summary">Build learning products that are enjoyable, meet the needs of students and teachers, and are accessible for all.</p>
-      <div class="hero-actions">
-        <a class="cta cta-primary" href="/introduction/getting-started/for-designers/">Start designing</a>
-        <a class="cta" href="/introduction/getting-started/for-developers/">Start developing</a>
-      </div>
-      <p class="hero-meta">
-        <strong>{{ getStableComponentCount() }}</strong> stable components ·
-        <a href="https://github.com/sl-design-system/components/releases">What’s new</a>
-      </p>
-    </section>
   </div>
 
   <main class="homepage-content">
+    <div class="homepage-top">
+      <img class="homepage-mosaic" src="/assets/homepage/hero-mosaic.svg" alt="" width="672" height="728">
+      <img class="homepage-mosaic homepage-mosaic-small" src="/assets/homepage/hero-mosaic-small.svg" alt="" width="208" height="182">
+
+      <section class="hero">
+        <p class="hero-eyebrow">
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+            <rect x="0" y="0" width="7" height="7" rx="1" fill="#7042ee"/>
+            <rect x="9" y="0" width="7" height="7" rx="1" fill="#b4a3f4"/>
+            <rect x="0" y="9" width="7" height="7" rx="1" fill="#b4a3f4"/>
+            <rect x="9" y="9" width="7" height="7" rx="1" fill="#7042ee"/>
+          </svg>
+          The design system of Sanoma Learning
+        </p>
+        <h1>Learn,<br>develop,<br><span>deploy.</span></h1>
+        <p class="hero-summary">Build learning products that are enjoyable, meet the needs of students and teachers, and are accessible for all.</p>
+        <div class="hero-actions">
+          <a class="cta cta-primary" href="/introduction/getting-started/for-designers/">Start designing</a>
+          <a class="cta" href="/introduction/getting-started/for-developers/">Start developing</a>
+        </div>
+        <p class="hero-meta">
+          <strong>{{ getStableComponentCount() }}</strong> stable components ·
+          <a href="https://github.com/sl-design-system/components/releases">What’s new</a>
+        </p>
+      </section>
+    </div>
+
     <section class="explore" aria-label="Explore">
       <div class="explore-cards">
         <a class="explore-card" href="/introduction/getting-started/for-designers/">

@@ -489,18 +489,24 @@ doc-page-toc:not([collapsible]) {
   }
 }
 
-/* The header and hero share the lavender background and the pixel mosaic */
+/* The header and hero share the lavender background. They're separate wrappers so the hero
+   can sit inside `<main>` with the rest of the content, while the header stays outside it. */
+.homepage-top-bar,
 .homepage-top {
   background: var(--sl-color-palette-purple-150);
-  border-block-end: var(--sl-size-borderWidth-default) solid var(--sl-color-palette-purple-200);
   color: var(--sl-color-foreground-accent-purple-bold);
+}
+
+/* The hero and its pixel mosaic */
+.homepage-top {
+  border-block-end: var(--sl-size-borderWidth-default) solid var(--sl-color-palette-purple-200);
   overflow: hidden;
   position: relative;
 }
 
 .homepage-mosaic {
   display: none;
-  inset-block-start: 196px;
+  inset-block-start: 108px;
   inset-inline-end: 0;
   position: absolute;
 
@@ -982,6 +988,11 @@ a.explore-card {
       gap: var(--sl-size-150);
       inline-size: auto;
     }
+  }
+
+  /* The default purple focus outline is too faint on the dark background */
+  a:focus-visible {
+    outline-color: var(--sl-color-foreground-inverted-plain);
   }
 }
 

@@ -175,6 +175,64 @@ describe('FetchListDataSource', () => {
     expect((ds.items[0] as ListDataSourceDataItem<Person>).data).to.equal(people[0]);
   });
 
+  it('should clear grand totals when a custom fetch option changes', async () => {
+    let query = 'first';
+    const fetchPage = spy(() =>
+      Promise.resolve({
+        items: [],
+        grandTotals: { membership: { nonEmpty: 1 } }
+      })
+    );
+    ds = new FetchListDataSource({ fetchPage, pageSize: 2 });
+    const getFetchOptions = ds.getFetchOptions.bind(ds);
+    ds.getFetchOptions = (...args) => ({ ...getFetchOptions(...args), query });
+
+    void ds.items[0];
+    await expect.poll(() => ds.grandTotals).toEqual({ membership: { nonEmpty: 1 } });
+
+    query = 'second';
+    ds.update();
+
+    expect(ds.grandTotals).toBeUndefined();
+  });
+
+  it('should clear grand totals when the fetch callback changes', async () => {
+    const fetchPage = () =>
+      Promise.resolve({
+        items: [],
+        grandTotals: { membership: { nonEmpty: 1 } }
+      });
+    ds = new FetchListDataSource({ fetchPage, pageSize: 2 });
+
+    void ds.items[0];
+    await expect.poll(() => ds.grandTotals).toEqual({ membership: { nonEmpty: 1 } });
+
+    ds.fetchPage = () => Promise.resolve({ items: [] });
+    ds.update();
+
+    expect(ds.grandTotals).toBeUndefined();
+  });
+
+  it('should keep grand totals when only the page or page size changes', async () => {
+    const fetchPage = () =>
+      Promise.resolve({
+        items: [],
+        grandTotals: { membership: { nonEmpty: 1 } }
+      });
+    ds = new FetchListDataSource({ fetchPage, pageSize: 2, pagination: true });
+
+    void ds.items[0];
+    await expect.poll(() => ds.grandTotals).toEqual({ membership: { nonEmpty: 1 } });
+
+    ds.setPage(1);
+    ds.update();
+    expect(ds.grandTotals).toEqual({ membership: { nonEmpty: 1 } });
+
+    ds.setPageSize(3);
+    ds.update();
+    expect(ds.grandTotals).toEqual({ membership: { nonEmpty: 1 } });
+  });
+
   it('should invalidate a pending request after mutating an array filter in place', async () => {
     const previous = Promise.withResolvers<FetchListDataSourceCallbackResult<Person>>();
     const current = Promise.withResolvers<FetchListDataSourceCallbackResult<Person>>();

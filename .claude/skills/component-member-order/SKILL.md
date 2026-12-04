@@ -10,7 +10,7 @@ Members of a component class go in these groups, in this order:
 
 1. Static fields and methods, sorted alphabetically.
 2. The static initialization block (`static { … }`).
-3. Private fields (`#name`), sorted alphabetically.
+3. Private fields (`#name`), sorted alphabetically. Only fields: private methods go in group 7 or 8.
 4. Public fields, sorted alphabetically.
 5. The web component API, in this order: `connectedCallback`, `disconnectedCallback`, `firstUpdated`, `willUpdate`, `updated`, `render`.
 6. Public methods, sorted alphabetically.

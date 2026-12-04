@@ -19,7 +19,7 @@
   },
   "[typescript][typescriptreact]": {
     "editor.codeActionsOnSave": {
-      "source.fixAll.eslint": "always"
+      "source.fixAll.oxc": "always"
     }
   },
   "slThemeTokens.reportExclude": "**/{node_modules,.git,dist,build,coverage,packages/themes,scripts}/**"

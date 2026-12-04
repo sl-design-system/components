@@ -192,13 +192,16 @@ export class Search extends ScopedElementsMixin(LitElement) {
    * descendants.
    */
   #isInside(ancestor: Element): boolean {
-    let node: Node | null = this;
-    while (node) {
-      if (ancestor.contains(node)) {
+    if (ancestor.contains(this)) {
+      return true;
+    }
+
+    let root = this.getRootNode();
+    while (root instanceof ShadowRoot) {
+      if (ancestor.contains(root.host)) {
         return true;
       }
-      const root: Node = node.getRootNode();
-      node = root instanceof ShadowRoot ? root.host : null;
+      root = root.host.getRootNode();
     }
     return false;
   }
@@ -260,6 +263,8 @@ export class Search extends ScopedElementsMixin(LitElement) {
     super.disconnectedCallback();
   }
 
+  // The search field delegates focus to its native input, which is tabbable
+  /* oxlint-disable lit-a11y/aria-activedescendant-has-tabindex */
   render(): TemplateResult {
     const isMac = navigator.platform.includes('Mac');
 
@@ -296,7 +301,6 @@ export class Search extends ScopedElementsMixin(LitElement) {
         aria-label="Search documentation">
         <div class="container">
           <div class="field">
-            <!-- eslint-disable-next-line lit-a11y/aria-activedescendant-has-tabindex -->
             <sl-search-field
               @sl-search=${this.#onSearch}
               aria-label="Search documentation"
@@ -317,7 +321,7 @@ export class Search extends ScopedElementsMixin(LitElement) {
         </div>
       </dialog>
     `;
-  }
+  } /* oxlint-enable lit-a11y/aria-activedescendant-has-tabindex */
 
   #renderBody(): TemplateResult {
     if (this.loading) {
@@ -649,14 +653,14 @@ export class Search extends ScopedElementsMixin(LitElement) {
 
     matches.sort((a: SearchResult, b: SearchResult) => {
       const rankDiff =
-        rankTitle((this.#map[b.id]?.title ?? '').toLowerCase()) -
-        rankTitle((this.#map[a.id]?.title ?? '').toLowerCase());
+        rankTitle((this.#map[b.id as number]?.title ?? '').toLowerCase()) -
+        rankTitle((this.#map[a.id as number]?.title ?? '').toLowerCase());
 
       return rankDiff !== 0 ? rankDiff : b.score - a.score;
     });
 
     this.results = matches
-      .map(match => this.#map[match.id])
+      .map(match => this.#map[match.id as number])
       .filter((page): page is SearchResultItem => !!page?.url);
 
     // Show all results again when the filtered group has none for the new query

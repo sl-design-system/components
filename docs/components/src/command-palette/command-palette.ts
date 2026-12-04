@@ -83,13 +83,14 @@ export class CommandPalette extends ScopedElementsMixin(LitElement) {
         aria-label="Command palette">
         <div class="search" role="presentation">
           <sl-icon name="far-magnifying-glass"></sl-icon>
-          <!-- eslint-disable-next-line lit-a11y/aria-activedescendant-has-tabindex -->
           <input
             @input=${this.#onInput}
             .value=${this.query}
-            aria-activedescendant=${this.activeIndex >= 0 && results[this.activeIndex]
-              ? `command-${results[this.activeIndex].id}`
-              : nothing}
+            aria-activedescendant=${
+              this.activeIndex >= 0 && results[this.activeIndex]
+                ? `command-${results[this.activeIndex].id}`
+                : nothing
+            }
             aria-autocomplete="list"
             aria-controls="command-list"
             aria-expanded="true"

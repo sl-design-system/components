@@ -218,8 +218,8 @@ What you need to do:
 
 ### Keyboard interactions
 
-| Key         | What it does                                                                                       |
-| ----------- | -------------------------------------------------------------------------------------------------- |
-| Tab         | Moves focus to the next button.                                                                    |
-| Shift + Tab | Moves focus to the previous button.                                                                |
-| Escape      | Cancels the dialog, unless `disableCancel` is set (see [Disable cancel](#disable-cancel)).         |
+| Key         | What it does                                                                               |
+| ----------- | ------------------------------------------------------------------------------------------ |
+| Tab         | Moves focus to the next button.                                                            |
+| Shift + Tab | Moves focus to the previous button.                                                        |
+| Escape      | Cancels the dialog, unless `disableCancel` is set (see [Disable cancel](#disable-cancel)). |

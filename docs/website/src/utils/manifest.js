@@ -19,8 +19,8 @@ const metadataFromPackageJson = packageJson => ({
 });
 
 /**
- * Reads every per-component `custom-elements.json` together with the metadata
- * from its package.json. Folders without a manifest are skipped.
+ * Reads every per-component `custom-elements.json` together with the metadata from its
+ * package.json. Folders without a manifest are skipped.
  */
 const loadComponentManifests = async () => {
   const dirents = await readdir(componentsDir, { withFileTypes: true }),
@@ -59,8 +59,16 @@ const loadComponentManifests = async () => {
 const sortByName = (a, b) => (a.name || '').localeCompare(b.name || '');
 
 const toTitle = name => {
-  const words = name.replace(/([A-Z])/g, ' $1').trim().toLowerCase().split(' ');
-  return words[0].charAt(0).toUpperCase() + words[0].slice(1) + (words.length > 1 ? ' ' + words.slice(1).join(' ') : '');
+  const words = name
+    .replace(/([A-Z])/g, ' $1')
+    .trim()
+    .toLowerCase()
+    .split(' ');
+  return (
+    words[0].charAt(0).toUpperCase() +
+    words[0].slice(1) +
+    (words.length > 1 ? ' ' + words.slice(1).join(' ') : '')
+  );
 };
 
 const escapeHtml = str => str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');

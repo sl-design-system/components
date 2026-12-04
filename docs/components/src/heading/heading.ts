@@ -1,4 +1,7 @@
-import { type ScopedElementsMap, ScopedElementsMixin } from '@open-wc/scoped-elements/lit-element.js';
+import {
+  type ScopedElementsMap,
+  ScopedElementsMixin
+} from '@open-wc/scoped-elements/lit-element.js';
 import { type CSSResultGroup, LitElement, type TemplateResult, html } from 'lit';
 import { property, state } from 'lit/decorators.js';
 import { CopyButton } from '../copy-button/copy-button.js';
@@ -23,9 +26,11 @@ export class Heading extends ScopedElementsMixin(LitElement) {
 
   override render(): TemplateResult {
     return html`
-      ${this.level === 2
-        ? html`<h2><slot @slotchange=${this.#onSlotChange}></slot></h2>`
-        : html`<h3><slot @slotchange=${this.#onSlotChange}></slot></h3>`}
+      ${
+        this.level === 2
+          ? html`<h2><slot @slotchange=${this.#onSlotChange}></slot></h2>`
+          : html`<h3><slot @slotchange=${this.#onSlotChange}></slot></h3>`
+      }
       <doc-copy-button .content=${this.url}></doc-copy-button>
     `;
   }
@@ -33,7 +38,9 @@ export class Heading extends ScopedElementsMixin(LitElement) {
   #onSlotChange(event: Event & { target: HTMLSlotElement }): void {
     const anchor = event.target
       .assignedElements({ flatten: true })
-      .find((el): el is HTMLAnchorElement => el instanceof HTMLAnchorElement && el.hasAttribute('href'));
+      .find(
+        (el): el is HTMLAnchorElement => el instanceof HTMLAnchorElement && el.hasAttribute('href')
+      );
 
     if (anchor?.href) {
       this.url = anchor.href;

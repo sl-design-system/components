@@ -208,9 +208,9 @@ When the tool bar is `disabled`, its actions get `aria-disabled` instead of `dis
 
 The tool bar is a single tab stop; users move between the actions with the arrow keys. Actions with `disabled` and dividers are skipped.
 
-| Key                       | Action                                                                                    |
-| ------------------------- | ----------------------------------------------------------------------------------------- |
-| Tab                       | Moves the focus into the tool bar, on the first available action, or out of it.          |
-| Arrow Right / Arrow Left  | Moves the focus to the next or previous action. From the last action, it wraps to the first. |
-| Home / End                | Moves the focus to the first or last action.                                              |
-| Enter / Space             | Activates the focused button, or opens the focused menu.                                  |
+| Key                      | Action                                                                                       |
+| ------------------------ | -------------------------------------------------------------------------------------------- |
+| Tab                      | Moves the focus into the tool bar, on the first available action, or out of it.              |
+| Arrow Right / Arrow Left | Moves the focus to the next or previous action. From the last action, it wraps to the first. |
+| Home / End               | Moves the focus to the first or last action.                                                 |
+| Enter / Space            | Activates the focused button, or opens the focused menu.                                     |

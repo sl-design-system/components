@@ -3,7 +3,7 @@ import { html } from 'lit';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 // Use dynamic import from dist to avoid CSS module resolution issues in browser tests
-const { Sidebar } = await import('@sl-design-system/doc-components/sidebar/sidebar.js');
+const { Sidebar } = await import('./sidebar.js');
 
 try {
   customElements.define('doc-sidebar', Sidebar);

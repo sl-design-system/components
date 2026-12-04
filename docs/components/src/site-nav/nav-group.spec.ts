@@ -2,7 +2,7 @@ import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-const { NavGroup } = await import('@sl-design-system/doc-components/site-nav/site-nav');
+const { NavGroup } = await import('./nav-group.js');
 
 try {
   customElements.define('doc-nav-group', NavGroup);

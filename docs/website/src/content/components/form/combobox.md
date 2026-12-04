@@ -305,12 +305,12 @@ rendered, but each option still tells screen readers its position in the whole l
 
 ### Keyboard interactions
 
-| Key                | Action                                                                                                                                     |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Tab                | Moves focus into or out of the combobox. With `multiple`, also moves focus between the selected tags and the input.                       |
-| Arrow Down / Up    | Opens the list; in the open list, moves the active option down or up. Wraps from the last option to the first and back.                  |
-| Home / End         | Moves the active option to the first or last option.                                                                                       |
-| Enter              | Selects the active option, or deselects it with `multiple`. When a selected tag's remove button has focus, removes that tag.             |
-| Arrow Left / Right | When a selected tag's remove button has focus, moves focus to the previous or next tag.                                                    |
-| Space, Backspace, Delete | When a selected tag's remove button has focus, removes that tag.                                                                    |
-| Escape             | Closes the list.                                                                                                                           |
+| Key                      | Action                                                                                                                       |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| Tab                      | Moves focus into or out of the combobox. With `multiple`, also moves focus between the selected tags and the input.          |
+| Arrow Down / Up          | Opens the list; in the open list, moves the active option down or up. Wraps from the last option to the first and back.      |
+| Home / End               | Moves the active option to the first or last option.                                                                         |
+| Enter                    | Selects the active option, or deselects it with `multiple`. When a selected tag's remove button has focus, removes that tag. |
+| Arrow Left / Right       | When a selected tag's remove button has focus, moves focus to the previous or next tag.                                      |
+| Space, Backspace, Delete | When a selected tag's remove button has focus, removes that tag.                                                             |
+| Escape                   | Closes the list.                                                                                                             |

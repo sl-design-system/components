@@ -211,8 +211,8 @@ What you have to do:
 
 ### Keyboard interactions
 
-| Key                       | Action                                                          |
-| ------------------------- | --------------------------------------------------------------- |
+| Key                       | Action                                                           |
+| ------------------------- | ---------------------------------------------------------------- |
 | `Tab` / `Shift+Tab`       | Moves focus through the buttons, overflow menus and page select. |
-| `Enter` / `Space`         | Activates the focused button, or opens a menu or the select.    |
-| `Arrow Down` / `Arrow Up` | Moves between the pages in an open overflow menu or select.     |
+| `Enter` / `Space`         | Activates the focused button, or opens a menu or the select.     |
+| `Arrow Down` / `Arrow Up` | Moves between the pages in an open overflow menu or select.      |

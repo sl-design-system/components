@@ -167,12 +167,12 @@ For accessible menu items, such as unavailable items and selectable items, see t
 
 ### Keyboard interactions
 
-| Key                 | Action                                                                                   |
-| ------------------- | ---------------------------------------------------------------------------------------- |
-| Enter / Space       | Opens or closes the menu. When the menu opens, the focus moves into it.                  |
-| Arrow Down          | Opens the menu and moves the focus into it.                                              |
-| Arrow Up / Down     | Moves the focus between the menu items; see the [menu](/components/overlay/menu).        |
-| Escape              | Closes the menu and moves the focus back to the button.                                  |
+| Key             | Action                                                                            |
+| --------------- | --------------------------------------------------------------------------------- |
+| Enter / Space   | Opens or closes the menu. When the menu opens, the focus moves into it.           |
+| Arrow Down      | Opens the menu and moves the focus into it.                                       |
+| Arrow Up / Down | Moves the focus between the menu items; see the [menu](/components/overlay/menu). |
+| Escape          | Closes the menu and moves the focus back to the button.                           |
 
 When the user chooses a menu item, the menu closes and the focus returns to the button. Selectable menu items toggle their state and keep the menu open.
 Escape only closes the menu, not a dialog or other container the menu button is in.

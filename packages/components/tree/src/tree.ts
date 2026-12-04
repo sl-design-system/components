@@ -31,7 +31,7 @@ declare global {
   }
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export type TreeItemRenderer<T = any> = (item: TreeDataSourceNode<T>) => TemplateResult | undefined;
 
 /**
@@ -39,7 +39,7 @@ export type TreeItemRenderer<T = any> = (item: TreeDataSourceNode<T>) => Templat
  *
  * @customElement sl-tree
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export class Tree<T = any> extends ObserveAttributesMixin(ScopedElementsMixin(LitElement), [
   'aria-describedby',
   'aria-label',

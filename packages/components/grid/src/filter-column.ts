@@ -39,7 +39,7 @@ let nextUniqueId = 0;
  * @customElement sl-grid-filter-column
  */
 @localized()
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export class GridFilterColumn<T = any> extends GridSortColumn<T> {
   /** Reference to the rendered `<sl-grid-filter>` element. */
   #filterRef: Ref<GridFilter> = createRef();

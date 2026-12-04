@@ -34,7 +34,7 @@ declare global {
  * @customElement sl-paginator-page-size
  */
 @localized()
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export class PaginatorPageSize<T = any> extends ScopedElementsMixin(LitElement) {
   /** @internal */
   static override get scopedElements(): ScopedElementsMap {

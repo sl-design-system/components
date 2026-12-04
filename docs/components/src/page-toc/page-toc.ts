@@ -148,12 +148,14 @@ export class PageToc extends ScopedElementsMixin(LitElement) {
     return html`
       <nav aria-labelledby="page-toc">
         <h2 id="page-toc">${this.pageTitle}</h2>
-        ${this.entries.length
-          ? html`
-              <span class="active"></span>
-              ${this.#renderList()}
-            `
-          : nothing}
+        ${
+          this.entries.length
+            ? html`
+                <span class="active"></span>
+                ${this.#renderList()}
+              `
+            : nothing
+        }
       </nav>
     `;
   }
@@ -170,25 +172,27 @@ export class PageToc extends ScopedElementsMixin(LitElement) {
                 ${entry.text}
               </a>
 
-              ${entry.children.length
-                ? html`
-                    <ul>
-                      ${entry.children.map(
-                        child => html`
-                          <li>
-                            <a
-                              aria-current=${ifDefined(
-                                child.id === this.activeId ? true : undefined
-                              )}
-                              href="#${child.id}">
-                              ${child.text}
-                            </a>
-                          </li>
-                        `
-                      )}
-                    </ul>
-                  `
-                : nothing}
+              ${
+                entry.children.length
+                  ? html`
+                      <ul>
+                        ${entry.children.map(
+                          child => html`
+                            <li>
+                              <a
+                                aria-current=${ifDefined(
+                                  child.id === this.activeId ? true : undefined
+                                )}
+                                href="#${child.id}">
+                                ${child.text}
+                              </a>
+                            </li>
+                          `
+                        )}
+                      </ul>
+                    `
+                  : nothing
+              }
             </li>
           `
         )}

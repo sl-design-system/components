@@ -8,9 +8,9 @@ function collapseWhitespace(string) {
 }
 
 /**
- * Eleventy plugin that builds a MiniSearch index from the rendered HTML and
- * writes it to `search.json` in the output directory. The client-side search
- * (see the `doc-search` component) fetches this file and queries it in the browser.
+ * Eleventy plugin that builds a MiniSearch index from the rendered HTML and writes it to
+ * `search.json` in the output directory. The client-side search (see the `doc-search` component)
+ * fetches this file and queries it in the browser.
  *
  * Based on the `searchPlugin` from the Web Awesome documentation.
  */
@@ -19,9 +19,12 @@ export function searchPlugin(options = {}) {
     selectorsToIgnore: [],
     defaultIcon: 'far-file-lines',
     getTitle: doc => doc.querySelector('title')?.textContent ?? '',
-    getDescription: doc => doc.querySelector('meta[name="description"]')?.getAttribute('content') ?? '',
+    getDescription: doc =>
+      doc.querySelector('meta[name="description"]')?.getAttribute('content') ?? '',
     getHeadings: doc =>
-      [...doc.querySelectorAll('h1, h2, h3, h4, h5, h6, doc-heading')].map(heading => heading.textContent ?? ''),
+      [...doc.querySelectorAll('h1, h2, h3, h4, h5, h6, doc-heading')].map(
+        heading => heading.textContent ?? ''
+      ),
     getContent: doc => doc.querySelector('body')?.textContent ?? '',
     getStatus: () => '',
     ...options
@@ -80,7 +83,11 @@ export function searchPlugin(options = {}) {
     eleventyConfig.addTransform('search', function (content) {
       const outputPath = this.page.outputPath;
 
-      if (typeof outputPath !== 'string' || !outputPath.endsWith('.html') || excludedInputPaths.has(this.page.inputPath)) {
+      if (
+        typeof outputPath !== 'string' ||
+        !outputPath.endsWith('.html') ||
+        excludedInputPaths.has(this.page.inputPath)
+      ) {
         return content;
       }
 
@@ -122,7 +129,9 @@ export function searchPlugin(options = {}) {
     function resolveCategory(url) {
       const segments = url.split('/').filter(Boolean);
 
-      return segments.length > 2 ? (pagesToIndex.get(`/${segments.slice(0, -1).join('/')}`)?.title ?? '') : '';
+      return segments.length > 2
+        ? (pagesToIndex.get(`/${segments.slice(0, -1).join('/')}`)?.title ?? '')
+        : '';
     }
 
     eleventyConfig.on('eleventy.after', async ({ directories }) => {
@@ -151,7 +160,11 @@ export function searchPlugin(options = {}) {
       }
 
       await mkdir(dirname(outputFilename), { recursive: true });
-      await writeFile(outputFilename, JSON.stringify({ searchIndex: searchIndex.toJSON(), map }), 'utf-8');
+      await writeFile(
+        outputFilename,
+        JSON.stringify({ searchIndex: searchIndex.toJSON(), map }),
+        'utf-8'
+      );
     });
   };
 }

@@ -1,5 +1,8 @@
 import { faChevronDown } from '@fortawesome/pro-regular-svg-icons';
-import { type ScopedElementsMap, ScopedElementsMixin } from '@open-wc/scoped-elements/lit-element.js';
+import {
+  type ScopedElementsMap,
+  ScopedElementsMixin
+} from '@open-wc/scoped-elements/lit-element.js';
 import { Icon } from '@sl-design-system/icon';
 import { type CSSResultGroup, LitElement, type TemplateResult, html, nothing } from 'lit';
 import { property } from 'lit/decorators.js';
@@ -38,16 +41,20 @@ export class NavGroup extends ScopedElementsMixin(LitElement) {
 
   override render(): TemplateResult {
     return html`
-      ${this.heading
-        ? html`
-            <h2 id="group-label" @click=${this.#onHeadingClick}>
-              ${this.href ? html`<a href=${this.href}>${this.heading}</a>` : this.heading}
-              ${this.collapsible
-                ? html`<sl-icon class="chevron" name="far-chevron-down" size="xs"></sl-icon>`
-                : nothing}
-            </h2>
-          `
-        : nothing}
+      ${
+        this.heading
+          ? html`
+              <h2 id="group-label" @click=${this.#onHeadingClick}>
+                ${this.href ? html`<a href=${this.href}>${this.heading}</a>` : this.heading}
+                ${
+                  this.collapsible
+                    ? html`<sl-icon class="chevron" name="far-chevron-down" size="xs"></sl-icon>`
+                    : nothing
+                }
+              </h2>
+            `
+          : nothing
+      }
       <slot></slot>
     `;
   }

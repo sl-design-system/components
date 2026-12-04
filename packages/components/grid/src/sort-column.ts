@@ -22,7 +22,7 @@ let nextUniqueId = 0;
  *
  * @customElement sl-grid-sort-column
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export class GridSortColumn<T = any> extends GridColumn<T> {
   /** Reference to the rendered `<sl-grid-sorter>` element. */
   #sorterRef: Ref<GridSorter> = createRef();

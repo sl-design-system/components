@@ -115,9 +115,9 @@ touch. Give keyboard users a control in the row for those actions; see
 The grid has no keyboard navigation of its own between cells; keyboard users move through the
 interactive elements in it, such as sort buttons, filters, checkboxes and links.
 
-| Key               | Action                                                                                      |
-| ----------------- | ------------------------------------------------------------------------------------------- |
+| Key               | Action                                                                                        |
+| ----------------- | --------------------------------------------------------------------------------------------- |
 | `Tab`             | Moves focus to the next interactive element: a skip link, a header control or a cell control. |
-| `Shift` + `Tab`   | Moves focus to the previous interactive element.                                            |
-| `Enter`           | On a skip link, moves focus past the table, or back to its start.                          |
-| `Enter` / `Space` | Activates the focused control, such as changing the sort order or expanding a group.        |
+| `Shift` + `Tab`   | Moves focus to the previous interactive element.                                              |
+| `Enter`           | On a skip link, moves focus past the table, or back to its start.                             |
+| `Enter` / `Space` | Activates the focused control, such as changing the sort order or expanding a group.          |

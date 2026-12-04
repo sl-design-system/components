@@ -1,4 +1,7 @@
-import { type ScopedElementsMap, ScopedElementsMixin } from '@open-wc/scoped-elements/lit-element.js';
+import {
+  type ScopedElementsMap,
+  ScopedElementsMixin
+} from '@open-wc/scoped-elements/lit-element.js';
 import { type CSSResultGroup, LitElement, type TemplateResult, html } from 'lit';
 import { state } from 'lit/decorators.js';
 import { CopyButton } from '../copy-button/copy-button.js';

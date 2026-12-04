@@ -3,8 +3,9 @@ export default {
     'stylelint --quiet-deprecation-warnings --config packages/components/stylelint.config.mjs --fix',
     'oxfmt --no-error-on-unmatched-pattern'
   ],
-  'packages/components/**/*.ts': [
-    'eslint --config packages/components/eslint.config.mjs --fix',
+  'packages/components/**/*.ts': ['oxlint --fix', 'oxfmt --no-error-on-unmatched-pattern'],
+  'docs/{components/**/*.ts,website/**/*.js}': [
+    'oxlint --fix',
     'oxfmt --no-error-on-unmatched-pattern'
   ],
   '*.scss': [

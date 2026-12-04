@@ -18,7 +18,7 @@ declare global {
   }
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export type VirtualListItemRenderer<T = any> = (item: T, index: number) => Element | TemplateResult;
 
 /**
@@ -32,7 +32,7 @@ export type VirtualListItemRenderer<T = any> = (item: T, index: number) => Eleme
  *
  * @slot - The default slot is not used. Items are rendered via the `renderItem` property.
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export class VirtualList<T = any> extends LitElement {
   /** @internal */
   static override styles: CSSResultGroup = styles;

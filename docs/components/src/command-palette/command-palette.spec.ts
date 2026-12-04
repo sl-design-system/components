@@ -5,8 +5,7 @@ import { type Command } from './command-palette.js';
 
 // Use dynamic import from dist to avoid CSS module resolution issues in browser tests
 
-const { CommandPalette: CommandPaletteClass } =
-  await import('@sl-design-system/doc-components/command-palette/command-palette.js');
+const { CommandPalette: CommandPaletteClass } = await import('./command-palette.js');
 
 try {
   customElements.define('doc-command-palette', CommandPaletteClass);
@@ -41,11 +40,11 @@ describe('doc-command-palette', () => {
       expect(el.renderRoot.querySelector('sl-search-field')).not.to.exist;
     });
 
-    it('should render a legend with keyboard hints', () => {
-      const legend = el.renderRoot.querySelector('.legend');
+    it('should render a footer with keyboard hints', () => {
+      const footer = el.renderRoot.querySelector('footer');
 
-      expect(legend).to.exist;
-      expect(legend!.querySelectorAll('kbd').length).to.be.greaterThan(0);
+      expect(footer).to.exist;
+      expect(footer!.querySelectorAll('kbd').length).to.be.greaterThan(0);
     });
 
     it('should open when show() is called and focus the input', async () => {
@@ -55,7 +54,7 @@ describe('doc-command-palette', () => {
 
       await new Promise(resolve => requestAnimationFrame(resolve));
 
-      expect(el.renderRoot.activeElement).to.equal(el.input);
+      expect((el.renderRoot as ShadowRoot).activeElement).to.equal(el.input);
     });
 
     it('should close when close() is called', () => {
@@ -109,7 +108,7 @@ describe('doc-command-palette', () => {
 
     it('should emit doc-command-select when a command is clicked', () => {
       const onSelect = vi.fn<(event: CustomEvent<Command>) => void>();
-      el.addEventListener('doc-command-select', onSelect);
+      el.addEventListener('doc-command-select', onSelect as unknown as EventListener);
 
       el.show();
       el.renderRoot.querySelector<HTMLElement>('.results li')!.click();
@@ -164,7 +163,7 @@ describe('doc-command-palette', () => {
 
     it('should select the active command on Enter', () => {
       const onSelect = vi.fn<(event: CustomEvent<Command>) => void>();
-      el.addEventListener('doc-command-select', onSelect);
+      el.addEventListener('doc-command-select', onSelect as unknown as EventListener);
 
       el.show();
       el.dialog!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));

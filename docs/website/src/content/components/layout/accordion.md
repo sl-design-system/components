@@ -141,9 +141,9 @@ When you open or close an item from outside the accordion (for example with a bu
 
 Every header is a tab stop, and interactive elements inside an expanded section join the tab order.
 
-| Key                         | Action                                      |
-| --------------------------- | ------------------------------------------- |
-| `Tab`                       | Moves focus to the next header.             |
-| `Enter` / `Space`           | Expands or collapses the focused section.   |
-| `Arrow Down` / `Arrow Up`   | Moves focus to the next or previous header. |
-| `Home` / `End`              | Moves focus to the first or last header.    |
+| Key                       | Action                                      |
+| ------------------------- | ------------------------------------------- |
+| `Tab`                     | Moves focus to the next header.             |
+| `Enter` / `Space`         | Expands or collapses the focused section.   |
+| `Arrow Down` / `Arrow Up` | Moves focus to the next or previous header. |
+| `Home` / `End`            | Moves focus to the first or last header.    |

@@ -1,16 +1,14 @@
+import { type ReactiveController, type ReactiveControllerHost } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ShortcutController } from './shortcut.js';
 
 const mockHost = {
-  addController: vi.fn(),
-  removeController: vi.fn()
-} as unknown as Parameters<(typeof ShortcutController)['prototype']['bind']>[0] & {
-  addController: ReturnType<typeof vi.fn>;
-};
+  addController: vi.fn<(controller: ReactiveController) => void>(),
+  removeController: vi.fn<(controller: ReactiveController) => void>()
+} as unknown as ReactiveControllerHost & HTMLElement;
 
 function createController(): ShortcutController {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-argument
-  return new ShortcutController(mockHost as unknown as any);
+  return new ShortcutController(mockHost);
 }
 
 function mockPlatform(platform: string): void {
@@ -26,31 +24,31 @@ describe('ShortcutController', () => {
     describe('on Mac', () => {
       beforeEach(() => mockPlatform('MacIntel'));
 
-      it('renders $mod as ⌘', () => {
+      it('should render $mod as ⌘', () => {
         expect(createController().renderAsLabel('$mod+k')).toBe('⌘k');
       });
 
-      it('renders Shift as ⇧', () => {
+      it('should render Shift as ⇧', () => {
         expect(createController().renderAsLabel('Shift+k')).toBe('⇧k');
       });
 
-      it('renders Control as ⌃', () => {
+      it('should render Control as ⌃', () => {
         expect(createController().renderAsLabel('Control+k')).toBe('⌃k');
       });
 
-      it('renders Alt as ⌥', () => {
+      it('should render Alt as ⌥', () => {
         expect(createController().renderAsLabel('Alt+k')).toBe('⌥k');
       });
 
-      it('renders combined modifiers', () => {
+      it('should render combined modifiers', () => {
         expect(createController().renderAsLabel('$mod+Shift+k')).toBe('⌘⇧k');
       });
 
-      it('strips Key prefix from key names', () => {
+      it('should strip Key prefix from key names', () => {
         expect(createController().renderAsLabel('$mod+KeyK')).toBe('⌘K');
       });
 
-      it('strips Digit prefix from key names', () => {
+      it('should strip Digit prefix from key names', () => {
         expect(createController().renderAsLabel('$mod+Digit1')).toBe('⌘1');
       });
     });
@@ -58,23 +56,23 @@ describe('ShortcutController', () => {
     describe('on non-Mac', () => {
       beforeEach(() => mockPlatform('Win32'));
 
-      it('renders $mod as ⌃', () => {
+      it('should render $mod as ⌃', () => {
         expect(createController().renderAsLabel('$mod+k')).toBe('⌃k');
       });
 
-      it('renders Shift as ⇧', () => {
+      it('should render Shift as ⇧', () => {
         expect(createController().renderAsLabel('Shift+k')).toBe('⇧k');
       });
 
-      it('renders Control as ⌃', () => {
+      it('should render Control as ⌃', () => {
         expect(createController().renderAsLabel('Control+k')).toBe('⌃k');
       });
 
-      it('renders Alt as ⌥', () => {
+      it('should render Alt as ⌥', () => {
         expect(createController().renderAsLabel('Alt+k')).toBe('⌥k');
       });
 
-      it('renders combined modifiers', () => {
+      it('should render combined modifiers', () => {
         expect(createController().renderAsLabel('$mod+Shift+k')).toBe('⌃⇧k');
       });
     });
@@ -84,23 +82,23 @@ describe('ShortcutController', () => {
     describe('on Mac', () => {
       beforeEach(() => mockPlatform('MacIntel'));
 
-      it('renders $mod as Meta', () => {
+      it('should render $mod as Meta', () => {
         expect(createController().renderAsText('$mod+k')).toBe('Meta+k');
       });
 
-      it('passes through Shift unchanged', () => {
+      it('should pass through Shift unchanged', () => {
         expect(createController().renderAsText('Shift+k')).toBe('Shift+k');
       });
 
-      it('passes through Control unchanged', () => {
+      it('should pass through Control unchanged', () => {
         expect(createController().renderAsText('Control+k')).toBe('Control+k');
       });
 
-      it('strips Key prefix from key names', () => {
+      it('should strip Key prefix from key names', () => {
         expect(createController().renderAsText('$mod+KeyK')).toBe('Meta+K');
       });
 
-      it('strips Digit prefix from key names', () => {
+      it('should strip Digit prefix from key names', () => {
         expect(createController().renderAsText('$mod+Digit1')).toBe('Meta+1');
       });
     });
@@ -108,11 +106,11 @@ describe('ShortcutController', () => {
     describe('on non-Mac', () => {
       beforeEach(() => mockPlatform('Win32'));
 
-      it('renders $mod as Ctrl', () => {
+      it('should render $mod as Ctrl', () => {
         expect(createController().renderAsText('$mod+k')).toBe('Ctrl+k');
       });
 
-      it('renders combined modifiers', () => {
+      it('should render combined modifiers', () => {
         expect(createController().renderAsText('$mod+Shift+k')).toBe('Ctrl+Shift+k');
       });
     });

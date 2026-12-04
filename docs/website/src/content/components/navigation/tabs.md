@@ -267,9 +267,9 @@ What you have to do:
 
 ### Keyboard interactions
 
-| Key                   | Action                                                                                        |
-| --------------------- | --------------------------------------------------------------------------------------------- |
-| `Tab`                 | Moves focus into the tab list, to the selected tab, and from there to the content.            |
-| Arrow keys            | Move focus to the next or previous tab. Disabled tabs are skipped.                            |
-| `Home` / `End`        | Moves focus to the first or last tab.                                                         |
-| `Enter` / `Space`     | Selects the focused tab, or opens the overflow menu.                                          |
+| Key               | Action                                                                             |
+| ----------------- | ---------------------------------------------------------------------------------- |
+| `Tab`             | Moves focus into the tab list, to the selected tab, and from there to the content. |
+| Arrow keys        | Move focus to the next or previous tab. Disabled tabs are skipped.                 |
+| `Home` / `End`    | Moves focus to the first or last tab.                                              |
+| `Enter` / `Space` | Selects the focused tab, or opens the overflow menu.                               |

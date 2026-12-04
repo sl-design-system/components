@@ -63,7 +63,7 @@ data; the configuration tells the tree how to read each item:
 
 `getIcon`, `isDisabled`, `isSelectable`, `getAriaDescription`
 : Optional: an icon for the item, whether it is disabled or can be selected, and an extra description
-  for screen readers.
+for screen readers.
 
 To expand, collapse or select nodes from code, use the methods of the data source, such as `expand`,
 `collapse`, `expandAll`, `collapseAll`, `select` and `deselect`; the current selection is in its
@@ -328,13 +328,13 @@ What you have to do:
 
 ### Keyboard interactions
 
-| Key               | Action                                                                                          |
-| ----------------- | ----------------------------------------------------------------------------------------------- |
+| Key               | Action                                                                                                                                      |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Tab`             | Moves focus into the tree, to the selected node or the first node, and out of it again. Buttons inside a node are reachable with `Tab` too. |
-| `Arrow Down`      | Moves focus to the next visible node.                                                           |
-| `Arrow Up`        | Moves focus to the previous visible node.                                                       |
-| `Arrow Right`     | Expands a collapsed node; on an expanded node, moves focus to its first child.                  |
-| `Arrow Left`      | Collapses an expanded node; on a collapsed or leaf node, moves focus to its parent.             |
-| `Home` / `End`    | Moves focus to the first or last visible node.                                                  |
-| `Enter` / `Space` | Selects or deselects the focused node.                                                          |
-| `*`               | Expands all sibling nodes of the focused node.                                                  |
+| `Arrow Down`      | Moves focus to the next visible node.                                                                                                       |
+| `Arrow Up`        | Moves focus to the previous visible node.                                                                                                   |
+| `Arrow Right`     | Expands a collapsed node; on an expanded node, moves focus to its first child.                                                              |
+| `Arrow Left`      | Collapses an expanded node; on a collapsed or leaf node, moves focus to its parent.                                                         |
+| `Home` / `End`    | Moves focus to the first or last visible node.                                                                                              |
+| `Enter` / `Space` | Selects or deselects the focused node.                                                                                                      |
+| `*`               | Expands all sibling nodes of the focused node.                                                                                              |

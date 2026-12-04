@@ -189,9 +189,9 @@ skipped.
 
 ### Keyboard interactions
 
-| Key           | Action                                                                                                                               |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Tab           | Moves focus to the selected radio, or the first one when none is selected; from inside the group, moves focus to the next element. |
+| Key           | Action                                                                                                                                                       |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Tab           | Moves focus to the selected radio, or the first one when none is selected; from inside the group, moves focus to the next element.                           |
 | Arrow keys    | Moves focus to the next or previous radio and selects it; wraps at the end and start. Up and Down in a vertical group, Left and Right in a horizontal group. |
-| Home / End    | Moves focus to the first or last radio and selects it.                                                                               |
-| Space / Enter | Selects the focused radio.                                                                                                           |
+| Home / End    | Moves focus to the first or last radio and selects it.                                                                                                       |
+| Space / Enter | Selects the focused radio.                                                                                                                                   |

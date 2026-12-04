@@ -1,5 +1,8 @@
 import { faChevronRight } from '@fortawesome/pro-regular-svg-icons';
-import { type ScopedElementsMap, ScopedElementsMixin } from '@open-wc/scoped-elements/lit-element.js';
+import {
+  type ScopedElementsMap,
+  ScopedElementsMixin
+} from '@open-wc/scoped-elements/lit-element.js';
 import { Icon } from '@sl-design-system/icon';
 import { type CSSResultGroup, LitElement, type TemplateResult, html, nothing } from 'lit';
 import { property, state } from 'lit/decorators.js';
@@ -89,9 +92,11 @@ export class NavItem extends ScopedElementsMixin(LitElement) {
         <details ?open=${this.open} @toggle=${this.#onToggle}>
           <summary tabindex="-1">
             ${this.icon ? html`<sl-icon name=${this.icon}></sl-icon>` : nothing}
-            ${this.href
-              ? html`<a href=${this.href}>${this.heading}</a>`
-              : html`<span class="label">${this.heading}</span>`}
+            ${
+              this.href
+                ? html`<a href=${this.href}>${this.heading}</a>`
+                : html`<span class="label">${this.heading}</span>`
+            }
             <sl-icon class="chevron" name="far-chevron-right" size="xs"></sl-icon>
           </summary>
           <div class="subtree">
@@ -107,8 +112,7 @@ export class NavItem extends ScopedElementsMixin(LitElement) {
         href=${ifDefined(this.href)}
         aria-current=${ifDefined(this.active ? 'page' : undefined)}
         part="leaf"
-        tabindex="-1"
-      >
+        tabindex="-1">
         ${this.icon ? html`<sl-icon name=${this.icon}></sl-icon>` : nothing} ${this.heading}
       </a>
       <slot @slotchange=${this.#onSlotChange}></slot>

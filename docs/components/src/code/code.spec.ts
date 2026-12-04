@@ -37,7 +37,9 @@ describe('doc-code', () => {
     });
 
     it('should set the copy button content from the slotted text', () => {
-      const copyButton = el.renderRoot.querySelector<HTMLElement & { content?: string }>('doc-copy-button');
+      const copyButton = el.renderRoot.querySelector<HTMLElement & { content?: string }>(
+        'doc-copy-button'
+      );
 
       expect(copyButton?.content).to.equal(':state(foo)');
     });
@@ -45,7 +47,9 @@ describe('doc-code', () => {
     it('should copy the source to the clipboard on click', async () => {
       const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined);
 
-      const copyButtonHost = el.renderRoot.querySelector('doc-copy-button')! as Element & { renderRoot: ShadowRoot };
+      const copyButtonHost = el.renderRoot.querySelector('doc-copy-button') as Element & {
+        renderRoot: ShadowRoot;
+      };
       copyButtonHost.renderRoot.querySelector<HTMLElement>('sl-button')!.click();
       await el.updateComplete;
 

@@ -18,7 +18,11 @@ export class InstallInfo extends LitElement {
           ><span class="command">npm install</span> <span class="scope">@sl-design-system/</span
           ><span class="package">${this.package}</span></code
         >
-        <button class="copy" type="button" aria-label="Copy ${command}" @click=${() => this.#copy(command)}>
+        <button
+          class="copy"
+          type="button"
+          aria-label="Copy ${command}"
+          @click=${() => this.#copy(command)}>
           Copy
         </button>
       </div>

@@ -113,7 +113,7 @@ them list semantics and arrow-key navigation.
 
 ### Keyboard interactions
 
-| Key                  | Action                                              |
-| -------------------- | --------------------------------------------------- |
-| `Enter`/`Space`      | Removes the tag when the remove button has focus.   |
-| `Delete`/`Backspace` | Removes the tag when the remove button has focus.   |
+| Key                  | Action                                            |
+| -------------------- | ------------------------------------------------- |
+| `Enter`/`Space`      | Removes the tag when the remove button has focus. |
+| `Delete`/`Backspace` | Removes the tag when the remove button has focus. |

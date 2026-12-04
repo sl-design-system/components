@@ -1,4 +1,7 @@
-import { type ScopedElementsMap, ScopedElementsMixin } from '@open-wc/scoped-elements/lit-element.js';
+import {
+  type ScopedElementsMap,
+  ScopedElementsMixin
+} from '@open-wc/scoped-elements/lit-element.js';
 import { Icon } from '@sl-design-system/icon';
 import { type CSSResultGroup, LitElement, type TemplateResult, html } from 'lit';
 import { property } from 'lit/decorators.js';
@@ -40,17 +43,19 @@ export class CodeExample extends ScopedElementsMixin(LitElement) {
       <div class="demo">
         <slot></slot>
       </div>
-      ${this.showSource
-        ? source
-        : html`
-            <details>
-              <summary>
-                Code
-                <sl-icon name="chevron-down"></sl-icon>
-              </summary>
-              ${source}
-            </details>
-          `}
+      ${
+        this.showSource
+          ? source
+          : html`
+              <details>
+                <summary>
+                  Code
+                  <sl-icon name="chevron-down"></sl-icon>
+                </summary>
+                ${source}
+              </details>
+            `
+      }
     `;
   }
 }

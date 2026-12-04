@@ -238,7 +238,7 @@
       ]
     },
     "start": {
-      "command": "storybook dev -p 6006 --no-open",
+      "command": "storybook dev -p 6006",
       "service": {
         "readyWhen": {
           "lineMatches": "Storybook ready!"
@@ -332,11 +332,11 @@
     "@lit/localize-tools": "^0.8.2",
     "@oddbird/css-anchor-positioning": "0.10.1",
     "@playwright/test": "^1.62.1",
-    "@storybook/addon-a11y": "^10.5.10",
-    "@storybook/addon-docs": "^10.5.10",
-    "@storybook/addon-vitest": "^10.5.10",
-    "@storybook/web-components": "^10.5.10",
-    "@storybook/web-components-vite": "^10.5.10",
+    "@storybook/addon-a11y": "^11.0.1",
+    "@storybook/addon-docs": "^11.0.1",
+    "@storybook/addon-vitest": "^11.0.1",
+    "@storybook/web-components": "^11.0.1",
+    "@storybook/web-components-vite": "^11.0.1",
     "@types/chai-datetime": "^1.0.0",
     "@types/chai-dom": "^1.11.3",
     "@types/react": "^19.2.18",
@@ -352,7 +352,7 @@
     "chai": "^6.2.2",
     "chai-datetime": "^1.8.1",
     "chai-dom": "^1.12.1",
-    "chromatic": "^18.1.0",
+    "chromatic": "^18.13.1",
     "eslint": "^9.27.0",
     "husky": "^9.1.7",
     "invokers-polyfill": "^1.0.3",
@@ -364,8 +364,8 @@
     "playwright-core": "^1.62.1",
     "sinon": "^22.1.0",
     "sinon-chai": "^4.0.1",
-    "storybook": "^10.5.10",
-    "storybook-addon-tag-badges": "^3.1.0",
+    "storybook": "^11.0.1",
+    "storybook-addon-tag-badges": "^4.1.0",
     "stylelint": "^16.19.1",
     "tsdown": "^0.22.14",
     "typescript": "^6.0.3",

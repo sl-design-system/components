@@ -24,6 +24,10 @@ describe('sl-message-dialog', () => {
       expect(dialog).to.have.attribute('role', 'alertdialog');
     });
 
+    it('should expose the native dialog as a part', () => {
+      expect(dialog).to.have.attribute('part', 'dialog');
+    });
+
     it('should have a dialog that is labelled by a heading', () => {
       expect(dialog).to.have.attribute('aria-labelledby', 'title');
       expect(dialog.querySelector('h1')).to.have.id('title');

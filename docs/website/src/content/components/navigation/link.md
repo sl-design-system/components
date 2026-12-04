@@ -33,14 +33,14 @@ Don't use a standalone link:
 Put a single `<a>` element in the default slot. The component looks at its `href` and `target` to
 decide what kind of link it is, and shows the matching icon after the label:
 
-| Link                                                    | Icon                            |
-| ------------------------------------------------------- | ------------------------------- |
-| Internal, in the same tab                               | Arrow right, or none            |
-| Internal, going back a step in a process                | Arrow left, before the label    |
-| Internal, in a new tab (`target="_blank"`)              | Square with an arrow            |
-| External (another origin)                               | Arrow out of a square           |
-| Email (`mailto:`)                                       | Envelope                        |
-| Telephone (`tel:`)                                      | Mobile phone                    |
+| Link                                       | Icon                         |
+| ------------------------------------------ | ---------------------------- |
+| Internal, in the same tab                  | Arrow right, or none         |
+| Internal, going back a step in a process   | Arrow left, before the label |
+| Internal, in a new tab (`target="_blank"`) | Square with an arrow         |
+| External (another origin)                  | Arrow out of a square        |
+| Email (`mailto:`)                          | Envelope                     |
+| Telephone (`tel:`)                         | Mobile phone                 |
 
 External links always open in a new tab, and email and telephone links never do. When a link opens
 in a new tab, the component adds `rel="noopener noreferrer"` (unless you set `rel`).
@@ -177,11 +177,11 @@ Use the `shape` attribute to change the shape, and match the shape of the button
 
 Rect
 : The default. For information-dense products, dashboards and data workflows for teachers and
-  administrators.
+administrators.
 
 Pill
 : For student and parent products, and for login and authentication screens for all users, to create
-  a friendly entry experience.
+a friendly entry experience.
 
 ```html {.example .show-source .horizontal}
 <sl-link shape="rect"><a href="/components/">Rectangular</a></sl-link>

@@ -32,7 +32,11 @@ export default {
     }
   },
   render: ({ inverted, justify, orientation, showSource }) => html`
-    <doc-code-example ?inverted=${inverted} justify=${ifDefined(justify)} orientation=${ifDefined(orientation)} ?show-source=${showSource}>
+    <doc-code-example
+      ?inverted=${inverted}
+      justify=${ifDefined(justify)}
+      orientation=${ifDefined(orientation)}
+      ?show-source=${showSource}>
       <sl-button .variant=${inverted ? 'inverted' : undefined}>Click me</sl-button>
       <sl-button .variant=${inverted ? 'inverted' : undefined}>Another button</sl-button>
       <pre slot="source"><code>&lt;sl-button&gt;Click me&lt;/sl-button&gt;</code></pre>

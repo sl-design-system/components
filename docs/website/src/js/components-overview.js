@@ -1,6 +1,6 @@
 /**
- * Filters the cards on the components overview page by search query, status and category. The
- * cards are rendered by Eleventy; this only shows and hides them and keeps the counts up to date.
+ * Filters the cards on the components overview page by search query, status and category. The cards
+ * are rendered by Eleventy; this only shows and hides them and keeps the counts up to date.
  */
 const search = document.getElementById('component-search'),
   statusGroup = document.getElementById('component-status'),
@@ -30,7 +30,9 @@ if (search && statusGroup && categorySelect) {
     statusGroup.querySelectorAll('[data-count]').forEach(count => {
       const value = count.dataset.count;
       count.textContent = String(
-        value === 'all' ? matching.length : matching.filter(item => item.dataset.status === value).length
+        value === 'all'
+          ? matching.length
+          : matching.filter(item => item.dataset.status === value).length
       );
     });
 

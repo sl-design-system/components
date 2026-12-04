@@ -47,7 +47,7 @@ from JavaScript.
 
 estimateSize
 : The estimated size (in pixels) of a single item. A good estimate improves the accuracy of the
-  scrollbar before items are measured.
+scrollbar before items are measured.
 
 gap
 : The gap, in pixels, between items.

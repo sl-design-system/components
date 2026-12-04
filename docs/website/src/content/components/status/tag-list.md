@@ -120,13 +120,13 @@ describes the hidden tags, so screen reader users hear which tags don't fit.
 In a list of removable tags, only one remove button is in the tab order at a time. In a stacked list,
 the counter is part of the navigation too, and only visible tags can be reached.
 
-| Key                        | Action                                                                          |
-| -------------------------- | ------------------------------------------------------------------------------- |
-| `Tab`                      | Moves the focus to the first remove button in the list.                         |
-| `Arrow Right`/`Arrow Left` | Moves the focus to the next or previous remove button, looping at either end.   |
-| `Home`/`End`               | Moves the focus to the first or last remove button.                             |
-| `Enter`/`Space`            | Removes the tag whose remove button has focus.                                  |
-| `Delete`/`Backspace`       | Removes the tag whose remove button has focus.                                  |
+| Key                        | Action                                                                        |
+| -------------------------- | ----------------------------------------------------------------------------- |
+| `Tab`                      | Moves the focus to the first remove button in the list.                       |
+| `Arrow Right`/`Arrow Left` | Moves the focus to the next or previous remove button, looping at either end. |
+| `Home`/`End`               | Moves the focus to the first or last remove button.                           |
+| `Enter`/`Space`            | Removes the tag whose remove button has focus.                                |
+| `Delete`/`Backspace`       | Removes the tag whose remove button has focus.                                |
 
 After a tag is removed, the focus moves to the previous tag in the list (or the next one, when the
 first tag was removed).

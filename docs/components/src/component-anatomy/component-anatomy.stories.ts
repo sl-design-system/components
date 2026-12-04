@@ -72,7 +72,7 @@ export const Overlapping: Story = {
 export const TextField: Story = {
   render: () => html`
     <doc-component-anatomy>
-      <sl-text-field placeholder="Search" style="inline-size: 320px">
+      <sl-text-field aria-label="Search" placeholder="Search" style="inline-size: 320px">
         <sl-icon name="far-magnifying-glass" slot="prefix"></sl-icon>
       </sl-text-field>
 

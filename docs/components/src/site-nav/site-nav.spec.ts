@@ -108,7 +108,9 @@ describe('doc-site-nav', () => {
     });
 
     it('should emit a doc-content-change event from the new content', async () => {
-      const onContentChange = vi.fn((event: Event) => (event.target as HTMLElement).textContent);
+      const onContentChange = vi.fn<(event: Event) => string | null>(
+        (event: Event) => (event.target as HTMLElement).textContent
+      );
       document.addEventListener('doc-content-change', onContentChange);
 
       await navigation.navigate('/doc-site-nav-test/').finished;

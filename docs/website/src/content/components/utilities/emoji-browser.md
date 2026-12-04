@@ -67,11 +67,11 @@ users find an emoji most easily by searching.
 
 ### Keyboard interactions
 
-| Key                | Action                                                                  |
-| ------------------ | ----------------------------------------------------------------------- |
-| Tab                | Moves focus from the category tabs to the search field and the emojis.  |
-| Left / Right arrow | Moves focus between the category tabs.                                  |
-| Enter / Space      | On an emoji, selects it.                                                |
+| Key                | Action                                                                 |
+| ------------------ | ---------------------------------------------------------------------- |
+| Tab                | Moves focus from the category tabs to the search field and the emojis. |
+| Left / Right arrow | Moves focus between the category tabs.                                 |
+| Enter / Space      | On an emoji, selects it.                                               |
 
 ## API
 

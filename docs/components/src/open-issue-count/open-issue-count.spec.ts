@@ -2,9 +2,7 @@ import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { OpenIssueCount: OpenIssueCountClass } = await import(
-  '@sl-design-system/doc-components/open-issue-count/open-issue-count'
-);
+const { OpenIssueCount: OpenIssueCountClass } = await import('./open-issue-count.js');
 
 try {
   customElements.define('doc-open-issue-count', OpenIssueCountClass);
@@ -14,7 +12,10 @@ try {
 
 const mockSubIssues = (issues: Array<{ state: string }>): void => {
   vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-    new Response(JSON.stringify(issues), { status: 200, headers: { 'Content-Type': 'application/json' } })
+    new Response(JSON.stringify(issues), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' }
+    })
   );
 };
 
@@ -56,7 +57,9 @@ describe('doc-open-issue-count', () => {
     it('should fetch sub-issues from the GitHub API', () => {
       expect(fetch).toHaveBeenCalledWith(
         'https://api.github.com/repos/sl-design-system/components/issues/42/sub_issues',
-        expect.objectContaining({ headers: expect.objectContaining({ Accept: 'application/vnd.github+json' }) })
+        expect.objectContaining({
+          headers: expect.objectContaining({ Accept: 'application/vnd.github+json' }) as unknown
+        })
       );
     });
   });

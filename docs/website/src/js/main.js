@@ -9,6 +9,7 @@ import {
   faArrowUpShortWide,
   faBars,
   faBold,
+  faBook,
   faChevronRight,
   faClipboard,
   faCode,
@@ -21,7 +22,6 @@ import {
   faGear,
   faItalic,
   faList,
-  faBook,
   faPen,
   faRectanglesMixed,
   faRocket,
@@ -153,7 +153,8 @@ function setUpContent(root) {
   // icon, the others a file icon.
   root.querySelectorAll('sl-tree[data-items]').forEach(tree => {
     tree.dataSource = new FlatTreeDataSource(JSON.parse(tree.dataset.items), {
-      getIcon: (item, expanded) => (item.expandable ? (expanded ? 'far-folder-open' : 'far-folder') : 'far-file-lines'),
+      getIcon: (item, expanded) =>
+        item.expandable ? (expanded ? 'far-folder-open' : 'far-folder') : 'far-file-lines',
       getId: item => item.id,
       getLabel: item => item.label,
       getLevel: item => item.level,

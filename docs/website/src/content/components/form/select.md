@@ -201,12 +201,12 @@ Keep the text of an option short and plain: screen readers read the whole conten
 
 ### Keyboard interactions
 
-| Key                 | Action                                                                                                       |
-| ------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Tab                 | Moves focus to the select.                                                                                   |
-| Space / Enter       | Opens the list; in the open list, selects the focused option and closes the list.                           |
-| Arrow Down          | Opens the list; in the open list, moves focus to the next option.                                            |
-| Arrow Up            | In the open list, moves focus to the previous option. Focus wraps from the last option to the first and back. |
-| Home / End          | Opens the list and moves focus to the first or last option.                                                  |
-| Escape              | Closes the list without changing the selection.                                                              |
-| Backspace / Delete  | With `clearable`, clears the selection when the select has focus.                                            |
+| Key                | Action                                                                                                        |
+| ------------------ | ------------------------------------------------------------------------------------------------------------- |
+| Tab                | Moves focus to the select.                                                                                    |
+| Space / Enter      | Opens the list; in the open list, selects the focused option and closes the list.                             |
+| Arrow Down         | Opens the list; in the open list, moves focus to the next option.                                             |
+| Arrow Up           | In the open list, moves focus to the previous option. Focus wraps from the last option to the first and back. |
+| Home / End         | Opens the list and moves focus to the first or last option.                                                   |
+| Escape             | Closes the list without changing the selection.                                                               |
+| Backspace / Delete | With `clearable`, clears the selection when the select has focus.                                             |

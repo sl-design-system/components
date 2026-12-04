@@ -25,7 +25,7 @@ Each option is an `<sl-segmented-control-item>` with a `value`; set the `value` 
 
 Two other components behave in a similar way, so choose with care:
 
-- [Tabs](/components/navigation/tabs) change *which* content is shown, can be linked to, and handle many options.
+- [Tabs](/components/navigation/tabs) change _which_ content is shown, can be linked to, and handle many options.
 - A [toggle group](/components/actions/toggle-group) applies an action to the content, or filters it. Any number of options can be active, including none.
 
 Use a segmented control only when the answer to each of these questions is no:
@@ -243,11 +243,11 @@ Use `aria-disabled="true"` to make an option unavailable. It is announced as dis
 
 The control is a single tab stop.
 
-| Key                       | Action                                                                                                       |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Tab                       | Moves the focus into the control, on the selected option, or out of it.                                     |
-| Arrow Right / Arrow Left  | Moves the focus to the next or previous option. From the last option, the focus wraps to the first.         |
-| Home / End                | Moves the focus to the first or last option.                                                                 |
-| Enter / Space             | Selects the focused option.                                                                                  |
+| Key                      | Action                                                                                              |
+| ------------------------ | --------------------------------------------------------------------------------------------------- |
+| Tab                      | Moves the focus into the control, on the selected option, or out of it.                             |
+| Arrow Right / Arrow Left | Moves the focus to the next or previous option. From the last option, the focus wraps to the first. |
+| Home / End               | Moves the focus to the first or last option.                                                        |
+| Enter / Space            | Selects the focused option.                                                                         |
 
 When the control shows a select because the options do not fit, the keyboard works as in the [select](/components/form/select).

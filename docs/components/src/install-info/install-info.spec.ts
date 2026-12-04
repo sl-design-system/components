@@ -3,7 +3,7 @@ import { html } from 'lit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Use dynamic import from dist to avoid CSS module resolution issues in browser tests
-const { InstallInfo: InstallInfoClass } = await import('@sl-design-system/doc-components/install-info/install-info');
+const { InstallInfo: InstallInfoClass } = await import('./install-info.js');
 
 try {
   customElements.define('doc-install-info', InstallInfoClass);

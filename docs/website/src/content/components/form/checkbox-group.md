@@ -161,9 +161,9 @@ arrow keys. Disabled checkboxes are skipped.
 
 ### Keyboard interactions
 
-| Key                | Action                                                                     |
-| ------------------ | -------------------------------------------------------------------------- |
-| Tab                | Moves focus into the group, or to the next element after it.               |
-| Space / Enter      | Checks or unchecks the focused checkbox.                                   |
-| Arrow Down / Up    | Moves focus to the next or previous checkbox; wraps at the end and start. |
-| Home / End         | Moves focus to the first or last checkbox.                                 |
+| Key             | Action                                                                    |
+| --------------- | ------------------------------------------------------------------------- |
+| Tab             | Moves focus into the group, or to the next element after it.              |
+| Space / Enter   | Checks or unchecks the focused checkbox.                                  |
+| Arrow Down / Up | Moves focus to the next or previous checkbox; wraps at the end and start. |
+| Home / End      | Moves focus to the first or last checkbox.                                |

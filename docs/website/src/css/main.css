@@ -259,7 +259,6 @@ dl {
   gap: var(--sl-size-150);
 }
 
-
 .component-resources {
   align-items: center;
   border: var(--sl-size-borderWidth-default) solid var(--sl-color-border-plain);
@@ -637,7 +636,9 @@ doc-page-toc:not([collapsible]) {
   }
 
   h1 {
-    font: 700 60px/58px var(--sl-text-new-heading-xl-fontFamily), sans-serif;
+    font:
+      700 60px/58px var(--sl-text-new-heading-xl-fontFamily),
+      sans-serif;
     letter-spacing: -0.02em;
     margin: 0 0 var(--sl-size-250);
 
@@ -722,7 +723,11 @@ a.cta {
   --_fg-color: var(--sl-color-foreground-accent-purple-bold);
 
   align-items: center;
-  background: color-mix(in srgb, var(--_bg-color), var(--_bg-mix-color) calc(100% * var(--_bg-opacity)));
+  background: color-mix(
+    in srgb,
+    var(--_bg-color),
+    var(--_bg-mix-color) calc(100% * var(--_bg-opacity))
+  );
   block-size: var(--sl-size-600);
   border: var(--sl-size-borderWidth-action) solid var(--_border-color);
   border-radius: var(--sl-size-borderRadius-default);
@@ -858,7 +863,9 @@ a.explore-card {
 
   strong {
     color: var(--sl-color-foreground-accent-purple-bold);
-    font: 700 20px/26px var(--sl-text-new-heading-xl-fontFamily), sans-serif;
+    font:
+      700 20px/26px var(--sl-text-new-heading-xl-fontFamily),
+      sans-serif;
 
     @media (width >= 1024px) {
       font-size: 28px;
@@ -937,7 +944,9 @@ a.explore-card {
   strong {
     color: var(--sl-color-foreground-accent-purple-bold);
     display: block;
-    font: 600 17px/22px var(--sl-text-new-heading-xl-fontFamily), sans-serif;
+    font:
+      600 17px/22px var(--sl-text-new-heading-xl-fontFamily),
+      sans-serif;
 
     @media (width >= 1024px) {
       font-size: 18px;
@@ -1012,7 +1021,9 @@ a.explore-card {
   }
 
   p {
-    font: 700 26px/32px var(--sl-text-new-heading-xl-fontFamily), sans-serif;
+    font:
+      700 26px/32px var(--sl-text-new-heading-xl-fontFamily),
+      sans-serif;
     margin: 0;
 
     @media (width >= 640px) {

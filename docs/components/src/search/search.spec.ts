@@ -2,12 +2,9 @@ import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { type LitElement, html } from 'lit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-// Use dynamic import from dist to avoid CSS module resolution issues in browser tests
-// eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-const { Search: SearchClass } = await import('@sl-design-system/doc-components/search/search.js');
+const { Search: SearchClass } = await import('./search.js');
 
 try {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
   customElements.define('doc-search', SearchClass);
 } catch {
   /* empty */

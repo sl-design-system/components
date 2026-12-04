@@ -12,7 +12,8 @@ try {
 
 export default {
   title: 'Inline Code',
-  render: () => html`<p>Use the <doc-code>:state(active)</doc-code> selector to target this state.</p>`
+  render: () =>
+    html`<p>Use the <doc-code>:state(active)</doc-code> selector to target this state.</p>`
 } satisfies Meta;
 
 export const Basic: Story = {};

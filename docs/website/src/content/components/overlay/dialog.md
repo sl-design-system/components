@@ -197,8 +197,8 @@ What you need to do:
 
 ### Keyboard interactions
 
-| Key         | What it does                                                                                     |
-| ----------- | ------------------------------------------------------------------------------------------------ |
-| Tab         | Moves focus to the next focusable element in the dialog.                                         |
-| Shift + Tab | Moves focus to the previous focusable element in the dialog.                                     |
-| Escape      | Closes the dialog, unless `disable-cancel` is set (see [Disable cancel](#disable-cancel)).       |
+| Key         | What it does                                                                               |
+| ----------- | ------------------------------------------------------------------------------------------ |
+| Tab         | Moves focus to the next focusable element in the dialog.                                   |
+| Shift + Tab | Moves focus to the previous focusable element in the dialog.                               |
+| Escape      | Closes the dialog, unless `disable-cancel` is set (see [Disable cancel](#disable-cancel)). |

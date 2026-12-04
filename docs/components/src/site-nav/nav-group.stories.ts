@@ -35,10 +35,17 @@ export default {
           max-inline-size: 280px;
         }
       </style>
-      <doc-nav-group .heading=${heading} .href=${href} .collapsible=${collapsible} .collapsed=${collapsed}>
+      <doc-nav-group
+        .heading=${heading}
+        .href=${href}
+        .collapsible=${collapsible}
+        .collapsed=${collapsed}>
         <doc-nav-item heading="Documentation" href="#" icon="far-book"></doc-nav-item>
         <doc-nav-item heading="FAQ" href="#" icon="far-circle-question"></doc-nav-item>
-        <doc-nav-item heading="Privacy &amp; Security" href="#" icon="far-shield-check"></doc-nav-item>
+        <doc-nav-item
+          heading="Privacy &amp; Security"
+          href="#"
+          icon="far-shield-check"></doc-nav-item>
       </doc-nav-group>
     `;
   }

@@ -115,9 +115,8 @@ What you need to do:
 
 ### Keyboard interactions
 
-| Key               | Action                                  |
-| ----------------- | --------------------------------------- |
-| `Tab`             | Moves focus to the trigger button.      |
-| `Enter` / `Space` | Opens or closes the popover.            |
-| `Escape`          | Closes the popover.                     |
-
+| Key               | Action                             |
+| ----------------- | ---------------------------------- |
+| `Tab`             | Moves focus to the trigger button. |
+| `Enter` / `Space` | Opens or closes the popover.       |
+| `Escape`          | Closes the popover.                |

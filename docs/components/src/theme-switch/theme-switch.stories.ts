@@ -22,7 +22,8 @@ export default {
       options: ['light', 'dark']
     }
   },
-  render: ({ colorScheme }) => html`<doc-theme-switch color-scheme=${colorScheme}></doc-theme-switch>`
+  render: ({ colorScheme }) =>
+    html`<doc-theme-switch color-scheme=${colorScheme}></doc-theme-switch>`
 } satisfies Meta<Props>;
 
 export const Light: Story = {};

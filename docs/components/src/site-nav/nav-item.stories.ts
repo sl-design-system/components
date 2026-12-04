@@ -1,4 +1,10 @@
-import { faBook, faBookmark, faCodeBranch, faFileLines, faHome } from '@fortawesome/pro-regular-svg-icons';
+import {
+  faBook,
+  faBookmark,
+  faCodeBranch,
+  faFileLines,
+  faHome
+} from '@fortawesome/pro-regular-svg-icons';
 import { Icon } from '@sl-design-system/icon';
 import { type Meta, type StoryObj } from '@storybook/web-components-vite';
 import { html } from 'lit';
@@ -37,7 +43,11 @@ export default {
         }
       </style>
       <doc-nav-group>
-        <doc-nav-item .heading=${heading} .href=${href} .icon=${icon} .active=${active}></doc-nav-item>
+        <doc-nav-item
+          .heading=${heading}
+          .href=${href}
+          .icon=${icon}
+          .active=${active}></doc-nav-item>
       </doc-nav-group>
     `;
   }

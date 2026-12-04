@@ -296,11 +296,11 @@ Each `<sl-toggle-button>` needs its own accessible name. For icon-only buttons, 
 
 Only one button in the group is in the tab sequence at a time. Users move between the buttons with the arrow keys.
 
-| Key                       | Action                                                                                                     |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Tab                       | Moves the focus into the group, or out of it to the next focusable element.                                |
-| Arrow Right / Arrow Left  | Moves the focus to the next or previous button. From the last button, the focus wraps to the first.        |
-| Home / End                | Moves the focus to the first or last button.                                                               |
-| Space / Enter             | Presses or releases the focused button. Without `multiple`, pressing it releases the other buttons.        |
+| Key                      | Action                                                                                              |
+| ------------------------ | --------------------------------------------------------------------------------------------------- |
+| Tab                      | Moves the focus into the group, or out of it to the next focusable element.                         |
+| Arrow Right / Arrow Left | Moves the focus to the next or previous button. From the last button, the focus wraps to the first. |
+| Home / End               | Moves the focus to the first or last button.                                                        |
+| Space / Enter            | Presses or releases the focused button. Without `multiple`, pressing it releases the other buttons. |
 
 Disabled buttons are skipped. When the whole group is `disabled`, it is left out of the tab order.

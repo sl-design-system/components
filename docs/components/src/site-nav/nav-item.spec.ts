@@ -2,7 +2,7 @@ import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-const { NavItem } = await import('@sl-design-system/doc-components/site-nav/site-nav');
+const { NavItem } = await import('./nav-item.js');
 
 try {
   customElements.define('doc-nav-item', NavItem);
@@ -121,7 +121,9 @@ describe('doc-nav-item', () => {
 
   describe('item with icon', () => {
     beforeEach(async () => {
-      el = await fixture(html`<doc-nav-item heading="Docs" href="/docs/" icon="far-book"></doc-nav-item>`);
+      el = await fixture(
+        html`<doc-nav-item heading="Docs" href="/docs/" icon="far-book"></doc-nav-item>`
+      );
     });
 
     it('should render an sl-icon element', () => {
@@ -260,7 +262,9 @@ describe('doc-nav-item', () => {
     });
 
     it('should not emit an sl-toggle event for non-expandable items', async () => {
-      const leaf = await fixture(html`<doc-nav-item heading="Leaf" href="/leaf/"></doc-nav-item>`);
+      const leaf = await fixture<InstanceType<typeof NavItem>>(
+        html`<doc-nav-item heading="Leaf" href="/leaf/"></doc-nav-item>`
+      );
 
       let event: Event | undefined;
       leaf.addEventListener('sl-toggle', (e: Event) => (event = e));

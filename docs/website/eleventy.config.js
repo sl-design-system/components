@@ -1,6 +1,6 @@
 import eleventyNavigationPlugin from '@11ty/eleventy-navigation';
 import * as esbuild from 'esbuild';
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { parse as HTMLParse } from 'node-html-parser';
@@ -17,13 +17,15 @@ const themePath = dirname(require.resolve('@sl-design-system/sl-ecosystem/packag
 const repoRoot = resolve(import.meta.dirname, '../..');
 // emojibase-data is a dependency of the emoji package, so resolve it from there
 const emojiDataPath = dirname(
-  createRequire(require.resolve('@sl-design-system/emoji/package.json')).resolve('emojibase-data/package.json')
+  createRequire(require.resolve('@sl-design-system/emoji/package.json')).resolve(
+    'emojibase-data/package.json'
+  )
 );
 
 /** @param {import('@11ty/eleventy').UserConfig} eleventyConfig */
 export default async function (eleventyConfig) {
-  let allComponents = await getComponents(),
-    customElements = await getCustomElements();
+  let allComponents = await getComponents();
+  const customElements = await getCustomElements();
 
   // Index pages are named after their folder (components/form/form.md); keep them at the folder's
   // URL (/components/form/), as Eleventy 3 did, instead of /components/form/form/.
@@ -91,10 +93,16 @@ export default async function (eleventyConfig) {
 
   const componentPageMap = new Map();
 
-  eleventyConfig.addNunjucksGlobal('getComponentPageUrl', packageName => componentPageMap.get(packageName)?.url ?? null);
+  eleventyConfig.addNunjucksGlobal(
+    'getComponentPageUrl',
+    packageName => componentPageMap.get(packageName)?.url ?? null
+  );
 
   // The component page's URL plus the front matter links (Figma, Storybook) shown in its header
-  eleventyConfig.addNunjucksGlobal('getComponentPage', packageName => componentPageMap.get(packageName) ?? null);
+  eleventyConfig.addNunjucksGlobal(
+    'getComponentPage',
+    packageName => componentPageMap.get(packageName) ?? null
+  );
 
   // Package metadata (status, version, repository) for a component whose main element isn't in the
   // custom elements manifest, such as `<sl-grid>`. The package name is `@sl-design-system/<name>`.
@@ -124,7 +132,7 @@ export default async function (eleventyConfig) {
       crumbs = [],
       seen = new Set();
 
-    for (let key = navigation?.parent; key && !seen.has(key); ) {
+    for (let key = navigation?.parent; key && !seen.has(key);) {
       seen.add(key);
 
       const candidates = pages.filter(page => page.data.eleventyNavigation?.key === key),
@@ -142,7 +150,9 @@ export default async function (eleventyConfig) {
   });
 
   // The component cards of one category, for the category pages
-  eleventyConfig.addFilter('inCategory', (cards, category) => cards.filter(card => card.category === category));
+  eleventyConfig.addFilter('inCategory', (cards, category) =>
+    cards.filter(card => card.category === category)
+  );
 
   // The number of stable component packages, shown on the homepage
   eleventyConfig.addNunjucksGlobal(
@@ -159,7 +169,9 @@ export default async function (eleventyConfig) {
     return componentPages.map(page => {
       const tagName = page.data.tagName ?? `sl-${basename(page.inputPath, '.md')}`,
         component =
-          page.data.layout === 'category' ? undefined : allComponents.find(c => c.tagName === tagName);
+          page.data.layout === 'category'
+            ? undefined
+            : allComponents.find(c => c.tagName === tagName);
 
       // Add component to the page's data
       if (component) {
@@ -212,9 +224,13 @@ export default async function (eleventyConfig) {
   });
 
   eleventyConfig.addTransform('component', function (content) {
-    let doc = HTMLParse(content, { blockTextElements: { code: true } });
+    const doc = HTMLParse(content, { blockTextElements: { code: true } });
 
-    const transformers = [anchorHeadingsTransformer(), codeExamplesTransformer(), highlightCodeTransformer()];
+    const transformers = [
+      anchorHeadingsTransformer(),
+      codeExamplesTransformer(),
+      highlightCodeTransformer()
+    ];
 
     for (const transformer of transformers) {
       transformer.call(this, doc);
@@ -239,9 +255,13 @@ export default async function (eleventyConfig) {
       getContent: doc => doc.querySelector('main.content')?.textContent ?? '',
       // The component page's status badge (stable, preview or draft); the API reference has none
       getStatus: doc => {
-        const status = doc.querySelector('.component-header sl-badge')?.textContent.trim().toLowerCase() ?? '';
+        const status =
+          doc.querySelector('.component-header sl-badge')?.textContent.trim().toLowerCase() ?? '';
 
-        return !doc.querySelector('h1.element-title') && ['stable', 'preview', 'draft'].includes(status) ? status : '';
+        return !doc.querySelector('h1.element-title') &&
+          ['stable', 'preview', 'draft'].includes(status)
+          ? status
+          : '';
       }
     })
   );
@@ -279,10 +299,13 @@ export default async function (eleventyConfig) {
             .map(part => part.charAt(0).toUpperCase() + part.slice(1))
             .join('')
       );
+      // Sorted and one per line, so the generated file passes oxlint and oxfmt as is
+      importNames.sort();
+      const names = importNames.map(name => `  ${name}`).join(',\n');
 
-      iconsJs += `import { ${importNames.join(', ')} } from '@fortawesome/pro-regular-svg-icons';\n`;
-      iconsJs += `import { Icon } from '@sl-design-system/icon';\n\n`;
-      iconsJs += `Icon.register(${importNames.join(', ')});\n`;
+      iconsJs += `import {\n${names}\n} from '@fortawesome/pro-regular-svg-icons';\n`;
+      iconsJs += "import { Icon } from '@sl-design-system/icon';\n\n";
+      iconsJs += `Icon.register(\n${names}\n);\n`;
     }
 
     writeFileSync('src/js/icons.js', iconsJs);

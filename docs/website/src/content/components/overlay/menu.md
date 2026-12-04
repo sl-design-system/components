@@ -333,7 +333,7 @@ What you need to do:
 | Key                     | What it does                                                                                       |
 | ----------------------- | -------------------------------------------------------------------------------------------------- |
 | `Space` / `Enter`       | Activates the focused item, or opens its submenu.                                                  |
-| `ArrowUp` / `ArrowDown` | Moves focus between items; wraps from the last item to the first and back.                        |
+| `ArrowUp` / `ArrowDown` | Moves focus between items; wraps from the last item to the first and back.                         |
 | `Home` / `End`          | Moves focus to the first or last item.                                                             |
 | `ArrowRight`            | Opens the submenu of the focused item; focus moves to its first item.                              |
 | `ArrowLeft`             | Closes the current submenu; focus returns to the parent item.                                      |

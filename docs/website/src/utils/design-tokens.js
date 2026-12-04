@@ -8,10 +8,10 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const TOKENS_DIR = resolve(__dirname, '../../../../scripts/themes/export/core-css');
 
 /**
- * The token layers that make up the documented context: the SL Ecosystem
- * brand in light mode, on desktop, with the default density and user group.
- * This mirrors the order in which `packages/themes/<theme>/theme.css` is
- * assembled; later layers win when a property is declared more than once.
+ * The token layers that make up the documented context: the SL Ecosystem brand in light mode, on
+ * desktop, with the default density and user group. This mirrors the order in which
+ * `packages/themes/<theme>/theme.css` is assembled; later layers win when a property is declared
+ * more than once.
  */
 const LAYERS = [
   'device/desktop.css',
@@ -25,16 +25,14 @@ const LAYERS = [
 ];
 
 /**
- * Layers whose properties are candidates for documentation. The device,
- * density, user group and brand layers only contain the building blocks the
- * public tokens are computed from.
+ * Layers whose properties are candidates for documentation. The device, density, user group and
+ * brand layers only contain the building blocks the public tokens are computed from.
  */
 const DOCUMENTED_LAYERS = new Set(['color/light.css', 'system/default.css']);
 
 /**
- * The categories (first segment of the property name) that are documented. Any
- * property outside these, e.g. `--sl-heading-*` or `--sl-scale-*`, is an
- * internal building block.
+ * The categories (first segment of the property name) that are documented. Any property outside
+ * these, e.g. `--sl-heading-*` or `--sl-scale-*`, is an internal building block.
  */
 const DOCUMENTED_CATEGORIES = new Set([
   'animation',
@@ -50,9 +48,8 @@ const DOCUMENTED_CATEGORIES = new Set([
 ]);
 
 /**
- * Display metadata per category. Categories not listed fall back to a
- * title-cased name. Pages are ordered alphabetically by title (see below), so
- * no explicit order is needed here.
+ * Display metadata per category. Categories not listed fall back to a title-cased name. Pages are
+ * ordered alphabetically by title (see below), so no explicit order is needed here.
  */
 const CATEGORY_META = {
   animation: { title: 'Animation', icon: 'wand-magic-sparkles' },
@@ -68,15 +65,14 @@ const CATEGORY_META = {
 };
 
 /**
- * Categories whose tokens are split into `<h2>` subgroups (by the segment after
- * the category, e.g. `color.link.*` -> "Link"). Other categories render as a
- * single flat table.
+ * Categories whose tokens are split into `<h2>` subgroups (by the segment after the category, e.g.
+ * `color.link.*` -> "Link"). Other categories render as a single flat table.
  */
 const GROUPED_CATEGORIES = new Set(['color', 'text', 'typography']);
 
 /**
- * Subgroups (by the segment after the category) that should not get their own
- * heading. Their tokens are listed at the top of the page without a heading.
+ * Subgroups (by the segment after the category) that should not get their own heading. Their tokens
+ * are listed at the top of the page without a heading.
  */
 const UNGROUPED_SEGMENTS = new Set(['black', 'transparent', 'white']);
 
@@ -152,10 +148,9 @@ function toTokenName(property) {
 const COLOR = /^(#[0-9a-f]{3,8}|(rgb|rgba|hsl|hsla|oklch|color-mix)\(.*\)|transparent)$/i;
 
 /**
- * Splits a category's tokens into subgroups by the segment after the category
- * (e.g. `color.link.*` -> "Link"). Groups and the tokens within them are sorted
- * alphabetically. Tokens whose segment is in `UNGROUPED_SEGMENTS` are returned
- * separately as `lead` (shown at the top without a heading).
+ * Splits a category's tokens into subgroups by the segment after the category (e.g. `color.link.*`
+ * -> "Link"). Groups and the tokens within them are sorted alphabetically. Tokens whose segment is
+ * in `UNGROUPED_SEGMENTS` are returned separately as `lead` (shown at the top without a heading).
  */
 function groupTokens(tokens) {
   const groups = new Map(),
@@ -203,8 +198,8 @@ function describeValue(name, resolved) {
 }
 
 /**
- * Loads the exported token layers and returns the documented tokens grouped by
- * category, ready to drive page generation. Each token is documented only once.
+ * Loads the exported token layers and returns the documented tokens grouped by category, ready to
+ * drive page generation. Each token is documented only once.
  */
 export function buildDesignTokens() {
   const properties = new Map(),

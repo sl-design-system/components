@@ -103,6 +103,39 @@ describe('sl-emoji-browser', () => {
     await vi.waitFor(() => expect(el?.filteredEmojis.map(e => e.unicode)).to.deep.equal(['😀']));
   });
 
+  it('should ignore emojis of a previous locale that load after the current one', async () => {
+    let resolveEnglish: (response: Response) => void = () => {},
+      slowRequest = true;
+
+    // English has two groups and French one, so the test can tell them apart. Only the first
+    // English request is slow, so the stale load can finish after the French one.
+    fetch.mockImplementation(input => {
+      const url = input instanceof Request ? input.url : input.toString(),
+        english = url.startsWith('/emoji/en/'),
+        body = url.endsWith('/compact.json')
+          ? emojis
+          : { ...messages, groups: english ? messages.groups : messages.groups.slice(0, 1) };
+
+      if (english && slowRequest) {
+        slowRequest = false;
+        return new Promise(resolve => (resolveEnglish = resolve));
+      }
+
+      return Promise.resolve(new Response(JSON.stringify(body)));
+    });
+
+    el = await fixture(html`<sl-emoji-browser base-url="/emoji" locale="en"></sl-emoji-browser>`);
+
+    el.locale = 'fr';
+    await vi.waitFor(() => expect(el?.emojis?.size).to.equal(1));
+
+    resolveEnglish(new Response(JSON.stringify(emojis)));
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledWith('/emoji/en/messages.json'));
+    await new Promise(resolve => setTimeout(resolve, 50));
+
+    expect(el.emojis?.size).to.equal(1);
+  });
+
   it('should reload the emojis when the locale changes', async () => {
     el = await fixture(html`<sl-emoji-browser base-url="/emoji" locale="en"></sl-emoji-browser>`);
     await vi.waitFor(() => expect(el?.emojis?.size).to.equal(2));

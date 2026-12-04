@@ -138,24 +138,36 @@ export class EmojiBrowser extends LocaleMixin(ScopedElementsMixin(LitElement)) {
 
     this.#loadedLocale = locale;
 
-    if (localeChanged || changes.has('frequentlyUsed')) {
-      const emojis = await this.service?.getEmojis(locale);
+    // Loading is async, so a newer update can start before this one finishes. Only use the results
+    // when the locale, and the value they were loaded for, are still current.
+    const isCurrent = () => this.#loadedLocale === locale;
 
-      this.frequentlyUsedEmojis = this.frequentlyUsed
-        ?.split(' ')
-        .map(unicode => emojis?.find(emoji => emoji.unicode === unicode))
-        .filter(Boolean) as Emoji[];
+    if (localeChanged || changes.has('frequentlyUsed')) {
+      const frequentlyUsed = this.frequentlyUsed,
+        emojis = await this.service?.getEmojis(locale);
+
+      if (isCurrent() && frequentlyUsed === this.frequentlyUsed) {
+        this.frequentlyUsedEmojis = frequentlyUsed
+          ?.split(' ')
+          .map(unicode => emojis?.find(emoji => emoji.unicode === unicode))
+          .filter(Boolean) as Emoji[];
+      }
     }
 
     if (localeChanged) {
-      this.emojis = await this.service?.getGroupedEmojis(locale);
+      const emojis = await this.service?.getGroupedEmojis(locale);
+
+      if (isCurrent()) {
+        this.emojis = emojis;
+      }
     }
 
     if (localeChanged || changes.has('query')) {
-      if (this.query) {
-        this.filteredEmojis = (await this.service?.findEmojis(locale, this.query)) ?? [];
-      } else {
-        this.filteredEmojis = [];
+      const query = this.query,
+        filteredEmojis = query ? ((await this.service?.findEmojis(locale, query)) ?? []) : [];
+
+      if (isCurrent() && query === this.query) {
+        this.filteredEmojis = filteredEmojis;
       }
     }
   }

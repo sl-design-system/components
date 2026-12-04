@@ -3,6 +3,7 @@
   "plugins": ["eslint", "import", "oxc", "typescript", "unicorn", "vitest"],
   "jsPlugins": [
     { "name": "slds", "specifier": "@sl-design-system/eslint-plugin-slds" },
+    "@stylistic/eslint-plugin",
     "eslint-plugin-lit",
     "eslint-plugin-lit-a11y",
     "eslint-plugin-storybook",
@@ -21,6 +22,7 @@
     "es2024": true
   },
   "rules": {
+    "@stylistic/quotes": ["error", "single", { "avoidEscape": true }],
     "eslint/no-array-constructor": "error",
     "eslint/no-case-declarations": "error",
     "eslint/no-empty": "error",

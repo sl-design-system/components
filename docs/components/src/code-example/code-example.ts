@@ -1,3 +1,4 @@
+import { faChevronDown } from '@fortawesome/pro-regular-svg-icons';
 import {
   type ScopedElementsMap,
   ScopedElementsMixin
@@ -7,6 +8,8 @@ import { type CSSResultGroup, LitElement, type TemplateResult, html } from 'lit'
 import { property } from 'lit/decorators.js';
 import { Code } from '../code-block/code-block.js';
 import styles from './code-example.css' with { type: 'css' };
+
+Icon.register(faChevronDown);
 
 export class CodeExample extends ScopedElementsMixin(LitElement) {
   /** @internal */
@@ -50,7 +53,7 @@ export class CodeExample extends ScopedElementsMixin(LitElement) {
               <details>
                 <summary>
                   Code
-                  <sl-icon name="chevron-down"></sl-icon>
+                  <sl-icon name="far-chevron-down"></sl-icon>
                 </summary>
                 ${source}
               </details>

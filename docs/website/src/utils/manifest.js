@@ -13,8 +13,8 @@ const componentsDir = join(repoRoot, 'packages/components');
 const metadataFromPackageJson = packageJson => ({
   packageName: packageJson.name || null,
   // Some packages use the git URL ending in `.git`; the docs link to pages under the repository
-  repositoryUrl: packageJson.repository?.url?.replace(/\.git$/, ''),
-  repositoryDirectory: packageJson.repository?.directory,
+  repositoryUrl: packageJson.repository?.url?.replace(/\.git$/, '') ?? null,
+  repositoryDirectory: packageJson.repository?.directory ?? null,
   status: packageJson.status || null,
   version: packageJson.version || null
 });
@@ -42,7 +42,7 @@ const loadComponentManifests = async () => {
       continue;
     }
 
-    let metadata = { status: null, version: null };
+    let metadata = metadataFromPackageJson({});
     try {
       metadata = metadataFromPackageJson(
         JSON.parse(await readFile(join(folder, 'package.json'), 'utf-8'))

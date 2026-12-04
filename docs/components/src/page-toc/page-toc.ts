@@ -79,7 +79,15 @@ export class PageToc extends ScopedElementsMixin(LitElement) {
   /** The selector for the main content area. */
   @property() target = 'main';
 
+  override connectedCallback(): void {
+    super.connectedCallback();
+
+    // The site navigation swaps the page content in place; pick up the headings of the new page
+    document.addEventListener('doc-content-change', this.#onContentChange);
+  }
+
   disconnectedCallback(): void {
+    document.removeEventListener('doc-content-change', this.#onContentChange);
     this.#observer.disconnect();
 
     super.disconnectedCallback();
@@ -92,6 +100,10 @@ export class PageToc extends ScopedElementsMixin(LitElement) {
       this.refresh();
     }
   }
+
+  #onContentChange = (): void => {
+    this.refresh();
+  };
 
   refresh(): void {
     this.#observer.disconnect();

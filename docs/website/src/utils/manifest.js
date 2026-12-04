@@ -12,7 +12,8 @@ const componentsDir = join(repoRoot, 'packages/components');
 
 const metadataFromPackageJson = packageJson => ({
   packageName: packageJson.name || null,
-  repositoryUrl: packageJson.repository?.url,
+  // Some packages use the git URL ending in `.git`; the docs link to pages under the repository
+  repositoryUrl: packageJson.repository?.url?.replace(/\.git$/, ''),
   repositoryDirectory: packageJson.repository?.directory,
   status: packageJson.status || null,
   version: packageJson.version || null

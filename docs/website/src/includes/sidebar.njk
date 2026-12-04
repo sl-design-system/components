@@ -23,8 +23,7 @@
       {%- if entry.url %} href="{{ entry.url }}"{% endif %}
       {%- if entry.icon %} icon="far-{{ entry.icon }}"{% endif %}
       {%- if isActive %} active{% endif %}
-      {%- if isOpen %} open{% endif %}
-      {%- if hasChildren and (isActive or hasActiveChild) %} open{% endif %}
+      {%- if isOpen or (hasChildren and (isActive or hasActiveChild)) %} open{% endif %}
     >
       {%- if hasChildren -%}
         {{ renderItems(entry.children | sort(false, false, "title"), activePage) }}

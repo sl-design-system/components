@@ -2,7 +2,7 @@ import {
   type ScopedElementsMap,
   ScopedElementsMixin
 } from '@open-wc/scoped-elements/lit-element.js';
-import { type CSSResultGroup, LitElement, type TemplateResult, html } from 'lit';
+import { type CSSResultGroup, LitElement, type TemplateResult, html, nothing } from 'lit';
 import { property, state } from 'lit/decorators.js';
 import { CopyButton } from '../copy-button/copy-button.js';
 import styles from './heading.css' with { type: 'css' };
@@ -31,7 +31,7 @@ export class Heading extends ScopedElementsMixin(LitElement) {
           ? html`<h2><slot @slotchange=${this.#onSlotChange}></slot></h2>`
           : html`<h3><slot @slotchange=${this.#onSlotChange}></slot></h3>`
       }
-      <doc-copy-button .content=${this.url}></doc-copy-button>
+      ${this.url ? html`<doc-copy-button .content=${this.url}></doc-copy-button>` : nothing}
     `;
   }
 

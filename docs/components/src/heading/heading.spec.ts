@@ -32,8 +32,9 @@ describe('doc-heading', () => {
       expect(el.level).to.equal(2);
     });
 
-    it('should not have a URL to copy when there is no link', () => {
+    it('should not render a copy button when there is no link', () => {
       expect(el.url).to.be.undefined;
+      expect(el.renderRoot.querySelector('doc-copy-button')).not.to.exist;
     });
   });
 

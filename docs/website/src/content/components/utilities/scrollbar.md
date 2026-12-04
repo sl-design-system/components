@@ -56,6 +56,19 @@ scrolling container.
 </div>
 ```
 
+## Accessibility
+
+`<sl-scrollbar>` only works with a mouse or touch: you drag its thumb or click its track. It has no
+role, cannot be focused and does not respond to the keyboard, and screen readers ignore it. That is
+one more reason to prefer the native scrollbar.
+
+Keyboard and screen reader users scroll the container itself, so make sure they can:
+
+- make the scroll container reachable with the keyboard; if it contains nothing focusable, give it
+  `tabindex="0"`, `role="region"` and an `aria-label`, so arrow keys and Page Up/Down scroll it;
+- keep the container scrollable when you hide its native scrollbar: use `scrollbar-width: none`,
+  not `overflow: hidden`.
+
 ## API
 
 See the [API reference](/api-reference/sl-scrollbar) for all attributes and properties.

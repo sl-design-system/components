@@ -12,8 +12,9 @@ topic:
 ---
 
 For large data sets you can split the rows across pages and pair the grid with a
-[paginator](/components/navigation/paginator). Drive both from the same `ArrayListDataSource`: the
-data source knows the page size and current page, and the grid renders the current page.
+[paginator](/components/navigation/paginator). Drive both from the same `ArrayListDataSource` with the
+`pagination` option: the data source knows the page size and current page, the grid renders the
+current page, and the paginator changes the page.
 
 ## Paginated grid
 
@@ -24,23 +25,18 @@ data source knows the page size and current page, and the grid renders the curre
 <script type="module">
   import { ArrayListDataSource } from '@sl-design-system/data-source';
 
-  const dataSource = new ArrayListDataSource(students, { pageSize: 10 });
+  const dataSource = new ArrayListDataSource(students, { pagination: true, pageSize: 10 });
 
-  const grid = document.querySelector('sl-grid');
-  grid.dataSource = dataSource;
-
-  const paginator = document.querySelector('sl-paginator');
-  paginator.totalItems = students.length;
-  paginator.pageSize = 10;
-  paginator.addEventListener('sl-page-change', event => {
-    dataSource.setPage(event.detail);
-    dataSource.update();
-  });
+  document.querySelector('sl-grid').dataSource = dataSource;
+  document.querySelector('sl-paginator').dataSource = dataSource;
 </script>
 ```
 
-The data source paginates the rows, so the grid only renders the items for the current page.
+The data source paginates the rows, so the grid only renders the items for the current page. Add
+`<sl-paginator-status>` and `<sl-paginator-page-size>` with the same data source to show the range of
+rows and let users change the page size; see the [paginator](/components/navigation/paginator).
 
-## API
-
-See the [API reference](/api-reference/sl-grid) for all attributes and properties.
+::: info
+Do not combine pagination with [grouping](/components/grid/grouping): groups can then be split across
+pages, which is confusing. Use grouping without pagination.
+:::

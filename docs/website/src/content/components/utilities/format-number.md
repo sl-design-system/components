@@ -77,6 +77,19 @@ When the value is not a valid number, the slotted content is rendered instead.
 <sl-format-number number="not a number">Not available</sl-format-number>
 ```
 
+## Accessibility
+
+The formatted number is plain text, so screen readers read it as it appears, including the
+currency symbol, percent sign or unit. The component adds no ARIA.
+
+- By default the number is formatted in the language of the page (`<html lang>`). When you set a
+  different `locale`, also set a matching `lang` on the element: separators differ per locale, and
+  a screen reader reading "1.234,5" with English rules may announce the wrong number.
+- Prefer `unit-display="long"` and the default currency display where the value matters; narrow
+  units and symbols such as "km/h" or "$" are not always read clearly or unambiguously.
+- Keep the fallback content meaningful; it is what screen readers read when there is no valid
+  number.
+
 ## API
 
 See the [API reference](/api-reference/sl-format-number) for all attributes and properties.

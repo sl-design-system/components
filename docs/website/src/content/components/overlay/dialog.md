@@ -7,23 +7,64 @@ eleventyNavigation:
   parent: Overlay
 ---
 
+`<sl-dialog>` is a modal window that appears on top of the page for a focused task, such as
+confirming an action or filling in a short form.
+
 ```html {.example .show-source}
 <sl-button command="--show-modal" commandfor="example-dialog" variant="primary">Open dialog</sl-button>
 
 <sl-dialog id="example-dialog" close-button>
-  <span slot="title">Dialog title</span>
+  <h1 slot="title">Dialog title</h1>
   <p>This is the body of the dialog. Use it for focused tasks or important messages.</p>
   <sl-button slot="primary-actions" command="--close" commandfor="example-dialog">Cancel</sl-button>
   <sl-button slot="primary-actions" variant="primary" command="--close" commandfor="example-dialog">Confirm</sl-button>
 </sl-dialog>
 ```
 
-`<sl-dialog>` is a modal window that appears on top of the page for a focused task, such as
-confirming an action or filling in a short form. It has a `title` slot, a body (the default slot)
-and slots for action buttons. For simple alert/confirm messages, the
-[message dialog](/components/overlay/message-dialog) is more convenient.
+## Usage
 
-## Anatomy
+Use a dialog to present critical information or ask for a decision, such as confirming a high-risk
+action like deleting data. A dialog also suits short tasks that don't warrant a page of their own,
+so users stay in the context of their current workflow.
+
+Keep dialogs concise: don't overload them with lots of data or complex interactions, and only open
+a dialog when the user explicitly asks for it, so you don't interrupt them unnecessarily. For a
+simple alert or confirmation, the [message dialog](/components/overlay/message-dialog) is more
+convenient. For secondary content that needs more room while the user keeps the page in view,
+consider a [drawer](/components/overlay/drawer).
+
+Put the title in the `title` slot, the content in the default slot, and the buttons in the
+`primary-actions` and `secondary-actions` slots.
+
+The dialog grows with its content. When the content no longer fits, the body scrolls while the
+header and actions stay in place. On small screens (600px wide or less) the dialog slides in from
+the bottom of the screen, the primary actions move to the top next to the title, and the page
+behind it scales down. Add `disable-body-animation` to keep the page behind it unchanged, for
+example in hybrid mobile apps.
+
+### Opening and closing
+
+The dialog works with the [Invoker Commands API](https://developer.mozilla.org/en-US/docs/Web/API/Invoker_Commands_API),
+so you can open and close it from buttons without writing any JavaScript. Point a button at the
+dialog with `commandfor` and use one of these commands:
+
+`--show-modal`
+: Opens the dialog.
+
+`--close`
+: Closes the dialog.
+
+`--request-close`
+: Asks the dialog to close. This fires a `cancel` event that can be prevented.
+
+You can also add the `sl-dialog-close` attribute to a button inside the dialog to close it when it
+is clicked. From JavaScript, call `showModal()` to open the dialog and `close()` to close it. The
+dialog emits `sl-close` once it has closed.
+
+Angular applications can use the `DialogService` to open dialogs programmatically; see the
+[Dialog Service documentation in Storybook](https://storybook.sanomalearning.design/?path=/docs/angular_components-dialog-service--documentation).
+
+### Anatomy
 
 <style>
   /* Show this closed dialog inline in the page, instead of in the top layer. */
@@ -43,7 +84,7 @@ and slots for action buttons. For simple alert/confirm messages, the
 
 <doc-component-anatomy>
   <sl-dialog id="anatomy-dialog" close-button style="display: block;">
-    <span slot="title">Delete item</span>
+    <h1 slot="title">Delete item</h1>
     <p>Are you sure you want to delete this item? This action cannot be undone.</p>
     <sl-button slot="primary-actions">Cancel</sl-button>
     <sl-button slot="primary-actions" variant="primary">Delete</sl-button>
@@ -66,15 +107,6 @@ and slots for action buttons. For simple alert/confirm messages, the
   </doc-component-anatomy-item>
 </doc-component-anatomy>
 
-## Opening and closing
-
-The dialog works with the [Invoker Commands API](https://developer.mozilla.org/en-US/docs/Web/API/Invoker_Commands_API),
-so you can open and close it from buttons without writing any JavaScript. Point a button at the
-dialog with `commandfor` and use the `--show-modal` and `--close` commands.
-
-You can also open it from JavaScript by calling `showModal()` on the dialog, and close it with
-`close()`.
-
 ## Examples
 
 ### Actions
@@ -87,7 +119,7 @@ clicked.
 <sl-button command="--show-modal" commandfor="actions-dialog" variant="primary">Open dialog</sl-button>
 
 <sl-dialog id="actions-dialog">
-  <span slot="title">Delete item</span>
+  <h1 slot="title">Delete item</h1>
   <p>Are you sure you want to delete this item? This action cannot be undone.</p>
   <sl-button fill="outline" slot="secondary-actions" command="--close" commandfor="actions-dialog">Help</sl-button>
   <sl-button slot="primary-actions" command="--close" commandfor="actions-dialog">Cancel</sl-button>
@@ -103,7 +135,7 @@ Add the `close-button` attribute to show a close (×) button in the top corner.
 <sl-button command="--show-modal" commandfor="close-dialog" variant="primary">Open dialog</sl-button>
 
 <sl-dialog id="close-dialog" close-button>
-  <span slot="title">With a close button</span>
+  <h1 slot="title">With a close button</h1>
   <p>This dialog has a close button in the top corner.</p>
 </sl-dialog>
 ```
@@ -111,18 +143,62 @@ Add the `close-button` attribute to show a close (×) button in the top corner.
 ### Disable cancel
 
 By default the dialog can be dismissed with the Escape key or by clicking the backdrop. Add
-`disable-cancel` to require the user to use one of the action buttons.
+`disable-cancel` to require the user to use one of the action buttons. We recommend this when the
+dialog contains a form that must be submitted or cancelled, so a stray click on the backdrop doesn't
+throw away the user's input.
 
 ```html {.example .show-source}
 <sl-button command="--show-modal" commandfor="nocancel-dialog" variant="primary">Open dialog</sl-button>
 
 <sl-dialog id="nocancel-dialog" disable-cancel>
-  <span slot="title">Disable cancel</span>
+  <h1 slot="title">Disable cancel</h1>
   <p>You can only close this dialog with the button below.</p>
   <sl-button slot="primary-actions" variant="primary" command="--close" commandfor="nocancel-dialog">Close</sl-button>
 </sl-dialog>
 ```
 
-## API
+### Alert dialog
 
-See the [API reference](/api-reference/sl-dialog) for all attributes and properties.
+Set `dialog-role="alertdialog"` when the dialog interrupts the user with an urgent message that
+needs a response, such as a warning before losing unsaved changes. Screen readers then announce it
+as an alert; see [Accessibility](#accessibility).
+
+```html {.example .show-source}
+<sl-button command="--show-modal" commandfor="alert-dialog" variant="primary">Close document</sl-button>
+
+<sl-dialog id="alert-dialog" dialog-role="alertdialog">
+  <h1 slot="title">Unsaved changes</h1>
+  <p>You have unsaved changes. If you close the document now, they will be lost.</p>
+  <sl-button slot="primary-actions" command="--close" commandfor="alert-dialog" autofocus>Keep editing</sl-button>
+  <sl-button slot="primary-actions" variant="danger" command="--close" commandfor="alert-dialog">Discard changes</sl-button>
+</sl-dialog>
+```
+
+## Accessibility
+
+The dialog uses the native `<dialog>` element. While it is open, the page behind it is inert:
+screen readers and the keyboard can't reach it, so focus stays inside the dialog. When the dialog
+closes, the browser moves focus back to the element that had focus before it opened, usually the
+button that opened it.
+
+What you need to do:
+
+- Always give the dialog a title. The content of the `title` slot is the accessible name of the
+  dialog. Use an `<h1>`: the dialog is a separate layer on top of the page with its own heading
+  hierarchy, whatever heading level the page that opens it uses.
+- Decide where focus goes when the dialog opens, and put `autofocus` on that element. Without it,
+  the dialog focuses the first focusable element it finds, which may not be the one you want. In a
+  dialog that asks for a decision, focus the least destructive action, so pressing Enter by accident
+  does no harm.
+- Use `dialog-role="alertdialog"` only for urgent messages that need a response. For a simple
+  alert or confirmation, the [message dialog](/components/overlay/message-dialog) does this for you.
+- A dialog with `disable-cancel` can't be closed with Escape, so make sure one of its buttons
+  closes it. The close button from `close-button` already has the accessible name "Close".
+
+### Keyboard interactions
+
+| Key         | What it does                                                                                     |
+| ----------- | ------------------------------------------------------------------------------------------------ |
+| Tab         | Moves focus to the next focusable element in the dialog.                                         |
+| Shift + Tab | Moves focus to the previous focusable element in the dialog.                                     |
+| Escape      | Closes the dialog, unless `disable-cancel` is set (see [Disable cancel](#disable-cancel)).       |

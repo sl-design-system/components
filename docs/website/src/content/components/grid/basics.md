@@ -66,8 +66,3 @@ Wrap columns in an `<sl-grid-column-group>` to show a shared header above them.
   <sl-grid-column path="email" header="Email"></sl-grid-column>
 </sl-grid>
 ```
-
-## API
-
-See the API reference for [`sl-grid`](/api-reference/sl-grid) and
-[`sl-grid-column`](/api-reference/sl-grid-column).

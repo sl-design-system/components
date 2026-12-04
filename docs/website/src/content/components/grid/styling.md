@@ -18,11 +18,13 @@ The grid offers several attributes and CSS parts to adjust its appearance.
 - **`no-border`** — removes the outer border around the grid.
 - **`no-row-border`** — removes the borders between rows.
 - **`striped`** — gives rows alternating background colors for easier scanning.
+- **`column-divider`** — shows a divider between the columns.
 
 ```html
 <sl-grid no-border>…</sl-grid>
 <sl-grid no-row-border>…</sl-grid>
 <sl-grid striped>…</sl-grid>
+<sl-grid column-divider>…</sl-grid>
 ```
 
 ## Custom cell parts
@@ -44,7 +46,3 @@ Give a column a `parts` value to add CSS parts to its cells, then target them wi
 
 You can also style whole rows by setting the grid's `itemParts` property to a function that returns
 part names per row.
-
-## API
-
-See the [API reference](/api-reference/sl-grid) for all attributes and properties.

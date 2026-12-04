@@ -19,11 +19,6 @@ users — for example "5 results found", "Item added to cart" or "Changes saved"
 There should be a single `<sl-announcer>` instance on the page (typically in your app shell). All
 components and code share that one instance, so you never create it more than once.
 
-::: info
-Avoid sending messages too quickly after one another — screen readers may skip messages that arrive
-in rapid succession.
-:::
-
 ## Sending messages
 
 ### With the `announce` function
@@ -50,6 +45,32 @@ document.body.dispatchEvent(
   })
 );
 ```
+
+## Accessibility
+
+The announcer renders two visually hidden live regions, one `polite` and one `assertive`, and adds
+each message to the one that matches its urgency. A message stays in the region for 500 ms and is
+then removed, so screen readers announce it once and it never piles up. The announcer has no visible
+output and nothing to focus.
+
+What you have to do:
+
+- Add the `<sl-announcer>` to the page before the first message is sent; without it, messages go
+  nowhere.
+- Keep messages short and self-contained, and send them in the user's language.
+- Use `polite` for almost everything. Keep `assertive` for errors and other messages that must
+  interrupt the user.
+- Only announce what screen reader users would otherwise miss. Don't repeat what is already read
+  out, such as the text of the element that has focus.
+
+::: info
+Avoid sending messages too quickly after one another — screen readers may skip messages that arrive
+in rapid succession.
+:::
+
+The same message is ignored while it is still in the live region, so a double announcement is not
+read twice. To repeat a message on purpose, for example when the user triggers the same action
+again, pass `true` as the third argument of `announce`, or `force: true` in the event's `detail`.
 
 ## API
 

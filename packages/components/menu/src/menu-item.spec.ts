@@ -449,7 +449,7 @@ describe('sl-menu-item', () => {
 
     it('should render the shortcut', () => {
       // Take into account that these tests are also running on Linux
-      const text = navigator.platform.indexOf('Mac') > -1 ? '⌘1' : 'Ctrl1';
+      const text = navigator.platform.indexOf('Mac') > -1 ? '⌘1' : '⌃1';
 
       expect(el.renderRoot.querySelector('kbd')).to.have.text(text);
     });

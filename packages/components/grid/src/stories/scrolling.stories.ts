@@ -1,8 +1,16 @@
+import { provideResizeObserver } from '@lit-labs/virtualizer/polyfillLoaders/ResizeObserver.js';
 import { Avatar } from '@sl-design-system/avatar';
+import '@sl-design-system/button/register.js';
+import '@sl-design-system/button-bar/register.js';
+import { type Checkbox } from '@sl-design-system/checkbox';
+import '@sl-design-system/checkbox/register.js';
 import { type Student, getStudents } from '@sl-design-system/example-data';
 import { type StoryObj } from '@storybook/web-components-vite';
-import { html } from 'lit';
+import { type CSSResultGroup, LitElement, type TemplateResult, css, html } from 'lit';
+import { state } from 'lit/decorators.js';
+import { keyed } from 'lit/directives/keyed.js';
 import '.././register.js';
+import { DeferredResizeObserver } from '../deferred-resize-observer.js';
 import { avatarRenderer } from './story-utils.js';
 
 type Story = StoryObj;
@@ -227,4 +235,150 @@ export const Horizontal: Story = {
       <sl-grid-column path="school.country"></sl-grid-column>
     </sl-grid>
   `
+};
+
+export const ResizeObserverErrors: Story = {
+  render: (_, { loaded: { students } }) => {
+    // Repeat the students to get a long list with rows of different heights.
+    const items = Array.from({ length: 500 }, (_, index) => ({
+      ...(students as Student[])[index % (students as Student[]).length],
+      id: `${index}`,
+      notes: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. '.repeat((index * 7) % 5)
+    }));
+
+    class GridResizeObserverExample extends LitElement {
+      static override styles: CSSResultGroup = css`
+        output {
+          display: block;
+          font-variant-numeric: tabular-nums;
+          margin-block: 1rem;
+        }
+        sl-button-bar {
+          margin-block: 1rem;
+        }
+        sl-grid {
+          block-size: 400px;
+          border: var(--sl-size-borderWidth-default) solid var(--sl-color-border-plain);
+          border-radius: var(--sl-size-borderRadius-default);
+          overflow-y: auto;
+        }
+      `;
+
+      /** Only count errors reported shortly after a scroll; the initial render is out of scope. */
+      #lastScroll = Number.NEGATIVE_INFINITY;
+
+      #onError = (event: ErrorEvent): void => {
+        if (
+          event.message.includes('ResizeObserver loop') &&
+          performance.now() - this.#lastScroll < 100
+        ) {
+          this.errors++;
+        }
+      };
+
+      #scrolling?: number;
+
+      @state() deferred = true;
+
+      @state() errors = 0;
+
+      override connectedCallback(): void {
+        super.connectedCallback();
+
+        window.addEventListener('error', this.#onError);
+      }
+
+      override disconnectedCallback(): void {
+        window.removeEventListener('error', this.#onError);
+        this.#stopScrolling();
+
+        // Other stories should not be affected by the choice made in this one.
+        provideResizeObserver(DeferredResizeObserver);
+
+        super.disconnectedCallback();
+      }
+
+      override render(): TemplateResult {
+        return html`
+          <p>
+            This example counts the "ResizeObserver loop completed with undelivered notifications."
+            errors that are reported while scrolling a grid with a fixed <code>block-size</code> and
+            rows of different heights. Chrome does not log these errors to the console unless the
+            application has a global error handler, hence the counter. By default the grid defers
+            the resize observers of the virtualizer, which prevents the errors. Uncheck the checkbox
+            to recreate the grid with the native <code>ResizeObserver</code> and compare.
+          </p>
+          <sl-checkbox ?checked=${this.deferred} @sl-change=${this.onToggle}>
+            Defer the resize observers of the virtualizer
+          </sl-checkbox>
+          <sl-button-bar>
+            <sl-button @click=${this.onAutoScroll}>Scroll automatically</sl-button>
+            <sl-button @click=${this.onReset}>Reset counter</sl-button>
+          </sl-button-bar>
+          <output>Errors while scrolling: ${this.errors}</output>
+          ${keyed(
+            this.deferred,
+            html`
+              <sl-grid .items=${items} no-border @scroll=${this.onScroll}>
+                <sl-grid-column grow="0" header="Nr." path="studentNumber"></sl-grid-column>
+                <sl-grid-column
+                  header="Student"
+                  path="fullName"
+                  .renderer=${avatarRenderer}
+                  .scopedElements=${{ 'sl-avatar': Avatar }}></sl-grid-column>
+                <sl-grid-column path="notes" width="320"></sl-grid-column>
+              </sl-grid>
+            `
+          )}
+        `;
+      }
+
+      onAutoScroll(): void {
+        const grid = this.renderRoot.querySelector('sl-grid')!;
+        let steps = 100;
+
+        this.#stopScrolling();
+
+        const step = (): void => {
+          grid.scrollTop += 120;
+
+          this.#scrolling = --steps ? requestAnimationFrame(step) : undefined;
+        };
+
+        step();
+      }
+
+      onReset(): void {
+        this.errors = 0;
+      }
+
+      onScroll(): void {
+        this.#lastScroll = performance.now();
+      }
+
+      onToggle(event: Event & { target: Checkbox }): void {
+        this.#stopScrolling();
+        this.deferred = !!event.target.checked;
+        this.errors = 0;
+
+        // The virtualizer creates its observers when it connects, so this needs a new grid.
+        provideResizeObserver(this.deferred ? DeferredResizeObserver : ResizeObserver);
+      }
+
+      #stopScrolling(): void {
+        if (this.#scrolling !== undefined) {
+          cancelAnimationFrame(this.#scrolling);
+          this.#scrolling = undefined;
+        }
+      }
+    }
+
+    try {
+      customElements.define('grid-resize-observer-example', GridResizeObserverExample);
+    } catch {
+      /* empty */
+    }
+
+    return html`<grid-resize-observer-example></grid-resize-observer-example>`;
+  }
 };

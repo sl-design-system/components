@@ -8,7 +8,7 @@ eleventyNavigation:
 ---
 
 ```html {.example .show-source}
-<sl-emoji-browser base-url="/emoji" locale="en" style="height: 400px"></sl-emoji-browser>
+<sl-emoji-browser base-url="/emoji" style="height: 400px"></sl-emoji-browser>
 ```
 
 ## Usage
@@ -17,8 +17,7 @@ eleventyNavigation:
 searching by name, and can highlight a set of frequently used emojis at the top.
 
 The emoji data is loaded at runtime, so you must tell the component where to find it through the
-`base-url` attribute, and which language to use through `locale`. The browser doesn't follow the
-page's language yet, and without `locale` it shows no emojis.
+`base-url` attribute. The emojis are in the page's language, unless you set another with `locale`.
 
 Serve the emoji data from the URL you pass to `base-url`: the `compact.json` and `messages.json`
 files of each locale you use, from the `emojibase-data` package (`<base-url>/en/compact.json`).
@@ -31,7 +30,7 @@ Pass a space-separated list of emojis to `frequently-used` to show them in a ded
 the top.
 
 ```html
-<sl-emoji-browser base-url="/emoji" locale="en" frequently-used="😀 😂 😎 🤔 🤷‍♂️" style="height: 400px"></sl-emoji-browser>
+<sl-emoji-browser base-url="/emoji" frequently-used="😀 😂 😎 🤔 🤷‍♂️" style="height: 400px"></sl-emoji-browser>
 ```
 
 ### Initial search query
@@ -39,7 +38,7 @@ the top.
 Use the `query` attribute to open the browser with a search already applied.
 
 ```html
-<sl-emoji-browser base-url="/emoji" locale="en" query="point" style="height: 400px"></sl-emoji-browser>
+<sl-emoji-browser base-url="/emoji" query="point" style="height: 400px"></sl-emoji-browser>
 ```
 
 ### Locale
@@ -47,7 +46,7 @@ Use the `query` attribute to open the browser with a search already applied.
 Use the `locale` attribute to localize the emoji names used for searching and labelling.
 
 ```html
-<sl-emoji-browser base-url="/emoji" locale="en" locale="nl" style="height: 400px"></sl-emoji-browser>
+<sl-emoji-browser base-url="/emoji" locale="nl" style="height: 400px"></sl-emoji-browser>
 ```
 
 ## Accessibility

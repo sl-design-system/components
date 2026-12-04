@@ -15,6 +15,10 @@ import { markdown } from './src/utils/markdown.js';
 const require = createRequire(import.meta.url);
 const themePath = dirname(require.resolve('@sl-design-system/sl-ecosystem/package.json'));
 const repoRoot = resolve(import.meta.dirname, '../..');
+// emojibase-data is a dependency of the emoji package, so resolve it from there
+const emojiDataPath = dirname(
+  createRequire(require.resolve('@sl-design-system/emoji/package.json')).resolve('emojibase-data/package.json')
+);
 
 /** @param {import('@11ty/eleventy').UserConfig} eleventyConfig */
 export default async function (eleventyConfig) {
@@ -39,6 +43,12 @@ export default async function (eleventyConfig) {
     [join(themePath, 'global.css')]: 'theme/global.css',
     [join(themePath, 'fonts.css')]: 'theme/fonts.css',
     [join(themePath, 'fonts')]: 'theme/fonts'
+  });
+
+  // The English emoji data for the emoji browser examples (`base-url="/emoji" locale="en"`)
+  eleventyConfig.addPassthroughCopy({
+    [join(emojiDataPath, 'en/compact.json')]: 'emoji/en/compact.json',
+    [join(emojiDataPath, 'en/messages.json')]: 'emoji/en/messages.json'
   });
 
   eleventyConfig.addWatchTarget('../components/dist/**/*.js');

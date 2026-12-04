@@ -81,8 +81,9 @@ with `aria-label` on the wrapping element (see [accessibility](#accessibility)).
 ## Accessibility
 
 A skeleton sets `aria-busy="true"` on itself, but it has no text, so on its own it tells screen
-reader users nothing. Use `aria-label` to tell them what is loading, on the skeleton itself or on an
-element that wraps a group of skeletons, such as `<section aria-label="Loading subjects">`.
+reader users nothing. It has no role that can carry a name, so an `aria-label` on the skeleton
+itself is not reliably announced. Wrap the skeletons in an element that can be named and say what is
+loading there, such as `<section aria-label="Loading subjects">`.
 
 A skeleton doesn't announce when the content has loaded. When the user is waiting for that content,
 for example after a search, let them know it has arrived, for example with the

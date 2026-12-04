@@ -784,7 +784,7 @@ export class SelectDay extends LocaleMixin(ScopedElementsMixin(LitElement)) {
 
       const monthFormatted = format(month, this.locale, { month: 'long', year: 'numeric' });
 
-      announce(`${monthFormatted}`, 'polite');
+      announce(monthFormatted, 'polite', false, this);
     }, 250);
   }
 

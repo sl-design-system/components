@@ -3,10 +3,10 @@ import {
   type ScopedElementsMap,
   ScopedElementsMixin
 } from '@open-wc/scoped-elements/lit-element.js';
-import { Announcer } from '@sl-design-system/announcer';
+import { Announcer, type SlAnnounceEvent } from '@sl-design-system/announcer';
 import { Button } from '@sl-design-system/button';
 import { ButtonBar } from '@sl-design-system/button-bar';
-import { Calendar } from '@sl-design-system/calendar';
+import { Calendar, getRangeSelectionMessage } from '@sl-design-system/calendar';
 import {
   type DateFieldShape,
   type DateFieldSize,
@@ -114,9 +114,6 @@ export class DateRangeField extends LocaleMixin(
   #announcementTimeout?: number;
   #initialValue?: DateRange;
 
-  /** Whether the picker was open when the pointer went down on the picker button. */
-  #openOnPointerDown?: boolean;
-
   /** Watches light DOM changes so action controls can be rendered only when needed. */
   #slotObserver = new MutationObserver(() => this.#updateHasActionSlotContent());
 
@@ -125,9 +122,9 @@ export class DateRangeField extends LocaleMixin(
 
   @query('#start') private startInput?: DateInput;
   @query('#end') private endInput?: DateInput;
-  @query('#picker') private picker?: HTMLDivElement;
-  @query('sl-field-button') private pickerButton?: FieldButton;
-  @state() private announcingRange = false;
+  @query('#picker') private picker?: HTMLDialogElement;
+  @query('#picker-announcer') private pickerAnnouncer?: Announcer;
+  @query('#range-announcer') private rangeAnnouncer?: Announcer;
   @state() private formDisabled = false;
   @state() private hasActionSlotContent = false;
   @state() private pickerOpen = false;
@@ -255,7 +252,7 @@ export class DateRangeField extends LocaleMixin(
 
     this.#slotObserver.disconnect();
     clearTimeout(this.#announcementTimeout);
-    this.announcingRange = this.pickerOpen = false;
+    this.hidePicker();
   }
 
   override firstUpdated(changes: PropertyValues<this>): void {
@@ -315,16 +312,34 @@ export class DateRangeField extends LocaleMixin(
 
   /** Closes the range picker. */
   hidePicker(): void {
-    if (this.picker?.matches(':popover-open')) {
-      this.picker.hidePopover();
-    }
+    this.pickerOpen = false;
+    this.picker?.close();
   }
 
   /** Opens the range picker and moves focus to its calendar. */
   showPicker(): void {
-    if (!this.#isDisabled && this.picker && !this.picker.matches(':popover-open')) {
-      this.picker.showPopover({ source: this.pickerButton });
+    if (!this.picker || this.pickerOpen || this.#isDisabled) {
+      return;
     }
+
+    clearTimeout(this.#announcementTimeout);
+    this.pickerOpen = true;
+
+    // Render the calendar before showing the dialog so it can receive focus.
+    void this.updateComplete.then(() => {
+      if (!this.isConnected || !this.pickerOpen || this.#isDisabled || this.picker?.open) {
+        return;
+      }
+
+      this.picker?.showModal();
+      requestAnimationFrame(() => {
+        const calendar = this.calendar;
+
+        if (this.picker?.open && calendar && !calendar.matches(':focus-within')) {
+          calendar.focus();
+        }
+      });
+    });
   }
 
   override render(): TemplateResult {
@@ -347,8 +362,7 @@ export class DateRangeField extends LocaleMixin(
           )}
         </div>
         <sl-field-button
-          @click=${this.#onButtonClick}
-          @pointerdown=${this.#onButtonPointerDown}
+          @click=${this.showPicker}
           ?disabled=${this.#isDisabled}
           aria-controls="picker"
           aria-disabled=${ifDefined(this.#isDisabled ? 'true' : undefined)}
@@ -361,12 +375,13 @@ export class DateRangeField extends LocaleMixin(
           <sl-icon aria-hidden="true" name="calendar" size="sm"></sl-icon>
         </sl-field-button>
       </div>
-      <div
-        @beforetoggle=${this.#onPickerToggle}
+      <dialog
+        @click=${this.#onPickerClick}
+        @close=${this.#onPickerClose}
+        @sl-announce=${this.#onPickerAnnouncement}
         aria-label=${pickerLabel}
-        id="picker"
-        popover
-        role="dialog">
+        id="picker">
+        <sl-announcer id="picker-announcer" local></sl-announcer>
         ${
           this.pickerOpen
             ? html`
@@ -411,8 +426,8 @@ export class DateRangeField extends LocaleMixin(
               `
             : nothing
         }
-      </div>
-      ${this.pickerOpen || this.announcingRange ? html`<sl-announcer></sl-announcer>` : nothing}
+      </dialog>
+      <sl-announcer id="range-announcer" local></sl-announcer>
     `;
   }
 
@@ -517,18 +532,18 @@ export class DateRangeField extends LocaleMixin(
       return;
     }
 
-    // Keep the live region available when the picker closes and the calendar announces.
-    this.announcingRange = true;
-    clearTimeout(this.#announcementTimeout);
-    this.#announcementTimeout = window.setTimeout(() => {
-      this.announcingRange = false;
-    }, 1000);
-
     this.#commit(range, true);
-
-    // The focused control is gone with the picker, so move focus before hiding it.
-    this.focus();
     this.hidePicker();
+    this.focus();
+
+    if (this.isConnected && this.value) {
+      const message = getRangeSelectionMessage(this.value, this.locale);
+
+      // Give assistive technology time to process focus returning to the start date.
+      this.#announcementTimeout = window.setTimeout(() => {
+        this.rangeAnnouncer?.announce(message, 'polite', true);
+      }, 250);
+    }
   }
 
   #syncSlottedCalendar(): void {
@@ -565,29 +580,15 @@ export class DateRangeField extends LocaleMixin(
     }
   }
 
-  #onButtonClick(event: MouseEvent): void {
-    // A pointer click light-dismisses the open picker before this handler runs, so `pickerOpen`
-    // only reflects the state before the click for keyboard and programmatic activation.
-    const wasOpen = event.detail > 0 ? this.#openOnPointerDown : this.pickerOpen;
-
-    this.#openOnPointerDown = undefined;
-
-    if (wasOpen) {
-      this.hidePicker();
-    } else {
-      this.showPicker();
-    }
-  }
-
-  #onButtonPointerDown(): void {
-    this.#openOnPointerDown = this.pickerOpen;
-  }
-
   #onCalendarChange(event: SlChangeEvent<Date | Date[]>): void {
     event.stopPropagation();
 
-    if (!this.requireConfirmation && Array.isArray(event.detail) && event.detail.length === 2) {
-      this.#selectRange([event.detail[0], event.detail[1]]);
+    if (Array.isArray(event.detail) && event.detail.length === 2) {
+      event.preventDefault();
+
+      if (!this.requireConfirmation) {
+        this.#selectRange([event.detail[0], event.detail[1]]);
+      }
     }
   }
 
@@ -629,11 +630,6 @@ export class DateRangeField extends LocaleMixin(
         this.value = [start, end];
       }
 
-      // Focus moved to another element, so the non-modal picker would stay open behind it.
-      if (event.relatedTarget) {
-        this.hidePicker();
-      }
-
       this.updateState({ touched: true });
       this.blurEvent.emit();
     }
@@ -659,22 +655,34 @@ export class DateRangeField extends LocaleMixin(
     this.updateValidity();
   }
 
-  #onPickerToggle(event: ToggleEvent): void {
-    this.pickerOpen = event.newState === 'open';
+  #onPickerAnnouncement(event: SlAnnounceEvent): void {
+    event.stopPropagation();
 
-    if (this.pickerOpen) {
-      void this.updateComplete.then(() => {
-        requestAnimationFrame(() => {
-          const calendar = this.calendar;
+    const { message, urgency, force } = event.detail;
 
-          if (this.pickerOpen && calendar && !calendar.matches(':focus-within')) {
-            calendar.focus();
-          }
-        });
-      });
-    } else if (this.picker?.matches(':focus-within')) {
-      // Closing with Escape would otherwise drop the focus that is still inside the picker.
-      this.pickerButton?.focus();
+    this.pickerAnnouncer?.announce(message, urgency, force);
+  }
+
+  #onPickerClick(event: MouseEvent): void {
+    if (event.target !== this.picker || !this.picker) {
+      return;
+    }
+
+    const { left, right, top, bottom } = this.picker.getBoundingClientRect();
+
+    if (
+      event.clientX < left ||
+      event.clientX > right ||
+      event.clientY < top ||
+      event.clientY > bottom
+    ) {
+      this.hidePicker();
+    }
+  }
+
+  #onPickerClose(): void {
+    if (!this.picker?.open) {
+      this.pickerOpen = false;
     }
   }
 }

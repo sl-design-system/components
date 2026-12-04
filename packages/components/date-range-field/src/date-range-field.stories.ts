@@ -62,7 +62,6 @@ const renderField = ({
         aria-label=${ifDefined(label === null ? ariaLabel : undefined)}
         custom-validity=${ifDefined(showValidity === 'invalid' ? error : undefined)}
         end-placeholder="End date"
-        locale="en-GB"
         name="date-range"
         shape=${ifDefined(shape)}
         show-validity=${ifDefined(showValidity)}
@@ -71,7 +70,6 @@ const renderField = ({
         style=${ifDefined(label === null ? 'margin-block-start: 0' : undefined)}>
         ${slot?.()}
       </sl-date-range-field>
-      ${showValidity === 'invalid' ? html`<sl-error>${error}</sl-error>` : nothing}
     </sl-form-field>
   `;
 };
@@ -162,7 +160,11 @@ export const HidePicker: Story = {
         }
       };
 
-      return html`<sl-button @click=${onNextWeek} fill="link" hide-picker>Next 7 days</sl-button>`;
+      return html`
+        <sl-button @click=${onNextWeek} fill="link" hide-picker variant="primary"
+          >Next 7 days</sl-button
+        >
+      `;
     }
   }
 };

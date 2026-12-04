@@ -8,3 +8,4 @@ Improve range selection in `sl-calendar`:
 - The range preview is cleared when focus leaves the calendar, while the selected start date is kept,
 - Only the start and end of a range are exposed as selected to assistive technology, no longer the days in between,
 - Fix the initial focus landing on a day of an adjacent month when the displayed month contains neither today nor a selected date.
+- Let a containing picker handle calendar announcements and announce a completed range when it applies the selection.

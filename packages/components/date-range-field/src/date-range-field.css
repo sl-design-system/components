@@ -135,8 +135,12 @@ sl-field-button {
     flip-inline,
     flip-block flip-inline;
 
-  &:popover-open {
+  &[open] {
     display: grid;
+  }
+
+  &::backdrop {
+    background: transparent;
   }
 }
 

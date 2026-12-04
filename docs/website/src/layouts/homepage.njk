@@ -1,60 +1,74 @@
 {% extends "../includes/base.njk" %}
 
 {#
-  The homepage has no sidebar: a utility bar (search, GitHub, theme) replaces it, and the
-  cards below the hero lead to the main parts of the site. On small screens the site
-  navigation opens in a full screen menu.
+  The homepage has no sidebar: a header with links to the main sections and search replaces
+  it, and the cards below the hero lead to the main parts of the site. On small screens the
+  site navigation opens in a full screen menu.
 #}
 {% block body %}
 <div class="homepage">
-  <header class="homepage-header">
-    <a class="homepage-logo" href="/" aria-label="SL Design System home">
-      <img class="logo-light" src="/assets/logo-black.svg" alt="" width="179" height="32">
-      <img class="logo-dark" src="/assets/logo.svg" alt="" width="179" height="32">
-    </a>
-    <doc-search></doc-search>
-    <a class="homepage-icon-link" href="https://github.com/sl-design-system/components" aria-label="GitHub repository">
-      <sl-icon name="fab-github"></sl-icon>
-    </a>
-    <doc-theme-switch></doc-theme-switch>
-    <sl-button class="homepage-menu-button" commandfor="site-menu" command="show-modal" fill="ghost" aria-label="Open menu">
-      <sl-icon name="far-bars"></sl-icon>
-    </sl-button>
-  </header>
+  <div class="homepage-top">
+    <img class="homepage-mosaic" src="/assets/homepage/hero-mosaic.svg" alt="" width="672" height="728">
+    <img class="homepage-mosaic homepage-mosaic-small" src="/assets/homepage/hero-mosaic-small.svg" alt="" width="208" height="182">
 
-  <main class="homepage-content">
+    <header class="homepage-header">
+      <a class="homepage-logo" href="/" aria-label="SL Design System home">
+        <img src="/assets/logo-black.svg" alt="" width="179" height="32">
+      </a>
+      <nav class="homepage-nav" aria-label="Main">
+        <a href="/introduction/getting-started/for-designers/">Getting started</a>
+        <a href="/components/">Components</a>
+        <a href="/design-tokens/color/">Design tokens</a>
+        <a href="/api-reference/">API reference</a>
+      </nav>
+      <doc-search></doc-search>
+      <sl-button class="homepage-menu-button" commandfor="site-menu" command="show-modal" fill="ghost" aria-label="Open menu">
+        <sl-icon name="far-bars"></sl-icon>
+      </sl-button>
+    </header>
+
     <section class="hero">
-      <h1>Learn, develop, <span>deploy</span></h1>
-      <p class="hero-summary">Craft products that are enjoyable and user-friendly, meet the needs of students and teachers, and are accessible for all.</p>
+      <p class="hero-eyebrow">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+          <rect x="0" y="0" width="7" height="7" rx="1" fill="#7042ee"/>
+          <rect x="9" y="0" width="7" height="7" rx="1" fill="#b4a3f4"/>
+          <rect x="0" y="9" width="7" height="7" rx="1" fill="#b4a3f4"/>
+          <rect x="9" y="9" width="7" height="7" rx="1" fill="#7042ee"/>
+        </svg>
+        The design system of Sanoma Learning
+      </p>
+      <h1>Learn,<br>develop,<br><span>deploy.</span></h1>
+      <p class="hero-summary">Build learning products that are enjoyable, meet the needs of students and teachers, and are accessible for all.</p>
       <div class="hero-actions">
         <a class="cta cta-primary" href="/introduction/getting-started/for-designers/">Start designing</a>
-        <a class="cta cta-outline" href="/introduction/getting-started/for-developers/">Start developing</a>
+        <a class="cta" href="/introduction/getting-started/for-developers/">Start developing</a>
       </div>
       <p class="hero-meta">
-        <a href="https://github.com/sl-design-system/components/releases">Release notes</a>
-        <a href="/components/">{{ getStableComponentCount() }} stable components</a>
-        <a class="hero-meta-slack" href="https://sanoma.slack.com/archives/C03SA9HUUA3">Help in Slack</a>
+        <strong>{{ getStableComponentCount() }}</strong> stable components ·
+        <a href="https://github.com/sl-design-system/components/releases">What’s new</a>
       </p>
     </section>
+  </div>
 
+  <main class="homepage-content">
     <section class="explore" aria-label="Explore">
       <div class="explore-cards">
         <a class="explore-card" href="/introduction/getting-started/for-designers/">
-          <img src="/assets/homepage/brush-ruler.svg" alt="" width="152" height="148">
+          <img src="/assets/homepage/getting-started.svg" alt="" width="78" height="68">
           <span>
             <strong>Getting started</strong>
             <span>Set up the Figma library or install the components in your project.</span>
           </span>
         </a>
         <a class="explore-card" href="/components/">
-          <img src="/assets/homepage/puzzle.svg" alt="" width="136" height="148">
+          <img src="/assets/homepage/components.svg" alt="" width="78" height="68">
           <span>
             <strong>Components</strong>
             <span>Usage guidance, code and accessibility notes for every component.</span>
           </span>
         </a>
         <a class="explore-card" href="/design-tokens/color/">
-          <img src="/assets/homepage/slide-design.svg" alt="" width="156" height="148">
+          <img src="/assets/homepage/design-tokens.svg" alt="" width="78" height="78">
           <span>
             <strong>Design tokens</strong>
             <span>The colors, type, spacing and sizes behind the look of every product.</span>
@@ -80,11 +94,14 @@
   </main>
 
   <footer class="homepage-footer">
-    <p>Questions or ideas? We’d love to hear them.</p>
+    <div class="homepage-footer-intro">
+      <img src="/assets/logo.svg" alt="SL Design System" width="179" height="32">
+      <p>Questions or ideas? We’d love to hear them.</p>
+    </div>
     <nav aria-label="Get in touch">
-      <a href="https://sanoma.slack.com/archives/C03SA9HUUA3">Ask in Slack</a>
-      <a href="https://github.com/sl-design-system/components/issues/new/choose">Submit an issue</a>
-      <a href="https://github.com/sl-design-system/components/blob/main/CONTRIBUTING.md">Contribute<span class="homepage-footer-long"> on GitHub</span></a>
+      <a class="cta cta-inverted" href="https://sanoma.slack.com/archives/C03SA9HUUA3">Ask in Slack</a>
+      <a class="cta cta-inverted" href="https://github.com/sl-design-system/components/issues/new/choose">Submit an issue</a>
+      <a class="cta cta-inverted" href="https://github.com/sl-design-system/components/blob/main/CONTRIBUTING.md">Contribute on GitHub</a>
     </nav>
   </footer>
 </div>

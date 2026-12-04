@@ -1,5 +1,16 @@
 # @sl-design-system/date-field
 
+## 0.5.0
+
+### Minor Changes
+
+- [#3945](https://github.com/sl-design-system/components/pull/3945) [`b7d664e`](https://github.com/sl-design-system/components/commit/b7d664e41d2bf9ff2c2dcc415007694572609296) - Declare `@lit/localize` as a peer dependency.
+
+### Patch Changes
+
+- Updated dependencies [[`c253b6a`](https://github.com/sl-design-system/components/commit/c253b6a19117c1a81c7abe7fb7dc19cfed4ece76)]:
+  - @sl-design-system/calendar@0.2.1
+
 ## 0.4.1
 
 ### Patch Changes

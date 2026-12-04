@@ -1,5 +1,16 @@
 # @sl-design-system/menu
 
+## 1.1.2
+
+### Patch Changes
+
+- [#3944](https://github.com/sl-design-system/components/pull/3944) [`3edf0ad`](https://github.com/sl-design-system/components/commit/3edf0ad2f04e964f4bd7a9672e180bddd006bd93) - Fix menus jumping while closing inside a grid.
+
+- [#3941](https://github.com/sl-design-system/components/pull/3941) [`a5aee4b`](https://github.com/sl-design-system/components/commit/a5aee4be8245176df02bf651e7924eeec3289e20) - Expose more elements as CSS parts:
+
+  - `sl-menu-item-group`: add `heading` part to the group heading
+  - `sl-message-dialog`: add `dialog` part to the native `<dialog>` element
+
 ## 1.1.1
 
 ### Patch Changes

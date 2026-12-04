@@ -1,5 +1,14 @@
 # @sl-design-system/message-dialog
 
+## 1.1.8
+
+### Patch Changes
+
+- [#3941](https://github.com/sl-design-system/components/pull/3941) [`a5aee4b`](https://github.com/sl-design-system/components/commit/a5aee4be8245176df02bf651e7924eeec3289e20) - Expose more elements as CSS parts:
+
+  - `sl-menu-item-group`: add `heading` part to the group heading
+  - `sl-message-dialog`: add `dialog` part to the native `<dialog>` element
+
 ## 1.1.7
 
 ### Patch Changes

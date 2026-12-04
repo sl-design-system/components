@@ -1,5 +1,11 @@
 # @sl-design-system/locales
 
+## 0.5.2
+
+### Patch Changes
+
+- [#3884](https://github.com/sl-design-system/components/pull/3884) [`08444b0`](https://github.com/sl-design-system/components/commit/08444b0dacd1096532cacd5312232a8463108da3) - Include the column name in the accessible label of each grid sorting button. Announce the column name and current sorting state via `sl-announcer` when users change or remove grid sorting. Add translations for Dutch, Italian, Polish, and Spanish.
+
 ## 0.5.1
 
 ### Patch Changes

@@ -1,5 +1,24 @@
 # @sl-design-system/angular
 
+## 5.1.0
+
+### Minor Changes
+
+- [#3799](https://github.com/sl-design-system/components/pull/3799) [`61cd74d`](https://github.com/sl-design-system/components/commit/61cd74df6e1e0d9ee14f0fe610f32355d9d8268a) - Keep Angular form state in sync with SLDS form controls
+
+  - Blur and validation events now use the callbacks Angular currently has registered, including callbacks registered after the form control directive initializes.
+  - Reactive form validity updates when checkbox and radio groups finish initializing or their constraints change, without rerunning Angular validators when the component reports the same validation result.
+  - Controls with `updateOn: 'blur'` now commit their value when the component loses focus instead of on every change.
+  - Add a protected `getValidationErrors()` method to `FormControlElementDirective`. Directives that extend it can override this method instead of `validate()`; existing `validate()` overrides still work.
+
+### Patch Changes
+
+- Updated dependencies [[`08444b0`](https://github.com/sl-design-system/components/commit/08444b0dacd1096532cacd5312232a8463108da3), [`61cd74d`](https://github.com/sl-design-system/components/commit/61cd74df6e1e0d9ee14f0fe610f32355d9d8268a), [`a15c3a8`](https://github.com/sl-design-system/components/commit/a15c3a8173685fef0e726956a67822c070f68866)]:
+  - @sl-design-system/locales@0.5.2
+  - @sl-design-system/checkbox@2.4.4
+  - @sl-design-system/radio-group@1.3.3
+  - @sl-design-system/time-field@0.3.4
+
 ## 5.0.1
 
 ### Patch Changes

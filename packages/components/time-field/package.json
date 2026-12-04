@@ -1,6 +1,6 @@
 {
   "name": "@sl-design-system/time-field",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "status": "draft",
   "description": "Time field component for the SL Design System",
   "license": "Apache-2.0",

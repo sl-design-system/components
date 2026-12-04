@@ -1,5 +1,11 @@
 # @sl-design-system/time-field
 
+## 0.3.4
+
+### Patch Changes
+
+- [#3832](https://github.com/sl-design-system/components/pull/3832) [`a15c3a8`](https://github.com/sl-design-system/components/commit/a15c3a8173685fef0e726956a67822c070f68866) - Use CSS highlighting instead of text selection for focused hour and minute parts to avoid competing text-selection announcements in screen readers. Preserve full-time selection for copying.
+
 ## 0.3.3
 
 ### Patch Changes

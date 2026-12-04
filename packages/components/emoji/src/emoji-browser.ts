@@ -20,6 +20,7 @@ import { Icon } from '@sl-design-system/icon';
 import { SearchField } from '@sl-design-system/search-field';
 import { type EventEmitter, event } from '@sl-design-system/shared';
 import { type SlChangeEvent, type SlSelectEvent } from '@sl-design-system/shared/events.js';
+import { LocaleMixin } from '@sl-design-system/shared/mixins/locale.js';
 import { Tab, TabGroup } from '@sl-design-system/tabs';
 import {
   type CSSResultGroup,
@@ -37,7 +38,8 @@ import {
   type Emoji,
   type EmojiGroup,
   EmojiService,
-  type SupportedLocale
+  type SupportedLocale,
+  toSupportedLocale
 } from './emoji-service.js';
 
 declare global {
@@ -72,7 +74,7 @@ const GROUP_ICONS: Record<number, string> = {
 };
 
 @localized()
-export class EmojiBrowser extends ScopedElementsMixin(LitElement) {
+export class EmojiBrowser extends LocaleMixin(ScopedElementsMixin(LitElement)) {
   /** @internal */
   static override get scopedElements(): ScopedElementsMap {
     return {
@@ -102,9 +104,6 @@ export class EmojiBrowser extends ScopedElementsMixin(LitElement) {
   /** @internal The emojis, grouped by group. */
   @state() emojis?: Map<EmojiGroup, Emoji[]>;
 
-  /** The locale for this component. TODO: Use the LocaleMixin. */
-  @property() locale?: string;
-
   /** The query string to filter emojis. */
   @property() query?: string;
 
@@ -113,6 +112,9 @@ export class EmojiBrowser extends ScopedElementsMixin(LitElement) {
 
   /** @internal Service for getting the data. */
   service?: EmojiService;
+
+  /** The emojibase locale the emojis were loaded for. */
+  #loadedLocale?: SupportedLocale;
 
   override connectedCallback(): void {
     super.connectedCallback();
@@ -129,8 +131,15 @@ export class EmojiBrowser extends ScopedElementsMixin(LitElement) {
   override async willUpdate(changes: PropertyValues<this>): Promise<void> {
     super.willUpdate(changes);
 
-    if (changes.has('frequentlyUsed')) {
-      const emojis = await this.service?.getEmojis(this.locale as SupportedLocale);
+    // `locale` follows the document's language and is not in `changes` until it is set, so compare
+    // with the locale the emojis were loaded for instead.
+    const locale = toSupportedLocale(this.locale),
+      localeChanged = locale !== this.#loadedLocale;
+
+    this.#loadedLocale = locale;
+
+    if (localeChanged || changes.has('frequentlyUsed')) {
+      const emojis = await this.service?.getEmojis(locale);
 
       this.frequentlyUsedEmojis = this.frequentlyUsed
         ?.split(' ')
@@ -138,14 +147,13 @@ export class EmojiBrowser extends ScopedElementsMixin(LitElement) {
         .filter(Boolean) as Emoji[];
     }
 
-    if (changes.has('locale')) {
-      this.emojis = await this.service?.getGroupedEmojis(this.locale as SupportedLocale);
+    if (localeChanged) {
+      this.emojis = await this.service?.getGroupedEmojis(locale);
     }
 
-    if (changes.has('query')) {
+    if (localeChanged || changes.has('query')) {
       if (this.query) {
-        this.filteredEmojis =
-          (await this.service?.findEmojis(this.locale as SupportedLocale, this.query)) ?? [];
+        this.filteredEmojis = (await this.service?.findEmojis(locale, this.query)) ?? [];
       } else {
         this.filteredEmojis = [];
       }

@@ -292,7 +292,7 @@ describe('mapMenuItemToItem', () => {
 
   it('should provide a click handler', async () => {
     const el = await fixture<MenuItem>(html`<sl-menu-item>Rename...</sl-menu-item>`),
-      item = mapMenuItemToItem(el);
+      item = mapMenuItemToItem(el) as ToolBarItemButton;
 
     expect(item.click).to.be.a('function');
   });

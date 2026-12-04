@@ -18,7 +18,7 @@
   },
   "wireit": {
     "analyze": {
-      "command": "cem analyze",
+      "command": "custom-elements-manifest analyze",
       "files": [
         "../packages/components/**/*.ts",
         "!../packages/components/**/*.{d,spec,stories}.ts",

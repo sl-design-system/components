@@ -173,7 +173,7 @@
       ]
     },
     "dist:angular": {
-      "command": "cem analyze --config cem-angular-wrapper.config.mjs",
+      "command": "custom-elements-manifest analyze --config cem-angular-wrapper.config.mjs",
       "dependencies": [
         "dist:components"
       ]

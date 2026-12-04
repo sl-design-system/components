@@ -51,11 +51,13 @@ jobs:
         with:
           autoAcceptChanges: main
           exitOnceUploaded: true
-          # Theme CSS is served from `staticDirs` and loaded at runtime via `<link>` elements, outside
-          # the Vite dependency graph, so TurboSnap needs to know about these files and their inputs.
+          # Theme CSS, fonts and images are served from `staticDirs` and loaded at runtime by URL,
+          # outside the Vite dependency graph, so TurboSnap needs to know about these files and their inputs.
           externals: |
+            .storybook/images/**
             packages/themes/**/*.css
             packages/themes/**/*.json
+            packages/themes/**/*.woff2
             scripts/themes/**
           onlyChanged: true
           projectToken: ${{ secrets.CHROMATIC_TOKEN_THEMES }}

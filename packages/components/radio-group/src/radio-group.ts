@@ -51,7 +51,7 @@ const OBSERVER_OPTIONS: MutationObserverInit = {
  * @slot - A list of `sl-radio` elements.
  */
 @localized()
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export class RadioGroup<T = any> extends FormControlMixin(ElementInternalsMixin(LitElement)) {
   /** @internal */
   static formAssociated = true;

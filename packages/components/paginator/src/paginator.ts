@@ -60,7 +60,7 @@ export type PaginatorEmphasis = 'subtle' | 'bold';
  * @customElement sl-paginator
  */
 @localized()
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export class Paginator<T = any> extends ScopedElementsMixin(LitElement) {
   /** @internal */
   static override get scopedElements(): ScopedElementsMap {

@@ -21,7 +21,7 @@ declare global {
  *
  * @customElement sl-grid-drag-handle-column
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export class GridDragHandleColumn<T = any> extends GridColumn<T> {
   /** @internal */
   override get baseScopedElements(): Record<string, typeof HTMLElement> {

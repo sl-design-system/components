@@ -14,7 +14,7 @@ declare global {
 }
 
 /** @customElement sl-grid-select-column */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export class GridSelectColumn<T = any> extends GridColumn<T> {
   /** @internal */
   override get baseScopedElements(): Record<string, typeof HTMLElement> {
@@ -25,7 +25,7 @@ export class GridSelectColumn<T = any> extends GridColumn<T> {
   }
 
   /** The options for the select. */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // oxlint-disable-next-line typescript/no-explicit-any
   @property({ type: Array }) options?: Array<{ label: string; value: any }> | string[];
 
   override renderData(item: ListDataSourceDataItem<T>): TemplateResult {

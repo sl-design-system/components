@@ -118,7 +118,7 @@ export class NumberField extends LocaleMixin(TextField) {
   /**
    * The input type is always 'text' for number fields and cannot be changed.
    *
-   * @override
+   * @internal Type is always 'text' for number-field, so don't document.
    */
   @property({ attribute: false })
   override type = 'text' as const;

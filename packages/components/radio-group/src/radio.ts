@@ -45,7 +45,7 @@ const priorAriaHidden = new WeakMap<HTMLElement, string | null>();
  * @slot description - Description text shown below the label.
  * @slot infotip - The slot for the infotip element
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export class Radio<T = any> extends ScopedElementsMixin(LitElement) {
   /** @internal */
   static override shadowRootOptions: ShadowRootInit = {
@@ -100,7 +100,7 @@ export class Radio<T = any> extends ScopedElementsMixin(LitElement) {
     this.#onDescriptionSlotChange();
   });
 
-  // eslint-disable-next-line no-unused-private-class-members
+  // oxlint-disable-next-line no-unused-private-class-members
   #events = new EventsController(this, {
     click: this.#onClick,
     keydown: this.#onKeydown

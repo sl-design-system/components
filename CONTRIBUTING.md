@@ -26,7 +26,7 @@ These are the steps to follow when creating a new component:
 
    When in doubt, copy the files from an existing component and rename accordingly.
 
-   All source code lives in `src`; `package.json` is the only file in the root of the package. Components do not have their own TypeScript, ESLint or stylelint configuration: `packages/components/tsconfig.json`, `packages/components/eslint.config.mjs` and `packages/components/stylelint.config.mjs` cover every component in the monorepo.
+   All source code lives in `src`; `package.json` is the only file in the root of the package. Components do not have their own TypeScript, oxlint or stylelint configuration: `packages/components/tsconfig.json`, the root `.oxlintrc.json` and `packages/components/stylelint.config.mjs` cover every component in the monorepo.
 
 3. Run `yarn install` in the root of the project, so yarn picks up the new workspace. The root `package.json` includes `packages/components/*`, so there is nothing else to register anywhere.
 
@@ -109,7 +109,7 @@ Please run `yarn changeset` locally to create an entry for `CHANGELOG.md` (note 
 
 ## Linting
 
-Linting is done using `eslint` for TypeScript and `stylelint` for CSS. Both are setup in a such a way that they should work automatically if you are using Visual Studio Code (see the recommended extensions in `.vscode/extensions.json`). If you are using a different development environment, it is up to you to correctly setup integration. To lint everything from the command line, run `yarn lint` in the root of the project.
+Linting is done using [`oxlint`](https://oxc.rs/docs/guide/usage/linter.html) for TypeScript (configured in `.oxlintrc.json`, with type-aware rules powered by [`tsrs`](https://github.com/oxc-project/tsrs)) and `stylelint` for CSS. Both are setup in a such a way that they should work automatically if you are using Visual Studio Code (see the recommended extensions in `.vscode/extensions.json`). If you are using a different development environment, it is up to you to correctly setup integration. To lint everything from the command line, run `yarn lint` in the root of the project.
 
 As part of linting, `oxfmt` also runs every time you save a file in vscode. This will format your code according to the project standards.
 

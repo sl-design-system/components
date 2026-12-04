@@ -23,7 +23,7 @@ declare global {
  *
  * @customElement sl-grid-selection-column
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export class GridSelectionColumn<T = any> extends GridColumn<T> {
   /** Counter used to generate unique ids for the hidden row labels. */
   #nextRowLabelId = 0;

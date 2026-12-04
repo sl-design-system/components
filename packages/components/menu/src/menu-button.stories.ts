@@ -405,6 +405,46 @@ export const Switches: Story = {
   }
 };
 
+export const Links: Story = {
+  render: () => {
+    const onSignOut = (event: Event): void => {
+      const menuItem = event.currentTarget as HTMLElement,
+        output = menuItem.closest('.profile-menu-example')?.querySelector('output');
+
+      if (output) {
+        output.textContent = 'Sign out selected';
+      }
+    };
+
+    return html`
+      <p>
+        This profile menu example combines links to Profile and Settings, which open in a new tab,
+        with a Sign out action.
+      </p>
+      <div class="profile-menu-example">
+        <sl-menu-button>
+          <span slot="button">Profile</span>
+          <sl-menu-item
+            href="https://example.com/profile"
+            target="_blank"
+            rel="noopener noreferrer">
+            Profile (opens in a new tab)
+          </sl-menu-item>
+          <sl-menu-item
+            href="https://example.com/settings"
+            target="_blank"
+            rel="noopener noreferrer">
+            Settings (opens in a new tab)
+          </sl-menu-item>
+          <hr />
+          <sl-menu-item @click=${onSignOut}>Sign out</sl-menu-item>
+        </sl-menu-button>
+        <output aria-live="polite"></output>
+      </div>
+    `;
+  }
+};
+
 export const All: Story = {
   render: () => html`
     <style>

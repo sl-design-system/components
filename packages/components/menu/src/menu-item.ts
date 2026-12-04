@@ -21,6 +21,7 @@ import {
   nothing
 } from 'lit';
 import { property, query, state } from 'lit/decorators.js';
+import { ifDefined } from 'lit/directives/if-defined.js';
 import styles from './menu-item.css' with { type: 'css' };
 import { Menu } from './menu.js';
 
@@ -66,18 +67,35 @@ export class MenuItem extends ScopedElementsMixin(LitElement) {
       handler: this.#onKeydown,
       options: { capture: true }
     },
+    focus: {
+      handler: this.#onFocus,
+      options: { capture: true }
+    },
     pointerenter: this.#onPointerenter,
     pointerleave: this.#onPointerleave
   });
 
+  #ariaObserver = new MutationObserver(() => this.#syncLinkAria());
+
+  #restoreFocus = false;
+
   /** Shortcut controller. */
   #shortcut = new ShortcutController(this);
+
+  /** The URL to navigate to. Do not combine with selectable, switch, or a submenu. */
+  @property() href?: string;
+
+  /** The relationship between the current document and the link destination. */
+  @property() rel?: string;
 
   /** @internal Emits the current selected state as a boolean when the user toggles the menu item. */
   @event({ name: 'sl-select' }) selectEvent!: EventEmitter<SlSelectEvent>;
 
   /** Whether this menu item has been selected. */
   @property({ type: Boolean, reflect: true }) selected?: boolean;
+
+  /** Where to open the link. */
+  @property() target?: string;
 
   /** Whether this menu item can be selected. */
   @property({ type: Boolean }) selectable?: boolean;
@@ -114,11 +132,34 @@ export class MenuItem extends ScopedElementsMixin(LitElement) {
     return this.ariaDisabled === 'true';
   }
 
+  get #isLink(): boolean {
+    return typeof this.href === 'string' && !this.selectable && !this.switch && !this.submenu;
+  }
+
   override connectedCallback(): void {
     super.connectedCallback();
 
-    this.role = 'menuitem';
+    this.role = this.#isLink ? 'none' : 'menuitem';
     this.setAttribute('tabindex', '0');
+    this.#ariaObserver.observe(this, { attributes: true });
+    this.#syncLinkAria();
+  }
+
+  override disconnectedCallback(): void {
+    this.#ariaObserver.disconnect();
+
+    super.disconnectedCallback();
+  }
+
+  override willUpdate(changes: PropertyValues<this>): void {
+    super.willUpdate(changes);
+
+    if (
+      this.matches(':focus') &&
+      !!this.renderRoot.querySelector('a[part="wrapper"]') !== this.#isLink
+    ) {
+      this.#restoreFocus = true;
+    }
   }
 
   override updated(changes: PropertyValues<this>): void {
@@ -134,11 +175,26 @@ export class MenuItem extends ScopedElementsMixin(LitElement) {
       }
     }
 
-    if (changes.has('selectable') || changes.has('switch')) {
+    if (
+      changes.has('href') ||
+      changes.has('selectable') ||
+      changes.has('switch') ||
+      changes.has('submenu')
+    ) {
       const selectMode = this.parentElement?.matches('[selects="single"]')
         ? 'menuitemradio'
         : 'menuitemcheckbox';
-      this.role = this.switch ? 'menuitemcheckbox' : this.selectable ? selectMode : 'menuitem';
+      this.role = this.#isLink
+        ? 'none'
+        : this.switch
+          ? 'menuitemcheckbox'
+          : this.selectable
+            ? selectMode
+            : 'menuitem';
+
+      if (typeof this.href === 'string' && !this.#isLink) {
+        console.warn('A menu item link cannot be selectable, a switch, or have a submenu.', this);
+      }
     }
 
     if (changes.has('selectable') || changes.has('switch') || changes.has('selected')) {
@@ -160,46 +216,119 @@ export class MenuItem extends ScopedElementsMixin(LitElement) {
         this.wrapper?.removeAttribute('aria-controls');
       }
     }
+
+    this.#syncLinkAria();
+
+    if (this.#restoreFocus) {
+      this.#restoreFocus = false;
+      this.focus();
+    }
   }
 
   override render(): TemplateResult {
+    const content = html`
+      ${
+        this.switch
+          ? html`
+              <sl-switch
+                aria-hidden="true"
+                ?checked=${this.selected}
+                @sl-change=${this.#onSwitchChange}
+                ?disabled=${this.#disabled}
+                reverse
+                size="sm"
+                tabindex="-1"
+                ><slot></slot
+              ></sl-switch>
+            `
+          : html`
+              ${this.selectable && this.selected ? html`<sl-icon name="check"></sl-icon>` : nothing}
+              <slot></slot>
+              ${
+                this.shortcut
+                  ? html`
+                      <kbd aria-hidden="true">${this.#shortcut.renderAsLabel(this.shortcut)}</kbd>
+                    `
+                  : nothing
+              }
+              ${this.submenu ? html`<sl-icon name="chevron-right"></sl-icon>` : nothing}
+            `
+      }
+    `;
+
     return html`
       <div @pointermove=${this.#onPointermove} class="container">
         <div aria-hidden="true" class="safe-triangle"></div>
-        <div part="wrapper">
-          ${
-            this.switch
-              ? html`
-                  <sl-switch
-                    aria-hidden="true"
-                    ?checked=${this.selected}
-                    @sl-change=${this.#onSwitchChange}
-                    ?disabled=${this.#disabled}
-                    reverse
-                    size="sm"
-                    tabindex="-1"
-                    ><slot></slot
-                  ></sl-switch>
-                `
-              : html`
-                  ${this.selectable && this.selected ? html`<sl-icon name="check"></sl-icon>` : nothing}
-                  <slot></slot>
-                  ${
-                    this.shortcut
-                      ? html`
-                          <kbd aria-hidden="true"
-                            >${this.#shortcut.renderAsLabel(this.shortcut)}</kbd
-                          >
-                        `
-                      : nothing
-                  }
-                  ${this.submenu ? html`<sl-icon name="chevron-right"></sl-icon>` : nothing}
-                `
-          }
-        </div>
+        ${
+          this.#isLink
+            ? html`
+                <a
+                  href=${this.href!}
+                  target=${ifDefined(this.target)}
+                  rel=${ifDefined(this.rel)}
+                  part="wrapper"
+                  role="menuitem"
+                  tabindex="-1"
+                  >${content}</a
+                >
+              `
+            : html`<div part="wrapper">${content}</div>`
+        }
       </div>
       <slot @slotchange=${this.#onSubmenuChange} name="submenu"></slot>
     `;
+  }
+
+  override click(): void {
+    const link = this.renderRoot?.querySelector<HTMLAnchorElement>('a[part="wrapper"]');
+
+    if (link) {
+      link.click();
+    } else {
+      super.click();
+    }
+  }
+
+  override focus(options?: FocusOptions): void {
+    const link = this.renderRoot?.querySelector<HTMLAnchorElement>('a[part="wrapper"]');
+
+    if (link) {
+      link.focus(options);
+    } else {
+      super.focus(options);
+    }
+  }
+
+  #syncLinkAria(): void {
+    const link = this.renderRoot?.querySelector<HTMLAnchorElement>('a[part="wrapper"]');
+
+    if (!link) {
+      return;
+    }
+
+    for (const name of link.getAttributeNames()) {
+      if (name.startsWith('aria-') && !this.hasAttribute(name)) {
+        link.removeAttribute(name);
+      }
+    }
+    for (const name of this.getAttributeNames()) {
+      if (name.startsWith('aria-')) {
+        link.setAttribute(name, this.getAttribute(name)!);
+      }
+    }
+
+    link.ariaLabelledByElements = this.ariaLabelledByElements;
+    link.ariaDescribedByElements = this.ariaDescribedByElements;
+    link.ariaControlsElements = this.ariaControlsElements;
+    link.ariaDetailsElements = this.ariaDetailsElements;
+    link.ariaOwnsElements = this.ariaOwnsElements;
+    link.ariaActiveDescendantElement = this.ariaActiveDescendantElement;
+  }
+
+  #onFocus(event: FocusEvent): void {
+    if (event.composedPath()[0] === this && this.#isLink) {
+      this.focus();
+    }
   }
 
   #onClick(event: Event): void {
@@ -253,6 +382,10 @@ export class MenuItem extends ScopedElementsMixin(LitElement) {
         event.stopImmediatePropagation();
       }
 
+      return;
+    }
+
+    if (event.key === 'Enter' && this.#isLink) {
       return;
     }
 

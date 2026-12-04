@@ -33,6 +33,27 @@ describe('sl-menu-button', () => {
     await expect.poll(() => el.querySelector('hr')?.getAttribute('aria-hidden')).toBe('true');
   });
 
+  it('should navigate between link and action items with arrow keys', async () => {
+    el = await fixture(html`
+      <sl-menu-button>
+        <span slot="button">Profile</span>
+        <sl-menu-item href="#profile">Profile</sl-menu-item>
+        <sl-menu-item>Sign out</sl-menu-item>
+      </sl-menu-button>
+    `);
+
+    const items = el.querySelectorAll('sl-menu-item'),
+      link = items[0].renderRoot.querySelector('a')!;
+    button = el.renderRoot.querySelector('sl-button') as Button;
+    button.click();
+
+    await expect.poll(() => items[0].shadowRoot?.activeElement).toBe(link);
+    await userEvent.keyboard('{ArrowDown}');
+    expect(document.activeElement).to.equal(items[1]);
+    await userEvent.keyboard('{ArrowUp}');
+    expect(items[0].shadowRoot?.activeElement).to.equal(link);
+  });
+
   describe('defaults', () => {
     beforeEach(async () => {
       el = await fixture(html`

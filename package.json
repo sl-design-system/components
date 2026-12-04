@@ -224,7 +224,9 @@
         ".oxlintrc.json",
         "packages/components/**/*.ts",
         "packages/components/**/tsconfig*.json",
-        "tools/eslint-plugin-slds/lib/**/*.js"
+        "tools/eslint-plugin-slds/lib/**/*.js",
+        "tsconfig.base.json",
+        "vite-env.d.ts"
       ],
       "output": []
     },
@@ -333,8 +335,8 @@
   "devDependencies": {
     "@af-utils/scrollend-polyfill": "^0.0.14",
     "@axe-core/playwright": "^4.12.1",
-    "@changesets/cli": "^3.0.1",
-    "@changesets/get-github-info": "^1.0.0",
+    "@changesets/cli": "^2.31.1",
+    "@changesets/get-github-info": "^0.8.0",
     "@custom-elements-manifest/analyzer": "^0.11.0",
     "@faker-js/faker": "^10.5.0",
     "@lit/localize-tools": "^0.8.2",

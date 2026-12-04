@@ -54,6 +54,24 @@ describe('doc-nav-item', () => {
     });
   });
 
+  describe('anchor styles', () => {
+    it('should add the anchor styles to the document only once', async () => {
+      await fixture(html`
+        <div>
+          <doc-nav-item heading="One" href="/one/"></doc-nav-item>
+          <doc-nav-item heading="Two" href="/two/"></doc-nav-item>
+        </div>
+      `);
+
+      const styles = Array.from(document.head.querySelectorAll('style')).filter(style =>
+        style.textContent?.includes('anchor-name: --active')
+      );
+
+      expect(styles).to.have.length(1);
+      expect(el.querySelector('style')).not.to.exist;
+    });
+  });
+
   describe('leaf item', () => {
     beforeEach(async () => {
       el = await fixture(html`<doc-nav-item heading="Home" href="/"></doc-nav-item>`);

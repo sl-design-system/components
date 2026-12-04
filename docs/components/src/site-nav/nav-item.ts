@@ -11,6 +11,19 @@ import styles from './nav-item.css' with { type: 'css' };
 
 Icon.register(faChevronRight);
 
+/** Anchors the active indicator of an expanded item to its active child item. */
+const ANCHOR_STYLES = `
+  doc-nav-item:has(> doc-nav-item[active])::part(active) {
+    position-anchor: --active;
+  }
+  doc-nav-item > doc-nav-item[active]::part(leaf) {
+    anchor-name: --active;
+  }
+`;
+
+/** The document and shadow roots that already have the anchor styles. */
+const styledRoots = new WeakSet<Node>();
+
 export class NavItem extends ScopedElementsMixin(LitElement) {
   /** @internal */
   static get scopedElements(): ScopedElementsMap {
@@ -48,16 +61,7 @@ export class NavItem extends ScopedElementsMixin(LitElement) {
 
     this.setAttribute('role', 'treeitem');
 
-    const style = document.createElement('style');
-    style.innerText = `
-      doc-nav-item:has(> doc-nav-item[active])::part(active) {
-        position-anchor: --active;
-      }
-      doc-nav-item > doc-nav-item[active]::part(leaf) {
-        anchor-name: --active;
-      }
-    `;
-    this.append(style);
+    this.#addAnchorStyles();
 
     // Compute nesting level by counting ancestor nav-item elements
     let level = 0,
@@ -117,6 +121,28 @@ export class NavItem extends ScopedElementsMixin(LitElement) {
       </a>
       <slot @slotchange=${this.#onSlotChange}></slot>
     `;
+  }
+
+  /**
+   * Adds the styles that anchor the active indicator to the active item, once per document or
+   * shadow root: they style across nav items, so they can't live in the shadow DOM of one item.
+   */
+  #addAnchorStyles(): void {
+    const root = this.getRootNode();
+    if (styledRoots.has(root)) {
+      return;
+    }
+
+    const style = document.createElement('style');
+    style.textContent = ANCHOR_STYLES;
+
+    if (root instanceof ShadowRoot) {
+      root.append(style);
+    } else {
+      document.head.append(style);
+    }
+
+    styledRoots.add(root);
   }
 
   #onSlotChange(event: Event & { target: HTMLSlotElement }): void {

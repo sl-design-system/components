@@ -15,14 +15,19 @@ export class SiteNav extends LitElement {
 
     this.addEventListener('keydown', this.#onKeydown);
 
-    navigation.addEventListener('navigate', this.#onNavigate);
+    // The Navigation API isn't in every browser; without it, links do full page loads
+    if ('navigation' in window) {
+      navigation.addEventListener('navigate', this.#onNavigate);
+    }
 
     // Set up roving tabindex after children are parsed
     requestAnimationFrame(() => this.#initTabIndex());
   }
 
   override disconnectedCallback(): void {
-    navigation.removeEventListener('navigate', this.#onNavigate);
+    if ('navigation' in window) {
+      navigation.removeEventListener('navigate', this.#onNavigate);
+    }
     this.removeEventListener('keydown', this.#onKeydown);
 
     super.disconnectedCallback();

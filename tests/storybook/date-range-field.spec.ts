@@ -33,3 +33,54 @@ test('switches date segment labels and empty values back to English', async ({ p
   await expect(preview.locator('html')).toHaveAttribute('lang', 'en-GB');
   await expectSegments(['Start date', 'End date'], ['Day', 'Month', 'Year'], 'Empty');
 });
+
+test('shows the full outside focus ring on calendar navigation', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/iframe.html?id=form-date-range-field--selected-range&globals=locale:en-GB');
+  await page.getByRole('button', { name: 'Select date range', exact: true }).click();
+
+  const picker = page.getByRole('dialog');
+
+  for (const [openView, navigation] of [
+    [undefined, /^(Previous|Next) month,/],
+    [/change month$/i, /^(Previous|Next) year,/],
+    [/change year$/i, /^Go (back|forward) \d+ years$/]
+  ] as const) {
+    if (openView) {
+      await picker.getByRole('button', { name: openView }).click();
+    }
+
+    const arrows = picker.getByRole('button', { name: navigation });
+    await expect(arrows).toHaveCount(2);
+    await page.keyboard.press('Tab');
+
+    for (const arrow of await arrows.all()) {
+      await arrow.focus();
+      const { clearance, focusVisible, offset, width } = await arrow.evaluate(button => {
+        const dialog = document
+            .querySelector('sl-date-range-field')!
+            .shadowRoot!.querySelector('dialog')!,
+          panel = dialog.getBoundingClientRect(),
+          bounds = button.getBoundingClientRect(),
+          style = getComputedStyle(button),
+          panelStyle = getComputedStyle(dialog);
+
+        return {
+          clearance: Math.min(
+            bounds.top - panel.top - parseFloat(panelStyle.borderTopWidth),
+            bounds.left - panel.left - parseFloat(panelStyle.borderLeftWidth),
+            panel.right - bounds.right - parseFloat(panelStyle.borderRightWidth)
+          ),
+          focusVisible: button.matches(':focus-visible'),
+          offset: parseFloat(style.outlineOffset),
+          width: parseFloat(style.outlineWidth)
+        };
+      });
+
+      expect(focusVisible).toBe(true);
+      expect(width).toBeGreaterThan(0);
+      expect(offset).toBeGreaterThan(0);
+      expect(offset + width).toBeLessThanOrEqual(clearance);
+    }
+  }
+});

@@ -51,6 +51,10 @@ header {
   header {
     margin-block-end: 0;
 
+    sl-button::part(button) {
+      outline-offset: var(--sl-size-010);
+    }
+
     > .current-year {
       align-self: start;
       font: var(--_calendar-control-font);

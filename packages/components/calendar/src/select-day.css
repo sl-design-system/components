@@ -36,6 +36,11 @@
   --_weekday-padding-block: var(--sl-size-075);
   --_week-number-column-size: var(--sl-size-450);
 
+  header sl-button::part(button) {
+    /* The 2px ring and 1px gap fit the picker's 3px clearance. */
+    outline-offset: var(--sl-size-010);
+  }
+
   .arrows sl-button::part(button) {
     block-size: var(--sl-size-500);
   }

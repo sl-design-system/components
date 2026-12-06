@@ -53,6 +53,7 @@ header {
 
   .arrows sl-button::part(button) {
     block-size: var(--sl-size-500);
+    outline-offset: var(--sl-size-010);
   }
 
   table {

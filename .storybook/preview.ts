@@ -106,17 +106,19 @@ const customViewports = {
 
 const preview: Preview = {
   decorators: [
-    (story, { globals: { locale = sourceLocale } }) => {
-      document.documentElement.lang = locale;
+    (story, { globals: { locale: selectedLocale } }) => {
+      const locale = typeof selectedLocale === 'string' ? selectedLocale : sourceLocale,
+        [language] = locale.split('-'),
+        translationLocale =
+          targetLocales.find(code => code === locale) ??
+          targetLocales.find(code => code === language) ??
+          sourceLocale;
 
-      try {
-        // Try and set the @lit/localize locale; will throw an error if the
-        // locale is not available. Ignore those errors since the locale can
-        // still be valid for components that use the Intl APIs.
-        void setLocale(locale);
-      } catch {
-        // empty
-      }
+      // Intl formatting uses the regional locale, even when messages share a language bundle.
+      document.documentElement.lang = locale;
+      void setLocale(translationLocale).catch(error => {
+        console.error(`Failed to load Storybook translations for ${translationLocale}.`, error);
+      });
 
       return story();
     },

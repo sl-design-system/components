@@ -3,13 +3,12 @@ import '@sl-design-system/announcer/register.js';
 import { type Calendar, type MonthView } from '@sl-design-system/calendar';
 import '@sl-design-system/calendar/register.js';
 import { type DateInput } from '@sl-design-system/date-field';
-import { type Label } from '@sl-design-system/form';
 import '@sl-design-system/form/register.js';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
 import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { DateRangeField } from './date-range-field.js';
+import { type DateRangeField } from './date-range-field.js';
 import './register.js';
 
 const month = new Date(2026, 2, 14);
@@ -94,7 +93,7 @@ describe('sl-date-range-field', () => {
     const field = await fixture<DateRangeField>(html`<sl-date-range-field></sl-date-range-field>`),
       start = page.getByRole('group', { name: 'Start date' }).getByRole('spinbutton').first(),
       end = page.getByRole('group', { name: 'End date' }).getByRole('spinbutton').first(),
-      change = vi.fn();
+      change = vi.fn<(event: Event) => void>();
 
     field.addEventListener('sl-change', change);
     paste(start.element(), '2026-03-14');
@@ -122,7 +121,7 @@ describe('sl-date-range-field', () => {
       field = wrapper.querySelector<DateRangeField>('sl-date-range-field')!,
       globalAnnouncer = wrapper.querySelector('sl-announcer')!,
       button = pickerButton(),
-      change = vi.fn();
+      change = vi.fn<(event: Event) => void>();
 
     field.addEventListener('sl-change', change);
     await button.click();
@@ -345,7 +344,7 @@ describe('sl-date-range-field', () => {
           .month=${month}></sl-date-range-field>
       `),
       button = pickerButton(),
-      change = vi.fn();
+      change = vi.fn<(event: Event) => void>();
 
     field.addEventListener('sl-change', change);
     await button.click();
@@ -371,7 +370,7 @@ describe('sl-date-range-field', () => {
   });
 
   it('should only close the picker for slotted actions that have hide-picker', async () => {
-    const onAction = vi.fn();
+    const onAction = vi.fn<(event: MouseEvent) => void>();
 
     await fixture(html`
       <sl-date-range-field number-of-months="1" .month=${month}>
@@ -445,25 +444,20 @@ describe('sl-date-range-field', () => {
     expect(calendar.rangeStart).to.equalDate(new Date(2026, 2, 20));
   });
 
-  it('should ask its label for the subtle emphasis under any tag name', async () => {
-    class BookingRangeField extends DateRangeField {}
-
-    customElements.define('booking-range-field', BookingRangeField);
-
-    const el = await fixture(html`
-      <div>
-        <sl-form-field label="Booking dates">
-          <sl-date-range-field></sl-date-range-field>
-        </sl-form-field>
-        <sl-form-field label="Stay">
-          <booking-range-field></booking-range-field>
-        </sl-form-field>
-      </div>
+  it('should use the form label’s default semibold weight', async () => {
+    const formField = await fixture(html`
+      <sl-form-field label="Booking dates">
+        <sl-date-range-field></sl-date-range-field>
+      </sl-form-field>
     `);
 
     await expect
-      .poll(() => Array.from(el.querySelectorAll<Label>('sl-label')).map(label => label.emphasis))
-      .toEqual(['subtle', 'subtle']);
+      .poll(() => {
+        const label = formField.querySelector('sl-label label');
+
+        return label && getComputedStyle(label).fontWeight;
+      })
+      .toBe('600');
   });
 
   it('should tint the dates on hover, but not while the calendar button is hovered', async () => {
@@ -504,7 +498,7 @@ describe('sl-date-range-field', () => {
       `),
       calendar = field.querySelector<Calendar>('sl-calendar')!,
       button = page.getByRole('button', { name: 'Select date range' }),
-      change = vi.fn();
+      change = vi.fn<(event: Event) => void>();
 
     field.addEventListener('sl-change', change);
     await button.click();

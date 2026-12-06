@@ -196,6 +196,7 @@ export class Calendar extends LocaleMixin(ScopedElementsMixin(LitElement)) {
         @sl-select=${this.#onSelect}
         @sl-toggle=${this.#onToggleMonthYear}
         ?autofocus=${this.view === 'day'}
+        ?data-range=${this.mode === 'range'}
         ?inert=${this.view !== 'day'}
         ?readonly=${this.readonly}
         ?show-today=${this.showToday}
@@ -223,6 +224,7 @@ export class Calendar extends LocaleMixin(ScopedElementsMixin(LitElement)) {
             <sl-select-month
               @sl-select=${this.#onSelectMonth}
               @sl-toggle=${this.#onToggleMonthYear}
+              ?data-range=${this.mode === 'range'}
               ?show-current=${this.showToday}
               .selected=${this.mode === 'range' ? undefined : this.selected}
               .range=${this.mode === 'range' ? this.range : undefined}
@@ -238,6 +240,7 @@ export class Calendar extends LocaleMixin(ScopedElementsMixin(LitElement)) {
           () => html`
             <sl-select-year
               @sl-select=${this.#onSelectYear}
+              ?data-range=${this.mode === 'range'}
               ?show-current=${this.showToday}
               .selected=${this.mode === 'range' ? undefined : this.selected}
               .range=${this.mode === 'range' ? this.range : undefined}

@@ -385,6 +385,26 @@ describe('sl-calendar', () => {
   });
 
   describe('header alignment', () => {
+    it('should keep the range calendar height when changing between day, month and year views', async () => {
+      el = await fixture(html` <sl-calendar mode="range" number-of-months="2"></sl-calendar> `);
+
+      for (const view of ['day', 'month', 'year'] as const) {
+        el.view = view;
+        await el.updateComplete;
+
+        const selector = el.renderRoot.querySelector<SelectDay | SelectMonth | SelectYear>(
+          `sl-select-${view}`
+        )!;
+        await selector.updateComplete;
+        const header = selector.renderRoot.querySelector('header')!;
+
+        await vi.waitFor(() => {
+          expect(header.getBoundingClientRect().height).to.equal(44);
+          expect(el.getBoundingClientRect().height).to.equal(282);
+        });
+      }
+    });
+
     it('should keep header controls aligned across views with 1 months', async () => {
       el = await fixture(html` <sl-calendar locale="en-GB" number-of-months="1"></sl-calendar> `);
       await document.fonts.ready;

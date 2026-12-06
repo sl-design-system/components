@@ -13,7 +13,7 @@ import {
   DateInput,
   type SlDateInputEvent
 } from '@sl-design-system/date-field';
-import { FormControlMixin, type LabelEmphasis } from '@sl-design-system/form';
+import { FormControlMixin } from '@sl-design-system/form';
 import { Icon } from '@sl-design-system/icon';
 import { type EventEmitter, EventsController, event } from '@sl-design-system/shared';
 import { dateConverter, dateListConverter } from '@sl-design-system/shared/converters.js';
@@ -168,9 +168,6 @@ export class DateRangeField extends LocaleMixin(
 
   /** Dates with an indicator in the calendar. */
   @property({ attribute: false }) indicatorDates?: Calendar['indicatorDates'];
-
-  /** @internal Makes the `<sl-label>` of this field use a regular font weight. */
-  readonly labelEmphasis: LabelEmphasis = 'subtle';
 
   /** The latest selectable date. */
   @property({ converter: dateConverter }) max?: Date;

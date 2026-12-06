@@ -44,6 +44,35 @@ header {
   }
 }
 
+:host([data-range]) {
+  gap: 0;
+  padding-block-end: 0;
+
+  header {
+    margin-block-end: 0;
+
+    > .current-year {
+      align-self: start;
+      font: var(--_calendar-control-font);
+      letter-spacing: var(--_calendar-control-letter-spacing);
+
+      &::part(button) {
+        letter-spacing: inherit;
+      }
+    }
+  }
+
+  .arrows sl-button::part(button) {
+    block-size: var(--sl-size-500);
+  }
+
+  table {
+    block-size: var(--_calendar-picker-grid-height);
+    border-spacing: 0;
+    box-sizing: border-box;
+  }
+}
+
 .following-year-label {
   color: var(--sl-color-foreground-subtlest);
   font-weight: var(--sl-text-new-typeset-fontWeight-semiBold);
@@ -106,7 +135,7 @@ button {
   border: 0;
   border-radius: var(--sl-size-borderRadius-default);
   box-sizing: border-box;
-  color: var(--sl-color-foreground-plain);
+  color: var(--_calendar-date-color, var(--sl-color-foreground-plain));
   cursor: pointer;
   display: inline-flex;
   font: inherit;

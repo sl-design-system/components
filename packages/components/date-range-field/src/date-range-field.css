@@ -145,11 +145,18 @@ sl-field-button {
 }
 
 sl-button-bar {
+  font: var(--sl-typography-label-lg-bold-fontWeight) var(--sl-typography-label-lg-bold-fontSize) /
+    var(--sl-typography-label-lg-bold-lineHeight) var(--sl-typography-label-lg-bold-fontFamily);
   gap: var(--sl-size-300);
+  letter-spacing: var(--sl-typography-label-lg-bold-letterSpacing);
   padding-block: var(--sl-size-025);
   padding-inline: var(--sl-size-050) var(--sl-size-025);
 }
 
 sl-button {
   margin-inline-start: auto;
+
+  &::part(button) {
+    letter-spacing: inherit;
+  }
 }

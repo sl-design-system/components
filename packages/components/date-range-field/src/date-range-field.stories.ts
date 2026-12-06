@@ -114,6 +114,7 @@ export const ExtraControls: Story = {
         const calendar = calendarOf(event);
 
         if (calendar) {
+          calendar.rangeStart = undefined;
           calendar.range = undefined;
         }
       };

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   getDateFormat,
   getDateTemplate,
@@ -140,6 +140,18 @@ describe('date-field utils', () => {
       expect(getDateUnitName('fr-FR', 'day')).to.equal('Jour');
       expect(getDateUnitName('fr-FR', 'month')).to.equal('Mois');
       expect(getDateUnitName('fr-FR', 'year')).to.equal('An');
+    });
+
+    it('should localize date units when Intl.DurationFormat is unavailable', () => {
+      vi.stubGlobal('Intl', { DisplayNames: Intl.DisplayNames });
+
+      try {
+        expect(getDateUnitName('pl', 'day')).to.equal('Dzień');
+        expect(getDateUnitName('pl', 'month')).to.equal('Miesiąc');
+        expect(getDateUnitName('pl', 'year')).to.equal('Rok');
+      } finally {
+        vi.unstubAllGlobals();
+      }
     });
   });
 

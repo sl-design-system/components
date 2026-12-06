@@ -440,13 +440,14 @@ describe('sl-search-field', () => {
       );
     });
 
-    it('shows a heading above the suggestions and the status message in one container', async () => {
+    it('should keep the heading and content aligned across the suggestion states', async () => {
       const container = () => el.renderRoot.querySelector<HTMLSlotElement>('.suggestions')!,
         heading = () => el.querySelector<HTMLElement>('.sl-suggestions-heading')!,
         message = () => el.querySelector<HTMLElement>('[slot="suggestions"][role="status"]')!;
 
       expect(container().hidden).to.be.true;
 
+      el.suggestions = ['García'];
       await userEvent.type(el.input, 'Gar');
       await el.updateComplete;
 
@@ -457,15 +458,33 @@ describe('sl-search-field', () => {
         list().getBoundingClientRect().top
       );
 
-      el.suggestions = [];
-      await el.updateComplete;
+      const optionText = options()[0].shadowRoot!.querySelector('[part="wrapper"]')!,
+        optionPosition = optionText.getBoundingClientRect(),
+        headingInset = getComputedStyle(heading()).paddingInlineStart,
+        panelHeight = container().getBoundingClientRect().height;
 
-      expect(container().hidden).to.be.false;
-      expect(list().hidden).to.be.true;
-      expect(message().textContent).to.equal('No suggested searches');
-      expect(getComputedStyle(message()).paddingInlineStart).to.equal(
-        getComputedStyle(heading()).paddingInlineStart
-      );
+      el.suggestions = [];
+
+      for (const [loading, unavailable, text] of [
+        [false, false, 'No suggested searches'],
+        [true, false, 'Finding suggestions…'],
+        [false, true, 'Suggestions unavailable']
+      ] as const) {
+        el.loading = loading;
+        el.unavailable = unavailable;
+        await el.updateComplete;
+
+        const bounds = message().getBoundingClientRect(),
+          style = getComputedStyle(message());
+
+        expect(container().hidden).to.be.false;
+        expect(list().hidden).to.be.true;
+        expect(message().textContent).to.equal(text);
+        expect(getComputedStyle(heading()).paddingInlineStart).to.equal(headingInset);
+        expect(bounds.left + parseFloat(style.paddingLeft)).to.be.closeTo(optionPosition.left, 0.1);
+        expect(bounds.top + parseFloat(style.paddingTop)).to.be.closeTo(optionPosition.top, 0.1);
+        expect(container().getBoundingClientRect().height).to.be.closeTo(panelHeight, 0.1);
+      }
 
       await userEvent.keyboard('{Escape}');
       await el.updateComplete;

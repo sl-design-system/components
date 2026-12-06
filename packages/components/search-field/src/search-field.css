@@ -165,16 +165,17 @@ button {
   display: none;
 }
 
-.suggestions::slotted(.sl-suggestions-heading) {
+.suggestions::slotted(.sl-suggestions-heading),
+.suggestions::slotted([role='status']) {
   color: var(--sl-color-foreground-subtlest);
+  padding-inline: var(--sl-size-200);
+}
+
+.suggestions::slotted(.sl-suggestions-heading) {
   font-size: var(--sl-text-new-body-sm-fontSize);
   font-weight: var(--sl-text-new-typeset-fontWeight-semiBold);
   line-height: var(--sl-text-new-body-sm-lineHeight);
-  padding: var(--sl-size-100) var(--sl-size-100) 0;
-}
-
-.suggestions.has-options::slotted(.sl-suggestions-heading) {
-  padding-inline: var(--sl-size-200);
+  padding-block-start: var(--sl-size-100);
 }
 
 .suggestions::slotted(sl-listbox) {
@@ -187,8 +188,12 @@ button {
 }
 
 .suggestions::slotted([role='status']) {
+  /* Match the combined block padding of the listbox and a suggestion row. */
+  padding-block: calc(var(--sl-size-100) + var(--sl-size-075));
+}
+
+.suggestions::slotted([role='status'][data-unavailable]) {
   color: var(--sl-color-foreground-plain);
-  padding: var(--sl-size-100);
 }
 
 .input-wrapper {

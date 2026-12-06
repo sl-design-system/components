@@ -1,3 +1,7 @@
+:host(:not(:first-child)) {
+  margin-block-start: 0;
+}
+
 /* Suggested searches have no checkmark; an exact match is only exposed through aria-selected. */
 sl-icon {
   display: none;

@@ -378,7 +378,7 @@ export class SearchField extends TextField {
     this.#listbox!.hidden = !hasOptions;
     this.#listbox!.tabIndex = hasOptions ? 0 : -1;
     this.#message!.hidden = !showList || hasOptions;
-    container?.classList.toggle('has-options', hasOptions);
+    this.#message!.toggleAttribute('data-unavailable', this.unavailable && !this.loading);
     container?.toggleAttribute('hidden', this.#listbox!.hidden && this.#message!.hidden);
 
     if (hasOptions) {

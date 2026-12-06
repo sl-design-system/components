@@ -1,4 +1,3 @@
-// eslint-disable-next-line import/order
 import '@webcomponents/scoped-custom-element-registry/scoped-custom-element-registry.min.js';
 import { configureLocalization } from '@lit/localize';
 import '@sl-design-system/announcer/register.js';
@@ -9,7 +8,7 @@ import { themes, updateTheme } from './themes.js';
 
 // Load the CSS Anchor Positioning polyfill if needed
 if (!('anchorName' in document.documentElement.style)) {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access
+  // oxlint-disable-next-line typescript/no-explicit-any, typescript/no-unsafe-member-access
   (window as any).ANCHOR_POSITIONING_POLYFILL_OPTIONS = {
     positionAreaContainingBlock: false
   };
@@ -121,8 +120,16 @@ const preview: Preview = {
 
       return story();
     },
-    (story, { globals: { userGroup = 'superuser' } }) => {
+    (story, { globals: { userGroup = 'poweruser' } }) => {
       document.querySelector('body')?.setAttribute('data-User-Group', userGroup);
+
+      return story();
+    },
+    (story, { globals }) => {
+      document.body.setAttribute(
+        'data-density',
+        (globals.density as string | undefined) ?? 'default'
+      );
 
       return story();
     },
@@ -172,7 +179,7 @@ const preview: Preview = {
     },
     userGroup: {
       name: 'Target Group',
-      defaultValue: 'superuser',
+      defaultValue: 'poweruser',
       toolbar: {
         dynamicTitle: true,
         icon: 'users',
@@ -180,7 +187,20 @@ const preview: Preview = {
           { value: 'early', title: 'Early (Draft)' },
           { value: 'developing', title: 'Developing (Draft)' },
           { value: 'advanced', title: 'Advanced (Draft)' },
-          { value: 'superuser', title: 'Superuser' }
+          { value: 'poweruser', title: 'Poweruser' }
+        ]
+      }
+    },
+    density: {
+      name: 'Density',
+      defaultValue: 'default',
+      toolbar: {
+        dynamicTitle: true,
+        icon: 'menu',
+        items: [
+          { value: 'compact', title: 'Compact density' },
+          { value: 'default', title: 'Default density' },
+          { value: 'relaxed', title: 'Relaxed density' }
         ]
       }
     },

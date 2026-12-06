@@ -19,7 +19,7 @@ declare global {
  * a path to a value in the data item. If the value at that path is truthy, the row will be
  * draggable. If the value is falsy, the row will not be draggable.
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export class GridDragHandleColumn<T = any> extends GridColumn<T> {
   /** @internal */
   override get baseScopedElements(): Record<string, typeof HTMLElement> {

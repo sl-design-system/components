@@ -397,7 +397,7 @@ describe('sl-switch', () => {
       expect(switchInput).not.to.have.attribute('aria-labelledby', 'label');
     });
 
-    it('should label the input when the switch re-projects content via a forwarded named slot', async () => {
+    it('should label the input when the switch re-projects content via forwarded named and default slots', async () => {
       // Create a wrapper component that forwards its named slot to the switch
       class WrapperElement extends LitElement {
         override render(): TemplateResult {
@@ -1181,7 +1181,7 @@ describe('sl-switch', () => {
       expect(el.onFormControl).to.have.been.calledOnce;
     });
 
-    it('should focus the switch when the label is clicked', async () => {
+    it('should check the switch when the label is clicked', async () => {
       const control = el.renderRoot.querySelector('sl-switch'),
         label = el.renderRoot.querySelector('label');
 

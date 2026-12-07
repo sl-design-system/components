@@ -55,8 +55,11 @@ export class SiteNav extends LitElement {
       return;
     }
 
-    // Capture old active item before removing
-    const oldActiveItem = this.querySelector<NavItem>('doc-nav-item[active]');
+    // Capture old active item before removing; a group whose heading links to a page (such as
+    // Design tokens) can be the active item too
+    const oldActiveItem = this.querySelector<NavItem | NavGroup>(
+      'doc-nav-item[active], doc-nav-group[href][active]'
+    );
 
     // Remove the active state from the currently active item, if any
     oldActiveItem?.removeAttribute('active');
@@ -67,7 +70,9 @@ export class SiteNav extends LitElement {
       destinationPath = new URL(event.destination.url).pathname.replace(/\/$/, ''),
       activeItem =
         clickedItem ??
-        Array.from(this.querySelectorAll<NavItem>('doc-nav-item')).find(
+        Array.from(
+          this.querySelectorAll<NavItem | NavGroup>('doc-nav-item, doc-nav-group[href]')
+        ).find(
           item =>
             item.href &&
             new URL(item.href, location.href).pathname.replace(/\/$/, '') === destinationPath
@@ -130,7 +135,10 @@ export class SiteNav extends LitElement {
     });
   };
 
-  async #updateNavTree(oldActiveItem: NavItem | null, activeItem: Element | null): Promise<void> {
+  async #updateNavTree(
+    oldActiveItem: NavItem | NavGroup | null,
+    activeItem: Element | null
+  ): Promise<void> {
     const newAncestors = new Set<Element>();
     let p: Element | null = activeItem?.parentElement ?? null;
     while (p) {
@@ -138,7 +146,9 @@ export class SiteNav extends LitElement {
       p = p.parentElement;
     }
 
-    let oldParent: Element | null = oldActiveItem?.parentElement ?? null;
+    // Start at the old active item itself, so a category or group that was open because it was the
+    // active page closes again when the new page is outside it
+    let oldParent: Element | null = oldActiveItem === activeItem ? null : (oldActiveItem ?? null);
     while (oldParent) {
       if (!newAncestors.has(oldParent)) {
         if (oldParent instanceof NavItem && oldParent.expandable) {
@@ -154,6 +164,8 @@ export class SiteNav extends LitElement {
     // navigating to a category page also reveals its children.
     if (activeItem instanceof NavItem && activeItem.expandable) {
       activeItem.open = true;
+    } else if (activeItem instanceof NavGroup) {
+      activeItem.collapsed = false;
     }
 
     let parent: Element | null = activeItem?.parentElement ?? null;

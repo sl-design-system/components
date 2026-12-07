@@ -115,7 +115,7 @@
         </dl>
         {% endif %}
       </td>
-      <td class="reflects">{% if item.reflects %}<sl-icon name="check" aria-label="Reflects"></sl-icon>{% else %}<span aria-label="Does not reflect">—</span>{% endif %}</td>
+      <td class="reflects">{% if item.reflects %}<sl-icon name="check" label="Reflects"></sl-icon>{% else %}<span aria-hidden="true">—</span><span class="visually-hidden">Does not reflect</span>{% endif %}</td>
     </tr>
     {% endfor %}
   </tbody>

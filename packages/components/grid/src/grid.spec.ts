@@ -1937,12 +1937,12 @@ describe('sl-grid', () => {
     it('should name the row selection checkbox using the row label', async () => {
       el = await fixture(html`
         <sl-grid
-          .dataSource=${new ArrayListDataSource<Student>([
+          .dataSource=${new ArrayListDataSource<Person>([
             { firstName: 'John', lastName: 'Doe' },
             { firstName: 'Jane', lastName: 'Smith' }
           ])}>
           <sl-grid-selection-column
-            .formControlLabel=${(s: Student) => `${s.firstName} ${s.lastName}`}></sl-grid-selection-column>
+            .formControlLabel=${(s: Person) => `${s.firstName} ${s.lastName}`}></sl-grid-selection-column>
           <sl-grid-column path="firstName"></sl-grid-column>
         </sl-grid>
       `);
@@ -1963,11 +1963,11 @@ describe('sl-grid', () => {
     });
 
     it('should not call the row label callback for placeholder rows', async () => {
-      const label = spy((s: Student) => s.firstName);
+      const label = spy((s: Person) => s.firstName);
 
       el = await fixture(html`
         <sl-grid
-          .dataSource=${new ArrayListDataSource<Student>([{ firstName: 'John', lastName: 'Doe' }])}>
+          .dataSource=${new ArrayListDataSource<Person>([{ firstName: 'John', lastName: 'Doe' }])}>
           <sl-grid-selection-column .formControlLabel=${label}></sl-grid-selection-column>
           <sl-grid-column path="firstName"></sl-grid-column>
         </sl-grid>

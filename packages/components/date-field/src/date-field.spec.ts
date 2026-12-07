@@ -883,7 +883,7 @@ describe('sl-date-field', () => {
     ]) {
       it(`should open month ${month + 1}/${year} on the first attempt from January 31, including after reopening`, async () => {
         const value = new Date(year, 0, 31),
-          onChange = vi.fn();
+          onChange = vi.fn<(event: Event) => void>();
 
         el.value = value;
         el.addEventListener('sl-change', onChange);
@@ -1118,7 +1118,7 @@ describe('sl-date-field', () => {
       );
 
       expect(onChange).to.have.been.calledOnce;
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+      // oxlint-disable-next-line typescript/no-unsafe-member-access
       expect(onChange.firstCall.args[0].detail).to.equalDate(testDate);
     });
 

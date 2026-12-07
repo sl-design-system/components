@@ -36,6 +36,20 @@ export default [
 ];
 ```
 
+### oxlint
+
+The plugin also runs in [oxlint](https://oxc.rs/docs/guide/usage/linter.html) as a [JS plugin](https://oxc.rs/docs/guide/usage/linter/js-plugins.html). Register it under the `slds` name in `.oxlintrc.json` and enable the rules you want:
+
+```json
+{
+  "jsPlugins": [{ "name": "slds", "specifier": "@sl-design-system/eslint-plugin-slds" }],
+  "rules": {
+    "slds/text-field-has-label": "error",
+    "slds/multiline-html-template": "error"
+  }
+}
+```
+
 ## Rules
 
 ### Accessibility rules

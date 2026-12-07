@@ -107,6 +107,13 @@ describe('doc-nav-item', () => {
       expect(chevron).to.not.exist;
     });
 
+    it('should be in the tab order', () => {
+      const link = el.renderRoot.querySelector('a[part="leaf"]');
+
+      expect(el).not.to.have.attribute('role');
+      expect(link).not.to.have.attribute('tabindex');
+    });
+
     it('should not have aria-current when not active', () => {
       const link = el.renderRoot.querySelector('a[part="leaf"]');
 
@@ -217,7 +224,6 @@ describe('doc-nav-item', () => {
 
       expect(details).to.not.have.attribute('open');
       expect(el.open).not.to.be.true;
-      expect(el).to.have.attribute('aria-expanded', 'false');
     });
 
     it('should expand when open is set to true', async () => {
@@ -249,36 +255,6 @@ describe('doc-nav-item', () => {
       await el.updateComplete;
 
       expect(el.open).to.be.true;
-    });
-
-    it('should set aria-expanded to true when opened', async () => {
-      const details = el.renderRoot.querySelector<HTMLDetailsElement>('details')!;
-
-      details.open = true;
-      details.dispatchEvent(new Event('toggle'));
-      await el.updateComplete;
-
-      expect(el).to.have.attribute('aria-expanded', 'true');
-    });
-
-    it('should set aria-expanded to false when closed', async () => {
-      el.open = true;
-      await el.updateComplete;
-
-      const details = el.renderRoot.querySelector<HTMLDetailsElement>('details')!;
-
-      details.open = false;
-      details.dispatchEvent(new Event('toggle'));
-      await el.updateComplete;
-
-      expect(el.open).to.be.false;
-      expect(el).to.have.attribute('aria-expanded', 'false');
-    });
-
-    it('should not set aria-expanded on a leaf item', async () => {
-      const leaf = await fixture(html`<doc-nav-item heading="Leaf" href="/leaf/"></doc-nav-item>`);
-
-      expect(leaf).not.to.have.attribute('aria-expanded');
     });
 
     it('should reflect the open attribute', async () => {

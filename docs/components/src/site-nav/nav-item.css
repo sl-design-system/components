@@ -23,10 +23,15 @@
   display: none;
 }
 
-:host(:focus-visible) summary,
-:host(:focus-visible) a {
+summary:is(:focus-visible, :has(a:focus-visible)),
+[part='leaf']:focus-visible {
   outline: var(--sl-size-borderWidth-focusRing) solid var(--sl-color-border-focused);
   outline-offset: calc(var(--sl-size-borderWidth-focusRing) * -1);
+}
+
+/* The summary shows the focus ring of its link, so the whole row is outlined. */
+summary a:focus-visible {
+  outline: none;
 }
 
 :host(:not([icon])) summary {

@@ -59,8 +59,6 @@ export class NavItem extends ScopedElementsMixin(LitElement) {
   override connectedCallback(): void {
     super.connectedCallback();
 
-    this.setAttribute('role', 'treeitem');
-
     this.#addAnchorStyles();
 
     // Compute nesting level by counting ancestor nav-item elements
@@ -82,19 +80,11 @@ export class NavItem extends ScopedElementsMixin(LitElement) {
     this.expandable = !!this.querySelector(this.localName);
   }
 
-  override updated(): void {
-    if (this.expandable) {
-      this.setAttribute('aria-expanded', Boolean(this.open).toString());
-    } else {
-      this.removeAttribute('aria-expanded');
-    }
-  }
-
   override render(): TemplateResult {
     if (this.expandable) {
       return html`
         <details ?open=${this.open} @toggle=${this.#onToggle}>
-          <summary tabindex="-1">
+          <summary>
             ${this.icon ? html`<sl-icon name=${this.icon}></sl-icon>` : nothing}
             ${
               this.href
@@ -115,8 +105,7 @@ export class NavItem extends ScopedElementsMixin(LitElement) {
       <a
         href=${ifDefined(this.href)}
         aria-current=${ifDefined(this.active ? 'page' : undefined)}
-        part="leaf"
-        tabindex="-1">
+        part="leaf">
         ${this.icon ? html`<sl-icon name=${this.icon}></sl-icon>` : nothing} ${this.heading}
       </a>
       <slot @slotchange=${this.#onSlotChange}></slot>

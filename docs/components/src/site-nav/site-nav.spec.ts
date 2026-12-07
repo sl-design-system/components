@@ -37,6 +37,12 @@ describe('doc-site-nav', () => {
     expect(nav).to.have.attribute('aria-label', 'Site navigation');
   });
 
+  it('should keep the navigation role of the nav', () => {
+    const nav = el.renderRoot.querySelector('nav');
+
+    expect(nav).not.to.have.attribute('role');
+  });
+
   it('should render a slot for children', () => {
     const slot = el.renderRoot.querySelector('slot');
 

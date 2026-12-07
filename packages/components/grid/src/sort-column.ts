@@ -18,7 +18,7 @@ declare global {
 let nextUniqueId = 0;
 
 /** A grid column that can be sorted. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export class GridSortColumn<T = any> extends GridColumn<T> {
   /** Reference to the rendered `<sl-grid-sorter>` element. */
   #sorterRef: Ref<GridSorter> = createRef();

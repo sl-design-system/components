@@ -9,7 +9,7 @@ import '@sl-design-system/text-field/register.js';
 import '@sl-design-system/time-field/register.js';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { LitElement, html } from 'lit';
-import { spy } from 'sinon';
+import { type SinonSpy, spy } from 'sinon';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { FormField } from './form-field.js';
@@ -25,7 +25,7 @@ describe('sl-form', () => {
   const announceListenerControllers: AbortController[] = [];
 
   const listenForAnnouncements = () => {
-    const announceSpy = spy<(event: SlAnnounceEvent) => void>(),
+    const announceSpy = spy() as SinonSpy<[SlAnnounceEvent], void>,
       controller = new AbortController();
 
     announceListenerControllers.push(controller);
@@ -160,9 +160,7 @@ describe('sl-form', () => {
       await form.updateComplete;
       await waitForAnnouncement(1000);
 
-      const messages = announceSpy
-        .getCalls()
-        .map(call => (call.args[0] as SlAnnounceEvent).detail.message);
+      const messages = announceSpy.getCalls().map(call => call.args[0].detail.message);
 
       expect(messages).to.eql([
         'First name: Please fill in this field.',
@@ -328,9 +326,7 @@ describe('sl-form', () => {
       await textField.updateComplete;
       await waitForAnnouncement(1000);
 
-      const messages = announceSpy
-        .getCalls()
-        .map(call => (call.args[0] as SlAnnounceEvent).detail.message);
+      const messages = announceSpy.getCalls().map(call => call.args[0].detail.message);
 
       expect(messages).to.eql(['Code: Please fill in this field.']);
     });

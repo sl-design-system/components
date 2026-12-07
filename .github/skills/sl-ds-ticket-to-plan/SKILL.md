@@ -117,7 +117,7 @@ Must not regress
 
 Verification
 1. yarn vitest --project=unit packages/components/<name>
-2. eslint --config packages/components/eslint.config.mjs 'packages/components/<name>/**/*.ts' and stylelint 'packages/components/<name>/**/*.css'
+2. oxlint packages/components/<name> and stylelint 'packages/components/<name>/**/*.css'
 3. The story for each changed state in Storybook (yarn start), checked in a browser against the design or the issue
 4. Keyboard and screen reader: role, name, focus order and visible focus of what changed
 5. Each "Must not regress" item

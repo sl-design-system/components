@@ -1,7 +1,7 @@
 import { type ReactiveController, type ReactiveElement } from 'lit';
 import { type ClassElement } from './base.js';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 type ObserveFunction = (oldValue: any, newValue: any, name: PropertyKey) => void;
 type ObserveLifecycle = 'update' | 'updated';
 

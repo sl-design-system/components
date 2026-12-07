@@ -360,7 +360,8 @@ doc-code-example {
 }
 
 doc-page-toc[collapsible] {
-  margin-block-end: var(--sl-size-300);
+  /* The page title has no margin, so the space below it comes from here. */
+  margin-block: var(--sl-size-200) var(--sl-size-300);
 
   @media (width >= 1024px) {
     display: none;

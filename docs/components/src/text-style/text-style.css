@@ -3,6 +3,9 @@
   border: var(--sl-size-borderWidth-default) solid var(--sl-color-border-plain);
   border-radius: var(--sl-size-borderRadius-default);
   color: var(--sl-color-foreground-plain);
+
+  /* The layout of the token list follows the width of the card, not the viewport. */
+  container-type: inline-size;
   display: block;
   overflow: hidden;
 }
@@ -61,18 +64,22 @@ li {
   align-items: baseline;
   display: grid;
   gap: var(--sl-size-150);
-  grid-template-columns: 120px minmax(0, 1fr) auto;
+  grid-template-columns: 120px minmax(0, 1fr) minmax(0, auto);
   padding: var(--sl-size-075) var(--sl-size-250);
 
   + li {
     border-block-start: var(--sl-size-borderWidth-default) solid var(--sl-color-border-plain);
   }
 
-  code:not(.value) {
+  code {
     overflow-wrap: anywhere;
   }
 
-  @media (width < 640px) {
+  .value {
+    text-align: end;
+  }
+
+  @container (width < 560px) {
     grid-template-columns: minmax(0, 1fr) auto;
 
     .name {

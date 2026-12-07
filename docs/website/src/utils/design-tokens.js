@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildTokenPage } from './design-token-pages.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -52,17 +53,65 @@ const DOCUMENTED_CATEGORIES = new Set([
  * ordered alphabetically by title (see below), so no explicit order is needed here.
  */
 const CATEGORY_META = {
-  animation: { title: 'Animation', icon: 'wand-magic-sparkles' },
-  color: { title: 'Color', icon: 'palette' },
-  size: { title: 'Size', icon: 'ruler' },
-  space: { title: 'Space', icon: 'arrows-left-right' },
-  fontWeight: { title: 'Font weight', icon: 'font' },
-  text: { title: 'Text', icon: 'text-height' },
-  typography: { title: 'Typography', icon: 'heading' },
-  opacity: { title: 'Opacity', icon: 'circle-half-stroke' },
-  elevation: { title: 'Elevation', icon: 'layer-group' },
-  icon: { title: 'Icon', icon: 'icons' }
+  animation: {
+    title: 'Animation',
+    icon: 'wand-magic-sparkles',
+    summary: 'Durations and easing curves, so motion feels consistent across products.'
+  },
+  color: {
+    title: 'Color',
+    icon: 'palette',
+    summary:
+      'Background, foreground, border, link and palette colors, named after the role they play.'
+  },
+  size: {
+    title: 'Size',
+    icon: 'ruler',
+    summary: 'A size scale for the width and height of elements, from 1px upwards.'
+  },
+  space: {
+    title: 'Space',
+    icon: 'arrows-left-right',
+    summary: 'A spacing scale for padding, margins and the gaps between elements.'
+  },
+  fontWeight: {
+    title: 'Font weight',
+    icon: 'font',
+    summary: 'The font weights, from thin (100) to black (900), used by the type styles.'
+  },
+  text: {
+    title: 'Text',
+    icon: 'text-height',
+    summary: 'Font family, size, weight and line height for body text, headings, inputs and icons.'
+  },
+  typography: {
+    title: 'Typography',
+    icon: 'heading',
+    summary: 'The complete type scale: display, heading, title, label, text and caption styles.'
+  },
+  opacity: {
+    title: 'Opacity',
+    icon: 'circle-half-stroke',
+    summary: 'Transparency levels for interactive states such as hover and active.'
+  },
+  elevation: {
+    title: 'Elevation',
+    icon: 'layer-group',
+    summary: 'Surface colors and shadows that show which layer sits on top of another.'
+  },
+  icon: { title: 'Icon', icon: 'icons', summary: 'Icon sizes, from 2xs (10px) to 4xl (56px).' }
 };
+
+/**
+ * The sections of the design tokens overview page, each with the categories it shows as cards, in
+ * the order they appear.
+ */
+export const designTokenSections = [
+  { title: 'Color & surfaces', categories: ['color', 'elevation', 'opacity'] },
+  { title: 'Typography', categories: ['typography', 'text', 'fontWeight'] },
+  { title: 'Layout & sizing', categories: ['space', 'size', 'icon'] },
+  { title: 'Motion', categories: ['animation'] }
+];
 
 /**
  * Categories whose tokens are split into `<h2>` subgroups (by the segment after the category, e.g.
@@ -249,7 +298,13 @@ export function buildDesignTokens() {
         icon: 'palette'
       };
 
-      const result = { category, slug: category.toLowerCase(), tokens, ...meta };
+      const result = {
+        category,
+        slug: category.toLowerCase(),
+        tokens,
+        page: buildTokenPage(category, tokens),
+        ...meta
+      };
 
       if (GROUPED_CATEGORIES.has(category)) {
         const { lead, groups } = groupTokens(tokens);

@@ -18,5 +18,5 @@
     "verbatimModuleSyntax": true,
     "skipLibCheck": true
   },
-  "include": ["env.d.ts", "../../vitest.shims.d.ts", "src"]
+  "include": ["env.d.ts", "../../vitest.shims.d.ts", "src", "tsdown.config.ts"]
 }

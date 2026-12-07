@@ -3,20 +3,24 @@
   "configurations": [
     {
       "name": "docs-website",
-      "runtimeExecutable": "yarn",
-      "runtimeArgs": ["workspace", "@sl-design-system/website-v2", "start", "--", "--port=8081"],
+      "runtimeExecutable": "scripts/with-install.sh",
+      "runtimeArgs": [
+        "sh",
+        "-c",
+        "yarn workspace @sl-design-system/website-v2 start -- --port=${PORT:-8081}"
+      ],
       "port": 8081
     },
     {
       "name": "storybook",
-      "runtimeExecutable": "yarn",
-      "runtimeArgs": ["start"],
+      "runtimeExecutable": "scripts/with-install.sh",
+      "runtimeArgs": ["yarn", "start"],
       "port": 6006
     },
     {
       "name": "website-legacy",
-      "runtimeExecutable": "yarn",
-      "runtimeArgs": ["workspace", "@sl-design-system/website", "start"],
+      "runtimeExecutable": "scripts/with-install.sh",
+      "runtimeArgs": ["yarn", "workspace", "@sl-design-system/website", "start"],
       "port": 8000
     }
   ]

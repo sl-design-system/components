@@ -1,4 +1,3 @@
-// eslint-disable-next-line import/order
 import '@webcomponents/scoped-custom-element-registry/scoped-custom-element-registry.min.js';
 import { configureLocalization } from '@lit/localize';
 import '@sl-design-system/announcer/register.js';
@@ -10,7 +9,7 @@ import { themes, updateTheme } from './themes.js';
 
 // Load the CSS Anchor Positioning polyfill if needed
 if (!('anchorName' in document.documentElement.style)) {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access
+  // oxlint-disable-next-line typescript/no-explicit-any, typescript/no-unsafe-member-access
   (window as any).ANCHOR_POSITIONING_POLYFILL_OPTIONS = {
     positionAreaContainingBlock: false
   };

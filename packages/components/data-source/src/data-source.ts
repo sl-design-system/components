@@ -16,7 +16,7 @@ export type DataSourceFilter<Model> = {
 
 export type DataSourceSortDirection = 'asc' | 'desc';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export type DataSourceSortFunction<Model = any> = (a: Model, b: Model) => number;
 
 export type DataSourceSort<Model> = {
@@ -24,14 +24,14 @@ export type DataSourceSort<Model> = {
   direction: DataSourceSortDirection;
 };
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export type DataSourceUpdateEvent<Model = any> = CustomEvent<{ dataSource: DataSource<Model> }>;
 
 /**
  * Base class for all data sources. Data sources are used to filter and sort. Data sources can be
  * used for components such as combobox, grid, listbox, paginator, tree etc.
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export abstract class DataSource<Model = any, ViewModel = Model> extends EventTarget {
   /** The filters applied to this data source. */
   abstract readonly filters: Map<string, DataSourceFilter<Model>>;

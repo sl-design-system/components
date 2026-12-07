@@ -9,14 +9,14 @@ const TOKENS_DIR = resolve(__dirname, '../../../../scripts/themes/export/core-cs
 
 /**
  * The token layers that make up the documented context: the SL Ecosystem brand in light mode, on
- * desktop, with the default density and user group. This mirrors the order in which
- * `packages/themes/<theme>/theme.css` is assembled; later layers win when a property is declared
- * more than once.
+ * desktop, with the default density and the advanced user group (which the site sets on `body`).
+ * This mirrors the order in which `packages/themes/<theme>/theme.css` is assembled; later layers
+ * win when a property is declared more than once.
  */
 const LAYERS = [
   'device/desktop.css',
   'density/default.css',
-  'user-group/poweruser.css',
+  'user-group/advanced.css',
   'color/light.css',
   'system/default.css',
   'brand/sl-ecosystem.css',

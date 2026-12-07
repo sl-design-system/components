@@ -4,6 +4,8 @@ layout: api-reference-overview
 eleventyNavigation:
   key: API Reference
   order: 3
+  # The group heading in the navigation links to this page
+  linked: true
   collapsible: true
   collapsed: true
 ---

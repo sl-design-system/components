@@ -48,7 +48,7 @@ describe('doc-theme-switch', () => {
       // The switch forwards its aria-label to the native input inside it
       expect(switchEl.renderRoot.querySelector('input')).to.have.attribute(
         'aria-label',
-        'Switch between light and dark mode'
+        'Dark mode'
       );
     });
 

@@ -55,11 +55,12 @@ export class ThemeSwitch extends ScopedElementsMixin(LitElement) {
   }
 
   render(): TemplateResult {
+    // The switch is on in dark mode, so it reads as "Dark mode, on" or "Dark mode, off"
     return html`
       <sl-switch
         @sl-change=${this.#onChange}
         ?checked=${this.colorScheme === 'dark'}
-        aria-label="Switch between light and dark mode"
+        aria-label="Dark mode"
         icon-on="fas-moon-stars"
         icon-off="fas-sun-bright"></sl-switch>
     `;

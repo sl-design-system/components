@@ -58,6 +58,21 @@ describe('sl-avatar-menu', () => {
     await expect.poll(() => el.querySelector('hr')?.getAttribute('aria-hidden')).toBe('true');
   });
 
+  it('aligns linked and static identities consistently with the menu items', async () => {
+    trigger().click();
+    const item = el.querySelector<MenuItem>('sl-menu-item')!,
+      inset = parseFloat(getComputedStyle(el).getPropertyValue('--sl-size-050')),
+      identityOffset = () =>
+        identity().getBoundingClientRect().left -
+        item.renderRoot.querySelector('[part="wrapper"]')!.getBoundingClientRect().left;
+
+    expect(identityOffset()).to.be.closeTo(inset, 0.1);
+    avatar.href = undefined;
+    await avatar.updateComplete;
+    await expect.poll(() => el.renderRoot.querySelector('.identity.static')).toBeTruthy();
+    expect(identityOffset()).to.be.closeTo(inset, 0.1);
+  });
+
   it('reflects disabled updates and prevents opening until re-enabled', async () => {
     el.disabled = true;
     await el.updateComplete;
@@ -73,6 +88,45 @@ describe('sl-avatar-menu', () => {
     expect(el).not.to.have.attribute('disabled');
     trigger().click();
     expect(el.menuButton.menu).to.match(':popover-open');
+  });
+
+  it('uses the neutral hover and active colors without changing an aria-disabled button', async () => {
+    el.style.setProperty('--sl-elevation-surface-raised-default', 'white');
+    el.style.setProperty('--sl-color-background-neutral-interactive-plain', 'black');
+    el.style.setProperty('--sl-opacity-interactive-plain-hover', '0.2');
+    el.style.setProperty('--sl-opacity-interactive-plain-active', '0.4');
+    el.style.setProperty('--sl-animation-button-duration', '0s');
+
+    const reference = document.createElement('div'),
+      color = (value: string) => {
+        reference.style.background = value;
+        return getComputedStyle(reference).backgroundColor;
+      };
+    document.body.append(reference);
+    try {
+      await userEvent.unhover(trigger());
+      expect(getComputedStyle(trigger()).backgroundColor).to.equal(
+        color('color-mix(in srgb, white, black 0%)')
+      );
+      await userEvent.hover(trigger());
+      expect(getComputedStyle(trigger()).backgroundColor).to.equal(
+        color('color-mix(in srgb, white, black 20%)')
+      );
+      trigger().focus();
+      await userEvent.keyboard('[Space>]');
+      expect(getComputedStyle(trigger()).backgroundColor).to.equal(
+        color('color-mix(in srgb, white, black 40%)')
+      );
+      await userEvent.keyboard('[/Space]');
+      el.ariaDisabled = 'true';
+      await expect.poll(() => trigger().ariaDisabled).toBe('true');
+      await userEvent.unhover(trigger());
+      const disabledColor = getComputedStyle(trigger()).backgroundColor;
+      await userEvent.hover(trigger());
+      expect(getComputedStyle(trigger()).backgroundColor).to.equal(disabledColor);
+    } finally {
+      reference.remove();
+    }
   });
 
   it('updates both avatar copies and the default label when properties change', async () => {

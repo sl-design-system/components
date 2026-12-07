@@ -15,7 +15,9 @@
 }
 
 sl-menu-button::part(internal-button) {
-  background: var(--sl-elevation-surface-raised-default);
+  --_bg-color: var(--sl-elevation-surface-raised-default);
+  --_bg-mix-color: var(--sl-color-background-neutral-interactive-plain);
+
   block-size: var(--sl-size-450);
   border-color: var(--sl-color-border-bold);
   color: var(--sl-color-foreground-plain);
@@ -25,25 +27,7 @@ sl-menu-button::part(internal-button) {
   padding: calc(var(--sl-size-025) / 2);
 }
 
-sl-menu-button::part(internal-button):not(:disabled, [aria-disabled='true']):hover {
-  background: color-mix(
-    in srgb,
-    var(--sl-elevation-surface-raised-default),
-    var(--sl-color-background-neutral-interactive-plain)
-      calc(100% * var(--sl-opacity-interactive-plain-hover))
-  );
-}
-
-sl-menu-button::part(internal-button):not(:disabled, [aria-disabled='true']):active {
-  background: color-mix(
-    in srgb,
-    var(--sl-elevation-surface-raised-default),
-    var(--sl-color-background-neutral-interactive-plain)
-      calc(100% * var(--sl-opacity-interactive-plain-active))
-  );
-}
-
-sl-menu-button::part(internal-button):is(:disabled, [aria-disabled='true']) {
+sl-menu-button::part(internal-button):disabled {
   border-color: var(--sl-color-border-disabled);
 }
 
@@ -57,6 +41,7 @@ sl-menu-button::part(menu) {
 
 .identity::part(wrapper) {
   padding: var(--sl-size-050) 0;
+  padding-inline-start: var(--sl-size-050);
 }
 
 .identity sl-avatar {

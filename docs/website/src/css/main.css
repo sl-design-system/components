@@ -174,29 +174,65 @@ doc-theme-switch {
       white-space: nowrap;
     }
 
-    td:has(sl-icon[name='check']) {
+    th.name {
+      @media (width >= 640px) {
+        inline-size: 200px;
+      }
+    }
+
+    th.reflects,
+    td.reflects {
+      inline-size: 72px;
       text-align: center;
     }
 
-    .modifier {
-      font-family: monospace;
+    td {
+      vertical-align: top;
     }
 
-    .attribute-name {
+    td.reflects {
       color: var(--sl-color-foreground-subtlest);
+
+      sl-icon {
+        color: var(--sl-color-foreground-positive-plain);
+      }
+    }
+
+    /* The name of a member, with its attribute, selector or kind below it. */
+    .member-name {
+      align-items: flex-start;
+      display: flex;
+      flex-direction: column;
+      gap: var(--sl-size-050);
+
+      > code:first-child {
+        font-weight: 500;
+      }
+    }
+
+    .member-detail {
+      color: var(--sl-color-foreground-subtlest);
+    }
+
+    span.member-detail {
       font-size: 0.85em;
+    }
+
+    .default-slot {
+      color: var(--sl-color-foreground-subtlest);
     }
 
     .field-meta {
       display: grid;
-      gap: var(--sl-size-100);
+      font-size: 0.9em;
+      gap: var(--sl-size-075) var(--sl-size-150);
       grid-template-columns: auto 1fr;
       margin: 0;
-      margin-block-start: var(--sl-size-100);
+      margin-block-start: var(--sl-size-125);
 
       dt {
         align-self: start;
-        font-size: 0.85em;
+        color: var(--sl-color-foreground-subtlest);
         font-weight: 600;
       }
 
@@ -209,8 +245,36 @@ doc-theme-switch {
       }
     }
 
-    doc-code::part(code) {
-      font-size: 0.9em;
+    .parameter + .parameter {
+      margin-block-start: var(--sl-size-050);
+    }
+
+    .parameter-description {
+      color: var(--sl-color-foreground-subtlest);
+    }
+  }
+
+  p.package-name {
+    color: var(--sl-color-foreground-subtlest);
+    font-size: 0.9em;
+  }
+
+  /* Lists the API reference sections an element doesn't define. */
+  .not-defined {
+    border: var(--sl-size-borderWidth-default) dashed var(--sl-color-border-plain);
+    border-radius: var(--sl-size-borderRadius-default);
+    color: var(--sl-color-foreground-subtlest);
+    margin-block-start: var(--sl-size-500);
+    padding: var(--sl-size-200);
+
+    p {
+      margin: 0;
+    }
+
+    .not-defined-title {
+      color: var(--sl-color-foreground-plain);
+      font-weight: 600;
+      margin-block-end: var(--sl-size-050);
     }
   }
 

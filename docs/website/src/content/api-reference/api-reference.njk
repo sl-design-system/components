@@ -49,45 +49,62 @@
 <doc-page-toc collapsible></doc-page-toc>
 
 <pre><code class="language-javascript">import { {{ element.name }} } from '{{ component.packageName }}';</code></pre>
+<p class="package-name">Package <code>{{ component.packageName }}</code></p>
 
-<h2>Slots</h2>
+{#- Sections without entries are left out and listed together at the end of the page. -#}
+{% set missing = [] %}
+
+{#- The name of a member, with an optional second line below it. -#}
+{% macro memberName(name, detail, detailIsCode = true) %}
+<div class="member-name">
+  <code>{{ name }}</code>
+  {%- if detail %}{% if detailIsCode %}<code class="member-detail">{{ detail }}</code>{% else %}<span class="member-detail">{{ detail }}</span>{% endif %}{% endif %}
+</div>
+{% endmacro %}
+
 {% if element.slots and element.slots.length %}
+<h2>Slots</h2>
 <table>
   <thead>
     <tr>
-      <th>Name</th>
+      <th class="name">Name</th>
       <th>Description</th>
     </tr>
   </thead>
   <tbody>
     {% for slot in element.slots %}
     <tr>
-      <td>{% if slot.name %}<code>{{ slot.name }}</code>{% else %}(default){% endif %}</td>
+      <td>{% if slot.name %}{{ memberName(slot.name) }}{% else %}<span class="default-slot">(default)</span>{% endif %}</td>
       <td>{{ slot.description | safe }}</td>
     </tr>
     {% endfor %}
   </tbody>
 </table>
-{% else %}
-<p>No slots defined.</p>
-{% endif %}
+{% else %}{% set _ = missing.push('Slots') %}{% endif %}
 
-<h2>Attributes & Properties</h2>
 {% if element.attributesAndProperties and element.attributesAndProperties.length %}
+<h2>Attributes & properties</h2>
 <table>
   <thead>
     <tr>
-      <th>Name</th>
+      <th class="name">Name</th>
       <th>Description</th>
-      <th>Reflects</th>
+      <th class="reflects">Reflects</th>
     </tr>
   </thead>
   <tbody>
     {% for item in element.attributesAndProperties %}
     <tr>
       <td>
-        {% if item.static %}<sl-badge class="modifier" color="yellow" emphasis="bold">static</sl-badge> {% endif %}<code>{{ item.name }}</code>
-        {% if item.attribute and item.attribute != item.name %}<br><code class="attribute-name">{{ item.attribute }}</code>{% endif %}
+        {% if item.static %}
+          {{ memberName(item.name, 'Static property', false) }}
+        {% elif item.kind == 'field' and not item.attribute %}
+          {{ memberName(item.name, 'Property only', false) }}
+        {% elif item.attribute and item.attribute != item.name %}
+          {{ memberName(item.name, item.attribute) }}
+        {% else %}
+          {{ memberName(item.name) }}
+        {% endif %}
       </td>
       <td>
         {{ item.description | safe }}
@@ -98,39 +115,65 @@
         </dl>
         {% endif %}
       </td>
-      <td>{% if item.reflects %}<sl-icon name="check"></sl-icon>{% endif %}</td>
+      <td class="reflects">{% if item.reflects %}<sl-icon name="check" aria-label="Reflects"></sl-icon>{% else %}<span aria-label="Does not reflect">—</span>{% endif %}</td>
     </tr>
     {% endfor %}
   </tbody>
 </table>
-{% else %}
-<p>No attributes or properties defined.</p>
-{% endif %}
+{% else %}{% set _ = missing.push('Attributes & properties') %}{% endif %}
 
-<h2>Methods</h2>
 {% if element.methods and element.methods.length %}
+<h2>Methods</h2>
 <table>
   <thead>
     <tr>
-      <th>Name</th>
-      <th>Parameters</th>
+      <th class="name">Name</th>
       <th>Description</th>
     </tr>
   </thead>
   <tbody>
     {% for method in element.methods %}
     <tr>
-      <td>{% if method.static %}<sl-badge class="modifier" color="yellow" emphasis="bold">static</sl-badge> {% endif %}<code>{{ method.name }}()</code></td>
-      <td>
-        {% if method.parameters and method.parameters.length %}
-          {% for param in method.parameters %}<code>{{ param.name }}{% if param.type %}: {{ param.type.text }}{% endif %}</code>{% if not loop.last %}, {% endif %}{% endfor %}
-        {% endif %}
-      </td>
+      <td>{{ memberName(method.name + '()', 'Static method' if method.static, false) }}</td>
       <td>
         {{ method.description | safe }}
-        {% if method.return and method.return.type and method.return.type.text != "void" %}
         <dl class="field-meta">
-          <div><dt>Returns</dt><dd><code>{{ method.return.type.text }}</code></dd></div>
+          {% if method.parameters and method.parameters.length %}
+          <dt>Parameters</dt>
+          <dd>
+            {% for param in method.parameters %}
+            <div class="parameter"><code>{{ param.name }}{% if param.optional %}?{% endif %}{% if param.type %}: {{ param.type.text }}{% endif %}</code>{% if param.description %} <span class="parameter-description">{{ param.description | safe }}</span>{% endif %}</div>
+            {% endfor %}
+          </dd>
+          {% endif %}
+          <dt>Returns</dt>
+          <dd><code>{{ method.return.type.text if method.return and method.return.type else 'void' }}</code></dd>
+        </dl>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}{% set _ = missing.push('Methods') %}{% endif %}
+
+{% if element.events and element.events.length %}
+<h2>Events</h2>
+<table>
+  <thead>
+    <tr>
+      <th class="name">Name</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for event in element.events %}
+    <tr>
+      <td>{{ memberName(event.name) }}</td>
+      <td>
+        {{ event.description | safe }}
+        {% if event.type %}
+        <dl class="field-meta">
+          <dt>Type</dt><dd><code>{{ event.type.text }}</code></dd>
         </dl>
         {% endif %}
       </td>
@@ -138,98 +181,71 @@
     {% endfor %}
   </tbody>
 </table>
-{% else %}
-<p>No methods defined.</p>
-{% endif %}
+{% else %}{% set _ = missing.push('Events') %}{% endif %}
 
-<h2>Events</h2>
-{% if element.events and element.events.length %}
-<table>
-  <thead>
-    <tr>
-      <th>Name</th>
-      <th>Description</th>
-    </tr>
-  </thead>
-  <tbody>
-    {% for event in element.events %}
-    <tr>
-      <td><code>{{ event.name }}</code></td>
-      <td>{{ event.description | safe }}</td>
-    </tr>
-    {% endfor %}
-  </tbody>
-</table>
-{% else %}
-<p>No events defined.</p>
-{% endif %}
-
-<h2>CSS custom properties</h2>
 {% if element.cssProperties and element.cssProperties.length %}
+<h2>CSS custom properties</h2>
 <table>
   <thead>
     <tr>
-      <th>Name</th>
+      <th class="name">Name</th>
       <th>Description</th>
     </tr>
   </thead>
   <tbody>
     {% for prop in element.cssProperties %}
     <tr>
-      <td><code>{{ prop.name }}</code></td>
+      <td>{{ memberName(prop.name) }}</td>
       <td>{{ prop.description | safe }}</td>
     </tr>
     {% endfor %}
   </tbody>
 </table>
-{% else %}
-<p>No CSS custom properties defined.</p>
-{% endif %}
+{% else %}{% set _ = missing.push('CSS custom properties') %}{% endif %}
 
-<h2>CSS custom states</h2>
 {% if element.cssStates and element.cssStates.length %}
+<h2>CSS custom states</h2>
 <table>
   <thead>
     <tr>
-      <th>Name</th>
+      <th class="name">Name</th>
       <th>Description</th>
-      <th>CSS selector</th>
     </tr>
   </thead>
   <tbody>
     {% for state in element.cssStates %}
     <tr>
-      <td><code>{{ state.name }}</code></td>
+      <td>{{ memberName(state.name, ':state(' + state.name + ')') }}</td>
       <td>{{ state.description | safe }}</td>
-      <td><doc-code>:state({{ state.name }})</doc-code></td>
     </tr>
     {% endfor %}
   </tbody>
 </table>
-{% else %}
-<p>No CSS custom states defined.</p>
-{% endif %}
+{% else %}{% set _ = missing.push('CSS custom states') %}{% endif %}
 
-<h2>CSS parts</h2>
 {% if element.cssParts and element.cssParts.length %}
+<h2>CSS parts</h2>
 <table>
   <thead>
     <tr>
-      <th>Name</th>
+      <th class="name">Name</th>
       <th>Description</th>
-      <th>CSS selector</th>
     </tr>
   </thead>
   <tbody>
     {% for part in element.cssParts %}
     <tr>
-      <td><code>{{ part.name }}</code></td>
+      <td>{{ memberName(part.name, '::part(' + part.name + ')') }}</td>
       <td>{{ part.description | safe }}</td>
-      <td><doc-code>::part({{ part.name }})</doc-code></td>
     </tr>
     {% endfor %}
   </tbody>
 </table>
-{% else %}
-<p>No CSS parts defined.</p>
+{% else %}{% set _ = missing.push('CSS parts') %}{% endif %}
+
+{% if missing.length %}
+<section class="not-defined" aria-labelledby="not-defined-title">
+  <p class="not-defined-title" id="not-defined-title">Not defined for this element</p>
+  <p>{{ missing | join(' · ') }}</p>
+</section>
 {% endif %}

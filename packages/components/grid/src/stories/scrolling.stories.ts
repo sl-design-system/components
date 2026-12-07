@@ -114,7 +114,7 @@ export const Both: Story = {
           block-size: 1rem;
           position: sticky;
           inset-block-start: 0;
-          z-index: 3;
+          z-index: 2; /* Above the table, but below the focused skip link */
         }
         sl-grid::part(thead) {
           inset-block-start: 1rem;
@@ -173,7 +173,7 @@ export const BothSticky: Story = {
         block-size: 1rem;
         position: sticky;
         inset-block-start: 0;
-        z-index: 3;
+        z-index: 2; /* Above the table, but below the focused skip link */
       }
       sl-grid::part(thead) {
         inset-block-start: 1rem;

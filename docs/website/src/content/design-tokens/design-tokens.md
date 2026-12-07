@@ -5,7 +5,9 @@ layout: design-tokens-overview
 eleventyNavigation:
   key: Design tokens
   order: 1
-  # Show this page as a link in the navigation, with the category pages below it
+  collapsible: true
+  collapsed: true
+  # The group heading in the navigation links to this page
   linked: true
 ---
 

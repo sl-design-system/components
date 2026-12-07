@@ -56,6 +56,11 @@ export class NavItem extends ScopedElementsMixin(LitElement) {
   /** Whether the children are expanded. */
   @property({ type: Boolean, reflect: true }) open?: boolean;
 
+  /** The aria-current value of the link: "page" when this is the current page. */
+  get #current(): 'page' | undefined {
+    return this.active ? 'page' : undefined;
+  }
+
   override connectedCallback(): void {
     super.connectedCallback();
 
@@ -88,7 +93,11 @@ export class NavItem extends ScopedElementsMixin(LitElement) {
             ${this.icon ? html`<sl-icon name=${this.icon}></sl-icon>` : nothing}
             ${
               this.href
-                ? html`<a href=${this.href}>${this.heading}</a>`
+                ? html`
+                    <a href=${this.href} aria-current=${ifDefined(this.#current)}
+                      >${this.heading}</a
+                    >
+                  `
                 : html`<span class="label">${this.heading}</span>`
             }
             <sl-icon class="chevron" name="far-chevron-right" size="xs"></sl-icon>

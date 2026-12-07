@@ -316,6 +316,21 @@ describe('doc-nav-item', () => {
 
       expect(span).to.not.exist;
     });
+
+    it('should not have aria-current on the summary link when not active', () => {
+      const link = el.renderRoot.querySelector('summary a');
+
+      expect(link).to.not.have.attribute('aria-current');
+    });
+
+    it('should set aria-current="page" on the summary link when active', async () => {
+      el.active = true;
+      await el.updateComplete;
+
+      const link = el.renderRoot.querySelector('summary a');
+
+      expect(link).to.have.attribute('aria-current', 'page');
+    });
   });
 
   describe('expandable item with icon', () => {

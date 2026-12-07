@@ -190,4 +190,47 @@ describe('doc-nav-group', () => {
       expect(el).to.not.have.attribute('collapsed');
     });
   });
+
+  describe('with href', () => {
+    beforeEach(async () => {
+      el = await fixture(html`
+        <doc-nav-group heading="Section" href="/section/" collapsible>
+          <span class="test-child">Child content</span>
+        </doc-nav-group>
+      `);
+    });
+
+    it('should render the heading as a link', () => {
+      const link = el.renderRoot.querySelector('h2 a');
+
+      expect(link).to.have.attribute('href', '/section/');
+      expect(link).to.have.text('Section');
+    });
+
+    it('should not have aria-current when not active', () => {
+      const link = el.renderRoot.querySelector('h2 a');
+
+      expect(link).to.not.have.attribute('aria-current');
+    });
+
+    it('should set aria-current="page" on the link when active', async () => {
+      el.active = true;
+      await el.updateComplete;
+
+      const link = el.renderRoot.querySelector('h2 a');
+
+      expect(el).to.have.attribute('active');
+      expect(link).to.have.attribute('aria-current', 'page');
+    });
+
+    it('should not collapse when the link is clicked', async () => {
+      const link = el.renderRoot.querySelector<HTMLAnchorElement>('h2 a')!;
+
+      link.addEventListener('click', event => event.preventDefault());
+      link.click();
+      await el.updateComplete;
+
+      expect(el.collapsed).to.not.be.ok;
+    });
+  });
 });

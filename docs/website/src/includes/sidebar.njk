@@ -35,11 +35,7 @@
 {%- set navPages = collections.all | eleventyNavigation -%}
 <doc-site-nav>
   {%- for entry in navPages -%}
-    {%- if entry.linked and entry.children | length -%}
-      {#- A top-level page with child pages, such as Design tokens (`linked: true` in its
-          eleventyNavigation): a link to the page that opens its children, instead of a heading. -#}
-      <doc-nav-group>{{ renderItems([entry], page.url) }}</doc-nav-group>
-    {%- elif entry.children | length -%}
+    {%- if entry.children | length -%}
       {%- set groupHasActiveChild = false -%}
       {%- for child in entry.children -%}
         {%- if child.url == page.url -%}{%- set groupHasActiveChild = true -%}{%- endif -%}
@@ -47,9 +43,14 @@
           {%- if grandchild.url == page.url -%}{%- set groupHasActiveChild = true -%}{%- endif -%}
         {%- endfor -%}
       {%- endfor -%}
+      {#- A group with `linked: true` in its eleventyNavigation, such as Design tokens, has a
+          heading that links to its own page. -#}
+      {%- set isActive = entry.linked and entry.url == page.url -%}
       <doc-nav-group heading="{{ entry.title }}"
+        {%- if entry.linked %} href="{{ entry.url }}"{% endif %}
+        {%- if isActive %} active{% endif %}
         {%- if entry.collapsible %} collapsible{% endif %}
-        {%- if entry.collapsed and not groupHasActiveChild %} collapsed{% endif %}>
+        {%- if entry.collapsed and not groupHasActiveChild and not isActive %} collapsed{% endif %}>
         {{ renderItems(entry.children, page.url) }}
       </doc-nav-group>
     {%- else -%}

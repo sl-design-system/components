@@ -414,11 +414,6 @@ const SPECIMENS = {
   title: 'Chapter 3: Fractions'
 };
 
-/** Turns `1%` letter spacing (as exported from Figma) into `0.01em`, which CSS understands. */
-function toLetterSpacing(value) {
-  return value.endsWith('%') ? `${parseFloat(value) / 100}em` : value;
-}
-
 /**
  * Collects the properties of each text style (`<group>-<size>[-<variant>]-<property>`) into a card
  * per style, grouped by the first segment.
@@ -441,23 +436,11 @@ function textStyles(tokens, { specimens = SPECIMENS } = {}) {
   const sizeOf = style => style.name.split('-')[1];
 
   for (const style of styles.values()) {
-    const get = property => style.properties.find(p => p.property === property);
+    // The tokens of a style share a prefix, such as `--sl-typography-caption-md`.
+    const [{ cssVariable, property }] = style.properties;
 
-    style.properties.sort((a, b) => a.property.localeCompare(b.property));
-    style.fontSize = get('fontSize')?.value;
-    style.lineHeight = get('lineHeight')?.value;
-    style.letterSpacing = get('letterSpacing') && toLetterSpacing(get('letterSpacing').value);
+    style.prefix = cssVariable.slice(0, -property.length - 1);
     style.specimen = specimens[style.name.split('-')[0]];
-
-    // The specimen is set in the style's own tokens. Letter spacing is exported as a percentage,
-    // which CSS doesn't support, so that one uses the converted value instead.
-    style.css = style.properties
-      .map(({ property, cssVariable }) => {
-        const name = property.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`);
-
-        return `${name}: ${property === 'letterSpacing' ? style.letterSpacing : `var(${cssVariable})`}`;
-      })
-      .join('; ');
   }
 
   return groupBy(

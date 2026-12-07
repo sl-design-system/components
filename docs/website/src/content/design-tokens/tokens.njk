@@ -123,24 +123,7 @@
 
 {% macro styles(items) %}
 {%- for style in items %}
-<section class="token-style" aria-labelledby="style-{{ style.name }}">
-  <div class="token-style-header">
-    <h3 id="style-{{ style.name }}" data-no-anchor>{{ style.title }}</h3>
-    <span class="token-value">{{ style.fontSize }} / {{ style.lineHeight }}</span>
-  </div>
-  <div class="token-style-specimen">
-    <p style="{{ style.css }}">{{ style.specimen }}</p>
-  </div>
-  <ul class="token-style-properties">
-    {%- for p in style.properties %}
-    <li>
-      <span>{{ p.property }}</span>
-      <code>{{ p.cssVariable }}</code>
-      {{ value(p) }}
-    </li>
-    {%- endfor %}
-  </ul>
-</section>
+<doc-text-style heading="{{ style.title }}" token-prefix="{{ style.prefix }}">{{ style.specimen }}</doc-text-style>
 {%- endfor %}
 {% endmacro %}
 

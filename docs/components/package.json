@@ -26,6 +26,7 @@
     "./site-nav/nav-group.js": "./dist/site-nav/nav-group.js",
     "./site-nav/nav-item.js": "./dist/site-nav/nav-item.js",
     "./site-nav/site-nav.js": "./dist/site-nav/site-nav.js",
+    "./text-style/text-style.js": "./dist/text-style/text-style.js",
     "./theme-switch/theme-switch.js": "./dist/theme-switch/theme-switch.js",
     "./package.json": "./package.json"
   },

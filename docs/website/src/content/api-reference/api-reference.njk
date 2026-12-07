@@ -143,7 +143,7 @@
         <div class="member-name">
           <code>{{ method.name }}()</code>
           {%- if method.static %}<span class="member-detail">Static method</span>{% endif %}
-          {%- if method.privacy == 'protected' %}<sl-badge color="grey">For subclasses</sl-badge>{% endif %}
+          {%- if method.privacy == 'protected' %}<span class="member-detail">For subclasses</span>{% endif %}
         </div>
       </td>
       <td>

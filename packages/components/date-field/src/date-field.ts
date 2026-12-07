@@ -782,7 +782,7 @@ export class DateField extends LocaleMixin(
     this.hasFocus = true;
 
     // Workaround for WebKit changing the selection on focus.
-    requestAnimationFrame(() => this.#selectContent(span));
+    this.#selectContentOnNextFrame(span);
   }
 
   #onPartKeydown(event: KeyboardEvent, partType: DatePartType): void {
@@ -829,7 +829,7 @@ export class DateField extends LocaleMixin(
         this.#enteredDigits = 0;
         this.#moveFocus(span, 1);
       } else {
-        requestAnimationFrame(() => this.#selectContent(span));
+        this.#selectContentOnNextFrame(span);
       }
 
       this.#trySetValue();
@@ -1185,11 +1185,27 @@ export class DateField extends LocaleMixin(
     );
   }
 
-  /** Selects all text content in a contenteditable element. */
+  /** Updates the selection after rendering, only if the part still has focus. */
+  #selectContentOnNextFrame(span: HTMLElement): void {
+    requestAnimationFrame(() => {
+      if (this.shadowRoot?.activeElement === span) {
+        this.#selectContent(span);
+      }
+    });
+  }
+
+  /** Collapses the caret in individual parts, or selects the complete date for copying. */
   #selectContent(element: HTMLElement): void {
     const selection = element.ownerDocument.getSelection();
 
     if (selection) {
+      // Text-selection announcements compete with the spinbutton's name and value in VoiceOver.
+      // CSS highlights individual parts; select-all still needs a text range for copying.
+      if (element.getAttribute('role') === 'spinbutton') {
+        selection.collapse(element, 0);
+        return;
+      }
+
       selection.setBaseAndExtent(element, 0, element, element.childNodes.length);
     }
   }
@@ -1204,7 +1220,6 @@ export class DateField extends LocaleMixin(
 
     if (target) {
       target.focus();
-      this.#selectContent(target);
     }
   }
 

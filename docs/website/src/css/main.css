@@ -19,6 +19,13 @@ h3 {
 }
 
 body {
+  /*
+   * The `--sl-text-new-body-md-*` size is fixed per brand (14px) and ignores the user group, so
+   * point it at the user group aware text tokens to get the advanced (16px) base size.
+   */
+  --sl-text-new-body-md-fontSize: var(--sl-text-md-fontSize);
+  --sl-text-new-body-md-lineHeight: var(--sl-text-md-lineHeight);
+
   /* The theme declares its tokens on `body`, so they can't be used on `html`. */
   font-family: var(--sl-text-new-body-md-fontFamily), sans-serif;
   font-size: var(--sl-text-new-body-md-fontSize);

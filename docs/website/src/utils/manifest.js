@@ -155,7 +155,12 @@ export async function getCustomElements() {
           ...metadata,
           title: toTitle(declaration.name),
           attributesAndProperties,
-          methods
+          methods,
+          // A short description for the overview: the summary, or else the first paragraph
+          shortDescription:
+            backtickToCode(declaration.summary) ||
+            transformed.description?.split(/\n\s*\n/)[0] ||
+            ''
         });
       }
     }

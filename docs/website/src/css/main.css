@@ -1302,6 +1302,141 @@ a[href].component-card {
   }
 }
 
+/* The API reference overview: every custom element, grouped by package. */
+.content:has(.api-reference-overview-header) {
+  max-inline-size: 60rem;
+}
+
+.api-reference-overview-header {
+  h1 {
+    margin-block-end: var(--sl-size-150);
+  }
+
+  .intro p {
+    font-size: 1.25em;
+    line-height: 1.4;
+    margin-block-end: var(--sl-size-300);
+    max-inline-size: 680px;
+  }
+}
+
+.api-reference-overview-filters {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sl-size-150) var(--sl-size-200);
+  margin-block-end: var(--sl-size-100);
+
+  sl-search-field {
+    flex: 1 1 280px;
+    max-inline-size: 360px;
+  }
+
+  sl-toggle-group {
+    max-inline-size: 100%;
+    overflow-x: auto;
+  }
+
+  sl-toggle-button {
+    flex: none;
+  }
+
+  sl-badge {
+    margin-inline-start: var(--sl-size-075);
+  }
+}
+
+.content p.api-reference-overview-results {
+  color: var(--sl-color-foreground-subtlest);
+  margin-block-end: var(--sl-size-100);
+}
+
+.content table.api-reference-overview-table {
+  /* Keep the table layout on small screens: the descriptions wrap instead of scrolling. */
+  display: table;
+
+  &[hidden],
+  tbody[hidden],
+  tr[hidden] {
+    display: none;
+  }
+
+  tbody tr {
+    border-block-start: 0;
+    border-block-end: var(--sl-size-borderWidth-default) solid var(--sl-color-border-plain);
+  }
+
+  th[scope='rowgroup'] {
+    border-block-end: var(--sl-size-borderWidth-default) solid var(--sl-color-border-bold);
+    padding-block: var(--sl-size-250) var(--sl-size-100);
+  }
+
+  .package-heading {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sl-size-100) var(--sl-size-125);
+
+    code {
+      background: none;
+      font-weight: 600;
+      padding: 0;
+    }
+  }
+
+  .package-version {
+    color: var(--sl-color-foreground-subtlest);
+    font-family: monospace;
+    font-size: 0.9em;
+    font-weight: 400;
+  }
+
+  td {
+    padding-block: var(--sl-size-125);
+    vertical-align: top;
+
+    &:first-child {
+      inline-size: 240px;
+    }
+
+    /* Small screens stack the description below the element name. */
+    @media (width < 640px) {
+      display: block;
+
+      &:first-child {
+        inline-size: auto;
+        padding-block-end: 0;
+      }
+
+      &:last-child {
+        padding-block-start: var(--sl-size-050);
+      }
+    }
+  }
+
+  td a code {
+    color: inherit;
+    font-weight: 500;
+  }
+}
+
+.api-reference-overview-empty {
+  padding: var(--sl-size-600) var(--sl-size-300);
+  text-align: center;
+
+  .content & p {
+    color: var(--sl-color-foreground-subtlest);
+    margin-block: 0 var(--sl-size-250);
+
+    &.heading {
+      color: var(--sl-color-foreground-plain);
+      font-size: 16px;
+      font-weight: 600;
+      margin-block-end: var(--sl-size-050);
+    }
+  }
+}
+
 /* Breadcrumbs above the title, on every page but the homepage. Small screens have no room for
    them next to the top bar, so they are hidden there. */
 sl-breadcrumbs.breadcrumbs {

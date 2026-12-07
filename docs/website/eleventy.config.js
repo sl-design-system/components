@@ -55,7 +55,9 @@ export default async function (eleventyConfig) {
 
   eleventyConfig.addWatchTarget('../components/dist/**/*.js');
   eleventyConfig.addWatchTarget('../../packages/components/*/custom-elements.json');
-  eleventyConfig.addWatchTarget('./src/js/{main,theme,components-overview,toggle-badges}.js');
+  eleventyConfig.addWatchTarget(
+    './src/js/{main,theme,api-reference-overview,components-overview,toggle-badges}.js'
+  );
   eleventyConfig.setWatchThrottleWaitTime(1000);
 
   eleventyConfig.setServerOptions({

@@ -116,6 +116,7 @@ import { NavGroup } from '@sl-design-system/doc-components/site-nav/nav-group.js
 import { NavItem } from '@sl-design-system/doc-components/site-nav/nav-item.js';
 import { SiteNav } from '@sl-design-system/doc-components/site-nav/site-nav.js';
 import { ThemeSwitch } from '@sl-design-system/doc-components/theme-switch/theme-switch.js';
+import './api-reference-overview.js';
 import './components-overview.js';
 import './toggle-badges.js';
 

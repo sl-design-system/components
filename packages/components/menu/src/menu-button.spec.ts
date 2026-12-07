@@ -297,6 +297,28 @@ describe('sl-menu-button', () => {
           expect(el.querySelector('sl-menu-item')).to.equal(document.activeElement);
         });
 
+        it('should not scroll the page when the menu is opened with the down arrow key', async () => {
+          const wrapper = await fixture<HTMLDivElement>(html`
+            <div>
+              <sl-menu-button>
+                <span slot="button">Button</span>
+                <sl-menu-item>Item 1</sl-menu-item>
+              </sl-menu-button>
+              <div style="block-size: 5000px"></div>
+            </div>
+          `);
+
+          el = wrapper.querySelector('sl-menu-button')!;
+          await el.updateComplete;
+
+          el.button.focus();
+          await userEvent.keyboard('{ArrowDown}');
+          await new Promise(resolve => setTimeout(resolve, 100));
+
+          expect(el.menu).to.match(':popover-open');
+          expect(window.scrollY).to.equal(0);
+        });
+
         it('should show the menu when the button is focused and the enter key is pressed', async () => {
           button.focus();
           await userEvent.keyboard('{Enter}');

@@ -44,7 +44,7 @@ packages/components/<name>/
 
 For an **example**, drop `package.json`/`register.ts`/`src/`-nesting to taste and match the sibling examples; the `.ts` + `.css` + `.stories.ts` co-locate in the component's folder.
 
-Components have **no per-package `tsconfig.json`, ESLint or stylelint config** — `packages/components/tsconfig.json`, `packages/components/eslint.config.mjs` and `packages/components/stylelint.config.mjs` cover every component in the monorepo.
+Components have **no per-package `tsconfig.json`, oxlint or stylelint config** — `packages/components/tsconfig.json`, the root `.oxlintrc.json` and `packages/components/stylelint.config.mjs` cover every component in the monorepo.
 
 Everything else (`dist/`, `*.d.ts`, `custom-elements.json`, `CHANGELOG.md`) is **generated** — never hand-write it. **Styles are plain `.css` now (not `.scss`) and are imported directly via an import attribute — there is no `.scss.ts`/`build-styles` step.**
 

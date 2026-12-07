@@ -58,4 +58,3 @@ packages/themes/**/*.d.ts.map
 packages/themes/**/*.js
 packages/themes/**/*.js.map
 packages/themes/**/*.scss
-!packages/themes/eslint.config.js

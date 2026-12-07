@@ -1,0 +1,103 @@
+{#
+  The design tokens overview: the intro from the page's content, followed by a card for every token
+  category, grouped into the sections from `designTokenSections`. Each card has a small preview
+  that is drawn with the tokens of its category.
+#}
+{% set hasSidebar = true %}
+{% set hasGeneratedTitle = false %}
+{% extends "../includes/base.njk" %}
+
+{% macro preview(category) %}
+{%- if category === 'color' -%}
+<span class="token-preview-row">
+  {%- for color in ['background-primary-bold', 'background-primary-interactive-plain', 'foreground-primary-onBold', 'palette-green-700', 'palette-blue-700', 'background-negative-bold'] %}
+  <span class="token-preview-swatch" style="background: var(--sl-color-{{ color }})"></span>
+  {%- endfor %}
+</span>
+{%- elif category === 'elevation' -%}
+<span class="token-preview-elevation">
+  <span class="token-preview-surface"></span>
+  <span class="token-preview-surface raised"></span>
+  <span class="token-preview-surface primary"></span>
+</span>
+{%- elif category === 'opacity' -%}
+<span class="token-preview-row">
+  {%- for opacity in ['1000', '600', '400', '200', '100'] %}
+  <span class="token-preview-swatch accent" style="opacity: var(--sl-opacity-new-{{ opacity }})"></span>
+  {%- endfor %}
+</span>
+{%- elif category === 'typography' -%}
+<span class="token-preview-type">
+  <span class="display">Aa</span><span class="heading">Aa</span><span class="title">Aa</span><span class="body">Aa</span>
+</span>
+{%- elif category === 'text' -%}
+<span class="token-preview-text">
+  <span class="heading">Heading</span>
+  <span class="body">Body text for reading</span>
+  <span class="label">Input label</span>
+</span>
+{%- elif category === 'fontWeight' -%}
+<span class="token-preview-weights">
+  <span style="font-weight: var(--sl-fontWeight-regular)">Aa</span><span style="font-weight: var(--sl-fontWeight-medium)">Aa</span><span style="font-weight: var(--sl-fontWeight-bold)">Aa</span>
+</span>
+{%- elif category === 'space' -%}
+<span class="token-preview-space">
+  {%- for space in ['050', '100', '200', '300'] %}
+  <span class="token-preview-block" style="margin-inline-end: var(--sl-space-{{ space }})"></span>
+  {%- endfor %}
+  <span class="token-preview-block"></span>
+</span>
+{%- elif category === 'size' -%}
+<span class="token-preview-sizes">
+  {%- for size in ['100', '200', '300', '400', '500', '600'] %}
+  <span class="token-preview-block{% if loop.index == 4 %} accent{% endif %}" style="block-size: var(--sl-size-{{ size }}); inline-size: var(--sl-size-{{ size }})"></span>
+  {%- endfor %}
+</span>
+{%- elif category === 'icon' -%}
+<span class="token-preview-icons">
+  {%- for size in ['2xs', 'sm', 'lg', '2xl', '3xl'] %}
+  <svg viewBox="0 0 24 24" style="inline-size: var(--sl-icon-size-{{ size }})"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path></svg>
+  {%- endfor %}
+</span>
+{%- elif category === 'animation' -%}
+<svg class="token-preview-curve" viewBox="0 0 150 76">
+  <path class="axis" d="M4 72 H146 M4 72 V4"></path>
+  <path class="curve" d="M4 72 C 60 72, 90 4, 146 4"></path>
+  <circle cx="104" cy="16" r="7"></circle>
+</svg>
+{%- endif -%}
+{% endmacro %}
+
+{% block header %}
+<header class="category-header">
+  <h1 class="title">{{ title }}</h1>
+</header>
+{% endblock %}
+
+{% block content %}
+<div class="design-tokens-intro">{{ content | safe }}</div>
+
+{% for section in designTokenSections %}
+<h2>{{ section.title }}</h2>
+<ul class="token-category-cards">
+  {% for slug in section.categories %}
+  {% for category in designTokens %}
+  {% if category.category === slug %}
+  <li>
+    <a class="token-category-card" href="/design-tokens/{{ category.slug }}/">
+      <span class="token-category-preview" aria-hidden="true">{{ preview(category.category) }}</span>
+      <span class="token-category-text">
+        <span class="token-category-heading">
+          <span class="token-category-name">{{ category.title }}</span>
+          <span class="token-category-count">{{ category.tokens | length }} tokens</span>
+        </span>
+        <span class="token-category-summary">{{ category.summary }}</span>
+      </span>
+    </a>
+  </li>
+  {% endif %}
+  {% endfor %}
+  {% endfor %}
+</ul>
+{% endfor %}
+{% endblock %}

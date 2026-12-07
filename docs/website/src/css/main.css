@@ -262,11 +262,6 @@ doc-theme-switch {
     }
   }
 
-  p.package-name {
-    color: var(--sl-color-foreground-subtlest);
-    font-size: 0.9em;
-  }
-
   /* Lists the API reference sections an element doesn't define. */
   .not-defined {
     border: var(--sl-size-borderWidth-default) dashed var(--sl-color-border-plain);

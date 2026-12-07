@@ -1,4 +1,4 @@
-/* eslint-disable lit/prefer-static-styles */
+/* oxlint-disable lit/prefer-static-styles */
 import { localized, msg, str } from '@lit/localize';
 import {
   type VirtualizerHostElement,
@@ -94,7 +94,7 @@ export type GridItemParts<T> = (item: T) => string | undefined;
  */
 export type GridDraggableRows = 'between' | 'on-top' | 'between-or-on-top' | 'on-grid';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export type GridDropFilter<T = any> = (item: T) => boolean | 'between' | 'on-top';
 
 export interface GridGroupHeaderRendererOptions {
@@ -108,16 +108,16 @@ export type GridGroupHeaderRenderer = (
   options?: GridGroupHeaderRendererOptions
 ) => TemplateResult;
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export type SlActiveRowChangeEvent<T = any> = CustomEvent<T | undefined>;
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export type SlDragStartEvent<T = any> = CustomEvent<{ grid: Grid<T>; item: ListDataSourceItem<T> }>;
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export type SlDragEndEvent<T = any> = CustomEvent<{ grid: Grid<T>; item: ListDataSourceItem<T> }>;
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export type SlDropEvent<T = any> = CustomEvent<{
   grid: Grid<T>;
   item: ListDataSourceItem<T>;
@@ -125,10 +125,10 @@ export type SlDropEvent<T = any> = CustomEvent<{
   position: 'before' | 'after' | 'on-grid' | 'on-top';
 }>;
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export type SlSelectionChangeEvent<T = any> = CustomEvent<{ grid: Grid<T> }>;
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export type SlStateChangeEvent<T = any> = CustomEvent<{ grid: Grid<T> }>;
 
 @localized()
@@ -153,7 +153,7 @@ export type SlStateChangeEvent<T = any> = CustomEvent<{ grid: Grid<T> }>;
  * @slot default - The column definitions of the grid (such as `<sl-grid-column>`)
  * @slot bulk-actions - Actions shown in the tool-bar when one or more rows are selected
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export class Grid<T = any> extends LocaleMixin(ScopedElementsMixin(LitElement)) {
   /** @internal */
   static override get scopedElements(): ScopedElementsMap {
@@ -1645,7 +1645,7 @@ export class Grid<T = any> extends LocaleMixin(ScopedElementsMixin(LitElement)) 
       if (col instanceof GridFilterColumn) {
         const { value } = this.dataSource?.filters.get(col.id) || {};
         if (value) {
-          // eslint-disable-next-line @typescript-eslint/no-base-to-string
+          // oxlint-disable-next-line typescript/no-base-to-string
           col.value = String(value);
         }
       } else if (col instanceof GridSortColumn && this.dataSource?.sort) {

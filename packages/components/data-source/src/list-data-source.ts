@@ -15,7 +15,7 @@ export interface ListDataSourceItemBase {
   type: ListDataSourceItemType;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export interface ListDataSourceGroupItem<T = any> extends ListDataSourceItemBase {
   type: 'group';
   count?: number;
@@ -27,7 +27,7 @@ export interface ListDataSourceGroupItem<T = any> extends ListDataSourceItemBase
   size?: number;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export interface ListDataSourceDataItem<T = any> extends ListDataSourceItemBase {
   type: 'data';
   data: T;
@@ -37,7 +37,7 @@ export interface ListDataSourceDataItem<T = any> extends ListDataSourceItemBase 
 }
 
 /** Union type that represents all possible item types in the data source */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export type ListDataSourceItem<T = any> = ListDataSourceGroupItem<T> | ListDataSourceDataItem<T>;
 
 export interface ListDataSourceMapping<T> {
@@ -116,7 +116,7 @@ export function isListDataSourceGroupItem<T>(
   return item?.type === 'group';
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export abstract class ListDataSource<T = any, U = ListDataSourceItem<T>> extends DataSource<T, U> {
   /** The set of collapsed group ids. */
   #collapsedGroups = new Set<unknown>();

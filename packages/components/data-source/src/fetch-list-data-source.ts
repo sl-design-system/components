@@ -12,7 +12,7 @@ import {
   isListDataSourceGroupItem
 } from './list-data-source.js';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export interface FetchListDataSourceCallbackOptions<T = any> {
   filters?: Array<DataSourceFilter<T>>;
   group: FetchListDataSourceGroupItem<T>['id'];
@@ -45,7 +45,7 @@ export type FetchListDataSourceCallback<T> = (
 
 export type FetchListDataSourcePlaceholder<T> = (n: number) => T;
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export interface FetchListDataSourceGroupItem<T = any> extends ListDataSourceGroupItem<T> {
   /** The pages that have been fetched for this group. */
   pages: Record<number, Promise<void> | undefined>;
@@ -82,7 +82,7 @@ export interface FetchListDataSourceOptions<T> extends ListDataSourceOptions<T> 
   size?: number;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export type FetchListDataSourceEvent<T = any> = CustomEvent<FetchListDataSourceCallbackOptions<T>>;
 
 export class FetchListDataSourceError extends Error {
@@ -106,7 +106,7 @@ interface PendingFetch<T> {
   promise: Promise<void>;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export class FetchListDataSource<T = any> extends ListDataSource<T> {
   /** The default size of the item collection if not explicitly set. */
   static defaultSize = 10;
@@ -467,7 +467,7 @@ export class FetchListDataSource<T = any> extends ListDataSource<T> {
   }
 
   #createProxy(items: Array<ListDataSourceItem<T>>): Array<ListDataSourceItem<T>> {
-    // eslint-disable-next-line @typescript-eslint/no-this-alias
+    // oxlint-disable-next-line typescript/no-this-alias
     const that = this;
 
     return new Proxy(items, {

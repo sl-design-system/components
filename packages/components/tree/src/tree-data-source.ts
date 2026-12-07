@@ -92,7 +92,7 @@ export interface TreeDataSourceOptions<T> {
 }
 
 /** Abstract class used to provide a common interface for tree data. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export abstract class TreeDataSource<T = any> extends DataSource<T, TreeDataSourceNode<T>> {
   /** Map of all active filters. */
   #filters: Map<string, DataSourceFilter<T>> = new Map();

@@ -183,7 +183,7 @@ describe('FetchListDataSource', () => {
         grandTotals: { membership: { nonEmpty: 1 } }
       })
     );
-    ds = new FetchListDataSource({ fetchPage, pageSize: 2 });
+    ds = new FetchListDataSource<Person>({ fetchPage, pageSize: 2 });
     const getFetchOptions = ds.getFetchOptions.bind(ds);
     ds.getFetchOptions = (...args) => ({ ...getFetchOptions(...args), query });
 
@@ -202,7 +202,7 @@ describe('FetchListDataSource', () => {
         items: [],
         grandTotals: { membership: { nonEmpty: 1 } }
       });
-    ds = new FetchListDataSource({ fetchPage, pageSize: 2 });
+    ds = new FetchListDataSource<Person>({ fetchPage, pageSize: 2 });
 
     void ds.items[0];
     await expect.poll(() => ds.grandTotals).toEqual({ membership: { nonEmpty: 1 } });
@@ -219,7 +219,7 @@ describe('FetchListDataSource', () => {
         items: [],
         grandTotals: { membership: { nonEmpty: 1 } }
       });
-    ds = new FetchListDataSource({ fetchPage, pageSize: 2, pagination: true });
+    ds = new FetchListDataSource<Person>({ fetchPage, pageSize: 2, pagination: true });
 
     void ds.items[0];
     await expect.poll(() => ds.grandTotals).toEqual({ membership: { nonEmpty: 1 } });
@@ -721,7 +721,7 @@ describe('FetchListDataSource', () => {
     it('should update the size after fetching for the first time', async () => {
       ds.update();
 
-      // eslint-disable-next-line chai-friendly/no-unused-expressions
+      // oxlint-disable-next-line chai-friendly/no-unused-expressions
       ds.items[0];
 
       // Wait for the fetch to complete
@@ -774,7 +774,7 @@ describe('FetchListDataSource', () => {
       it('should be called when accessing the first item', () => {
         spy(ds, 'fetchPage');
 
-        // eslint-disable-next-line chai-friendly/no-unused-expressions
+        // oxlint-disable-next-line chai-friendly/no-unused-expressions
         ds.items[0];
 
         expect(ds.fetchPage).to.have.been.calledOnce;
@@ -930,7 +930,7 @@ describe('FetchListDataSource', () => {
     it('should have an array of items with the same length as the page size', async () => {
       ds.update();
 
-      // eslint-disable-next-line chai-friendly/no-unused-expressions
+      // oxlint-disable-next-line chai-friendly/no-unused-expressions
       ds.items[0];
 
       // Wait for the fetch to complete
@@ -943,7 +943,7 @@ describe('FetchListDataSource', () => {
       ds.setPage(2);
       ds.update();
 
-      // eslint-disable-next-line chai-friendly/no-unused-expressions
+      // oxlint-disable-next-line chai-friendly/no-unused-expressions
       ds.items[0];
 
       // Wait for the fetch to complete
@@ -960,7 +960,7 @@ describe('FetchListDataSource', () => {
 
         ds.setPage(1);
 
-        // eslint-disable-next-line chai-friendly/no-unused-expressions
+        // oxlint-disable-next-line chai-friendly/no-unused-expressions
         ds.items[0];
 
         expect(ds.fetchPage).to.have.been.calledOnce;

@@ -65,6 +65,7 @@
     border-inline: none;
   }
 
+  .sticky-group-scroller,
   tbody,
   tfoot {
     border: none;

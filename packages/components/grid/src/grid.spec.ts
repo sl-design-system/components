@@ -3356,6 +3356,41 @@ describe('sl-grid', () => {
   });
 
   describe('group headers with sticky columns', () => {
+    it('should align the sticky group header with a borderless grid body', async () => {
+      const dataSource = new ArrayListDataSource(
+          Array.from({ length: 60 }, (_, index) => ({
+            firstName: `Person ${index}`,
+            lastName: 'Example',
+            group: 'Group A'
+          })),
+          { groupBy: 'group' }
+        ),
+        wrapper = await fixture<HTMLDivElement>(html`
+          <div style="height: 250px; width: 300px; overflow: auto">
+            <sl-grid no-border .dataSource=${dataSource}>
+              <sl-grid-column path="firstName" sticky width="160"></sl-grid-column>
+              <sl-grid-column path="lastName" width="300"></sl-grid-column>
+            </sl-grid>
+          </div>
+        `),
+        grid = wrapper.querySelector<Grid<Person>>('sl-grid')!;
+
+      grid.style.setProperty('--sl-size-borderWidth-default', '2px');
+      grid.style.setProperty('--sl-color-border-plain', 'black');
+      await waitForGridToRenderData(grid);
+      wrapper.scrollTop = 500;
+      await expect.poll(() => grid.renderRoot.querySelector('.sticky-group-scroller')).toBeTruthy();
+
+      const scroller = grid.renderRoot.querySelector<HTMLElement>('.sticky-group-scroller')!,
+        content = scroller.querySelector<HTMLElement>('.sticky-group-content')!;
+      expect(getComputedStyle(scroller).borderInlineStartWidth).to.equal('0px');
+      expect(getComputedStyle(scroller).borderInlineEndWidth).to.equal('0px');
+      expect(content.getBoundingClientRect().left).to.be.closeTo(
+        grid.tbody.getBoundingClientRect().left,
+        0.1
+      );
+    });
+
     it('should keep the current group below the sticky grid header after its row is virtualized', async () => {
       const dataSource = new ArrayListDataSource(
           Array.from({ length: 200 }, (_, index) => ({

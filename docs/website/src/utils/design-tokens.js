@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildTokenPage } from './design-token-pages.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -297,7 +298,13 @@ export function buildDesignTokens() {
         icon: 'palette'
       };
 
-      const result = { category, slug: category.toLowerCase(), tokens, ...meta };
+      const result = {
+        category,
+        slug: category.toLowerCase(),
+        tokens,
+        page: buildTokenPage(category, tokens),
+        ...meta
+      };
 
       if (GROUPED_CATEGORIES.has(category)) {
         const { lead, groups } = groupTokens(tokens);

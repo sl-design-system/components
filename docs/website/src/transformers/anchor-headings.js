@@ -39,7 +39,12 @@ export function anchorHeadingsTransformer(options = {}) {
     container.querySelectorAll('h2, h3').forEach(heading => {
       // Leave headings that are content of a component alone, such as the slotted title of a
       // drawer in an anatomy: they aren't page sections, and replacing them drops their slot.
-      if (heading.hasAttribute('slot') || isInCustomElement(heading)) {
+      // Headings marked with `data-no-anchor` opt out, such as the title of a card.
+      if (
+        heading.hasAttribute('slot') ||
+        heading.hasAttribute('data-no-anchor') ||
+        isInCustomElement(heading)
+      ) {
         return;
       }
 

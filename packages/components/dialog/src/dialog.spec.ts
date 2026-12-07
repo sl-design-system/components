@@ -374,6 +374,12 @@ describe('sl-dialog', () => {
   });
 
   describe('inheritance', () => {
+    // The render methods are protected, so spy on them through an untyped view of the prototype.
+    const prototype = Dialog.prototype as unknown as Record<
+      'renderActions' | 'renderBody' | 'renderFooter' | 'renderHeader',
+      () => TemplateResult
+    >;
+
     beforeEach(() => {
       try {
         customElements.define('inherited-dialog', class extends Dialog {});
@@ -383,7 +389,7 @@ describe('sl-dialog', () => {
     });
 
     it('should call renderHeader during render', async () => {
-      const renderHeader = spy(Dialog.prototype, 'renderHeader');
+      const renderHeader = spy(prototype, 'renderHeader');
 
       await fixture(html`<inherited-dialog></inherited-dialog>`);
 
@@ -394,7 +400,7 @@ describe('sl-dialog', () => {
       customElements.define(
         'inherited-dialog-with-custom-title',
         class extends Dialog {
-          override renderHeader(): TemplateResult {
+          protected override renderHeader(): TemplateResult {
             return super.renderHeader('Title');
           }
         }
@@ -410,7 +416,7 @@ describe('sl-dialog', () => {
     });
 
     it('should call renderBody during render', async () => {
-      const renderBody = spy(Dialog.prototype, 'renderBody');
+      const renderBody = spy(prototype, 'renderBody');
 
       await fixture(html`<inherited-dialog></inherited-dialog>`);
 
@@ -418,7 +424,7 @@ describe('sl-dialog', () => {
     });
 
     it('should call renderFooter during render', async () => {
-      const renderFooter = spy(Dialog.prototype, 'renderFooter');
+      const renderFooter = spy(prototype, 'renderFooter');
 
       await fixture(html`<inherited-dialog></inherited-dialog>`);
 
@@ -426,7 +432,7 @@ describe('sl-dialog', () => {
     });
 
     it('should call renderActions during render', async () => {
-      const renderActions = spy(Dialog.prototype, 'renderActions');
+      const renderActions = spy(prototype, 'renderActions');
 
       await fixture(html`<inherited-dialog></inherited-dialog>`);
 
@@ -437,7 +443,7 @@ describe('sl-dialog', () => {
       customElements.define(
         'inherited-dialog-with-custom-actions',
         class extends Dialog {
-          override renderPrimaryActions(): TemplateResult {
+          protected override renderPrimaryActions(): TemplateResult {
             return html`<sl-button>Custom action</sl-button>`;
           }
         }

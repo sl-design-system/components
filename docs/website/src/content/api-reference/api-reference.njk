@@ -124,6 +124,12 @@
 
 {% if element.methods and element.methods.length %}
 <h2>Methods</h2>
+{% if element.methods | selectattr('privacy', 'equalto', 'protected') | length %}
+<p class="table-intro">
+  Methods marked <strong>For subclasses</strong> are only for when you extend the <code>{{ element.name }}</code> class.
+  With the <code>&lt;{{ element.tagName }}&gt;</code> element, use its attributes, properties and slots instead.
+</p>
+{% endif %}
 <table>
   <thead>
     <tr>
@@ -134,7 +140,13 @@
   <tbody>
     {% for method in element.methods %}
     <tr>
-      <td>{{ memberName(method.name + '()', 'Static method' if method.static, false) }}</td>
+      <td>
+        <div class="member-name">
+          <code>{{ method.name }}()</code>
+          {%- if method.static %}<span class="member-detail">Static method</span>{% endif %}
+          {%- if method.privacy == 'protected' %}<sl-badge color="grey">For subclasses</sl-badge>{% endif %}
+        </div>
+      </td>
       <td>
         {{ method.description | safe }}
         <dl class="field-meta">

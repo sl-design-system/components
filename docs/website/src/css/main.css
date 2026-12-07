@@ -254,6 +254,14 @@ doc-theme-switch {
     }
   }
 
+  p.table-intro {
+    color: var(--sl-color-foreground-subtlest);
+
+    strong {
+      color: var(--sl-color-foreground-plain);
+    }
+  }
+
   p.package-name {
     color: var(--sl-color-foreground-subtlest);
     font-size: 0.9em;

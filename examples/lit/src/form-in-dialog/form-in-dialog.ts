@@ -67,11 +67,11 @@ export class FormInDialog extends Dialog {
     };
   }
 
-  override renderHeader(): TemplateResult {
+  protected override renderHeader(): TemplateResult {
     return super.renderHeader('Change locker type');
   }
 
-  override renderBody(): TemplateResult {
+  protected override renderBody(): TemplateResult {
     return html`
       <sl-form @sl-update-state=${this.#onUpdateState} announce-errors="false">
         <sl-form-field label="Type">
@@ -137,7 +137,7 @@ export class FormInDialog extends Dialog {
     `;
   }
 
-  override renderPrimaryActions(): TemplateResult {
+  protected override renderPrimaryActions(): TemplateResult {
     return html`
       <sl-button sl-dialog-close>Cancel</sl-button>
       <sl-button @click=${this.#onSave} variant="primary">Save</sl-button>

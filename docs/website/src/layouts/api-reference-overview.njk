@@ -1,0 +1,79 @@
+{% set hasSidebar = true %}
+{% set hasGeneratedTitle = false %}
+{% extends "../includes/base.njk" %}
+
+{% block header %}
+<header class="api-reference-overview-header">
+  <h1 class="title">{{ title }}</h1>
+  <div class="intro">{{ content | safe }}</div>
+</header>
+{% endblock %}
+
+{% block content %}
+{% set elementsByStatus = customElements | groupby('status') %}
+{% set packages = customElements | groupby('packageName') %}
+{% set statuses = [
+  { value: 'all', label: 'All', count: customElements | length },
+  { value: 'stable', label: 'Stable', count: elementsByStatus.stable | length },
+  { value: 'preview', label: 'Preview', count: elementsByStatus.preview | length },
+  { value: 'draft', label: 'Draft', count: elementsByStatus.draft | length }
+] %}
+
+<div class="api-reference-overview-filters">
+  <sl-search-field id="element-search" aria-label="Filter elements" placeholder="Filter by element or package"></sl-search-field>
+
+  <sl-toggle-group id="element-status" fill="outline" chips shape="pill" aria-label="Status">
+    {% for status in statuses %}
+    <sl-toggle-button data-status="{{ status.value }}"{% if loop.first %} pressed{% endif %}>
+      {{ status.label }} <sl-badge data-count="{{ status.value }}">{{ status.count }}</sl-badge>
+    </sl-toggle-button>
+    {% endfor %}
+  </sl-toggle-group>
+</div>
+
+<p id="element-results" class="api-reference-overview-results" role="status">
+  {{ customElements | length }} custom elements in {{ packages | length }} packages
+</p>
+
+<table class="api-reference-overview-table">
+  <caption class="visually-hidden">Custom elements</caption>
+  <thead class="visually-hidden">
+    <tr>
+      <th scope="col">Element</th>
+      <th scope="col">Description</th>
+    </tr>
+  </thead>
+  {% for packageName, elements in packages | dictsort %}
+  {% set first = elements | first %}
+  <tbody data-package="{{ packageName }}">
+    <tr>
+      <th colspan="2" scope="rowgroup">
+        <span class="package-heading">
+          <code>{{ packageName }}</code>
+          {% if first.version %}<span class="package-version">v{{ first.version }}</span>{% endif %}
+          {% if first.status %}
+          <sl-badge
+            {% if first.status === 'stable' %}color="green"{% endif %}
+            {% if first.status === 'preview' %}color="blue"{% endif %}
+            {% if first.status === 'draft' %}color="grey"{% endif %}
+          >{{ first.status | capitalize }}</sl-badge>
+          {% endif %}
+        </span>
+      </th>
+    </tr>
+    {% for element in elements | sort(false, false, 'tagName') %}
+    <tr data-tag="{{ element.tagName }}" data-status="{{ element.status }}">
+      <td><a href="/api-reference/{{ element.tagName }}/"><code>&lt;{{ element.tagName }}&gt;</code></a></td>
+      <td>{{ element.shortDescription | safe }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+  {% endfor %}
+</table>
+
+<div class="api-reference-overview-empty" hidden>
+  <p class="heading">No elements match your filter</p>
+  <p>Try a different element or package name, or clear the filters.</p>
+  <sl-button id="element-clear-filters">Clear filter</sl-button>
+</div>
+{% endblock %}

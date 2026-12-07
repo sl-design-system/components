@@ -1,16 +1,22 @@
 /**
  * Filters the cards on the components overview page by search query, status and category. The cards
- * are rendered by Eleventy; this only shows and hides them and keeps the counts up to date.
+ * are rendered by Eleventy; this only shows and hides them and keeps the counts up to date. Runs
+ * for the first page, and again for the content that `<doc-site-nav>` swaps in when navigating to
+ * another page.
  */
-const search = document.getElementById('component-search'),
-  statusGroup = document.getElementById('component-status'),
-  categorySelect = document.getElementById('component-category');
+export function setUpComponentsOverview(root) {
+  const search = root.querySelector('#component-search'),
+    statusGroup = root.querySelector('#component-status'),
+    categorySelect = root.querySelector('#component-category');
 
-if (search && statusGroup && categorySelect) {
-  const items = Array.from(document.querySelectorAll('.component-cards > li')),
-    list = document.querySelector('.component-cards'),
-    empty = document.querySelector('.components-overview-empty'),
-    results = document.getElementById('component-results'),
+  if (!search || !statusGroup || !categorySelect) {
+    return;
+  }
+
+  const items = Array.from(root.querySelectorAll('.component-cards > li')),
+    list = root.querySelector('.component-cards'),
+    empty = root.querySelector('.components-overview-empty'),
+    results = root.querySelector('#component-results'),
     statusButtons = Array.from(statusGroup.querySelectorAll('sl-toggle-button'));
 
   let query = '',
@@ -80,7 +86,7 @@ if (search && statusGroup && categorySelect) {
     update();
   });
 
-  document.getElementById('component-clear-filters')?.addEventListener('click', () => {
+  root.querySelector('#component-clear-filters')?.addEventListener('click', () => {
     query = '';
     search.value = '';
     category = 'all';

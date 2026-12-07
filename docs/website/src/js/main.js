@@ -117,7 +117,8 @@ import { NavItem } from '@sl-design-system/doc-components/site-nav/nav-item.js';
 import { SiteNav } from '@sl-design-system/doc-components/site-nav/site-nav.js';
 import { TextStyle } from '@sl-design-system/doc-components/text-style/text-style.js';
 import { ThemeSwitch } from '@sl-design-system/doc-components/theme-switch/theme-switch.js';
-import './components-overview.js';
+import { setUpApiReferenceOverview } from './api-reference-overview.js';
+import { setUpComponentsOverview } from './components-overview.js';
 import './toggle-badges.js';
 
 // Register the theme's system icons (e.g. the infotip's `info` icon) and config.
@@ -144,6 +145,9 @@ Icon.register(
  * `<doc-site-nav>` swaps in when navigating to another page.
  */
 function setUpContent(root) {
+  setUpApiReferenceOverview(root);
+  setUpComponentsOverview(root);
+
   // Lets a page show a message dialog without a script: `<sl-message-dialog data-config='{...}'>`.
   root.querySelectorAll('sl-message-dialog[data-config]').forEach(dialog => {
     dialog.config = JSON.parse(dialog.dataset.config);

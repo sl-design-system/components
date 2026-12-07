@@ -19,16 +19,38 @@ Icon.register(faArrowRightFromBracket, faComments, faGear, faGlobe, faSchool);
 type Props = Pick<AvatarMenu, 'disabled'> & { description: string };
 type Story = StoryObj<Props>;
 
+const showActionFeedback = (event: Event): void => {
+  const action = event
+    .composedPath()
+    .find(
+      element => element instanceof HTMLElement && element.matches('sl-menu-item[data-feedback]')
+    );
+
+  if (action instanceof HTMLElement && event.currentTarget instanceof HTMLElement) {
+    event.currentTarget.querySelector('[role="status"]')!.textContent =
+      action.getAttribute('data-feedback');
+  }
+};
+
 export default {
   title: 'Actions/Avatar menu',
   args: { disabled: false },
   argTypes: { description: { table: { disable: true } }, disabled: { control: 'boolean' } },
   decorators: [
     (story, { args }) => html`
+      <style>
+        .avatar-menu-story-status {
+          align-self: start;
+          justify-self: center;
+          margin: 1rem 0 0;
+        }
+      </style>
       <div
-        style="box-sizing: border-box; display: grid; grid-template-rows: 1fr auto 1fr; min-block-size: 100vh; padding: 1rem;">
+        style="box-sizing: border-box; display: grid; grid-template-rows: 1fr auto 1fr; min-block-size: 100vh; padding: 1rem;"
+        @click=${showActionFeedback}>
         <p style="align-self: start; margin: 0">${args.description}</p>
         <div style="display: flex; justify-self: center">${story()}</div>
+        <p class="avatar-menu-story-status" role="status"></p>
       </div>
     `
   ],
@@ -45,13 +67,17 @@ export default {
       <sl-menu-item>
         <sl-icon name="far-globe"></sl-icon>English
         <sl-menu slot="submenu">
-          <sl-menu-item>English</sl-menu-item>
-          <sl-menu-item>Dutch</sl-menu-item>
+          <sl-menu-item data-feedback="Example: English selected.">English</sl-menu-item>
+          <sl-menu-item data-feedback="Example: Dutch selected.">Dutch</sl-menu-item>
         </sl-menu>
       </sl-menu-item>
-      <sl-menu-item><sl-icon name="far-comments"></sl-icon>Contact</sl-menu-item>
+      <sl-menu-item data-feedback="Example: Contact selected."
+        ><sl-icon name="far-comments"></sl-icon>Contact</sl-menu-item
+      >
       <hr />
-      <sl-menu-item><sl-icon name="far-arrow-right-from-bracket"></sl-icon>Log out</sl-menu-item>
+      <sl-menu-item data-feedback="Example: You have been logged out."
+        ><sl-icon name="far-arrow-right-from-bracket"></sl-icon>Log out</sl-menu-item
+      >
     </sl-avatar-menu>
   `
 } satisfies Meta<Props>;
@@ -59,7 +85,7 @@ export default {
 export const Basic: Story = {
   args: {
     description:
-      'An avatar menu (account menu) with a profile link, navigation links, actions and a submenu. Links use example paths.'
+      'An avatar menu (account menu) with a profile link, navigation links, actions and a submenu. Links use example paths; actions show example feedback.'
   }
 };
 
@@ -78,7 +104,7 @@ export const StaticIdentity: Story = {
     <sl-avatar-menu ?disabled=${disabled}>
       <sl-avatar slot="avatar" display-name="Morgan Lee" color="purple">Teacher</sl-avatar>
       <sl-menu-item href="/settings">Settings</sl-menu-item>
-      <sl-menu-item>Sign out</sl-menu-item>
+      <sl-menu-item data-feedback="Example: You have been signed out.">Sign out</sl-menu-item>
     </sl-avatar-menu>
   `
 };
@@ -95,7 +121,7 @@ export const CustomFallback: Story = {
       </sl-avatar>
       <sl-menu-item href="/settings">Settings</sl-menu-item>
       <hr />
-      <sl-menu-item>Sign out</sl-menu-item>
+      <sl-menu-item data-feedback="Example: You have been signed out.">Sign out</sl-menu-item>
     </sl-avatar-menu>
   `
 };
@@ -114,7 +140,7 @@ export const Picture: Story = {
         alex@example.com
       </sl-avatar>
       <sl-menu-item href="/settings">Settings</sl-menu-item>
-      <sl-menu-item>Sign out</sl-menu-item>
+      <sl-menu-item data-feedback="Example: You have been signed out.">Sign out</sl-menu-item>
     </sl-avatar-menu>
   `
 };

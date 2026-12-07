@@ -1,16 +1,22 @@
 /**
  * Filters the elements on the API reference overview by element or package name, and by status. The
  * table is rendered by Eleventy; this only shows and hides rows and keeps the counts up to date.
+ * Runs for the first page, and again for the content that `<doc-site-nav>` swaps in when navigating
+ * to another page.
  */
-const search = document.getElementById('element-search'),
-  statusGroup = document.getElementById('element-status');
+export function setUpApiReferenceOverview(root) {
+  const search = root.querySelector('#element-search'),
+    statusGroup = root.querySelector('#element-status');
 
-if (search && statusGroup) {
-  const table = document.querySelector('.api-reference-overview-table'),
+  if (!search || !statusGroup) {
+    return;
+  }
+
+  const table = root.querySelector('.api-reference-overview-table'),
     groups = Array.from(table.querySelectorAll('tbody[data-package]')),
     rows = Array.from(table.querySelectorAll('tr[data-tag]')),
-    empty = document.querySelector('.api-reference-overview-empty'),
-    results = document.getElementById('element-results'),
+    empty = root.querySelector('.api-reference-overview-empty'),
+    results = root.querySelector('#element-results'),
     statusButtons = Array.from(statusGroup.querySelectorAll('sl-toggle-button'));
 
   let query = '',
@@ -83,7 +89,7 @@ if (search && statusGroup) {
     setStatus(event.detail ? button.dataset.status : status);
   });
 
-  document.getElementById('element-clear-filters')?.addEventListener('click', () => {
+  root.querySelector('#element-clear-filters')?.addEventListener('click', () => {
     query = '';
     search.value = '';
     setStatus('all');

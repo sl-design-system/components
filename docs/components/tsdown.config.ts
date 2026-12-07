@@ -26,6 +26,7 @@ export default defineConfig({
     'src/site-nav/nav-group.ts',
     'src/site-nav/nav-item.ts',
     'src/site-nav/site-nav.ts',
+    'src/text-style/text-style.ts',
     'src/theme-switch/theme-switch.ts'
   ],
   exports: {

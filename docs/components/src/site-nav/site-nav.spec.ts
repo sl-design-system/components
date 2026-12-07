@@ -127,5 +127,63 @@ describe('doc-site-nav', () => {
       expect(onContentChange.mock.calls[0][0].target).to.equal(main);
       expect(onContentChange.mock.results[0].value).to.equal('New page');
     });
+
+    describe('with linked group headings', () => {
+      let tokens: NavGroup, components: NavGroup, color: NavItem;
+
+      beforeEach(async () => {
+        el.remove();
+        el = await fixture(html`
+          <doc-site-nav>
+            <doc-nav-group
+              heading="Design tokens"
+              href="/doc-site-nav-test/tokens/"
+              collapsible
+              active>
+              <doc-nav-item heading="Color" href="/doc-site-nav-test/tokens/color/"></doc-nav-item>
+            </doc-nav-group>
+            <doc-nav-group heading="Components" href="/doc-site-nav-test/components/">
+              <doc-nav-item
+                heading="Button"
+                href="/doc-site-nav-test/components/button/"></doc-nav-item>
+            </doc-nav-group>
+          </doc-site-nav>
+        `);
+
+        [tokens, components] = Array.from(el.querySelectorAll<NavGroup>('doc-nav-group'));
+        color = el.querySelector<NavItem>('doc-nav-item')!;
+      });
+
+      it('should make the group of the destination page active', async () => {
+        await navigation.navigate('/doc-site-nav-test/components/').finished;
+
+        expect(components).to.have.attribute('active');
+        expect(tokens).not.to.have.attribute('active');
+      });
+
+      it('should collapse the old active group when leaving it', async () => {
+        await navigation.navigate('/doc-site-nav-test/components/').finished;
+
+        expect(tokens.collapsed).to.be.true;
+      });
+
+      it('should keep the old active group open when navigating to one of its pages', async () => {
+        await navigation.navigate('/doc-site-nav-test/tokens/color/').finished;
+
+        expect(color).to.have.attribute('active');
+        expect(tokens).not.to.have.attribute('active');
+        expect(tokens.collapsed).to.not.be.ok;
+      });
+
+      it('should make a group active when navigating to it from one of its items', async () => {
+        tokens.removeAttribute('active');
+        color.setAttribute('active', '');
+
+        await navigation.navigate('/doc-site-nav-test/tokens/').finished;
+
+        expect(tokens).to.have.attribute('active');
+        expect(color).not.to.have.attribute('active');
+      });
+    });
   });
 });

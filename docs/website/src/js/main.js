@@ -115,6 +115,7 @@ import { Sidebar } from '@sl-design-system/doc-components/sidebar/sidebar.js';
 import { NavGroup } from '@sl-design-system/doc-components/site-nav/nav-group.js';
 import { NavItem } from '@sl-design-system/doc-components/site-nav/nav-item.js';
 import { SiteNav } from '@sl-design-system/doc-components/site-nav/site-nav.js';
+import { TextStyle } from '@sl-design-system/doc-components/text-style/text-style.js';
 import { ThemeSwitch } from '@sl-design-system/doc-components/theme-switch/theme-switch.js';
 import './components-overview.js';
 import './toggle-badges.js';
@@ -217,6 +218,7 @@ customElements.define('doc-page-toc', PageToc);
 customElements.define('doc-search', Search);
 customElements.define('doc-sidebar', Sidebar);
 customElements.define('doc-site-nav', SiteNav);
+customElements.define('doc-text-style', TextStyle);
 customElements.define('doc-theme-switch', ThemeSwitch);
 
 // Lets example scripts in pages use `import { MessageDialog } from '@sl-design-system/message-dialog'`

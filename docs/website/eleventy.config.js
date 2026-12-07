@@ -8,7 +8,11 @@ import { anchorHeadingsTransformer } from './src/transformers/anchor-headings.js
 import { codeExamplesTransformer } from './src/transformers/code-examples.js';
 import { highlightCodeTransformer } from './src/transformers/highlight-code.js';
 import { searchPlugin } from './src/plugins/search.js';
-import { buildDesignTokens, designTokenIcons } from './src/utils/design-tokens.js';
+import {
+  buildDesignTokens,
+  designTokenIcons,
+  designTokenSections
+} from './src/utils/design-tokens.js';
 import { getComponents, getCustomElements } from './src/utils/manifest.js';
 import { markdown } from './src/utils/markdown.js';
 
@@ -36,6 +40,7 @@ export default async function (eleventyConfig) {
   // Design token documentation, grouped by category and generated from the
   // token JSON in packages/tokens. See src/utils/design-tokens.js.
   eleventyConfig.addGlobalData('designTokens', buildDesignTokens());
+  eleventyConfig.addGlobalData('designTokenSections', designTokenSections);
 
   eleventyConfig.addPassthroughCopy({ 'src/assets': 'assets' });
   eleventyConfig.addPassthroughCopy({ 'src/css': 'css' });

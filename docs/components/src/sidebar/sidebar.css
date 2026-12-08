@@ -86,7 +86,8 @@ doc-search {
   }
 }
 
-doc-site-nav {
+/* Scrolls the slotted site navigation. */
+.nav {
   flex: 1;
   overflow-y: auto;
   padding: var(--sl-size-200) var(--sl-size-300);
@@ -162,7 +163,7 @@ dialog {
     border-block-end: var(--sl-size-borderWidth-default) solid var(--sl-color-border-plain);
   }
 
-  doc-site-nav {
+  .nav {
     padding: var(--sl-size-150) var(--sl-size-200) var(--sl-size-200);
   }
 }

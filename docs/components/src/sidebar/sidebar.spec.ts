@@ -37,14 +37,13 @@ describe('doc-sidebar', () => {
       expect(darkLogo).to.have.attribute('src', '/assets/logo.svg');
     });
 
-    it('should render a site-nav', () => {
-      const siteNav = el.renderRoot.querySelector('doc-site-nav');
-
-      expect(siteNav).to.exist;
+    it('should not render a site-nav of its own', () => {
+      // The site-nav is slotted in, so rendering one here would nest two navigations
+      expect(el.renderRoot.querySelector('doc-site-nav')).not.to.exist;
     });
 
-    it('should render a slot inside the site-nav', () => {
-      const slot = el.renderRoot.querySelector('doc-site-nav slot');
+    it('should render a slot inside the nav container', () => {
+      const slot = el.renderRoot.querySelector('.nav slot');
 
       expect(slot).to.exist;
     });
@@ -59,8 +58,8 @@ describe('doc-sidebar', () => {
       `);
     });
 
-    it('should slot content into the site-nav', () => {
-      const slot = el.renderRoot.querySelector('doc-site-nav slot') as HTMLSlotElement;
+    it('should slot content into the nav container', () => {
+      const slot = el.renderRoot.querySelector('.nav slot') as HTMLSlotElement;
       const assignedNodes = slot?.assignedNodes({ flatten: true });
 
       expect(assignedNodes?.length).to.be.greaterThan(0);
@@ -83,7 +82,7 @@ describe('doc-sidebar', () => {
 
       expect(dialog).to.exist;
       expect(dialog?.open).to.be.false;
-      expect(dialog?.querySelector('doc-site-nav slot')).to.exist;
+      expect(dialog?.querySelector('.nav slot')).to.exist;
     });
 
     it('should open and close the menu', () => {

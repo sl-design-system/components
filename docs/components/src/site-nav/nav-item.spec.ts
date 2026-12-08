@@ -1,6 +1,7 @@
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { userEvent } from 'vitest/browser';
 
 const { NavItem } = await import('./nav-item.js');
 
@@ -330,6 +331,57 @@ describe('doc-nav-item', () => {
       const link = el.renderRoot.querySelector('summary a');
 
       expect(link).to.have.attribute('aria-current', 'page');
+    });
+
+    it('should take the summary out of the tab order', () => {
+      const summary = el.renderRoot.querySelector('summary');
+
+      expect(summary).to.have.attribute('tabindex', '-1');
+    });
+
+    it('should have one tab stop for the summary', async () => {
+      const before = document.createElement('button'),
+        link = el.renderRoot.querySelector('summary a');
+
+      el.before(before);
+      before.focus();
+
+      await userEvent.tab();
+      expect(el.shadowRoot!.activeElement).to.equal(link);
+
+      await userEvent.tab();
+      expect(el.shadowRoot!.activeElement).not.to.equal(el.renderRoot.querySelector('summary'));
+
+      before.remove();
+    });
+
+    it('should set aria-expanded on the summary link', async () => {
+      const link = el.renderRoot.querySelector('summary a');
+
+      expect(link).to.have.attribute('aria-expanded', 'false');
+
+      el.open = true;
+      await el.updateComplete;
+
+      expect(link).to.have.attribute('aria-expanded', 'true');
+    });
+
+    it('should expand on ArrowRight and collapse on ArrowLeft', async () => {
+      const details = el.renderRoot.querySelector('details')!;
+
+      el.renderRoot.querySelector<HTMLAnchorElement>('summary a')!.focus();
+
+      await userEvent.keyboard('{ArrowRight}');
+      await el.updateComplete;
+
+      expect(el.open).to.be.true;
+      expect(details.open).to.be.true;
+
+      await userEvent.keyboard('{ArrowLeft}');
+      await el.updateComplete;
+
+      expect(el.open).to.be.false;
+      expect(details.open).to.be.false;
     });
   });
 

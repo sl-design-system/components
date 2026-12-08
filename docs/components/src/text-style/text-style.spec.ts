@@ -76,17 +76,17 @@ describe('doc-text-style', () => {
 
     it('should list only the tokens the theme defines', () => {
       expect(el.tokens.map(token => token.name)).to.deep.equal([
-        'fontFamily',
-        'fontSize',
-        'letterSpacing',
-        'lineHeight'
+        'font-family',
+        'font-size',
+        'letter-spacing',
+        'line-height'
       ]);
     });
 
     it('should list the custom property and value of each token', () => {
       const item = el.renderRoot.querySelectorAll('li')[1];
 
-      expect(item.querySelector('.name')).to.have.text('fontSize');
+      expect(item.querySelector('.name')).to.have.text('font-size');
       expect(item.querySelector('code')).to.have.text('--test-style-fontSize');
       expect(item.querySelector('.value')).to.have.text('20px');
     });

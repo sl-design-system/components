@@ -9,13 +9,19 @@ import { property, state } from 'lit/decorators.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import styles from './text-style.css' with { type: 'css' };
 
-/** The token properties a text style can have, in the order they are listed. */
-const PROPERTIES = ['fontFamily', 'fontSize', 'fontWeight', 'letterSpacing', 'lineHeight'] as const;
+/** The CSS properties a text style can have tokens for, in the order they are listed. */
+const PROPERTIES = [
+  'font-family',
+  'font-size',
+  'font-weight',
+  'letter-spacing',
+  'line-height'
+] as const;
 
 type TextStyleProperty = (typeof PROPERTIES)[number];
 
 export interface TextStyleToken {
-  /** The property of the text style, such as `fontSize`. */
+  /** The CSS property of the text style, such as `font-size`. */
   name: TextStyleProperty;
   /** The CSS custom property of the token, such as `--sl-typography-caption-md-fontSize`. */
   variable: string;
@@ -47,8 +53,8 @@ export class TextStyle extends LitElement {
 
   /**
    * The common prefix of the style's tokens, such as `--sl-typography-caption-md`. The tokens are
-   * the prefix followed by `-fontFamily`, `-fontSize`, `-fontWeight`, `-letterSpacing` and
-   * `-lineHeight`; the ones the theme doesn't define are left out.
+   * the prefix followed by the camelCased property: `-fontFamily`, `-fontSize`, `-fontWeight`,
+   * `-letterSpacing` and `-lineHeight`; the ones the theme doesn't define are left out.
    */
   @property({ attribute: 'token-prefix' }) tokenPrefix?: string;
 
@@ -69,7 +75,7 @@ export class TextStyle extends LitElement {
     return html`
       <div class="header">
         <div role="heading" aria-level=${this.level} part="heading">${this.heading}</div>
-        <span class="size">${value('fontSize')} / ${value('lineHeight')}</span>
+        <span class="size">${value('font-size')} / ${value('line-height')}</span>
       </div>
       <div class="sample">
         <p part="sample" style=${styleMap(this.#sampleStyles())}><slot></slot></p>
@@ -93,11 +99,9 @@ export class TextStyle extends LitElement {
     const styles: Record<string, string> = {};
 
     for (const { name, variable, value } of this.tokens) {
-      const property = name.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`);
-
       // Letter spacing is exported as a percentage, which CSS doesn't support: use em instead.
-      styles[property] =
-        name === 'letterSpacing' && value.endsWith('%')
+      styles[name] =
+        name === 'letter-spacing' && value.endsWith('%')
           ? `${parseFloat(value) / 100}em`
           : `var(${variable})`;
     }
@@ -113,7 +117,9 @@ export class TextStyle extends LitElement {
     const computed = getComputedStyle(this);
 
     return PROPERTIES.map(name => {
-      const variable = `${this.tokenPrefix}-${name}`;
+      // The tokens are named after the camelCased property, such as `fontSize`
+      const suffix = name.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase()),
+        variable = `${this.tokenPrefix}-${suffix}`;
 
       return { name, variable, value: computed.getPropertyValue(variable).trim() };
     }).filter(token => token.value !== '');

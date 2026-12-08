@@ -96,6 +96,56 @@ export const Disabled: Story = {
   }
 };
 
+export const DisabledMenuItem: Story = {
+  args: {
+    description: 'Individual menu items can be disabled while the avatar menu remains available.'
+  },
+  render: ({ disabled }) => html`
+    <sl-avatar-menu ?disabled=${disabled}>
+      <sl-avatar slot="avatar" display-name="Morgan Lee" color="purple">Teacher</sl-avatar>
+      <sl-menu-item aria-disabled="true">
+        <sl-icon name="far-school"></sl-icon>Administration
+      </sl-menu-item>
+      <sl-menu-item data-feedback="Example: Settings selected.">
+        <sl-icon name="far-gear"></sl-icon>Settings
+      </sl-menu-item>
+      <hr />
+      <sl-menu-item data-feedback="Example: You have been signed out.">
+        <sl-icon name="far-arrow-right-from-bracket"></sl-icon>Sign out
+      </sl-menu-item>
+    </sl-avatar-menu>
+  `
+};
+
+export const Overflow: Story = {
+  args: {
+    description: 'An avatar menu with a long name, email address and menu item labels.'
+  },
+  render: ({ disabled }) => html`
+    <sl-avatar-menu ?disabled=${disabled}>
+      <sl-avatar
+        slot="avatar"
+        color="blue"
+        display-name="Alexandria Catherine Montgomery-Wellington">
+        alexandria.montgomery-wellington@example.school
+      </sl-avatar>
+      <sl-menu-item data-feedback="Example: School selection opened.">
+        <sl-icon name="far-school"></sl-icon>Switch school or learning organisation
+      </sl-menu-item>
+      <sl-menu-item data-feedback="Example: Notification preferences opened.">
+        <sl-icon name="far-gear"></sl-icon>Manage notifications and email preferences
+      </sl-menu-item>
+      <sl-menu-item data-feedback="Example: Language preferences opened.">
+        <sl-icon name="far-globe"></sl-icon>Change language and accessibility preferences
+      </sl-menu-item>
+      <hr />
+      <sl-menu-item data-feedback="Example: You have been signed out.">
+        <sl-icon name="far-arrow-right-from-bracket"></sl-icon>Sign out
+      </sl-menu-item>
+    </sl-avatar-menu>
+  `
+};
+
 export const StaticIdentity: Story = {
   args: {
     description: 'An avatar without an href displays the identity without a profile link.'
@@ -141,18 +191,6 @@ export const Picture: Story = {
       </sl-avatar>
       <sl-menu-item href="/settings">Settings</sl-menu-item>
       <sl-menu-item data-feedback="Example: You have been signed out.">Sign out</sl-menu-item>
-    </sl-avatar-menu>
-  `
-};
-
-export const CustomAccessibleName: Story = {
-  args: {
-    description: 'Use aria-label to override the localized accessible name of the menu trigger.'
-  },
-  render: ({ disabled }) => html`
-    <sl-avatar-menu ?disabled=${disabled} aria-label="Open account settings">
-      <sl-avatar slot="avatar" display-name="Alex Smith">alex@example.com</sl-avatar>
-      <sl-menu-item href="/settings">Settings</sl-menu-item>
     </sl-avatar-menu>
   `
 };

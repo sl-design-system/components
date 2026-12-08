@@ -1060,6 +1060,23 @@ describe('sl-search-field', () => {
       expect(options()[0].value).to.equal('Straße');
     });
 
+    it('should highlight the original spelling when oe matches ø', async () => {
+      el.matching = 'contains';
+      el.suggestions = ['Søren'];
+      const onSearch = searchSpy();
+
+      await userEvent.type(el.input, 'Soer');
+      await expect.poll(suffix).to.equal('en');
+
+      expect(options()).to.have.length(1);
+      expect(options()[0].querySelector('strong')?.textContent).to.equal('Sør');
+
+      await userEvent.keyboard('{ArrowDown}{Enter}');
+
+      expect(onSearch).to.have.been.calledWith('Søren');
+      expect(el.input.value).to.equal('Søren');
+    });
+
     it('uses original display offsets for a decomposed accent in inline completion', async () => {
       el.suggestions = ['Garci\u0301a Ruiz'];
       await userEvent.type(el.input, 'Garci');

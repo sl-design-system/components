@@ -1,5 +1,41 @@
 import { expect, test } from '@playwright/test';
 
+test('announces the range after Next 7 days closes the picker', async ({ page }) => {
+  await page.goto('/iframe.html?id=form-date-range-field--hide-picker&globals=locale:en-GB');
+
+  const opener = page.getByRole('button', { name: 'Select date range', exact: true });
+  await opener.press('Enter');
+  await page.getByRole('button', { name: 'Next 7 days', exact: true }).press('Enter');
+
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(opener).toBeFocused();
+  await expect(page.locator('body > sl-announcer [aria-live="polite"]')).toContainText(
+    /You selected range from .+ to .+\./
+  );
+});
+
+test('announces that Next 7 days needs confirmation while the picker stays open', async ({
+  page
+}) => {
+  await page.goto('/iframe.html?id=form-date-range-field--extra-controls&globals=locale:en-GB');
+  await page.getByRole('button', { name: 'Select date range', exact: true }).press('Enter');
+
+  const picker = page.getByRole('dialog'),
+    action = page.getByRole('button', { name: 'Next 7 days', exact: true });
+  await action.press('Enter');
+
+  await expect(action).toBeFocused();
+  await expect(picker.locator('sl-announcer [aria-live="polite"]')).toContainText(
+    'Next 7 days selected. Confirm to apply.'
+  );
+
+  await picker.getByRole('button', { name: 'Confirm', exact: true }).press('Enter');
+  await expect(picker).toBeHidden();
+  await expect(
+    page.locator('sl-date-range-field #range-announcer [aria-live="polite"]')
+  ).toContainText(/You selected range from .+ to .+\./);
+});
+
 test('switches date segment labels and empty values back to English', async ({ page }) => {
   await page.goto('/?path=/story/form-date-range-field--basic&globals=locale:en-GB');
 

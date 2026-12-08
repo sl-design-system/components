@@ -1,5 +1,6 @@
+import { announce } from '@sl-design-system/announcer';
 import '@sl-design-system/button/register.js';
-import { type Calendar } from '@sl-design-system/calendar';
+import { type Calendar, getRangeSelectionMessage } from '@sl-design-system/calendar';
 import '@sl-design-system/calendar/register.js';
 import '@sl-design-system/form/register.js';
 import { type Meta, type StoryObj } from '@storybook/web-components-vite';
@@ -31,6 +32,12 @@ type Props = Pick<
 type Story = StoryObj<Props>;
 
 const selectedRange: DateRangeField['value'] = [new Date(2025, 8, 17), new Date(2025, 9, 14)];
+
+function getNextWeekRange(): [Date, Date] {
+  const today = new Date();
+
+  return [today, new Date(today.getFullYear(), today.getMonth(), today.getDate() + 6)];
+}
 
 const renderField = ({
   ariaLabel = 'Date range',
@@ -120,14 +127,11 @@ export const ExtraControls: Story = {
       };
 
       const onNextWeek = (event: Event & { target: HTMLElement }): void => {
-        const calendar = calendarOf(event),
-          today = new Date();
+        const calendar = calendarOf(event);
 
         if (calendar) {
-          calendar.range = [
-            today,
-            new Date(today.getFullYear(), today.getMonth(), today.getDate() + 6)
-          ];
+          calendar.range = getNextWeekRange();
+          announce('Next 7 days selected. Confirm to apply.', 'polite', true, calendar);
         }
       };
 
@@ -149,15 +153,22 @@ export const HidePicker: Story = {
       is closed.
     `,
     slot: () => {
+      let announcementTimeout: number | undefined;
+
       const onNextWeek = (event: Event & { target: HTMLElement }): void => {
-        const field = event.target.closest<DateRangeField>('sl-date-range-field'),
-          today = new Date();
+        const field = event.target.closest<DateRangeField>('sl-date-range-field');
 
         if (field) {
-          field.value = [
-            today,
-            new Date(today.getFullYear(), today.getMonth(), today.getDate() + 6)
-          ];
+          const range = getNextWeekRange();
+          field.value = range;
+
+          // Wait for hide-picker to close the dialog and for focus to return to the field button.
+          clearTimeout(announcementTimeout);
+          announcementTimeout = window.setTimeout(() => {
+            if (field.isConnected && !field.calendar) {
+              announce(getRangeSelectionMessage(range, field.locale), 'polite', true);
+            }
+          }, 250);
         }
       };
 

@@ -106,7 +106,6 @@ sl-field-button {
   block-size: calc(var(--_field-height) - 2 * var(--sl-size-borderWidth-default));
   border-color: var(--_border-color);
   border-end-end-radius: inherit;
-  border-inline-start-width: var(--sl-size-borderWidth-action);
   border-start-end-radius: inherit;
   box-sizing: border-box;
   inline-size: calc(var(--_button-width) - var(--sl-size-borderWidth-default));

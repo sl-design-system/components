@@ -46,3 +46,11 @@ export const CSS: Story = {
     </doc-code-block>
   `
 };
+
+export const Label: Story = {
+  render: () => html`
+    <doc-code-block label="Terminal">
+      <pre><code class="language-bash">npm add @sl-design-system/button @sl-design-system/sanoma-learning</code></pre>
+    </doc-code-block>
+  `
+};

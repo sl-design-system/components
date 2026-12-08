@@ -73,4 +73,34 @@ describe('doc-code-block', () => {
       expect(copyButton?.content).to.equal('');
     });
   });
+
+  describe('label', () => {
+    beforeEach(async () => {
+      el = await fixture(html`
+        <doc-code-block label="Terminal">
+          <pre><code>npm add @sl-design-system/button</code></pre>
+        </doc-code-block>
+      `);
+    });
+
+    it('should not render a header without a label', async () => {
+      el.label = undefined;
+      await el.updateComplete;
+
+      expect(el.renderRoot.querySelector('.header')).not.to.exist;
+    });
+
+    it('should render the label in a header', () => {
+      expect(el.renderRoot.querySelector('.header')?.textContent?.trim()).to.equal('Terminal');
+    });
+
+    it('should render the copy button in the header', () => {
+      expect(el.renderRoot.querySelectorAll('doc-copy-button')).to.have.lengthOf(1);
+      expect(el.renderRoot.querySelector('.header doc-copy-button')).to.exist;
+    });
+
+    it('should reflect the label', () => {
+      expect(el).to.have.attribute('label', 'Terminal');
+    });
+  });
 });

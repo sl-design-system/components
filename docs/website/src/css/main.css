@@ -2447,3 +2447,364 @@ a[href].token-category-card {
     }
   }
 }
+
+/* Introduction pages: About, FAQ and Getting started */
+.content:has(.guide-cards) {
+  max-inline-size: 65rem;
+}
+
+/* The icon in a square, on the guide cards, tiles and package list */
+.content .tile-icon {
+  align-items: center;
+  background: var(--sl-color-background-neutral-subtle);
+  block-size: var(--sl-size-500);
+  border-radius: var(--sl-size-borderRadius-default);
+  color: var(--sl-color-foreground-plain);
+  display: inline-flex;
+  flex: none;
+  inline-size: var(--sl-size-500);
+  justify-content: center;
+}
+
+/* The two guides on the Getting started page */
+.content .guide-cards {
+  display: grid;
+  gap: var(--sl-size-300);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  @media (width < 800px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.content .guide-card {
+  background: var(--sl-elevation-surface-raised-default);
+  border: var(--sl-size-borderWidth-default) solid var(--sl-color-border-plain);
+  border-radius: var(--sl-size-borderRadius-default);
+  display: flex;
+  flex-direction: column;
+  padding: var(--sl-size-350);
+
+  @media (width < 640px) {
+    padding: var(--sl-size-250);
+  }
+
+  > p {
+    color: var(--sl-color-foreground-subtlest);
+  }
+
+  .cta {
+    align-self: flex-start;
+    block-size: var(--sl-size-500);
+    margin-block-start: auto;
+    padding-inline: var(--sl-size-200);
+  }
+}
+
+.content .guide-card-heading {
+  align-items: center;
+  display: flex;
+  gap: var(--sl-size-150);
+  margin-block-end: var(--sl-size-150);
+
+  h2 {
+    font-size: 26px;
+    line-height: 32px;
+    margin: 0;
+  }
+}
+
+.content .guide-card-links {
+  list-style: none;
+  margin: 0 0 var(--sl-size-300);
+  padding: 0;
+
+  li {
+    margin: 0;
+  }
+
+  a {
+    align-items: center;
+    border-block-start: var(--sl-size-borderWidth-default) solid var(--sl-color-border-plain);
+    color: var(--sl-color-foreground-plain);
+    display: flex;
+    gap: var(--sl-size-100);
+    justify-content: space-between;
+    padding-block: var(--sl-size-125);
+    text-decoration: none;
+
+    &:hover {
+      color: var(--sl-color-foreground-accent-purple-bold);
+      text-decoration: underline;
+    }
+  }
+
+  sl-icon {
+    color: var(--sl-color-foreground-subtlest);
+    flex: none;
+  }
+}
+
+/* Cards with an icon, a title and a description; a link when they lead somewhere */
+.content .tiles {
+  display: grid;
+  gap: var(--sl-size-200);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-block-end: var(--sl-size-300);
+
+  &.tiles-1 {
+    grid-template-columns: 1fr;
+  }
+
+  &.tiles-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  @media (width < 640px) {
+    &,
+    &.tiles-3 {
+      grid-template-columns: 1fr;
+    }
+  }
+}
+
+.content .tile {
+  align-items: flex-start;
+  background: var(--sl-elevation-surface-raised-default);
+  border: var(--sl-size-borderWidth-default) solid var(--sl-color-border-plain);
+  border-radius: var(--sl-size-borderRadius-default);
+  color: var(--sl-color-foreground-plain);
+  display: flex;
+  gap: var(--sl-size-150);
+  padding: var(--sl-size-250);
+
+  &.tile-stacked {
+    flex-direction: column;
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+.content a[href].tile {
+  outline: var(--sl-size-outlineWidth-default) solid transparent;
+  outline-offset: var(--sl-size-outlineOffset-default);
+  text-decoration: none;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: 150ms ease;
+    transition-property: border-color, box-shadow, outline-color, translate;
+  }
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--sl-color-border-bold);
+    box-shadow:
+      0 0 0 var(--sl-size-borderWidth-default) var(--sl-color-border-bold),
+      var(--sl-elevation-shadow-overlay);
+    color: var(--sl-color-foreground-plain);
+    translate: 0 -2px;
+  }
+
+  &:focus-visible {
+    outline-color: var(--sl-color-border-focused);
+  }
+}
+
+.content .tile-heading {
+  align-items: center;
+  display: flex;
+  gap: var(--sl-size-150);
+}
+
+.content .tile-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-inline-size: 0;
+
+  > span {
+    color: var(--sl-color-foreground-subtlest);
+    overflow-wrap: anywhere;
+  }
+}
+
+.content .tile-external {
+  align-self: center;
+  color: var(--sl-color-foreground-subtlest);
+  flex: none;
+}
+
+/* Numbered steps, connected by a line */
+.content ol.steps {
+  counter-reset: step;
+  list-style: none;
+  margin-block-end: var(--sl-size-300);
+  padding: 0;
+
+  > li {
+    counter-increment: step;
+    margin: 0;
+    padding-block-end: var(--sl-size-300);
+    padding-inline-start: calc(var(--sl-size-400) + var(--sl-size-200));
+    position: relative;
+
+    &::before {
+      align-items: center;
+      background: var(--sl-color-background-accent-purple-bold);
+      block-size: var(--sl-size-400);
+      border-radius: 50%;
+      color: var(--sl-color-foreground-accent-purple-onBold);
+      content: counter(step);
+      display: flex;
+      font-family: var(--sl-text-new-heading-xl-fontFamily), sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      inline-size: var(--sl-size-400);
+      inset-block-start: 0;
+      inset-inline-start: 0;
+      justify-content: center;
+      position: absolute;
+    }
+
+    &:not(:last-child)::after {
+      background: var(--sl-color-border-plain);
+      content: '';
+      inline-size: 2px;
+      inset-block: calc(var(--sl-size-400) + var(--sl-size-050)) 0;
+      inset-inline-start: calc(var(--sl-size-200) - 1px);
+      position: absolute;
+    }
+
+    &:last-child {
+      padding-block-end: 0;
+    }
+  }
+
+  h3 {
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 24px;
+    margin: 0 0 var(--sl-size-100);
+    padding-block-start: var(--sl-size-050);
+  }
+
+  p {
+    margin-block: 0 var(--sl-size-150);
+
+    &:last-child {
+      margin-block-end: 0;
+    }
+  }
+}
+
+/* Code in the content, such as in steps and FAQ answers */
+.content doc-code-block {
+  margin-block-end: var(--sl-size-200);
+
+  &:last-child {
+    margin-block-end: 0;
+  }
+}
+
+/* A list of terms and their descriptions, separated by lines */
+.content dl.notes {
+  align-items: start;
+  border-block-start: var(--sl-size-borderWidth-default) solid var(--sl-color-border-plain);
+  gap: 0 var(--sl-size-200);
+  grid-template-columns: 200px minmax(0, 1fr);
+  margin-block-end: var(--sl-size-300);
+
+  dt,
+  dd {
+    border-block-end: var(--sl-size-borderWidth-default) solid var(--sl-color-border-plain);
+    padding-block: var(--sl-size-175);
+  }
+
+  dt {
+    align-self: stretch;
+  }
+
+  @media (width < 640px) {
+    grid-template-columns: 1fr;
+
+    dt {
+      border-block-end: 0;
+      padding-block-end: 0;
+    }
+
+    dd {
+      padding-block-start: var(--sl-size-050);
+    }
+  }
+}
+
+/* The packages on the About page */
+.content ul.package-list {
+  border-block-start: var(--sl-size-borderWidth-default) solid var(--sl-color-border-plain);
+  list-style: none;
+  margin-block-end: var(--sl-size-300);
+  padding: 0;
+
+  li {
+    align-items: center;
+    border-block-end: var(--sl-size-borderWidth-default) solid var(--sl-color-border-plain);
+    display: grid;
+    gap: var(--sl-size-200);
+    grid-template-columns: var(--sl-size-500) minmax(0, 1fr);
+    margin: 0;
+    padding-block: var(--sl-size-200);
+  }
+}
+
+/* The questions on the FAQ page */
+.content sl-accordion.faq {
+  margin-block-end: var(--sl-size-300);
+
+  ul {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sl-size-100);
+  }
+
+  li {
+    margin: 0;
+  }
+
+  p:last-child,
+  ul:last-child {
+    margin-block-end: 0;
+  }
+}
+
+/* The contact options at the end of a page */
+.content .help-panel {
+  background: var(--sl-elevation-surface-raised-default);
+  border: var(--sl-size-borderWidth-default) solid var(--sl-color-border-plain);
+  border-radius: var(--sl-size-borderRadius-default);
+  margin-block-start: var(--sl-size-600);
+  padding: var(--sl-size-300);
+
+  p {
+    color: var(--sl-color-foreground-subtlest);
+  }
+
+  .cta {
+    block-size: var(--sl-size-500);
+    gap: var(--sl-size-100);
+    padding-inline: var(--sl-size-200);
+  }
+}
+
+.content .help-panel-title {
+  font-size: 22px;
+  line-height: 28px;
+  margin: 0 0 var(--sl-size-050);
+}
+
+.content .help-panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sl-size-150);
+}

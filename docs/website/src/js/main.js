@@ -6,6 +6,8 @@ import {
   faAlignJustify,
   faAlignLeft,
   faAlignRight,
+  faArrowRight,
+  faArrowUpRightFromSquare,
   faArrowUpShortWide,
   faBars,
   faBold,
@@ -14,13 +16,17 @@ import {
   faClipboard,
   faCode,
   faCopy,
+  faCube,
   faEllipsis,
+  faEnvelope,
   faFileLines,
   faFloppyDisk,
   faFolder,
   faFolderOpen,
   faGear,
+  faGlobe,
   faItalic,
+  faLanguage,
   faList,
   faPen,
   faRectanglesMixed,
@@ -28,13 +34,23 @@ import {
   faRotateLeft,
   faRotateRight,
   faScissors,
+  faScrewdriverWrench,
+  faServer,
+  faShapes,
   faTableCells,
   faTableRows,
   faTrash,
   faUnderline,
+  faUniversalAccess,
   faXmark
 } from '@fortawesome/pro-regular-svg-icons';
-import { faFigma, faGithub, faStorybook } from '@fortawesome/free-brands-svg-icons';
+import {
+  faAngular,
+  faFigma,
+  faGithub,
+  faSlack,
+  faStorybook
+} from '@fortawesome/free-brands-svg-icons';
 import {
   faAlignJustify as fasAlignJustify,
   faAlignLeft as fasAlignLeft,
@@ -172,6 +188,22 @@ function setUpContent(root) {
 
 setUpContent(document);
 document.addEventListener('doc-content-change', event => setUpContent(event.target));
+
+// Icons used in the introduction pages (About, FAQ and Getting started)
+Icon.register(
+  faAngular,
+  faArrowRight,
+  faArrowUpRightFromSquare,
+  faCube,
+  faEnvelope,
+  faGlobe,
+  faLanguage,
+  faServer,
+  faScrewdriverWrench,
+  faShapes,
+  faSlack,
+  faUniversalAccess
+);
 
 // Icons used in the code examples
 Icon.register(

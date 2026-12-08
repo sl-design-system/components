@@ -18,6 +18,13 @@ h3 {
   font-family: var(--sl-text-new-heading-xl-fontFamily), sans-serif;
 }
 
+/* The callout styles its title itself, so its heading shouldn't look like a page heading. */
+sl-callout h2 {
+  font-size: inherit;
+  font-weight: inherit;
+  margin: inherit;
+}
+
 body {
   /*
    * The `--sl-text-new-body-md-*` size is fixed per brand (14px) and ignores the user group, so
@@ -77,6 +84,11 @@ doc-theme-switch {
   max-inline-size: 48rem;
   min-inline-size: 0;
   padding: var(--sl-size-400);
+
+  /* The skip link in the site navigation focuses the content; it isn't interactive itself. */
+  &:focus {
+    outline: none;
+  }
 
   @media (width < 640px) {
     padding: var(--sl-size-300) var(--sl-size-200) var(--sl-size-600);
@@ -1176,10 +1188,10 @@ a.explore-card {
   gap: var(--sl-size-150) var(--sl-size-200);
   margin-block-end: var(--sl-size-400);
 
+  /* The toggle buttons join the row of the filters, so they wrap onto the next line on narrow
+     screens, along with the select, instead of scrolling. */
   sl-toggle-group {
-    flex: 1 1 auto;
-    max-inline-size: 100%;
-    overflow-x: auto;
+    display: contents;
   }
 
   sl-toggle-button {
@@ -1192,7 +1204,13 @@ a.explore-card {
 
   sl-select {
     flex: 0 1 200px;
+    margin-inline-start: auto;
     min-inline-size: 160px;
+
+    /* Fill the rest of the line, or the whole line when it doesn't fit next to the buttons */
+    @media (width < 640px) {
+      flex: 1 1 160px;
+    }
   }
 }
 

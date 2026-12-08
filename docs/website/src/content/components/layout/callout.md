@@ -10,7 +10,7 @@ eleventyNavigation:
 `<sl-callout>` is a prominent, in-page message that draws attention to information that should stay
 visible, such as a tip or an important note.
 
-```html {.example .show-source}
+```html {.example .justify-stretch .show-source}
 <sl-callout variant="info">
   <h2 slot="title">Good to know</h2>
   The main content of the callout.
@@ -86,7 +86,7 @@ Warning
 Danger
 : A problem that may block progress or needs attention.
 
-```html {.example .show-source .vertical}
+```html {.example .justify-stretch .show-source .vertical}
 <sl-callout variant="info">An informational callout.</sl-callout>
 <sl-callout variant="success">Everything is working as expected.</sl-callout>
 <sl-callout variant="warning">Be careful with this setting.</sl-callout>
@@ -95,7 +95,7 @@ Danger
 
 ### With a title
 
-```html {.example .show-source}
+```html {.example .justify-stretch .show-source}
 <sl-callout variant="info">
   <h2 slot="title">Good to know</h2>
   You can combine a title with body content for more detailed callouts.
@@ -107,7 +107,7 @@ Danger
 Use the `density` attribute to match the spacing to the content and the surrounding layout. Use
 `default` on most pages, and `relaxed` for long text, less visual noise or touch-friendly layouts.
 
-```html {.example .show-source .vertical}
+```html {.example .justify-stretch .show-source .vertical}
 <sl-callout variant="info" density="default">A default-density callout.</sl-callout>
 <sl-callout variant="info" density="relaxed">A relaxed callout with more spacing.</sl-callout>
 ```
@@ -116,7 +116,7 @@ Use the `density` attribute to match the spacing to the content and the surround
 
 Use the `icon` slot to override the default variant icon.
 
-```html {.example .show-source}
+```html {.example .justify-stretch .show-source}
 <sl-callout variant="info">
   <sl-icon slot="icon" name="far-rocket"></sl-icon>
   This callout uses a custom icon.
@@ -127,7 +127,7 @@ Use the `icon` slot to override the default variant icon.
 
 Put a button or link in the content when it resolves the situation or moves the task forward.
 
-```html {.example .show-source}
+```html {.example .justify-stretch .show-source}
 <sl-callout density="relaxed" variant="warning">
   <h2 slot="title">New learning module available</h2>
   <div style="display: flex; flex-direction: column; align-items: start; gap: 8px;">

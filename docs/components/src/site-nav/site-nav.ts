@@ -30,9 +30,65 @@ export class SiteNav extends LitElement {
   override render(): TemplateResult {
     return html`
       <nav aria-label="Site navigation">
+        <a
+          @click=${this.#onSkipLinkClick}
+          @keydown=${this.#onSkipLinkKeydown}
+          class="skip-link"
+          href="#main-content">
+          Skip to main content
+        </a>
         <slot></slot>
       </nav>
     `;
+  }
+
+  /**
+   * Moves focus to the main content. This is done in code instead of following the link, so the URL
+   * keeps no hash and the full-screen menu on small screens closes.
+   */
+  #onSkipLinkClick(event: Event): void {
+    const main = document.querySelector<HTMLElement>('#main-content, main');
+    if (!main) {
+      return;
+    }
+
+    event.preventDefault();
+
+    // Close the full-screen menu first, since that moves focus back to the menu button
+    this.#closestDialog()?.close();
+
+    if (!main.hasAttribute('tabindex')) {
+      main.tabIndex = -1;
+    }
+
+    main.focus();
+  }
+
+  /** Links only follow Enter, but people expect Space to work too instead of scrolling the page. */
+  #onSkipLinkKeydown(event: KeyboardEvent & { target: HTMLAnchorElement }): void {
+    if (event.key === ' ') {
+      event.preventDefault();
+      event.target.click();
+    }
+  }
+
+  /**
+   * Finds the dialog this is shown in, such as the full-screen menu of the sidebar. The sidebar
+   * slots this into its dialog, so `closest()` won't do: it doesn't follow slots.
+   */
+  #closestDialog(): HTMLDialogElement | null {
+    const parentOf = (el: Element): Element | null => {
+      const root = el.getRootNode();
+
+      return el.assignedSlot ?? el.parentElement ?? (root instanceof ShadowRoot ? root.host : null);
+    };
+
+    let el = parentOf(this);
+    while (el && !(el instanceof HTMLDialogElement)) {
+      el = parentOf(el);
+    }
+
+    return el;
   }
 
   #onNavigate = (event: NavigateEvent): void => {

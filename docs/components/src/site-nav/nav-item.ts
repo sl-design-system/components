@@ -89,12 +89,16 @@ export class NavItem extends ScopedElementsMixin(LitElement) {
     if (this.expandable) {
       return html`
         <details ?open=${this.open} @toggle=${this.#onToggle}>
-          <summary>
+          <summary tabindex=${ifDefined(this.href ? '-1' : undefined)}>
             ${this.icon ? html`<sl-icon name=${this.icon}></sl-icon>` : nothing}
             ${
               this.href
                 ? html`
-                    <a href=${this.href} aria-current=${ifDefined(this.#current)}
+                    <a
+                      @keydown=${this.#onLinkKeydown}
+                      aria-current=${ifDefined(this.#current)}
+                      aria-expanded=${this.open ? 'true' : 'false'}
+                      href=${this.href}
                       >${this.heading}</a
                     >
                   `
@@ -141,6 +145,24 @@ export class NavItem extends ScopedElementsMixin(LitElement) {
     }
 
     styledRoots.add(root);
+  }
+
+  /**
+   * The link is the only tab stop of a summary with a link, so the arrow keys expand and collapse
+   * the item from the keyboard; Enter follows the link.
+   */
+  #onLinkKeydown(event: KeyboardEvent): void {
+    const rtl = getComputedStyle(this).direction === 'rtl',
+      expandKey = rtl ? 'ArrowLeft' : 'ArrowRight',
+      collapseKey = rtl ? 'ArrowRight' : 'ArrowLeft';
+
+    if (event.key === expandKey && !this.open) {
+      event.preventDefault();
+      this.open = true;
+    } else if (event.key === collapseKey && this.open) {
+      event.preventDefault();
+      this.open = false;
+    }
   }
 
   #onSlotChange(event: Event & { target: HTMLSlotElement }): void {

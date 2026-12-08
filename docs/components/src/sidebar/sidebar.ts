@@ -7,7 +7,6 @@ import { Icon } from '@sl-design-system/icon';
 import { type CSSResultGroup, LitElement, type TemplateResult, html } from 'lit';
 import { query, state } from 'lit/decorators.js';
 import { Search } from '../search/search.js';
-import { SiteNav } from '../site-nav/site-nav.js';
 import styles from './sidebar.css' with { type: 'css' };
 
 Icon.register(faBars, faXmark);
@@ -20,7 +19,6 @@ export class Sidebar extends ScopedElementsMixin(LitElement) {
   static get scopedElements(): ScopedElementsMap {
     return {
       'doc-search': Search,
-      'doc-site-nav': SiteNav,
       'sl-icon': Icon
     };
   }
@@ -128,11 +126,12 @@ export class Sidebar extends ScopedElementsMixin(LitElement) {
     `;
   }
 
+  /** The slotted `<doc-site-nav>` holds the navigation; this only lets it scroll. */
   #renderNav(): TemplateResult {
     return html`
-      <doc-site-nav>
+      <div class="nav">
         <slot></slot>
-      </doc-site-nav>
+      </div>
     `;
   }
 

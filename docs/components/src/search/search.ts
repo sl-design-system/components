@@ -111,9 +111,9 @@ const DEFAULT_JUMP_LINKS: SearchJumpLink[] = [
     icon: 'far-code'
   },
   {
-    title: 'Documentation',
-    description: 'How these docs are organized',
-    url: '/introduction/documentation',
+    title: 'About',
+    description: 'What the design system is and includes',
+    url: '/introduction/about',
     icon: 'far-book'
   },
   {

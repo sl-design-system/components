@@ -14,6 +14,22 @@ function createId(text) {
   return slug;
 }
 
+/**
+ * Containers whose headings aren't sections of the page: the titles of steps (`<ol
+ * class="steps">`), guide cards and the help panel at the end of a page.
+ */
+const nonSectionClasses = ['steps', 'guide-card', 'help-panel'];
+
+function isInNonSection(element) {
+  for (let parent = element.parentNode; parent?.rawTagName; parent = parent.parentNode) {
+    if (nonSectionClasses.some(name => parent.classList?.contains(name))) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 function isInCustomElement(element) {
   for (let parent = element.parentNode; parent?.rawTagName; parent = parent.parentNode) {
     if (parent.rawTagName.includes('-')) {
@@ -38,8 +54,9 @@ export function anchorHeadingsTransformer(options = {}) {
 
     container.querySelectorAll('h2, h3').forEach(heading => {
       // Leave headings that are content of a component alone, such as the slotted title of a
-      // drawer in an anatomy: they aren't page sections, and replacing them drops their slot.
-      if (heading.hasAttribute('slot') || isInCustomElement(heading)) {
+      // drawer in an anatomy: they aren't page sections, and replacing them drops their slot. The
+      // same goes for the titles of steps and cards.
+      if (heading.hasAttribute('slot') || isInCustomElement(heading) || isInNonSection(heading)) {
         return;
       }
 

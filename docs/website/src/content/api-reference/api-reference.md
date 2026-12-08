@@ -2,7 +2,7 @@
 title: API reference
 layout: api-reference-overview
 eleventyNavigation:
-  key: API Reference
+  key: API reference
   order: 3
   # The group heading in the navigation links to this page
   linked: true

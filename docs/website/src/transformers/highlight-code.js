@@ -42,9 +42,15 @@ export function highlightCodeTransformer(options = {}) {
 
       code.innerHTML = highlightCode(code.textContent ?? '', lang);
 
+      // A fence can give its code a label, shown in a header above it:
+      // ```bash {data-label="Terminal"}
+      const label = code.getAttribute('data-label');
+      code.removeAttribute('data-label');
+
       const pre = code.closest('pre');
       if (pre) {
-        pre.replaceWith(`<doc-code-block>${pre.outerHTML}</doc-code-block>`);
+        const labelAttr = label ? ` label="${label.replaceAll('"', '&quot;')}"` : '';
+        pre.replaceWith(`<doc-code-block${labelAttr}>${pre.outerHTML}</doc-code-block>`);
       }
     });
   };

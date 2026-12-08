@@ -1,0 +1,10 @@
+{#-
+  Ways to reach the design system team: Slack, email and GitHub. This is included from Markdown, so
+  the output has no blank lines: a blank line would end the HTML block. Set `helpTilesColumns` to 3
+  to show the tiles side by side on wide pages.
+-#}
+<div class="tiles{% if helpTilesColumns == 3 %} tiles-3{% else %} tiles-1{% endif %}">
+<a class="tile" href="https://sanoma.slack.com/archives/C03SA9HUUA3"><span class="tile-icon"><sl-icon name="fab-slack"></sl-icon></span><span class="tile-text"><strong>Ask in Slack</strong><span>The quickest way to reach the team.</span></span></a>
+<a class="tile" href="mailto:designsystem@sanoma.com"><span class="tile-icon"><sl-icon name="far-envelope"></sl-icon></span><span class="tile-text"><strong>Email us</strong><span>designsystem@sanoma.com</span></span></a>
+<a class="tile" href="https://github.com/sl-design-system/components"><span class="tile-icon"><sl-icon name="fab-github"></sl-icon></span><span class="tile-text"><strong>GitHub</strong><span>Report a bug or request a feature.</span></span></a>
+</div>

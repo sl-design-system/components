@@ -29,6 +29,7 @@ const config: StorybookConfig = {
       url: devMode ? 'http://localhost:6007' : '/angular/'
     }
   },
+  storySorts: [{ method: 'alphabetical', order: ['Welcome', 'Getting started'] }],
   staticDirs: [
     { from: '../node_modules/emojibase-data', to: '/emoji' },
     { from: '../packages/themes', to: '/themes' },

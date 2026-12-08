@@ -4,6 +4,7 @@ import '@sl-design-system/announcer/register.js';
 import { sourceLocale, targetLocales } from '@sl-design-system/locales';
 import { type Preview } from '@storybook/web-components-vite';
 import MockDate from 'mockdate';
+import { type GlobalTypes } from 'storybook/internal/types';
 import { themes, updateTheme } from './themes.js';
 
 // Load the CSS Anchor Positioning polyfill if needed
@@ -169,10 +170,16 @@ const preview: Preview = {
       await updateTheme(theme);
     }
   ],
+  initialGlobals: {
+    theme: 'sanoma-learning',
+    userGroup: 'poweruser',
+    density: 'default',
+    mode: 'light',
+    locale: 'en-GB'
+  },
   globalTypes: {
     theme: {
       name: 'Theme',
-      defaultValue: 'sanoma-learning',
       toolbar: {
         dynamicTitle: true,
         icon: 'paintbrush',
@@ -181,7 +188,6 @@ const preview: Preview = {
     },
     userGroup: {
       name: 'Target Group',
-      defaultValue: 'poweruser',
       toolbar: {
         dynamicTitle: true,
         icon: 'users',
@@ -195,7 +201,6 @@ const preview: Preview = {
     },
     density: {
       name: 'Density',
-      defaultValue: 'default',
       toolbar: {
         dynamicTitle: true,
         icon: 'menu',
@@ -209,7 +214,6 @@ const preview: Preview = {
     mode: {
       name: 'Mode',
       description: 'Color mode',
-      defaultValue: 'light',
       toolbar: {
         dynamicTitle: true,
         icon: 'mirror',
@@ -229,11 +233,10 @@ const preview: Preview = {
           .filter(({ subthemes }) => subthemes?.length)
           .map(({ id, subthemes }) => [id, subthemes])
       )
-    },
+    } as GlobalTypes[string],
     locale: {
       name: 'Locale',
       description: 'Internationalization locale',
-      defaultValue: 'en-GB',
       toolbar: {
         dynamicTitle: true,
         icon: 'globe',
@@ -263,15 +266,6 @@ const preview: Preview = {
         { name: 'Inverted', value: 'var(--sl-color-palette-grey-900)' }
       ],
       default: 'Default'
-    },
-    docs: {
-      codePanel: true
-    },
-    options: {
-      storySort: {
-        method: 'alphabetical',
-        order: ['Welcome', 'Getting started']
-      }
     },
     viewport: {
       options: customViewports

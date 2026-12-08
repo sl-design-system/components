@@ -5,6 +5,7 @@ import '@webcomponents/scoped-custom-element-registry/scoped-custom-element-regi
 import { html } from 'lit';
 import { type Mode, themes, updateTheme } from '../../.storybook/themes';
 import MockDate from 'mockdate';
+import { type GlobalTypes } from 'storybook/internal/types';
 
 // Id's of components that only need to be rendered once, not in all mock states.
 const singleState = [
@@ -108,6 +109,10 @@ const preview: Preview = {
       await updateTheme(theme || 'sanoma-learning');
     }
   ],
+  initialGlobals: {
+    userGroup: 'poweruser',
+    density: 'default'
+  },
   globalTypes: {
     subtheme: {
       name: 'Subtheme',
@@ -117,10 +122,9 @@ const preview: Preview = {
           .filter(({ subthemes }) => subthemes?.length)
           .map(({ id, subthemes }) => [id, subthemes])
       )
-    },
+    } as GlobalTypes[string],
     userGroup: {
       name: 'Target Group',
-      defaultValue: 'poweruser',
       toolbar: {
         dynamicTitle: true,
         icon: 'users',
@@ -134,7 +138,6 @@ const preview: Preview = {
     },
     density: {
       name: 'Density',
-      defaultValue: 'default',
       toolbar: {
         dynamicTitle: true,
         icon: 'menu',
@@ -151,11 +154,6 @@ const preview: Preview = {
       hover: '.sb-fake-hover *',
       active: '.sb-fake-active *',
       focusVisible: '.sb-fake-focus-visible *'
-    },
-    options: {
-      storySort: {
-        method: 'alphabetical'
-      }
     },
     a11y: {
       options: {

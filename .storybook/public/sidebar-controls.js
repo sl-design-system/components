@@ -26,82 +26,87 @@
     }
   }
 
-  // Expand all root folders
-  function expandAll() {
-    const expandItems = () => {
-      try {
-        // Target root-level folders - works with both showRoots true and false
-        // When showRoots: false, top-level items are groups; when true, they are roots
-        const itemsToExpand = Array.from(
-          document.querySelectorAll(
-            '#storybook-explorer-tree [data-nodetype="root"] > button[aria-expanded="false"]'
-          )
-        );
+  // Find the scrollable container of the sidebar tree. The tree is virtualized
+  // (only visible rows exist in the DOM), so we need to scroll through it to
+  // reach all root folders.
+  function getScroller() {
+    let element = document.querySelector('#storybook-explorer-tree [role="treegrid"]');
 
-        if (itemsToExpand.length > 0) {
-          itemsToExpand.forEach(item => item.click());
-          setTimeout(expandItems, 100);
-        } else {
-          // All expanded, save preference
-          savePreference(true);
-        }
-      } catch (e) {
-        console.error('Error expanding folders:', e);
+    while (element && element !== document.body) {
+      if (/(auto|scroll)/.test(getComputedStyle(element).overflowY)) {
+        return element;
       }
-    };
-    expandItems();
+      element = element.parentElement;
+    }
+
+    return null;
   }
 
-  // Collapse all root folders
-  function collapseAll() {
-    const collapseItems = () => {
+  function isScrolledToBottom(scroller) {
+    return !scroller || scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1;
+  }
+
+  // Get the id of the currently active story, either from the selected row
+  // (if rendered) or from the URL.
+  function getActiveStoryId() {
+    const selectedItem = document.querySelector('#storybook-explorer-tree [data-selected="true"]');
+    if (selectedItem) {
+      return selectedItem.getAttribute('data-item-id');
+    }
+
+    const path = new URLSearchParams(window.location.search).get('path');
+    return path ? path.split('/').pop() : null;
+  }
+
+  // Sidebar item ids are hierarchical ("root-group-component--story"), so the
+  // active story's root folder is a prefix of the story id.
+  function isActiveRoot(rootId, activeStoryId) {
+    return !!activeStoryId && (activeStoryId === rootId || activeStoryId.startsWith(`${rootId}-`));
+  }
+
+  // Toggle all root folders by clicking their chevron buttons, scrolling
+  // through the virtualized tree to reach off-screen roots.
+  function toggleAll(expand) {
+    const scroller = getScroller(),
+      startScrollTop = scroller ? scroller.scrollTop : 0,
+      activeStoryId = expand ? null : getActiveStoryId();
+
+    const toggleItems = () => {
       try {
-        // Find the currently selected item to preserve its parent folder
-        const selectedItem = document.querySelector(
-          '#storybook-explorer-tree [data-selected="true"]'
-        );
-        let activeRootButton = null;
-
-        if (selectedItem) {
-          // Traverse up the parent chain using data-parent-id to find the root
-          let currentItem = selectedItem;
-          let parentId = currentItem.getAttribute('data-parent-id');
-
-          // Keep going up until we find an item whose parent is root or has no parent
-          while (parentId && parentId !== 'root') {
-            const parent = document.querySelector(
-              `#storybook-explorer-tree [data-item-id="${parentId}"]`
-            );
-            if (!parent) break;
-            currentItem = parent;
-            parentId = parent.getAttribute('data-parent-id');
-          }
-
-          // Now currentItem should be the top-level root item
-          if (parentId === 'root' || !parentId) {
-            activeRootButton = currentItem.querySelector(':scope > button[aria-expanded]');
-          }
-        }
-
-        // Target root-level folders - works with both showRoots true and false
-        const itemsToCollapse = Array.from(
+        const rows = Array.from(
           document.querySelectorAll(
-            '#storybook-explorer-tree [data-nodetype="root"] > button[aria-expanded="true"]'
+            `#storybook-explorer-tree [data-nodetype="root"][aria-expanded="${expand ? 'false' : 'true'}"]`
           )
-        ).filter(button => button !== activeRootButton); // Don't collapse the active story's folder
+        ).filter(row => expand || !isActiveRoot(row.getAttribute('data-item-id'), activeStoryId));
 
-        if (itemsToCollapse.length > 0) {
-          itemsToCollapse.forEach(item => item.click());
-          setTimeout(collapseItems, 100);
+        if (rows.length > 0) {
+          rows.forEach(row => row.querySelector('button[slot="chevron"]')?.click());
+          setTimeout(toggleItems, 100);
+        } else if (scroller && !isScrolledToBottom(scroller)) {
+          // No matching roots in view; scroll down to render the next batch
+          scroller.scrollTop += scroller.clientHeight;
+          setTimeout(toggleItems, 100);
         } else {
-          // All collapsed, save preference
-          savePreference(false);
+          if (scroller) {
+            scroller.scrollTop = startScrollTop;
+          }
+          savePreference(expand);
         }
       } catch (e) {
-        console.error('Error collapsing folders:', e);
+        console.error(`Error ${expand ? 'expanding' : 'collapsing'} folders:`, e);
       }
     };
-    collapseItems();
+    toggleItems();
+  }
+
+  // Expand all root folders
+  function expandAll() {
+    toggleAll(true);
+  }
+
+  // Collapse all root folders, except the active story's folder
+  function collapseAll() {
+    toggleAll(false);
   }
 
   // Apply stored preference on load

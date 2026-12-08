@@ -33,7 +33,7 @@ declare global {
  * @omit-method renderHeaderRow - Internal rendering of the group header, not meant to be overridden.
  * @omit-method renderStyles - Not applicable to a column group, it does not render cells.
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export class GridColumnGroup<T = any> extends GridColumn<T> {
   #width?: number;
 

@@ -29,27 +29,27 @@ declare global {
 export type GridColumnAlignment = 'start' | 'center' | 'end';
 
 /** Custom renderer type for column headers. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export type GridColumnHeaderRenderer<T = any> = (
   column: GridColumn<T>
 ) => string | undefined | TemplateResult;
 
 /** Custom renderer type for column cells. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export type GridColumnDataRenderer<T = any> = (model: T) => string | undefined | TemplateResult;
 
 /** Custom type for providing parts to a cell. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export type GridColumnParts<T = any> = (model: T) => string | undefined;
 
 /**
  * Callback that returns additional row context appended to the column label for form controls
  * inside a cell. Return only the row context (e.g. "John Doe"), not the full label.
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export type GridColumnFormControlLabel<T = any> = (model: T) => string | undefined;
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export type SlColumnUpdateEvent<T = any> = CustomEvent<{ grid: Grid; column: GridColumn<T> }>;
 
 let nextHeaderCellId = 0;
@@ -60,7 +60,7 @@ let nextHeaderCellId = 0;
  * @omit-method itemsChanged - Not documented until custom columns are covered in the documentation.
  * @omit-method stateChanged - Not documented until custom columns are covered in the documentation.
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export class GridColumn<T = any> extends LitElement {
   /** The parent grid. */
   #grid?: Grid<T>;
@@ -192,7 +192,7 @@ export class GridColumn<T = any> extends LitElement {
    */
   @property({ attribute: false })
   set scopedElements(value: Record<string, typeof HTMLElement> | undefined) {
-    this.#scopedElements = { ...this.baseScopedElements, ...(value ?? {}) };
+    this.#scopedElements = { ...this.baseScopedElements, ...value };
   }
 
   /** Whether this column is sticky when the user scrolls horizontally. */

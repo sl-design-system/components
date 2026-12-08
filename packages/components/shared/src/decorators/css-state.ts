@@ -21,7 +21,7 @@ interface StandardDecoratorContext {
   private?: boolean;
   static?: boolean;
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // oxlint-disable-next-line typescript/no-explicit-any
   access: { get?(object: any): unknown };
 
   addInitializer(initializer: (this: unknown) => void): void;
@@ -127,12 +127,12 @@ class CssStateController implements ReactiveController {
  * @param name The name of the CSS state; defaults to the dasherized property name.
  * @param options Options for the state; set `invert` to set it while the property is falsy.
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export function cssState(name?: string, options?: CssStateOptions): any {
   return function (
     protoOrValue: unknown,
     nameOrContext: PropertyKey | StandardDecoratorContext
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    // oxlint-disable-next-line typescript/no-explicit-any
   ): any {
     // Standard decorators pass a context object as the second argument
     if (typeof nameOrContext === 'object') {

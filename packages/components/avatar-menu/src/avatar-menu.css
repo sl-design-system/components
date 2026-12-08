@@ -27,6 +27,14 @@ sl-menu-button::part(internal-button) {
   padding: calc(var(--sl-size-025) / 2);
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  sl-menu-button::part(internal-button) {
+    transition-duration: var(--sl-animation-button-duration);
+    transition-property: background, border-color, color, outline-color;
+    transition-timing-function: var(--sl-animation-button-easing);
+  }
+}
+
 sl-menu-button::part(internal-button):disabled {
   border-color: var(--sl-color-border-disabled);
 }

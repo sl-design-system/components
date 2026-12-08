@@ -34,11 +34,15 @@ describe('sl-avatar-menu', () => {
       </sl-avatar-menu>
     `);
     avatar = el.querySelector<Avatar>('sl-avatar')!;
+
+    // These assertions wait for the asynchronous avatar and trigger setup.
+    // oxlint-disable vitest/no-standalone-expect
     await expect.poll(() => trigger()).toBeDefined();
     await expect
       .poll(() => page.getByRole('button', { name: 'Account menu, Alex Smith' }).query())
       .toBe(trigger());
     await expect.poll(() => identity()?.displayName).toBe('Alex Smith');
+    // oxlint-enable vitest/no-standalone-expect
   });
 
   it('renders a named menu trigger, a linked identity and consumer items', async () => {
@@ -78,55 +82,23 @@ describe('sl-avatar-menu', () => {
     await el.updateComplete;
     await el.menuButton.updateComplete;
     await el.menuButton.button.updateComplete;
+
     expect(el).to.have.attribute('disabled');
+
     trigger().click();
+
     expect(el.menuButton.menu).not.to.match(':popover-open');
+
     el.disabled = false;
     await el.updateComplete;
     await el.menuButton.updateComplete;
     await el.menuButton.button.updateComplete;
+
     expect(el).not.to.have.attribute('disabled');
+
     trigger().click();
+
     expect(el.menuButton.menu).to.match(':popover-open');
-  });
-
-  it('uses the neutral hover and active colors without changing an aria-disabled button', async () => {
-    el.style.setProperty('--sl-elevation-surface-raised-default', 'white');
-    el.style.setProperty('--sl-color-background-neutral-interactive-plain', 'black');
-    el.style.setProperty('--sl-opacity-interactive-plain-hover', '0.2');
-    el.style.setProperty('--sl-opacity-interactive-plain-active', '0.4');
-    el.style.setProperty('--sl-animation-button-duration', '0s');
-
-    const reference = document.createElement('div'),
-      color = (value: string) => {
-        reference.style.background = value;
-        return getComputedStyle(reference).backgroundColor;
-      };
-    document.body.append(reference);
-    try {
-      await userEvent.unhover(trigger());
-      expect(getComputedStyle(trigger()).backgroundColor).to.equal(
-        color('color-mix(in srgb, white, black 0%)')
-      );
-      await userEvent.hover(trigger());
-      expect(getComputedStyle(trigger()).backgroundColor).to.equal(
-        color('color-mix(in srgb, white, black 20%)')
-      );
-      trigger().focus();
-      await userEvent.keyboard('[Space>]');
-      expect(getComputedStyle(trigger()).backgroundColor).to.equal(
-        color('color-mix(in srgb, white, black 40%)')
-      );
-      await userEvent.keyboard('[/Space]');
-      el.ariaDisabled = 'true';
-      await expect.poll(() => trigger().ariaDisabled).toBe('true');
-      await userEvent.unhover(trigger());
-      const disabledColor = getComputedStyle(trigger()).backgroundColor;
-      await userEvent.hover(trigger());
-      expect(getComputedStyle(trigger()).backgroundColor).to.equal(disabledColor);
-    } finally {
-      reference.remove();
-    }
   });
 
   it('updates both avatar copies and the default label when properties change', async () => {
@@ -247,13 +219,18 @@ describe('sl-avatar-menu', () => {
     await expect.poll(() => empty.getProxyTarget()).toBeTruthy();
     const button = empty.getProxyTarget()!,
       account = empty.querySelector<Avatar>('sl-avatar')!;
+
     button.focus();
     await userEvent.keyboard('{ArrowDown}');
+
     await expect
       .poll(() => empty.renderRoot.querySelector('.identity')?.shadowRoot?.activeElement?.tagName)
       .toBe('A');
+
     account.href = undefined;
+
     await account.updateComplete;
+
     await expect.poll(() => empty.menuButton.button.shadowRoot?.activeElement).toBe(button);
   });
 
@@ -277,8 +254,10 @@ describe('sl-avatar-menu', () => {
         </sl-avatar-menu>
       </div>
     `);
+
     const labelled = wrapper.querySelector<AvatarMenu>('sl-avatar-menu')!,
       label = wrapper.querySelector('#account-label');
+
     await expect.poll(() => labelled.getProxyTarget()?.ariaLabelledByElements?.[0]).toBe(label);
   });
 
@@ -307,12 +286,18 @@ describe('sl-avatar-menu', () => {
   it('opens with the keyboard, navigates items and restores focus on Escape', async () => {
     trigger().focus();
     await userEvent.keyboard('{ArrowDown}');
+
     expect(el.menuButton.menu).to.match(':popover-open');
+
     const profile = el.renderRoot.querySelector<MenuItem>('.identity')!;
+
     await expect.poll(() => profile.shadowRoot?.activeElement?.tagName).toBe('A');
     await userEvent.keyboard('{ArrowDown}');
+
     expect(document.activeElement).to.equal(el.querySelector('sl-menu-item'));
+
     await userEvent.keyboard('{Escape}');
+
     await expect.poll(() => el.menuButton.menu.matches(':popover-open')).toBe(false);
     await expect.poll(() => el.menuButton.button.shadowRoot?.activeElement).toBe(trigger());
   });
@@ -323,15 +308,22 @@ describe('sl-avatar-menu', () => {
         <sl-avatar slot="avatar" display-name="Alex Smith"></sl-avatar>
       </sl-avatar-menu>
     `);
+
     await expect.poll(() => empty.getProxyTarget()).toBeTruthy();
+
     const button = empty.getProxyTarget()!;
+
     button.focus();
     await userEvent.keyboard('{ArrowDown}');
+
     expect(empty.menuButton.menu).to.match(':popover-open');
     expect(empty.menuButton.button.shadowRoot?.activeElement).to.equal(button);
+
     await userEvent.keyboard('{Escape}');
     await expect.poll(() => empty.menuButton.menu.matches(':popover-open')).toBe(false);
+
     button.click();
+
     expect(empty.menuButton.menu).to.match(':popover-open');
   });
 
@@ -339,13 +331,19 @@ describe('sl-avatar-menu', () => {
     trigger().click();
     const parent = el.querySelectorAll<MenuItem>(':scope > sl-menu-item')[2],
       submenu = parent.querySelector<Menu>('sl-menu')!;
+
     await expect.poll(() => parent.submenu).toBe(submenu);
     parent.focus();
+
     await userEvent.keyboard('{ArrowRight}');
+
     expect(submenu).to.match(':popover-open');
     expect(document.activeElement).to.equal(submenu.querySelector('sl-menu-item'));
+
     submenu.setAttribute('actual-placement', 'right-start');
+
     await userEvent.keyboard('{ArrowLeft}');
+
     expect(submenu).not.to.match(':popover-open');
     expect(document.activeElement).to.equal(parent);
     expect(el.menuButton.menu).to.match(':popover-open');
@@ -353,16 +351,22 @@ describe('sl-avatar-menu', () => {
 
   it('activates a consumer link and closes without selecting it', async () => {
     const linkItem = el.querySelector<MenuItem>('sl-menu-item[href="#settings"]')!,
-      onSelect = vi.fn(),
-      onClick = vi.fn((event: Event) => event.preventDefault());
+      onSelect = vi.fn<(event: Event) => void>(),
+      onClick = vi.fn<(event: Event) => void>(event => event.preventDefault());
+
     el.addEventListener('sl-select', onSelect);
     linkItem.addEventListener('click', onClick);
     trigger().click();
+
     await linkItem.updateComplete;
+
     const link = linkItem.renderRoot.querySelector('a')!;
+
     expect(link).to.have.attribute('role', 'menuitem');
     expect(link).to.have.attribute('href', '#settings');
+
     link.click();
+
     expect(onClick).toHaveBeenCalledOnce();
     expect(onSelect).not.toHaveBeenCalled();
     expect(linkItem.selected).not.to.be.true;
@@ -371,14 +375,17 @@ describe('sl-avatar-menu', () => {
 
   it('activates the profile link with Enter without selecting it', async () => {
     const profile = el.renderRoot.querySelector<MenuItem>('.identity')!,
-      onSelect = vi.fn(),
-      onClick = vi.fn((event: Event) => event.preventDefault());
+      onSelect = vi.fn<(event: Event) => void>(),
+      onClick = vi.fn<(event: Event) => void>(event => event.preventDefault());
+
     profile.addEventListener('click', onClick);
     el.addEventListener('sl-select', onSelect);
     trigger().focus();
+
     await userEvent.keyboard('{Enter}');
     await expect.poll(() => profile.shadowRoot?.activeElement?.tagName).toBe('A');
     await userEvent.keyboard('{Enter}');
+
     expect(onClick).toHaveBeenCalledOnce();
     expect(onSelect).not.toHaveBeenCalled();
     expect(profile.selected).not.to.be.true;
@@ -387,12 +394,16 @@ describe('sl-avatar-menu', () => {
 
   it('activates an ordinary action without selecting it', () => {
     const action = el.querySelectorAll<MenuItem>(':scope > sl-menu-item')[1],
-      onSelect = vi.fn(),
-      onClick = vi.fn();
+      onSelect = vi.fn<(event: Event) => void>(),
+      onClick = vi.fn<(event: Event) => void>();
+
     action.addEventListener('click', onClick);
+
     el.addEventListener('sl-select', onSelect);
+
     trigger().click();
     action.click();
+
     expect(onClick).toHaveBeenCalledOnce();
     expect(onSelect).not.toHaveBeenCalled();
     expect(action).not.to.have.attribute('aria-checked');

@@ -32,7 +32,7 @@ declare global {
   }
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export type SlFilterChangeEvent<T = any> = CustomEvent<{
   column: GridColumn<T>;
   value?: string | string[];
@@ -41,7 +41,7 @@ export type SlFilterChangeEvent<T = any> = CustomEvent<{
 export type SlFilterRegisterEvent = CustomEvent<void>;
 
 @localized()
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export class GridFilter<T = any> extends ScopedElementsMixin(LitElement) {
   /** @internal */
   static override get scopedElements(): ScopedElementsMap {

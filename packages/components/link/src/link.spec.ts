@@ -618,7 +618,7 @@ describe('sl-link', () => {
     });
   });
 
-  describe('reversed state', () => {
+  describe('reversed state with icon position', () => {
     it('should set the reversed state for internal start icon position', async () => {
       el = await fixture(html`
         <sl-link icon-position="start">

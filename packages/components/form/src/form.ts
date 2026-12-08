@@ -42,12 +42,12 @@ const announceErrorsConverter = {
  * This wrapper is necessary because the native form lacks this behavior. See
  * https://github.com/whatwg/html/issues/9878
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export class Form<T extends Record<string, any> = Record<string, any>> extends LitElement {
   /** @internal */
   static override styles: CSSResultGroup = styles;
 
-  // eslint-disable-next-line no-unused-private-class-members
+  // oxlint-disable-next-line no-unused-private-class-members
   #events = new EventsController(this, {
     'sl-form-control': this.#onFormControl,
     'sl-form-field': this.#onFormField
@@ -112,7 +112,7 @@ export class Form<T extends Record<string, any> = Record<string, any>> extends L
     return !this.dirty;
   }
 
-  /** @internals Emits when the form has been reset. */
+  /** @internal Emits when the form has been reset. */
   @event({ name: 'sl-reset' }) resetEvent!: EventEmitter<SlResetEvent>;
 
   /** Indicates whether to show validity state. */

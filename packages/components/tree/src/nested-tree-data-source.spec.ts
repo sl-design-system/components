@@ -57,7 +57,9 @@ describe('NestedTreeDataSource', () => {
     });
 
     it('should map the disabled state of child nodes', () => {
-      const source = new NestedTreeDataSource(
+      type Item = { id: number; disabled: boolean; children?: Item[] };
+
+      const source = new NestedTreeDataSource<Item>(
         [{ id: 1, disabled: false, children: [{ id: 2, disabled: true }] }],
         {
           getChildren: item => ('children' in item ? item.children : undefined),
@@ -481,12 +483,9 @@ describe('NestedTreeDataSource', () => {
 
       errorDs.expand(parentNode);
 
-      try {
-        await parentNode.childrenLoading;
-      } catch (error) {
-        expect(error).to.be.instanceof(Error);
-        expect((error as Error).message).to.equal('Failed to load children');
-      }
+      await expect(parentNode.childrenLoading).rejects.toThrow(
+        new Error('Failed to load children')
+      );
 
       expect(parentNode.children).to.be.undefined;
       expect(parentNode.childrenLoading).to.be.instanceof(Promise);

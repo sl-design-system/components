@@ -604,7 +604,7 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
             thead tr:nth-child(${rowIndex + 1}) th:nth-child(${colIndex + 1}) {
               flex-grow: ${Math.max((col as GridColumnGroup<T>).columns.length, 1)};
               inline-size: ${col.width || '100'}px;
-              justify-content: ${col.align ?? 'start'};
+              justify-content: ${col.computedAlign};
               ${col.renderStyles()?.toString() ?? ''}
             }
             `
@@ -616,7 +616,8 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
           :where(tbody tr:not([part~='group']) td, thead tr th):nth-child(${index + 1}) {
             flex-grow: ${col.grow};
             inline-size: ${col.width || '100'}px;
-            justify-content: ${col.align ?? 'start'};
+            justify-content: ${col.computedAlign};
+            ${col.type === 'number' ? 'font-variant-numeric: tabular-nums;' : ''}
             ${col.sticky ? 'position: sticky;' : ''}
             ${
               col.sticky

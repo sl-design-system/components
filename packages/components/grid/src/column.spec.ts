@@ -412,4 +412,92 @@ describe('sl-column', () => {
       expect(allCells[2].className).to.not.match(/sticky/);
     });
   });
+
+  describe('number type', () => {
+    beforeEach(async () => {
+      el = await fixture(html`
+        <sl-grid>
+          <sl-grid-column path="name"></sl-grid-column>
+          <sl-grid-column path="price" type="number" locale="en-US"></sl-grid-column>
+          <sl-grid-column
+            path="discount"
+            type="number"
+            locale="en-US"
+            align="start"
+            .formatOptions=${{ style: 'percent' }}></sl-grid-column>
+        </sl-grid>
+      `);
+      el.items = [
+        { name: 'Notebook', price: 1234.5, discount: 0.25 },
+        { name: 'Pen', price: null, discount: 0 }
+      ];
+      await el.updateComplete;
+
+      // Give grid time to render the table structure
+      await new Promise(resolve => setTimeout(resolve, 100));
+      await el.updateComplete;
+
+      cells = Array.from(el.renderRoot.querySelectorAll('tbody tr:first-of-type td'));
+    });
+
+    it('should format the values', () => {
+      expect(cells.map(cell => cell.textContent?.trim())).to.deep.equal([
+        'Notebook',
+        '1,234.5',
+        '25%'
+      ]);
+    });
+
+    it('should not format values that are not numbers', () => {
+      const secondRow = Array.from(el.renderRoot.querySelectorAll('tbody tr:nth-of-type(2) td'));
+
+      expect(secondRow.map(cell => cell.textContent?.trim())).to.deep.equal(['Pen', '', '0%']);
+    });
+
+    it('should align the values to the end by default', () => {
+      expect(cells.map(cell => getComputedStyle(cell).justifyContent)).to.deep.equal([
+        'start',
+        'end',
+        'start'
+      ]);
+    });
+
+    it('should align the header to the end by default', () => {
+      const headers = Array.from(el.renderRoot.querySelectorAll('th'));
+
+      expect(getComputedStyle(headers[1]).justifyContent).to.equal('end');
+    });
+
+    it('should use tabular numbers', () => {
+      expect(cells.map(cell => getComputedStyle(cell).fontVariantNumeric)).to.deep.equal([
+        'normal',
+        'tabular-nums',
+        'tabular-nums'
+      ]);
+    });
+
+    it('should rerender when the format options change', async () => {
+      const column = el.querySelectorAll('sl-grid-column')[1];
+      column.formatOptions = { style: 'currency', currency: 'EUR' };
+      await column.updateComplete;
+      await el.updateComplete;
+
+      const cell = el.renderRoot.querySelector('tbody tr:first-of-type td:nth-child(2)');
+
+      expect(cell?.textContent?.trim()).to.equal('€1,234.50');
+    });
+
+    it('should not format values when a custom renderer is set', async () => {
+      const column = el.querySelectorAll('sl-grid-column')[1];
+      column.renderer = ({ price }: { price: number }) => `Price: ${price}`;
+      await column.updateComplete;
+      el.requestUpdate();
+      await el.updateComplete;
+
+      const cell = el.renderRoot.querySelector('tbody tr:first-of-type td:nth-child(2)');
+
+      expect(cell?.textContent?.trim()).to.equal('Price: 1234.5');
+      expect(getComputedStyle(cell!).justifyContent).to.equal('end');
+    });
+  });
 });

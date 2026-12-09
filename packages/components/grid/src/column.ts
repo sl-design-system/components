@@ -10,7 +10,15 @@ import {
   getNameByPath,
   getValueByPath
 } from '@sl-design-system/shared';
-import { type CSSResult, LitElement, type TemplateResult, html, nothing } from 'lit';
+import { LocaleMixin } from '@sl-design-system/shared/mixins/locale.js';
+import {
+  type CSSResult,
+  LitElement,
+  type PropertyValues,
+  type TemplateResult,
+  html,
+  nothing
+} from 'lit';
 import { property, state } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { type Grid } from './grid.js';
@@ -27,6 +35,13 @@ declare global {
 
 /** Custom for aligning the content in the cells. */
 export type GridColumnAlignment = 'start' | 'center' | 'end';
+
+/**
+ * The type of the values in a column. The type determines the default alignment and how values are
+ * formatted. Values in a `number` column are formatted using `Intl.NumberFormat`, aligned to the
+ * end of the cell and rendered with tabular numbers so the digits line up.
+ */
+export type GridColumnType = 'number';
 
 /** Custom renderer type for column headers. */
 // oxlint-disable-next-line typescript/no-explicit-any
@@ -55,7 +70,10 @@ export type SlColumnUpdateEvent<T = any> = CustomEvent<{ grid: Grid; column: Gri
 let nextHeaderCellId = 0;
 
 // oxlint-disable-next-line typescript/no-explicit-any
-export class GridColumn<T = any> extends LitElement {
+export class GridColumn<T = any> extends LocaleMixin(LitElement) {
+  /** Cached number formatter; reset when the locale or format options change. */
+  #numberFormat?: Intl.NumberFormat;
+
   /** The parent grid. */
   #grid?: Grid<T>;
 
@@ -71,7 +89,10 @@ export class GridColumn<T = any> extends LitElement {
   /** Actual width of the column. */
   #width?: number;
 
-  /** The alignment of the content within the column. */
+  /**
+   * The alignment of the content within the column. When not set, this defaults to `end` for
+   * columns with `type="number"` and to `start` otherwise.
+   */
   @property() align?: GridColumnAlignment;
 
   /** @internal The 1-based column index used for accessibility metadata. */
@@ -112,6 +133,15 @@ export class GridColumn<T = any> extends LitElement {
 
   /** This will ellipsize the text in the `<td>` elements when it overflows. */
   @property({ type: Boolean, attribute: 'ellipsize-text' }) ellipsizeText?: boolean;
+
+  /**
+   * Options for formatting the values when `type` is `number`. These are passed to
+   * `Intl.NumberFormat`, so you can use them for currencies, percentages, units, fraction digits,
+   * etc.
+   *
+   * @see {@link https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/NumberFormat/NumberFormat#options}
+   */
+  @property({ type: Object, attribute: 'format-options' }) formatOptions?: Intl.NumberFormatOptions;
 
   /** Optional column label for form controls rendered inside a cell. */
   @property({ attribute: 'form-control-column-label' }) formControlColumnLabel?: string;
@@ -177,6 +207,13 @@ export class GridColumn<T = any> extends LitElement {
     this.#scopedElements = { ...this.baseScopedElements, ...value };
   }
 
+  /**
+   * The type of the values in this column. This sets the default alignment and formatting of the
+   * values. A custom `renderer` replaces the formatting, but keeps the alignment and tabular
+   * numbers.
+   */
+  @property() type?: GridColumnType;
+
   /** Whether this column is sticky when the user scrolls horizontally. */
   @property({ type: Boolean }) sticky?: boolean;
 
@@ -211,6 +248,22 @@ export class GridColumn<T = any> extends LitElement {
     }
   }
 
+  override willUpdate(changes: PropertyValues<this>): void {
+    super.willUpdate(changes);
+
+    if (changes.has('formatOptions') || changes.has('locale')) {
+      this.#numberFormat = undefined;
+    }
+
+    // The cells are rendered by the grid, so it needs to rerender when the formatting changes
+    if (
+      this.hasUpdated &&
+      (changes.has('type') || changes.has('formatOptions') || changes.has('locale'))
+    ) {
+      this.grid?.requestUpdate();
+    }
+  }
+
   override disconnectedCallback(): void {
     this.#grid?.removeEventListener('sl-grid-state-change', this.#onStateChanged);
     this.#grid = undefined;
@@ -229,6 +282,11 @@ export class GridColumn<T = any> extends LitElement {
    * filter or sorting changes.
    */
   stateChanged(): void {}
+
+  /** @internal The alignment used for rendering; falls back to the default for the column type. */
+  get computedAlign(): GridColumnAlignment {
+    return this.align ?? (this.type === 'number' ? 'end' : 'start');
+  }
 
   /** @internal */
   get headerCellId(): string {
@@ -403,10 +461,24 @@ export class GridColumn<T = any> extends LitElement {
         <sl-skeleton style="inline-size: ${Math.max(Math.random() * 100, 30)}%"></sl-skeleton>
       `;
     } else if (this.path) {
-      return getValueByPath(item, this.path);
+      return this.formatValue(getValueByPath(item, this.path));
     } else {
       return 'No path set';
     }
+  }
+
+  /**
+   * Formats a value based on the `type` of the column. Values that cannot be formatted for the
+   * type, such as `null` or a string in a number column, are returned as is.
+   */
+  formatValue(value: unknown): unknown {
+    if (this.type === 'number' && typeof value === 'number' && !Number.isNaN(value)) {
+      this.#numberFormat ??= new Intl.NumberFormat(this.locale, this.formatOptions);
+
+      return this.#numberFormat.format(value);
+    }
+
+    return value;
   }
 
   /** Returns a label for form controls rendered inside this column. */

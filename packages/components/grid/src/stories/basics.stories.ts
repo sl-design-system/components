@@ -372,6 +372,41 @@ export const MenuButton: Story = {
   }
 };
 
+export const NumberColumn: Story = {
+  render: () => {
+    const items = [
+      { product: 'Notebook', quantity: 1200, price: 3.5, discount: 0.1 },
+      { product: 'Fountain pen', quantity: 45, price: 129.95, discount: 0 },
+      { product: 'Pencil case', quantity: 310, price: 14.25, discount: 0.25 },
+      { product: 'Graphing calculator', quantity: 8, price: 1049, discount: 0.05 }
+    ];
+
+    return html`
+      <p>
+        Set <code>type="number"</code> on a column to format the numbers using the locale, align
+        them to the end and render them with tabular numbers, so the digits line up. Use
+        <code>formatOptions</code> to pass options to <code>Intl.NumberFormat</code>, for example to
+        format a currency or a percentage. This works for every column type, such as the sort column
+        below.
+      </p>
+      <sl-grid .items=${items} no-skip-links>
+        <sl-grid-column header="Product" path="product"></sl-grid-column>
+        <sl-grid-sort-column header="Quantity" path="quantity" type="number"></sl-grid-sort-column>
+        <sl-grid-sort-column
+          header="Price"
+          path="price"
+          type="number"
+          .formatOptions=${{ style: 'currency', currency: 'EUR' }}></sl-grid-sort-column>
+        <sl-grid-column
+          header="Discount"
+          path="discount"
+          type="number"
+          .formatOptions=${{ style: 'percent' }}></sl-grid-column>
+      </sl-grid>
+    `;
+  }
+};
+
 export const SkipLinks: Story = {
   render: (_, { loaded: { students } }) => {
     const linkRenderer: GridColumnDataRenderer<Student> = ({ email }) => {

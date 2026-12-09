@@ -74,7 +74,7 @@ Server-side rendering of web components is a hard problem, and the related web s
 <h2 id="still-have-a-question" class="help-panel-title">Still have a question?</h2>
 <p>The team is happy to help.</p>
 <div class="help-panel-actions">
-<a class="cta cta-primary" href="https://sanoma.slack.com/archives/C03SA9HUUA3"><sl-icon name="fab-slack"></sl-icon>Ask in Slack</a>
-<a class="cta" href="mailto:designsystem@sanoma.com"><sl-icon name="far-envelope"></sl-icon>Email the team</a>
+<sl-link variant="primary"><a href="https://sanoma.slack.com/archives/C03SA9HUUA3">Ask in Slack</a></sl-link>
+<sl-link variant="primary" fill="outline"><a href="mailto:designsystem@sanoma.com">Email the team</a></sl-link>
 </div>
 </section>

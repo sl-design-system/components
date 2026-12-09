@@ -14,7 +14,7 @@ topic:
 A grid is made up of an `<sl-grid>` element with its data, and one `<sl-grid-column>` per column.
 Each column's `path` points to a property on the row data, and `header` sets the column heading.
 
-```html {.example .show-source}
+```html {.example .show-source .justify-stretch}
 <sl-grid id="basics-example">
   <sl-grid-column path="subject"></sl-grid-column>
   <sl-grid-column path="teacher"></sl-grid-column>

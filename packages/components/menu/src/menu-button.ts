@@ -229,14 +229,21 @@ export class MenuButton extends ForwardAriaMixin(ScopedElementsMixin(LitElement)
       // does not close parent containers (such as dialogs).
       event.stopPropagation();
     } else if (event.key === 'ArrowDown' && !this.menu.matches(':popover-open')) {
+      // Prevent the browser from scrolling the page while the menu opens
+      event.preventDefault();
+
       this.menu.showPopover();
       this.menu.focus();
     } else {
       const actualPlacement = this.menu.getAttribute('actual-placement');
 
       if (actualPlacement?.startsWith('top') && event.key === 'ArrowUp') {
+        event.preventDefault();
+
         this.menu.focusLastItem();
       } else if (actualPlacement?.startsWith('bottom') && event.key === 'ArrowDown') {
+        event.preventDefault();
+
         this.menu.focus();
       }
     }

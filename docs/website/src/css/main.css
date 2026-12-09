@@ -295,6 +295,60 @@ doc-theme-switch {
     }
   }
 
+  /*
+   * The members of an API reference page. Small screens have no room for columns, so each row
+   * stacks its name above its description.
+   */
+  @media (width < 640px) {
+    table.member-table {
+      display: block;
+      overflow-x: visible;
+
+      thead {
+        display: none;
+      }
+
+      tbody,
+      tr,
+      td {
+        display: block;
+      }
+
+      td {
+        padding-inline: 0;
+
+        &:first-child {
+          padding-block-end: 0;
+        }
+
+        &:not(:first-child) {
+          padding-block-start: var(--sl-size-075);
+        }
+      }
+
+      /* The reflects column becomes a short note, only for members that reflect. */
+      td.reflects {
+        align-items: center;
+        display: flex;
+        font-size: 0.9em;
+        gap: var(--sl-size-050);
+        inline-size: auto;
+        padding-block-end: var(--sl-size-125);
+        text-align: start;
+
+        /* Looks like the labels of the type and default above it */
+        &::before {
+          content: 'Reflects' / '';
+          font-weight: 600;
+        }
+
+        &:not(:has(sl-icon)) {
+          display: none;
+        }
+      }
+    }
+  }
+
   p.table-intro {
     color: var(--sl-color-foreground-subtlest);
 

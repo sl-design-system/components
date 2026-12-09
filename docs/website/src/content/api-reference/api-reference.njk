@@ -63,7 +63,7 @@
 
 {% if element.slots and element.slots.length %}
 <h2>Slots</h2>
-<table>
+<table class="member-table">
   <thead>
     <tr>
       <th class="name">Name</th>
@@ -83,7 +83,7 @@
 
 {% if element.attributesAndProperties and element.attributesAndProperties.length %}
 <h2>Attributes & properties</h2>
-<table>
+<table class="member-table">
   <thead>
     <tr>
       <th class="name">Name</th>
@@ -129,7 +129,7 @@
   With the <code>&lt;{{ element.tagName }}&gt;</code> element, use its attributes, properties and slots instead.
 </p>
 {% endif %}
-<table>
+<table class="member-table">
   <thead>
     <tr>
       <th class="name">Name</th>
@@ -169,7 +169,7 @@
 
 {% if element.events and element.events.length %}
 <h2>Events</h2>
-<table>
+<table class="member-table">
   <thead>
     <tr>
       <th class="name">Name</th>
@@ -196,7 +196,7 @@
 
 {% if element.cssProperties and element.cssProperties.length %}
 <h2>CSS custom properties</h2>
-<table>
+<table class="member-table">
   <thead>
     <tr>
       <th class="name">Name</th>
@@ -216,7 +216,7 @@
 
 {% if element.cssStates and element.cssStates.length %}
 <h2>CSS custom states</h2>
-<table>
+<table class="member-table">
   <thead>
     <tr>
       <th class="name">Name</th>
@@ -236,7 +236,7 @@
 
 {% if element.cssParts and element.cssParts.length %}
 <h2>CSS parts</h2>
-<table>
+<table class="member-table">
   <thead>
     <tr>
       <th class="name">Name</th>

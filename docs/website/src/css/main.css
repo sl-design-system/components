@@ -25,6 +25,40 @@ sl-callout h2 {
   margin: inherit;
 }
 
+/* Hidden until it gets focus, as the first stop when tabbing into the page; then it floats above it. */
+.skip-link {
+  background: var(--sl-elevation-surface-raised-default);
+  border-radius: var(--sl-size-borderRadius-default);
+  box-shadow: var(--sl-elevation-shadow-overlay);
+  color: var(--sl-color-foreground-accent-blue-bold);
+  inset-block-start: var(--sl-size-200);
+  inset-inline-start: var(--sl-size-200);
+  padding: var(--sl-size-100) var(--sl-size-200);
+  position: fixed;
+  text-decoration: underline;
+  z-index: 1000;
+
+  &:not(:focus) {
+    block-size: 1px;
+    clip-path: inset(50%);
+    inline-size: 1px;
+    overflow: hidden;
+    padding: 0;
+    position: absolute;
+    white-space: nowrap;
+  }
+
+  &:focus-visible {
+    outline: var(--sl-size-borderWidth-focusRing) solid var(--sl-color-border-focused);
+    outline-offset: calc(var(--sl-size-borderWidth-focusRing) * -1);
+  }
+}
+
+/* The skip link focuses the main content; it isn't interactive itself. */
+#main-content:focus {
+  outline: none;
+}
+
 body {
   /*
    * The `--sl-text-new-body-md-*` size is fixed per brand (14px) and ignores the user group, so
@@ -84,11 +118,6 @@ doc-theme-switch {
   max-inline-size: 48rem;
   min-inline-size: 0;
   padding: var(--sl-size-400);
-
-  /* The skip link in the site navigation focuses the content; it isn't interactive itself. */
-  &:focus {
-    outline: none;
-  }
 
   @media (width < 640px) {
     padding: var(--sl-size-300) var(--sl-size-200) var(--sl-size-600);

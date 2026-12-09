@@ -135,6 +135,7 @@ import { TextStyle } from '@sl-design-system/doc-components/text-style/text-styl
 import { ThemeSwitch } from '@sl-design-system/doc-components/theme-switch/theme-switch.js';
 import { setUpApiReferenceOverview } from './api-reference-overview.js';
 import { setUpComponentsOverview } from './components-overview.js';
+import './skip-link.js';
 import './toggle-badges.js';
 
 // Register the theme's system icons (e.g. the infotip's `info` icon) and config.

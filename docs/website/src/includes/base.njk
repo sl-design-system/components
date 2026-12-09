@@ -29,6 +29,8 @@
   <link rel="stylesheet" href="/css/main.css">
 </head>
 <body data-user-group="advanced">
+  {#- The first stop when tabbing into the page; see js/skip-link.js. -#}
+  <a class="skip-link" href="#main-content">Skip to main content</a>
   {% block body %}
   <div class="site-layout">
     {% if hasSidebar %}

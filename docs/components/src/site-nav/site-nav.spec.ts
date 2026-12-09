@@ -1,7 +1,6 @@
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { userEvent } from 'vitest/browser';
 import { NavGroup } from './nav-group.js';
 import { NavItem } from './nav-item.js';
 import { SiteNav } from './site-nav.js';
@@ -48,104 +47,6 @@ describe('doc-site-nav', () => {
     const slot = el.renderRoot.querySelector('slot');
 
     expect(slot).to.exist;
-  });
-
-  describe('skip link', () => {
-    let link: HTMLAnchorElement, main: HTMLElement;
-
-    beforeEach(() => {
-      link = el.renderRoot.querySelector('a.skip-link')!;
-
-      main = document.createElement('main');
-      main.id = 'main-content';
-      document.body.append(main);
-    });
-
-    afterEach(() => {
-      main.remove();
-    });
-
-    it('should render a skip link before the slot', () => {
-      expect(link).to.exist;
-      expect(link).to.have.trimmed.text('Skip to main content');
-      expect(link).to.have.attribute('href', '#main-content');
-      expect(link.nextElementSibling).to.match('slot');
-    });
-
-    it('should focus the main content when clicked', () => {
-      link.click();
-
-      expect(main).to.have.attribute('tabindex', '-1');
-      expect(document.activeElement).to.equal(main);
-    });
-
-    it('should focus the main content on Enter', async () => {
-      link.focus();
-      await userEvent.keyboard('{Enter}');
-
-      expect(document.activeElement).to.equal(main);
-    });
-
-    it('should focus the main content on Space without scrolling', async () => {
-      const keydown = vi.fn<(event: KeyboardEvent) => boolean>(event => event.defaultPrevented);
-
-      link.focus();
-      link.addEventListener('keydown', keydown);
-      await userEvent.keyboard(' ');
-
-      expect(document.activeElement).to.equal(main);
-      expect(keydown).toHaveReturnedWith(true);
-    });
-
-    it('should not change the URL when clicked', () => {
-      const url = location.href;
-
-      link.click();
-
-      expect(location.href).to.equal(url);
-    });
-
-    it('should keep an existing tabindex on the main content', () => {
-      main.tabIndex = 0;
-
-      link.click();
-
-      expect(main).to.have.attribute('tabindex', '0');
-    });
-
-    it('should close the dialog it is in when clicked', async () => {
-      const dialog = document.createElement('dialog');
-      document.body.append(dialog);
-      dialog.append(el);
-      dialog.showModal();
-      await el.updateComplete;
-
-      link.click();
-
-      expect(dialog.open).to.be.false;
-      expect(document.activeElement).to.equal(main);
-
-      dialog.remove();
-    });
-
-    it('should close the dialog it is slotted into when clicked', async () => {
-      // Like the sidebar, which slots the site-nav into its full-screen menu
-      const host = document.createElement('div');
-      host.attachShadow({ mode: 'open' }).innerHTML = '<dialog><slot></slot></dialog>';
-      document.body.append(host);
-      host.append(el);
-
-      const dialog = host.shadowRoot!.querySelector('dialog')!;
-      dialog.showModal();
-      await el.updateComplete;
-
-      link.click();
-
-      expect(dialog.open).to.be.false;
-      expect(document.activeElement).to.equal(main);
-
-      host.remove();
-    });
   });
 
   it('should slot nav-group children', async () => {

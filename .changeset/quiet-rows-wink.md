@@ -2,4 +2,4 @@
 '@sl-design-system/grid': patch
 ---
 
-Fix a copy of the dragged row showing at the end of the grid while dragging, and a double bottom border on the drag image.
+Fix the drag image when dragging a row: no more copy of the row at the end of the grid, no double bottom border, and Safari now shows the whole row instead of only the drag handle and images.

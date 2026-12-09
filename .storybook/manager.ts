@@ -25,26 +25,6 @@ const display = {
   ]
 };
 
-// Add keyboard shortcuts for expand/collapse all
-document.addEventListener('keydown', event => {
-  // Don't trigger shortcuts when typing in input fields
-  const target = event.target as HTMLElement;
-  if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable) {
-    return;
-  }
-
-  // Ctrl/Cmd + Shift + E: Expand All
-  if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.code === 'KeyE') {
-    event.preventDefault();
-    (window as any).storybookExpandAll?.();
-  }
-  // Ctrl/Cmd + Shift + C: Collapse All
-  if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.code === 'KeyC') {
-    event.preventDefault();
-    (window as any).storybookCollapseAll?.();
-  }
-});
-
 const SubthemeTool = () => {
   const [globals, updateGlobals] = useGlobals(),
     // Extra data on the subtheme global type, set in preview.ts (not part of Storybook's GlobalTypes)
@@ -109,8 +89,7 @@ addons.setConfig({
     enableShortcuts: false
   },
   sidebar: {
-    // Keep the roots expanded during local development
-    collapsedRoots: location.hostname === 'localhost' ? [] : new AllRoots()
+    collapsedRoots: new AllRoots()
   },
   theme,
   tagBadges: [

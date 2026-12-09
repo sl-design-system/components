@@ -157,7 +157,7 @@
 }
 
 :host([size='sm']:state(icon-only)) button {
-  block-size: calc(var(--sl-label-md-lineHeight) + 2 * var(--sl-space-static-050));
+  block-size: calc(var(--sl-label-lg-lineHeight) + 2 * var(--sl-space-static-025));
   padding: 0;
 }
 

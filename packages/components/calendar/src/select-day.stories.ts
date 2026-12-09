@@ -83,6 +83,7 @@ export default {
     showWeekNumbers
   }) => html`
     <sl-select-day
+      style="--sl-label-fontFamily: Georgia, serif; --sl-label-fontSize: 20px; font-family: Georgia, serif; font-size: 20px;font-variant-numeric: proportional-nums"
       .disabledDates=${disabledDates}
       .indicatorDates=${indicatorDates}
       ?readonly=${readonly}

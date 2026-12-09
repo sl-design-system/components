@@ -109,7 +109,8 @@ addons.setConfig({
     enableShortcuts: false
   },
   sidebar: {
-    collapsedRoots: new AllRoots()
+    // Keep the roots expanded during local development
+    collapsedRoots: location.hostname === 'localhost' ? [] : new AllRoots()
   },
   theme,
   tagBadges: [

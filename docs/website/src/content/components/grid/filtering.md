@@ -16,12 +16,22 @@ its header; the `mode` attribute controls what kind of control it is.
 
 ## Filter columns
 
-```html
-<sl-grid>
+```html {.example .show-source .justify-stretch}
+<sl-grid id="filtering-example">
   <sl-grid-filter-column path="fullName" header="Student"></sl-grid-filter-column>
   <sl-grid-filter-column path="group.name" header="Group"></sl-grid-filter-column>
   <sl-grid-filter-column path="school.id" header="School" mode="select" label-path="school.name"></sl-grid-filter-column>
 </sl-grid>
+
+<script type="module">
+  document.querySelector('#filtering-example').items = [
+    { fullName: 'Ada Lovelace', group: { name: '4A' }, school: { id: 1, name: 'Oakwood College' } },
+    { fullName: 'Alan Turing', group: { name: '4B' }, school: { id: 2, name: 'Riverside School' } },
+    { fullName: 'Grace Hopper', group: { name: '4A' }, school: { id: 1, name: 'Oakwood College' } },
+    { fullName: 'Katherine Johnson', group: { name: '5A' }, school: { id: 2, name: 'Riverside School' } },
+    { fullName: 'Margaret Hamilton', group: { name: '5B' }, school: { id: 3, name: 'Hillcrest Academy' } }
+  ];
+</script>
 ```
 
 ## Modes
@@ -35,8 +45,22 @@ The `mode` attribute selects the filter control:
 
 You can pre-apply a filter by setting the column's `value` attribute.
 
-```html
-<sl-grid-filter-column path="fullName" header="Student" value="ma"></sl-grid-filter-column>
+```html {.example .show-source .justify-stretch}
+<sl-grid id="filtering-value-example">
+  <sl-grid-filter-column path="fullName" header="Student" value="ma"></sl-grid-filter-column>
+  <sl-grid-column path="group.name" header="Group"></sl-grid-column>
+  <sl-grid-column path="school.name" header="School"></sl-grid-column>
+</sl-grid>
+
+<script type="module">
+  document.querySelector('#filtering-value-example').items = [
+    { fullName: 'Ada Lovelace', group: { name: '4A' }, school: { id: 1, name: 'Oakwood College' } },
+    { fullName: 'Alan Turing', group: { name: '4B' }, school: { id: 2, name: 'Riverside School' } },
+    { fullName: 'Grace Hopper', group: { name: '4A' }, school: { id: 1, name: 'Oakwood College' } },
+    { fullName: 'Katherine Johnson', group: { name: '5A' }, school: { id: 2, name: 'Riverside School' } },
+    { fullName: 'Margaret Hamilton', group: { name: '5B' }, school: { id: 3, name: 'Hillcrest Academy' } }
+  ];
+</script>
 ```
 
 ## Accessibility

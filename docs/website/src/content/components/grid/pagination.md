@@ -18,17 +18,26 @@ current page, and the paginator changes the page.
 
 ## Paginated grid
 
-```html
-<sl-grid></sl-grid>
-<sl-paginator></sl-paginator>
+```html {.example .show-source .vertical .justify-stretch}
+<sl-grid id="pagination-example">
+  <sl-grid-column path="studentNumber" header="Nr." grow="0"></sl-grid-column>
+  <sl-grid-column path="fullName" header="Student"></sl-grid-column>
+</sl-grid>
+<sl-paginator id="pagination-example-paginator"></sl-paginator>
 
 <script type="module">
   import { ArrayListDataSource } from '@sl-design-system/data-source';
 
-  const dataSource = new ArrayListDataSource(students, { pagination: true, pageSize: 10 });
+  const names = ['Ada Lovelace', 'Alan Turing', 'Grace Hopper', 'Katherine Johnson', 'Margaret Hamilton'],
+    students = Array.from({ length: 23 }, (_, i) => ({
+      studentNumber: 1001 + i,
+      fullName: names[i % names.length]
+    }));
 
-  document.querySelector('sl-grid').dataSource = dataSource;
-  document.querySelector('sl-paginator').dataSource = dataSource;
+  const dataSource = new ArrayListDataSource(students, { pagination: true, pageSize: 5 });
+
+  document.querySelector('#pagination-example').dataSource = dataSource;
+  document.querySelector('#pagination-example-paginator').dataSource = dataSource;
 </script>
 ```
 

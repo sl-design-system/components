@@ -20,23 +20,48 @@ or activate a row by clicking anywhere on it.
 Adding a selection column automatically enables multiple selection. Its header has a checkbox to
 select or deselect all rows; add `select-all` to select all rows from the start.
 
-```html
-<sl-grid>
+```html {.example .show-source .justify-stretch}
+<sl-grid id="selection-example">
   <sl-grid-selection-column></sl-grid-selection-column>
   <sl-grid-column path="fullName" header="Student"></sl-grid-column>
   <sl-grid-column path="email" header="Email"></sl-grid-column>
 </sl-grid>
+
+<script type="module">
+  const grid = document.querySelector('#selection-example');
+
+  grid.querySelector('sl-grid-selection-column').formControlLabel = student => student.fullName;
+  grid.items = [
+    { fullName: 'Ada Lovelace', email: 'ada.lovelace@example.com' },
+    { fullName: 'Alan Turing', email: 'alan.turing@example.com' },
+    { fullName: 'Grace Hopper', email: 'grace.hopper@example.com' },
+    { fullName: 'Katherine Johnson', email: 'katherine.johnson@example.com' }
+  ];
+</script>
 ```
 
 When rows are selected, a floating toolbar at the bottom of the grid shows how many are selected.
 Put buttons for the actions on the selected rows in the grid's `bulk-actions` slot.
 
-```html
-<sl-grid>
+```html {.example .show-source .justify-stretch}
+<sl-grid id="selection-bulk-actions-example" style="block-size: 320px;">
   <sl-grid-selection-column></sl-grid-selection-column>
   <sl-grid-column path="fullName" header="Student"></sl-grid-column>
-  <sl-button slot="bulk-actions" fill="outline" variant="inverted">Delete</sl-button>
+  <sl-grid-column path="email" header="Email"></sl-grid-column>
+  <sl-button slot="bulk-actions" fill="outline" variant="inverted">Delete students</sl-button>
 </sl-grid>
+
+<script type="module">
+  const grid = document.querySelector('#selection-bulk-actions-example');
+
+  grid.querySelector('sl-grid-selection-column').formControlLabel = student => student.fullName;
+  grid.items = [
+    { fullName: 'Ada Lovelace', email: 'ada.lovelace@example.com' },
+    { fullName: 'Alan Turing', email: 'alan.turing@example.com' },
+    { fullName: 'Grace Hopper', email: 'grace.hopper@example.com' },
+    { fullName: 'Katherine Johnson', email: 'katherine.johnson@example.com' }
+  ];
+</script>
 ```
 
 ## Selecting by clicking the row
@@ -44,11 +69,24 @@ Put buttons for the actions on the selected rows in the grid's `bulk-actions` sl
 Set `row-action="select"` to toggle the selection of a row when users click anywhere on it, not only
 on its checkbox.
 
-```html
-<sl-grid row-action="select">
+```html {.example .show-source .justify-stretch}
+<sl-grid id="selection-row-action-example" row-action="select">
   <sl-grid-selection-column></sl-grid-selection-column>
   <sl-grid-column path="fullName" header="Student"></sl-grid-column>
+  <sl-grid-column path="email" header="Email"></sl-grid-column>
 </sl-grid>
+
+<script type="module">
+  const grid = document.querySelector('#selection-row-action-example');
+
+  grid.querySelector('sl-grid-selection-column').formControlLabel = student => student.fullName;
+  grid.items = [
+    { fullName: 'Ada Lovelace', email: 'ada.lovelace@example.com' },
+    { fullName: 'Alan Turing', email: 'alan.turing@example.com' },
+    { fullName: 'Grace Hopper', email: 'grace.hopper@example.com' },
+    { fullName: 'Katherine Johnson', email: 'katherine.johnson@example.com' }
+  ];
+</script>
 ```
 
 ## Activating a row
@@ -58,10 +96,27 @@ details next to the grid. Clicking the active row again deactivates it. The grid
 active row, which you can also set through the `activeRow` property, and dispatches
 `sl-grid-active-row-change` when it changes.
 
-```js
-grid.addEventListener('sl-grid-active-row-change', event => {
-  console.log('Active row:', event.detail);
-});
+```html {.example .show-source .vertical .justify-stretch}
+<sl-grid id="selection-activate-example" row-action="activate">
+  <sl-grid-column path="fullName" header="Student"></sl-grid-column>
+  <sl-grid-column path="email" header="Email"></sl-grid-column>
+</sl-grid>
+<p id="selection-activate-output">Click a row to show its details.</p>
+
+<script type="module">
+  const grid = document.querySelector('#selection-activate-example'),
+    output = document.querySelector('#selection-activate-output');
+
+  grid.items = [
+    { fullName: 'Ada Lovelace', email: 'ada.lovelace@example.com' },
+    { fullName: 'Alan Turing', email: 'alan.turing@example.com' },
+    { fullName: 'Grace Hopper', email: 'grace.hopper@example.com' },
+    { fullName: 'Katherine Johnson', email: 'katherine.johnson@example.com' }
+  ];
+  grid.addEventListener('sl-grid-active-row-change', event => {
+    output.textContent = event.detail ? `Active student: ${event.detail.fullName}` : 'No active student.';
+  });
+</script>
 ```
 
 Clicking a row is not possible with the keyboard, so also render a button in the row that activates

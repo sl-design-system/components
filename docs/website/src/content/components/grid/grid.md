@@ -31,9 +31,25 @@ custom styling.
 ## Usage
 
 Use a grid for structured data with the same properties per item, which users scan, compare, sort,
-filter or select, such as a list of students with their number, name and school. For a few items, or
-content that does not fit in columns, use a list or cards instead, and do not use a grid for page
-layout.
+filter or select, such as a list of students with their number, name and school:
+
+- **Comparing entries**: several entries share the same fields and users need to compare them, such
+  as a teacher comparing learners' grades, attendance or completed activities across a class.
+- **Finding and managing entries**: sorting, filtering, selecting entries or row actions support the
+  task. Include the controls the task needs and keep the rest of the interface simple.
+- **Reviewing choices**: a column of checkboxes lets users review or change a choice for each entry.
+
+Choose something else when the content does not fit in columns:
+
+- **Simple lists**: use a list when each entry needs only a name and a little supporting information,
+  and comparing across columns is not needed.
+- **Detailed or unstructured content**: use a detail page or cards when each entry has long
+  descriptions, large images or a different set of fields. Keep the grid to information users scan
+  and compare.
+- **Long forms**: use a form when users need extensive explanation, validation or a guided sequence to
+  create or edit a single entry.
+
+Do not use a grid for page layout.
 
 The grid is data-driven: you provide the rows through the `items` property, or through a
 `dataSource` for sorting, filtering, grouping and pagination that you manage, and describe the
@@ -88,9 +104,10 @@ column counts and the position of each row and cell, so screen readers can annou
 and which column header it belongs to. Headers under a column group are named after the group as
 well.
 
-The grid adds skip links before and after the table, which appear when they get keyboard focus, so
-keyboard users can jump past a grid with many tab stops. Use the `no-skip-links` attribute to hide
-them when the grid has no or only a few tab stops.
+The grid adds two skip links, which appear when they get keyboard focus: "Skip to end of table"
+before the table and "Skip to start of table" after it. They let keyboard users jump past a grid
+with many tab stops, or back to its start. Use the `no-skip-links` attribute to hide them only when
+the grid has no or only a few tab stops.
 
 The grid has no accessible name of its own, so put a visible heading right before it that says what
 the data is, such as "Students".
@@ -104,6 +121,10 @@ context too, for example "Edit Ada Lovelace" instead of "Edit".
 
 When you hide a header's text with `hide-header-text`, the grid keeps the header text as its
 accessible name, so give the column a meaningful `header` even when it is not shown.
+
+Do not rely on color alone, such as striped rows or a colored cell, to convey meaning. For plain
+text, `ellipsize-text` shows the full value in a tooltip; when you truncate text in a custom renderer,
+make the full value available too, such as with `<sl-ellipsize-text>`. Do not make essential actions depend on hovering over a row.
 
 Clicking a row to select or activate it (`row-action`) and dragging rows work only with a mouse or
 touch. Give keyboard users a control in the row for those actions; see

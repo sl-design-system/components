@@ -27,6 +27,11 @@ The grid offers several attributes and CSS parts to adjust its appearance.
 <sl-grid column-divider>…</sl-grid>
 ```
 
+Row borders help users follow an entry across the grid; remove them only for a lighter look in a
+small grid. Add column dividers when they make adjacent fields easier to tell apart. Stripes help
+users scan long or wide grids, but add visual weight, so use them only when they support the content.
+Do not rely on stripes or other colors alone to convey meaning.
+
 ## Custom cell parts
 
 Give a column a `parts` value to add CSS parts to its cells, then target them with `::part()`. A

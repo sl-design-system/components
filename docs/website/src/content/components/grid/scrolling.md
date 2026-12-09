@@ -26,7 +26,13 @@ while the rows scroll.
 ```
 
 The grid is also virtualized: it only renders the rows that are currently visible, so it stays
-performant even with very large data sets.
+performant even with very large data sets. Combined with a `FetchListDataSource`, it loads more rows
+as the user scrolls and shows placeholder rows while they load, without losing the user's position;
+see [Basics](/components/grid/basics#fetching-data-from-a-server).
+
+When the columns need more space than is available, let the grid scroll horizontally rather than
+squeezing every column until its values are hard to read. Longer grids can also just continue down
+the page.
 
 ## Sticky columns
 
@@ -36,3 +42,6 @@ only works for columns at the start or the end of the grid, not for columns in t
 ```html
 <sl-grid-column path="fullName" header="Student" sticky></sl-grid-column>
 ```
+
+Make the column that identifies an entry sticky, so users know which entry they are looking at while
+they scroll. Make a selection column sticky too, so its checkboxes stay available.

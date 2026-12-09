@@ -358,7 +358,7 @@ export class Search extends ScopedElementsMixin(LitElement) {
       }
 
       <h2 class="heading" id="jump-heading">Jump to</h2>
-      <nav aria-labelledby="jump-heading">
+      <nav @click=${this.#onJumpLinkClick} aria-labelledby="jump-heading">
         <ul class="jump">
           ${this.jumpLinks.map(
             link => html`
@@ -686,6 +686,18 @@ export class Search extends ScopedElementsMixin(LitElement) {
 
   #close(): void {
     this.dialog?.close();
+  }
+
+  /**
+   * Closes the dialog when a "Jump to" link is followed. On content pages the site navigation swaps
+   * in the new page without a page load, so the dialog would otherwise stay open over it.
+   */
+  #onJumpLinkClick(event: MouseEvent): void {
+    const opensElsewhere = event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey;
+
+    if (!opensElsewhere && (event.target as Element).closest('a')) {
+      this.dialog?.close();
+    }
   }
 
   #onClose(event: Event): void {

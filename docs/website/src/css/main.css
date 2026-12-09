@@ -830,11 +830,6 @@ doc-page-toc:not([collapsible]) {
     gap: var(--sl-size-150);
     margin-block-end: var(--sl-size-400);
   }
-
-  /* The outline link sits on a lighter wash, so it stands out on the lavender */
-  a.cta:not(.cta-primary) {
-    --_bg-color: rgb(255 255 255 / 50%);
-  }
 }
 
 /* A link that looks like a large `<sl-button>`, in the homepage's purple */
@@ -2548,11 +2543,9 @@ a[href].token-category-card {
     color: var(--sl-color-foreground-subtlest);
   }
 
-  .cta {
+  sl-link {
     align-self: flex-start;
-    block-size: var(--sl-size-500);
     margin-block-start: auto;
-    padding-inline: var(--sl-size-200);
   }
 }
 

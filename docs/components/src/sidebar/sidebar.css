@@ -21,15 +21,16 @@
   position: sticky;
 }
 
-/* Small screens: a top bar with search and a menu button. */
-@media (width < 640px) {
-  :host {
-    block-size: auto;
-    border-block-end: var(--sl-size-borderWidth-default) solid var(--sl-color-border-plain);
-    border-inline-end: 0;
-    overflow: visible;
-    z-index: 1;
-  }
+/*
+ * Small screens: a top bar with search and a menu button. This follows the mobile state instead of
+ * a media query, since a sidebar in a menu (as on the homepage) keeps its full layout.
+ */
+:host(:state(mobile)) {
+  block-size: auto;
+  border-block-end: var(--sl-size-borderWidth-default) solid var(--sl-color-border-plain);
+  border-inline-end: 0;
+  overflow: visible;
+  z-index: 1;
 }
 
 :host-context([data-color-scheme='dark']) .logo-light {
@@ -44,9 +45,17 @@ header {
   padding: var(--sl-size-300);
   padding-block-end: var(--sl-size-200);
 
+  /* The link is as wide as the site navigation below it, and so is its focus ring. */
   a {
+    border-radius: var(--sl-size-borderRadius-default);
     display: block;
+    outline: transparent solid var(--sl-size-borderWidth-focusRing);
+    outline-offset: var(--sl-size-outlineOffset-default);
     text-decoration: none;
+
+    &:focus-visible {
+      outline-color: var(--sl-color-border-focused);
+    }
   }
 
   img {
@@ -54,23 +63,23 @@ header {
     display: block;
     inline-size: auto;
   }
+}
 
-  @media (width < 640px) {
-    align-items: center;
-    block-size: var(--sl-size-700);
-    box-sizing: border-box;
-    display: flex;
-    flex: none;
-    gap: var(--sl-size-050);
-    padding: 0 var(--sl-size-100) 0 var(--sl-size-200);
+:host(:state(mobile)) header {
+  align-items: center;
+  block-size: var(--sl-size-700);
+  box-sizing: border-box;
+  display: flex;
+  flex: none;
+  gap: var(--sl-size-050);
+  padding: 0 var(--sl-size-100) 0 var(--sl-size-200);
 
-    a {
-      flex: 1;
-    }
+  a {
+    margin-inline-end: auto;
+  }
 
-    img {
-      block-size: var(--sl-size-300);
-    }
+  img {
+    block-size: var(--sl-size-300);
   }
 }
 

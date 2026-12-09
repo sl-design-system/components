@@ -21,7 +21,7 @@ Pick the guide that matches your work. Designers start in Figma with the compone
 <li><a href="/introduction/getting-started/for-designers/#component-structure">Understand the component structure<sl-icon name="far-arrow-right"></sl-icon></a></li>
 <li><a href="/introduction/getting-started/for-designers/#light-and-dark-modes">Work with light and dark modes<sl-icon name="far-arrow-right"></sl-icon></a></li>
 </ul>
-<a class="cta cta-primary" href="/introduction/getting-started/for-designers/">Start designing</a>
+<sl-link variant="primary"><a href="/introduction/getting-started/for-designers/">Start designing</a></sl-link>
 </article>
 <article class="guide-card">
 <div class="guide-card-heading"><span class="tile-icon"><sl-icon name="far-code"></sl-icon></span><h2>For developers</h2></div>
@@ -32,7 +32,7 @@ Pick the guide that matches your work. Designers start in Figma with the compone
 <li><a href="/introduction/getting-started/for-developers/#installation">Add the polyfills<sl-icon name="far-arrow-right"></sl-icon></a></li>
 <li><a href="/introduction/getting-started/for-developers/#installation">Register and use components<sl-icon name="far-arrow-right"></sl-icon></a></li>
 </ul>
-<a class="cta cta-primary" href="/introduction/getting-started/for-developers/">Start developing</a>
+<sl-link variant="primary"><a href="/introduction/getting-started/for-developers/">Start developing</a></sl-link>
 </article>
 </div>
 

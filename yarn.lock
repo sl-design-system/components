@@ -8162,7 +8162,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@sl-design-system/button@npm:^2.3.1, @sl-design-system/button@npm:^2.3.2, @sl-design-system/button@workspace:packages/components/button":
+"@sl-design-system/button@npm:^2.3.1, @sl-design-system/button@npm:^2.3.2, @sl-design-system/button@workspace:^, @sl-design-system/button@workspace:packages/components/button":
   version: 0.0.0-use.local
   resolution: "@sl-design-system/button@workspace:packages/components/button"
   dependencies:
@@ -8348,6 +8348,7 @@ __metadata:
   dependencies:
     "@open-wc/scoped-elements": "npm:^3.0.6"
     "@sl-design-system/badge": "workspace:^"
+    "@sl-design-system/button": "workspace:^"
     "@sl-design-system/icon": "workspace:^"
     "@sl-design-system/rolldown-plugin-css-sheet": "workspace:^"
     "@sl-design-system/search-field": "workspace:^"

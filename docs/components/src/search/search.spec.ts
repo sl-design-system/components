@@ -228,6 +228,31 @@ describe('doc-search', () => {
       expect(links[0]).to.have.attribute('href', '/introduction/getting-started');
     });
 
+    it('should close when a jump to link is followed', () => {
+      const dialog = el.renderRoot.querySelector('dialog')!,
+        link = el.renderRoot.querySelector<HTMLAnchorElement>('.jump a')!;
+
+      dialog.showModal();
+      link.addEventListener('click', event => event.preventDefault());
+      link.click();
+
+      expect(dialog.open).to.be.false;
+    });
+
+    it('should stay open when a jump to link is opened in a new tab', () => {
+      const dialog = el.renderRoot.querySelector('dialog')!,
+        link = el.renderRoot.querySelector<HTMLAnchorElement>('.jump a')!;
+
+      dialog.showModal();
+      link.addEventListener('click', event => event.preventDefault());
+      link.dispatchEvent(
+        new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, ctrlKey: true })
+      );
+
+      expect(dialog.open).to.be.true;
+      dialog.close();
+    });
+
     it('should show the cancel button', () => {
       const cancel = el.renderRoot.querySelector<HTMLButtonElement>('button.cancel')!;
 

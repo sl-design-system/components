@@ -1,6 +1,6 @@
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Use dynamic import from dist to avoid CSS module resolution issues in browser tests
 const { Sidebar } = await import('./sidebar.js');
@@ -105,6 +105,42 @@ describe('doc-sidebar', () => {
 
       expect(dialog.open).to.be.false;
       expect(document.documentElement.style.overflow).to.equal('');
+    });
+  });
+
+  describe('on a small screen', () => {
+    beforeEach(() => {
+      vi.spyOn(window, 'matchMedia').mockReturnValue({
+        addEventListener: () => {},
+        matches: true,
+        removeEventListener: () => {}
+      } as unknown as MediaQueryList);
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('should show a top bar with a menu', async () => {
+      el = await fixture(html`<doc-sidebar></doc-sidebar>`);
+
+      expect(el.renderRoot.querySelector('header button[aria-label="Open menu"]')).to.exist;
+      expect(el.renderRoot.querySelector('dialog')).to.exist;
+      expect(el.matches(':state(mobile)')).to.be.true;
+    });
+
+    it('should show the full navigation when it is in a menu dialog itself', async () => {
+      const dialog: HTMLDialogElement = await fixture(html`
+        <dialog><doc-sidebar></doc-sidebar></dialog>
+      `);
+
+      el = dialog.querySelector('doc-sidebar')!;
+      await el.updateComplete;
+
+      expect(el.renderRoot.querySelector('button[aria-label="Open menu"]')).to.not.exist;
+      expect(el.renderRoot.querySelector('dialog')).to.not.exist;
+      expect(el.renderRoot.querySelector('.nav slot')).to.exist;
+      expect(el.matches(':state(mobile)')).to.be.false;
     });
   });
 });

@@ -25,7 +25,7 @@
     </header>
   </div>
 
-  <main class="homepage-content">
+  <main class="homepage-content" id="main-content">
     <div class="homepage-top">
       <img class="homepage-mosaic" src="/assets/homepage/hero-mosaic.svg" alt="" width="672" height="728">
       <img class="homepage-mosaic homepage-mosaic-small" src="/assets/homepage/hero-mosaic-small.svg" alt="" width="208" height="182">
@@ -43,8 +43,8 @@
         <h1>Learn,<br>develop,<br><span>deploy.</span></h1>
         <p class="hero-summary">Build learning products that are enjoyable, meet the needs of students and teachers, and are accessible for all.</p>
         <div class="hero-actions">
-          <a class="cta cta-primary" href="/introduction/getting-started/for-designers/">Start designing</a>
-          <a class="cta" href="/introduction/getting-started/for-developers/">Start developing</a>
+          <sl-link variant="primary" size="lg"><a href="/introduction/getting-started/for-designers/">Start designing</a></sl-link>
+          <sl-link variant="primary" fill="outline" size="lg"><a href="/introduction/getting-started/for-developers/">Start developing</a></sl-link>
         </div>
         <p class="hero-meta">
           <strong>{{ getStableComponentCount() }}</strong> stable components ·
@@ -101,9 +101,9 @@
       <p>Questions or ideas? We’d love to hear them.</p>
     </div>
     <nav aria-label="Get in touch">
-      <a class="cta cta-inverted" href="https://sanoma.slack.com/archives/C03SA9HUUA3">Ask in Slack</a>
-      <a class="cta cta-inverted" href="https://github.com/sl-design-system/components/issues/new/choose">Submit an issue</a>
-      <a class="cta cta-inverted" href="https://github.com/sl-design-system/components/blob/main/CONTRIBUTING.md">Contribute on GitHub</a>
+      <sl-link variant="inverted" fill="outline" size="lg"><a href="https://sanoma.slack.com/archives/C03SA9HUUA3">Ask in Slack</a></sl-link>
+      <sl-link variant="inverted" fill="outline" size="lg"><a href="https://github.com/sl-design-system/components/issues/new/choose">Submit an issue</a></sl-link>
+      <sl-link variant="inverted" fill="outline" size="lg"><a href="https://github.com/sl-design-system/components/blob/main/CONTRIBUTING.md">Contribute on GitHub</a></sl-link>
     </nav>
   </footer>
 </div>

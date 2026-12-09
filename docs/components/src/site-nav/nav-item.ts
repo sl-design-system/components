@@ -3,6 +3,7 @@ import {
   type ScopedElementsMap,
   ScopedElementsMixin
 } from '@open-wc/scoped-elements/lit-element.js';
+import { Button } from '@sl-design-system/button';
 import { Icon } from '@sl-design-system/icon';
 import { type CSSResultGroup, LitElement, type TemplateResult, html, nothing } from 'lit';
 import { property, state } from 'lit/decorators.js';
@@ -28,6 +29,7 @@ export class NavItem extends ScopedElementsMixin(LitElement) {
   /** @internal */
   static get scopedElements(): ScopedElementsMap {
     return {
+      'sl-button': Button,
       'sl-icon': Icon
     };
   }
@@ -86,24 +88,46 @@ export class NavItem extends ScopedElementsMixin(LitElement) {
   }
 
   override render(): TemplateResult {
+    // An item with its own page has a separate button to expand it, so expanding doesn't
+    // require following the link; a summary can't hold both a link and a button.
+    if (this.expandable && this.href) {
+      return html`
+        <div class="row">
+          ${this.icon ? html`<sl-icon name=${this.icon}></sl-icon>` : nothing}
+          <a
+            @keydown=${this.#onLinkKeydown}
+            aria-current=${ifDefined(this.#current)}
+            href=${this.href}
+            >${this.heading}</a
+          >
+          <sl-button
+            @click=${this.#onToggleClick}
+            aria-controls="subtree"
+            aria-expanded=${this.open ? 'true' : 'false'}
+            aria-label=${`${this.heading} group`}
+            class="toggle"
+            fill="ghost"
+            size="sm">
+            <sl-icon
+              class="chevron"
+              name="far-chevron-right"
+              size="xs"
+              aria-hidden="true"></sl-icon>
+          </sl-button>
+        </div>
+        <div class="subtree" id="subtree">
+          <span part="active"></span>
+          <slot @slotchange=${this.#onSlotChange}></slot>
+        </div>
+      `;
+    }
+
     if (this.expandable) {
       return html`
         <details ?open=${this.open} @toggle=${this.#onToggle}>
-          <summary tabindex=${ifDefined(this.href ? '-1' : undefined)}>
+          <summary>
             ${this.icon ? html`<sl-icon name=${this.icon}></sl-icon>` : nothing}
-            ${
-              this.href
-                ? html`
-                    <a
-                      @keydown=${this.#onLinkKeydown}
-                      aria-current=${ifDefined(this.#current)}
-                      aria-expanded=${this.open ? 'true' : 'false'}
-                      href=${this.href}
-                      >${this.heading}</a
-                    >
-                  `
-                : html`<span class="label">${this.heading}</span>`
-            }
+            <span class="label">${this.heading}</span>
             <sl-icon class="chevron" name="far-chevron-right" size="xs"></sl-icon>
           </summary>
           <div class="subtree">
@@ -116,6 +140,7 @@ export class NavItem extends ScopedElementsMixin(LitElement) {
 
     return html`
       <a
+        @keydown=${this.#onLinkKeydown}
         href=${ifDefined(this.href)}
         aria-current=${ifDefined(this.active ? 'page' : undefined)}
         part="leaf">
@@ -148,10 +173,18 @@ export class NavItem extends ScopedElementsMixin(LitElement) {
   }
 
   /**
-   * The link is the only tab stop of a summary with a link, so the arrow keys expand and collapse
-   * the item from the keyboard; Enter follows the link.
+   * Links only follow Enter, but people expect Space to work too instead of scrolling the page. The
+   * arrow keys expand and collapse the item from its link too.
    */
-  #onLinkKeydown(event: KeyboardEvent): void {
+  #onLinkKeydown(event: KeyboardEvent & { target: HTMLAnchorElement }): void {
+    if (event.key === ' ') {
+      event.preventDefault();
+      event.target.click();
+      return;
+    } else if (!this.expandable) {
+      return;
+    }
+
     const rtl = getComputedStyle(this).direction === 'rtl',
       expandKey = rtl ? 'ArrowLeft' : 'ArrowRight',
       collapseKey = rtl ? 'ArrowRight' : 'ArrowLeft';
@@ -169,6 +202,10 @@ export class NavItem extends ScopedElementsMixin(LitElement) {
     const children = event.target.assignedElements({ flatten: true });
 
     this.expandable = children.some(child => child.localName === this.localName);
+  }
+
+  #onToggleClick(): void {
+    this.open = !this.open;
   }
 
   #onToggle(event: Event & { target: HTMLDetailsElement }): void {

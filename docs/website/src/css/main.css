@@ -25,6 +25,40 @@ sl-callout h2 {
   margin: inherit;
 }
 
+/* Hidden until it gets focus, as the first stop when tabbing into the page; then it floats above it. */
+.skip-link {
+  background: var(--sl-elevation-surface-raised-default);
+  border-radius: var(--sl-size-borderRadius-default);
+  box-shadow: var(--sl-elevation-shadow-overlay);
+  color: var(--sl-color-foreground-accent-blue-bold);
+  inset-block-start: var(--sl-size-200);
+  inset-inline-start: var(--sl-size-200);
+  padding: var(--sl-size-100) var(--sl-size-200);
+  position: fixed;
+  text-decoration: underline;
+  z-index: 1000;
+
+  &:not(:focus) {
+    block-size: 1px;
+    clip-path: inset(50%);
+    inline-size: 1px;
+    overflow: hidden;
+    padding: 0;
+    position: absolute;
+    white-space: nowrap;
+  }
+
+  &:focus-visible {
+    outline: var(--sl-size-borderWidth-focusRing) solid var(--sl-color-border-focused);
+    outline-offset: calc(var(--sl-size-borderWidth-focusRing) * -1);
+  }
+}
+
+/* The skip link focuses the main content; it isn't interactive itself. */
+#main-content:focus {
+  outline: none;
+}
+
 body {
   /*
    * The `--sl-text-new-body-md-*` size is fixed per brand (14px) and ignores the user group, so
@@ -84,11 +118,6 @@ doc-theme-switch {
   max-inline-size: 48rem;
   min-inline-size: 0;
   padding: var(--sl-size-400);
-
-  /* The skip link in the site navigation focuses the content; it isn't interactive itself. */
-  &:focus {
-    outline: none;
-  }
 
   @media (width < 640px) {
     padding: var(--sl-size-300) var(--sl-size-200) var(--sl-size-600);
@@ -192,22 +221,8 @@ doc-theme-switch {
       }
     }
 
-    th.reflects,
-    td.reflects {
-      inline-size: 72px;
-      text-align: center;
-    }
-
     td {
       vertical-align: top;
-    }
-
-    td.reflects {
-      color: var(--sl-color-foreground-subtlest);
-
-      sl-icon {
-        color: var(--sl-color-foreground-positive-plain);
-      }
     }
 
     /* The name of a member, with its attribute, selector or kind below it. */
@@ -263,6 +278,40 @@ doc-theme-switch {
 
     .parameter-description {
       color: var(--sl-color-foreground-subtlest);
+    }
+  }
+
+  /*
+   * The members of an API reference page. Small screens have no room for columns, so each row
+   * stacks its name above its description.
+   */
+  @media (width < 640px) {
+    table.member-table {
+      display: block;
+      overflow-x: visible;
+
+      thead {
+        display: none;
+      }
+
+      tbody,
+      tr,
+      td {
+        display: block;
+      }
+
+      /* The space between rows is larger than within a row, so each member reads as a group. */
+      tr {
+        padding-block: var(--sl-size-250);
+      }
+
+      td {
+        padding: 0;
+
+        &:not(:first-child) {
+          padding-block-start: var(--sl-size-100);
+        }
+      }
     }
   }
 
@@ -662,10 +711,17 @@ doc-page-toc:not([collapsible]) {
 }
 
 .homepage-logo {
-  flex: 1;
+  border-radius: var(--sl-size-borderRadius-default);
+  margin-inline-end: auto;
+  outline: transparent solid var(--sl-size-borderWidth-focusRing);
+  outline-offset: var(--sl-size-outlineOffset-default);
 
   @media (width >= 1024px) {
-    flex: none;
+    margin-inline-end: 0;
+  }
+
+  &:focus-visible {
+    outline-color: var(--sl-color-border-focused);
   }
 
   img {
@@ -793,69 +849,6 @@ doc-page-toc:not([collapsible]) {
     flex-flow: row wrap;
     gap: var(--sl-size-150);
     margin-block-end: var(--sl-size-400);
-  }
-
-  /* The outline link sits on a lighter wash, so it stands out on the lavender */
-  a.cta:not(.cta-primary) {
-    --_bg-color: rgb(255 255 255 / 50%);
-  }
-}
-
-/* A link that looks like a large `<sl-button>`, in the homepage's purple */
-a.cta {
-  --_bg-color: transparent;
-  --_bg-mix-color: var(--sl-color-background-accent-purple-interactive-plain);
-  --_bg-opacity: var(--sl-opacity-interactive-plain-idle);
-  --_border-color: var(--sl-color-border-accent-purple-bold);
-  --_fg-color: var(--sl-color-foreground-accent-purple-bold);
-
-  align-items: center;
-  background: color-mix(
-    in srgb,
-    var(--_bg-color),
-    var(--_bg-mix-color) calc(100% * var(--_bg-opacity))
-  );
-  block-size: var(--sl-size-600);
-  border: var(--sl-size-borderWidth-action) solid var(--_border-color);
-  border-radius: var(--sl-size-borderRadius-default);
-  box-sizing: border-box;
-  color: var(--_fg-color);
-  display: inline-flex;
-  font-weight: var(--sl-fontWeight-600);
-  justify-content: center;
-  padding-inline: var(--sl-size-300);
-  text-decoration: none;
-
-  &:hover {
-    --_bg-opacity: var(--sl-opacity-interactive-plain-hover);
-
-    color: var(--_fg-color);
-  }
-
-  &:active {
-    --_bg-opacity: var(--sl-opacity-interactive-plain-active);
-  }
-
-  &.cta-primary {
-    --_bg-color: var(--sl-color-background-accent-purple-bold);
-    --_bg-mix-color: var(--sl-color-background-accent-purple-interactive-bold);
-    --_bg-opacity: var(--sl-opacity-interactive-bold-idle);
-    --_border-color: transparent;
-    --_fg-color: var(--sl-color-foreground-accent-purple-onBold);
-
-    &:hover {
-      --_bg-opacity: var(--sl-opacity-interactive-bold-hover);
-    }
-
-    &:active {
-      --_bg-opacity: var(--sl-opacity-interactive-bold-active);
-    }
-  }
-
-  &.cta-inverted {
-    --_bg-mix-color: var(--sl-color-background-inverted-interactive-plain);
-    --_border-color: var(--sl-color-palette-purple-150);
-    --_fg-color: var(--sl-color-foreground-inverted-plain);
   }
 }
 
@@ -2512,11 +2505,9 @@ a[href].token-category-card {
     color: var(--sl-color-foreground-subtlest);
   }
 
-  .cta {
+  sl-link {
     align-self: flex-start;
-    block-size: var(--sl-size-500);
     margin-block-start: auto;
-    padding-inline: var(--sl-size-200);
   }
 }
 
@@ -2807,12 +2798,6 @@ a[href].token-category-card {
 
   p {
     color: var(--sl-color-foreground-subtlest);
-  }
-
-  .cta {
-    block-size: var(--sl-size-500);
-    gap: var(--sl-size-100);
-    padding-inline: var(--sl-size-200);
   }
 }
 

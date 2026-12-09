@@ -23,18 +23,19 @@
   display: none;
 }
 
-summary:is(:focus-visible, :has(a:focus-visible)),
+summary:focus-visible,
+.row:has(a:focus-visible),
 [part='leaf']:focus-visible {
   outline: var(--sl-size-borderWidth-focusRing) solid var(--sl-color-border-focused);
   outline-offset: calc(var(--sl-size-borderWidth-focusRing) * -1);
 }
 
-/* The summary shows the focus ring of its link, so the whole row is outlined. */
-summary a:focus-visible {
+/* The row shows the focus ring of its link, so the whole row is outlined. */
+.row a:focus-visible {
   outline: none;
 }
 
-:host(:not([icon])) summary {
+:host(:not([icon])) :is(summary, .row) {
   padding-inline-start: calc(
     var(--sl-size-100) + var(--nav-level, 0) * var(--nav-indent) + var(--sl-size-200) +
       var(--sl-size-100)
@@ -47,23 +48,24 @@ summary a:focus-visible {
 
 details {
   border: none;
+}
 
-  &[open] {
-    summary {
-      margin-block-end: var(--sl-size-025);
-    }
+:host([open]) {
+  :is(summary, .row) {
+    margin-block-end: var(--sl-size-025);
+  }
 
-    .chevron {
-      transform: rotate(90deg);
-    }
+  .chevron {
+    transform: rotate(90deg);
+  }
 
-    .subtree {
-      display: flex;
-    }
+  .subtree {
+    display: flex;
   }
 }
 
-summary {
+summary,
+.row {
   align-items: center;
   background: color-mix(
     in srgb,
@@ -71,7 +73,6 @@ summary {
     var(--_bg-mix-color) calc(100% * var(--_bg-opacity))
   );
   border-radius: var(--sl-size-borderRadius-default);
-  cursor: pointer;
   display: flex;
   gap: var(--sl-size-100);
   padding-block: var(--sl-size-075);
@@ -99,6 +100,22 @@ summary {
     flex: 1;
     text-decoration: none;
   }
+}
+
+summary {
+  cursor: pointer;
+}
+
+/* The link covers the row, so the space around it follows the link too. */
+.row a {
+  margin-block: calc(-1 * var(--sl-size-075));
+  padding-block: var(--sl-size-075);
+}
+
+/* The button doesn't make the row taller than the rows of other items. */
+.toggle {
+  margin-block: calc(-1 * var(--sl-size-075));
+  margin-inline-end: calc(-1 * var(--sl-size-050));
 }
 
 .chevron {

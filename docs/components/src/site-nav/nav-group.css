@@ -6,15 +6,18 @@
   margin-block-start: var(--sl-size-300);
 }
 
+:host([collapsible]:not([href])) h2 {
+  cursor: pointer;
+}
+
 :host([collapsible]) h2 {
   align-items: center;
-  cursor: pointer;
   display: flex;
   user-select: none;
 }
 
 :host([collapsed]) {
-  sl-icon {
+  .chevron {
     transform: rotate(-90deg);
   }
 
@@ -78,9 +81,21 @@ a {
   text-decoration: none;
 }
 
-sl-icon {
+.chevron {
   margin-inline-start: auto;
   transition: transform 0.2s ease;
+}
+
+/* The link covers the heading, so the space around it follows the link too. */
+:host([href]) a {
+  margin-block: calc(-1 * var(--sl-size-075));
+  padding-block: var(--sl-size-075);
+}
+
+/* The button doesn't make the heading taller than the nav items. */
+.toggle {
+  margin-block: calc(-1 * var(--sl-size-075));
+  margin-inline-end: calc(-1 * var(--sl-size-050));
 }
 
 slot {

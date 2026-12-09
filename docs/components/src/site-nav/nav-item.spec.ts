@@ -1,3 +1,8 @@
+import { type Button } from '@sl-design-system/button';
+import {
+  getForwardedAriaAttribute,
+  getForwardedAriaProperty
+} from '@sl-design-system/shared/helpers/forward-aria.js';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -294,54 +299,97 @@ describe('doc-nav-item', () => {
       `);
     });
 
-    it('should render a link inside the summary', () => {
-      const link = el.renderRoot.querySelector('summary a');
-
-      expect(link).to.exist;
+    it('should not render a details element', () => {
+      expect(el.renderRoot.querySelector('details')).to.not.exist;
     });
 
-    it('should have the correct href on the summary link', () => {
-      const link = el.renderRoot.querySelector('summary a');
+    it('should render a link in the row', () => {
+      const link = el.renderRoot.querySelector('.row a');
 
       expect(link).to.have.attribute('href', '/section/');
-    });
-
-    it('should display the heading in the summary link', () => {
-      const link = el.renderRoot.querySelector('summary a');
-
       expect(link).to.have.text('Section');
     });
 
     it('should not render a span label', () => {
-      const span = el.renderRoot.querySelector('summary .label');
-
-      expect(span).to.not.exist;
+      expect(el.renderRoot.querySelector('.label')).to.not.exist;
     });
 
-    it('should not have aria-current on the summary link when not active', () => {
-      const link = el.renderRoot.querySelector('summary a');
+    it('should not have aria-current on the link when not active', () => {
+      const link = el.renderRoot.querySelector('.row a');
 
       expect(link).to.not.have.attribute('aria-current');
     });
 
-    it('should set aria-current="page" on the summary link when active', async () => {
+    it('should set aria-current="page" on the link when active', async () => {
       el.active = true;
       await el.updateComplete;
 
-      const link = el.renderRoot.querySelector('summary a');
+      const link = el.renderRoot.querySelector('.row a');
 
       expect(link).to.have.attribute('aria-current', 'page');
     });
 
-    it('should take the summary out of the tab order', () => {
-      const summary = el.renderRoot.querySelector('summary');
+    it('should not set aria-expanded on the link', () => {
+      const link = el.renderRoot.querySelector('.row a');
 
-      expect(summary).to.have.attribute('tabindex', '-1');
+      expect(link).to.not.have.attribute('aria-expanded');
     });
 
-    it('should have one tab stop for the summary', async () => {
+    it('should render a toggle button with the chevron', () => {
+      const button = el.renderRoot.querySelector<Button>('sl-button.toggle')!,
+        chevron = button.querySelector('.chevron');
+
+      expect(button).to.exist;
+      expect(getForwardedAriaAttribute(button, 'aria-label')).to.equal('Section group');
+      expect(getForwardedAriaProperty(button, 'ariaControlsElements')).to.deep.equal([
+        el.renderRoot.querySelector('.subtree')
+      ]);
+      expect(chevron).to.have.attribute('name', 'far-chevron-right');
+      expect(chevron).to.have.attribute('aria-hidden', 'true');
+    });
+
+    it('should set aria-expanded on the toggle button', async () => {
+      const button = el.renderRoot.querySelector<Button>('sl-button.toggle')!;
+
+      expect(getForwardedAriaAttribute(button, 'aria-expanded')).to.equal('false');
+
+      el.open = true;
+      await el.updateComplete;
+
+      expect(getForwardedAriaAttribute(button, 'aria-expanded')).to.equal('true');
+    });
+
+    it('should expand and collapse when the toggle button is clicked', async () => {
+      const button = el.renderRoot.querySelector<Button>('sl-button.toggle')!;
+
+      button.click();
+      await el.updateComplete;
+
+      expect(el.open).to.be.true;
+      expect(el).to.have.attribute('open');
+
+      button.click();
+      await el.updateComplete;
+
+      expect(el.open).to.be.false;
+      expect(el).to.not.have.attribute('open');
+    });
+
+    it('should show the subtree only when open', async () => {
+      const subtree = el.renderRoot.querySelector('.subtree')!;
+
+      expect(getComputedStyle(subtree).display).to.equal('none');
+
+      el.open = true;
+      await el.updateComplete;
+
+      expect(getComputedStyle(subtree).display).to.equal('flex');
+    });
+
+    it('should have a tab stop for the link and one for the toggle button', async () => {
       const before = document.createElement('button'),
-        link = el.renderRoot.querySelector('summary a');
+        link = el.renderRoot.querySelector('.row a'),
+        button = el.renderRoot.querySelector<Button>('sl-button.toggle')!;
 
       el.before(before);
       before.focus();
@@ -350,38 +398,23 @@ describe('doc-nav-item', () => {
       expect(el.shadowRoot!.activeElement).to.equal(link);
 
       await userEvent.tab();
-      expect(el.shadowRoot!.activeElement).not.to.equal(el.renderRoot.querySelector('summary'));
+      expect(el.shadowRoot!.activeElement).to.equal(button);
 
       before.remove();
     });
 
-    it('should set aria-expanded on the summary link', async () => {
-      const link = el.renderRoot.querySelector('summary a');
-
-      expect(link).to.have.attribute('aria-expanded', 'false');
-
-      el.open = true;
-      await el.updateComplete;
-
-      expect(link).to.have.attribute('aria-expanded', 'true');
-    });
-
     it('should expand on ArrowRight and collapse on ArrowLeft', async () => {
-      const details = el.renderRoot.querySelector('details')!;
-
-      el.renderRoot.querySelector<HTMLAnchorElement>('summary a')!.focus();
+      el.renderRoot.querySelector<HTMLAnchorElement>('.row a')!.focus();
 
       await userEvent.keyboard('{ArrowRight}');
       await el.updateComplete;
 
       expect(el.open).to.be.true;
-      expect(details.open).to.be.true;
 
       await userEvent.keyboard('{ArrowLeft}');
       await el.updateComplete;
 
       expect(el.open).to.be.false;
-      expect(details.open).to.be.false;
     });
   });
 

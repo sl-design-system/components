@@ -3,6 +3,7 @@ import {
   type ScopedElementsMap,
   ScopedElementsMixin
 } from '@open-wc/scoped-elements/lit-element.js';
+import { Button } from '@sl-design-system/button';
 import { Icon } from '@sl-design-system/icon';
 import { type CSSResultGroup, LitElement, type TemplateResult, html, nothing } from 'lit';
 import { property } from 'lit/decorators.js';
@@ -15,6 +16,7 @@ export class NavGroup extends ScopedElementsMixin(LitElement) {
   /** @internal */
   static get scopedElements(): ScopedElementsMap {
     return {
+      'sl-button': Button,
       'sl-icon': Icon
     };
   }
@@ -50,29 +52,8 @@ export class NavGroup extends ScopedElementsMixin(LitElement) {
 
   override render(): TemplateResult {
     return html`
-      ${
-        this.heading
-          ? html`
-              <h2 id="group-label" @click=${this.#onHeadingClick}>
-                ${
-                  this.href
-                    ? html`
-                        <a href=${this.href} aria-current=${ifDefined(this.#current)}
-                          >${this.heading}</a
-                        >
-                      `
-                    : this.heading
-                }
-                ${
-                  this.collapsible
-                    ? html`<sl-icon class="chevron" name="far-chevron-down" size="xs"></sl-icon>`
-                    : nothing
-                }
-              </h2>
-            `
-          : nothing
-      }
-      <slot></slot>
+      ${this.heading ? (this.href ? this.#renderLinkHeading() : this.#renderHeading()) : nothing}
+      <slot id="items"></slot>
     `;
   }
 
@@ -84,9 +65,54 @@ export class NavGroup extends ScopedElementsMixin(LitElement) {
     }
   }
 
-  #onHeadingClick(event: Event): void {
-    // Following the link opens its page, which shows the group open; don't collapse it first.
-    if (this.collapsible && !event.composedPath().some(el => el instanceof HTMLAnchorElement)) {
+  /** A heading without a page of its own collapses the group when clicked. */
+  #renderHeading(): TemplateResult {
+    return html`
+      <h2 id="group-label" @click=${this.#onToggle}>
+        ${this.heading}
+        ${
+          this.collapsible
+            ? html`<sl-icon class="chevron" name="far-chevron-down" size="xs"></sl-icon>`
+            : nothing
+        }
+      </h2>
+    `;
+  }
+
+  /**
+   * A heading with a page of its own has a separate button to collapse the group, so expanding
+   * doesn't require following the link.
+   */
+  #renderLinkHeading(): TemplateResult {
+    return html`
+      <h2 id="group-label">
+        <a href=${ifDefined(this.href)} aria-current=${ifDefined(this.#current)}>${this.heading}</a>
+        ${
+          this.collapsible
+            ? html`
+                <sl-button
+                  @click=${this.#onToggle}
+                  aria-controls="items"
+                  aria-expanded=${this.collapsed ? 'false' : 'true'}
+                  aria-label=${`${this.heading} group`}
+                  class="toggle"
+                  fill="ghost"
+                  size="sm">
+                  <sl-icon
+                    class="chevron"
+                    name="far-chevron-down"
+                    size="xs"
+                    aria-hidden="true"></sl-icon>
+                </sl-button>
+              `
+            : nothing
+        }
+      </h2>
+    `;
+  }
+
+  #onToggle(): void {
+    if (this.collapsible) {
       this.collapsed = !this.collapsed;
     }
   }

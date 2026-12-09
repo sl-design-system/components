@@ -1,3 +1,8 @@
+import { type Button } from '@sl-design-system/button';
+import {
+  getForwardedAriaAttribute,
+  getForwardedAriaProperty
+} from '@sl-design-system/shared/helpers/forward-aria.js';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -231,6 +236,50 @@ describe('doc-nav-group', () => {
       await el.updateComplete;
 
       expect(el.collapsed).to.not.be.ok;
+    });
+
+    it('should not collapse when the heading is clicked', async () => {
+      el.renderRoot.querySelector('h2')!.click();
+      await el.updateComplete;
+
+      expect(el.collapsed).to.not.be.ok;
+    });
+
+    it('should render a toggle button with the chevron', () => {
+      const button = el.renderRoot.querySelector<Button>('h2 sl-button.toggle')!,
+        chevron = button.querySelector('.chevron');
+
+      expect(button).to.exist;
+      expect(getForwardedAriaAttribute(button, 'aria-label')).to.equal('Section group');
+      expect(getForwardedAriaProperty(button, 'ariaControlsElements')).to.deep.equal([
+        el.renderRoot.querySelector('slot')
+      ]);
+      expect(chevron).to.have.attribute('aria-hidden', 'true');
+    });
+
+    it('should collapse and expand when the toggle button is clicked', async () => {
+      const button = el.renderRoot.querySelector<Button>('sl-button.toggle')!;
+
+      expect(getForwardedAriaAttribute(button, 'aria-expanded')).to.equal('true');
+
+      button.click();
+      await el.updateComplete;
+
+      expect(el.collapsed).to.be.true;
+      expect(getForwardedAriaAttribute(button, 'aria-expanded')).to.equal('false');
+
+      button.click();
+      await el.updateComplete;
+
+      expect(el.collapsed).to.be.false;
+      expect(getForwardedAriaAttribute(button, 'aria-expanded')).to.equal('true');
+    });
+
+    it('should not render a toggle button when not collapsible', async () => {
+      el.collapsible = false;
+      await el.updateComplete;
+
+      expect(el.renderRoot.querySelector('sl-button')).to.not.exist;
     });
   });
 });

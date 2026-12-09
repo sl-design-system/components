@@ -57,6 +57,7 @@
   "dependencies": {
     "@open-wc/scoped-elements": "^3.0.6",
     "@sl-design-system/badge": "workspace:^",
+    "@sl-design-system/button": "workspace:^",
     "@sl-design-system/icon": "workspace:^",
     "@sl-design-system/search-field": "workspace:^",
     "@sl-design-system/switch": "workspace:^",
@@ -88,9 +89,6 @@
     "lit": "^3.3.2"
   },
   "inlinedDependencies": {
-    "@floating-ui/core": "1.7.5",
-    "@floating-ui/dom": "1.7.6",
-    "@floating-ui/utils": "0.2.11",
     "@fortawesome/pro-regular-svg-icons": "7.2.0",
     "@fortawesome/pro-solid-svg-icons": "7.2.0",
     "@open-wc/dedupe-mixin": "2.0.1"

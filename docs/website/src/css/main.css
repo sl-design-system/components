@@ -314,15 +314,16 @@ doc-theme-switch {
         display: block;
       }
 
-      td {
-        padding-inline: 0;
+      /* The space between rows is larger than within a row, so each member reads as a group. */
+      tr {
+        padding-block: var(--sl-size-250);
+      }
 
-        &:first-child {
-          padding-block-end: 0;
-        }
+      td {
+        padding: 0;
 
         &:not(:first-child) {
-          padding-block-start: var(--sl-size-075);
+          padding-block-start: var(--sl-size-100);
         }
       }
 
@@ -333,7 +334,6 @@ doc-theme-switch {
         font-size: 0.9em;
         gap: var(--sl-size-050);
         inline-size: auto;
-        padding-block-end: var(--sl-size-125);
         text-align: start;
 
         /* Looks like the labels of the type and default above it */

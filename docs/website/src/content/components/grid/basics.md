@@ -93,12 +93,21 @@ request fails, so the failure is reported correctly.
 
 ## Columns
 
-```html
-<sl-grid>
+```html {.example .show-source .justify-stretch}
+<sl-grid id="basics-columns-example">
   <sl-grid-column path="studentNumber" header="Nr." grow="0"></sl-grid-column>
   <sl-grid-column path="fullName" header="Student" grow="3"></sl-grid-column>
   <sl-grid-column path="school.name" header="School" ellipsize-text></sl-grid-column>
+  <sl-grid-column path="grade" header="Grade" align="end" grow="0"></sl-grid-column>
 </sl-grid>
+
+<script type="module">
+  document.querySelector('#basics-columns-example').items = [
+    { studentNumber: 1021, fullName: 'Ada Lovelace', school: { name: 'Oakwood College of Science and Mathematics' }, grade: 8.4 },
+    { studentNumber: 1022, fullName: 'Alan Turing', school: { name: 'Riverside School for Advanced Computing Studies' }, grade: 9.1 },
+    { studentNumber: 1023, fullName: 'Grace Hopper', school: { name: 'Hillcrest Academy' }, grade: 7.6 }
+  ];
+</script>
 ```
 
 - **`path`**: the (dot-separated) property to display, such as `school.name`.
@@ -161,12 +170,23 @@ Wrap columns in an `<sl-grid-column-group>` to show a shared header above them, 
 describe one topic, such as a student's school details. Give the columns in the group clear labels of
 their own: the group header adds context, it does not replace them.
 
-```html
-<sl-grid>
+```html {.example .show-source .justify-stretch}
+<sl-grid id="basics-column-groups-example">
   <sl-grid-column-group header="Personal">
     <sl-grid-column path="firstName" header="First name"></sl-grid-column>
     <sl-grid-column path="lastName" header="Last name"></sl-grid-column>
   </sl-grid-column-group>
-  <sl-grid-column path="email" header="Email"></sl-grid-column>
+  <sl-grid-column-group header="School">
+    <sl-grid-column path="school.name" header="Name"></sl-grid-column>
+    <sl-grid-column path="school.city" header="City"></sl-grid-column>
+  </sl-grid-column-group>
 </sl-grid>
+
+<script type="module">
+  document.querySelector('#basics-column-groups-example').items = [
+    { firstName: 'Ada', lastName: 'Lovelace', school: { name: 'Oakwood College', city: 'Amsterdam' } },
+    { firstName: 'Alan', lastName: 'Turing', school: { name: 'Riverside School', city: 'Utrecht' } },
+    { firstName: 'Grace', lastName: 'Hopper', school: { name: 'Hillcrest Academy', city: 'Groningen' } }
+  ];
+</script>
 ```

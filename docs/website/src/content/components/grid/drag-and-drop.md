@@ -17,12 +17,21 @@ The grid lets users reorder rows by dragging. The easiest way to enable this is 
 
 ## Reordering rows
 
-```html
-<sl-grid>
+```html {.example .show-source .justify-stretch}
+<sl-grid id="drag-and-drop-example">
   <sl-grid-drag-handle-column></sl-grid-drag-handle-column>
-  <sl-grid-sort-column path="studentNumber" header="Nr." grow="0"></sl-grid-sort-column>
-  <sl-grid-sort-column path="fullName" header="Student"></sl-grid-sort-column>
+  <sl-grid-column path="studentNumber" header="Nr." grow="0"></sl-grid-column>
+  <sl-grid-column path="fullName" header="Student"></sl-grid-column>
 </sl-grid>
+
+<script type="module">
+  document.querySelector('#drag-and-drop-example').items = [
+    { studentNumber: 1021, fullName: 'Ada Lovelace' },
+    { studentNumber: 1022, fullName: 'Alan Turing' },
+    { studentNumber: 1023, fullName: 'Grace Hopper' },
+    { studentNumber: 1024, fullName: 'Katherine Johnson' }
+  ];
+</script>
 ```
 
 ## Controlling drag behaviour

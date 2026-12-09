@@ -16,8 +16,8 @@ Grouping organises rows under collapsible group headers. To enable it, provide t
 
 ## Grouping rows
 
-```html
-<sl-grid>
+```html {.example .show-source .justify-stretch}
+<sl-grid id="grouping-example">
   <sl-grid-sort-column path="fullName" header="Student"></sl-grid-sort-column>
   <sl-grid-sort-column path="email" header="Email"></sl-grid-sort-column>
   <sl-grid-column path="school.name" header="School"></sl-grid-column>
@@ -26,12 +26,23 @@ Grouping organises rows under collapsible group headers. To enable it, provide t
 <script type="module">
   import { ArrayListDataSource } from '@sl-design-system/data-source';
 
-  const grid = document.querySelector('sl-grid');
-  grid.dataSource = new ArrayListDataSource(students, { groupBy: 'school.id' });
+  const students = [
+    { fullName: 'Ada Lovelace', email: 'ada.lovelace@example.com', school: { id: 1, name: 'Oakwood College' } },
+    { fullName: 'Alan Turing', email: 'alan.turing@example.com', school: { id: 2, name: 'Riverside School' } },
+    { fullName: 'Grace Hopper', email: 'grace.hopper@example.com', school: { id: 1, name: 'Oakwood College' } },
+    { fullName: 'Katherine Johnson', email: 'katherine.johnson@example.com', school: { id: 2, name: 'Riverside School' } },
+    { fullName: 'Margaret Hamilton', email: 'margaret.hamilton@example.com', school: { id: 1, name: 'Oakwood College' } }
+  ];
+
+  document.querySelector('#grouping-example').dataSource = new ArrayListDataSource(students, {
+    groupBy: 'school.id',
+    groupLabelPath: 'school.name'
+  });
 </script>
 ```
 
-The grid renders a header for each group, which users can collapse and expand. For full control over
+Set `groupLabelPath` to show a readable label in the group header, such as the school's name when you
+group by its id. The grid renders a header for each group, which users can collapse and expand. For full control over
 how a group header looks, set the grid's `groupHeaderRenderer` property.
 
 ## Accessibility

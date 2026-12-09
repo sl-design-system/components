@@ -115,6 +115,11 @@ import '@sl-design-system/toggle-group/register.js';
 import '@sl-design-system/tool-bar/register.js';
 import '@sl-design-system/tooltip/register.js';
 import { setup } from '@sl-design-system/sl-ecosystem';
+import {
+  ArrayListDataSource,
+  FetchListDataSource,
+  FetchListDataSourceError
+} from '@sl-design-system/data-source';
 import { MessageDialog } from '@sl-design-system/message-dialog';
 import { FlatTreeDataSource, NestedTreeDataSource } from '@sl-design-system/tree';
 import { Code } from '@sl-design-system/doc-components/code/code.js';
@@ -259,10 +264,17 @@ customElements.define('doc-text-style', TextStyle);
 customElements.define('doc-theme-switch', ThemeSwitch);
 
 // Lets example scripts in pages use `import { MessageDialog } from '@sl-design-system/message-dialog'`
-// (and the tree data sources from '@sl-design-system/tree'),
+// (and the data sources from '@sl-design-system/data-source' and '@sl-design-system/tree'),
 // so the code shown is what users write. Browsers can't resolve bare package names, and the site
 // only serves this one bundle, so the import map in base.njk maps the name to this file and the
 // export below provides the class. Importing it from here also reuses the already registered
 // element instead of loading a second copy. To support another package in page scripts, add both
 // an export here and an entry in the import map.
-export { FlatTreeDataSource, MessageDialog, NestedTreeDataSource };
+export {
+  ArrayListDataSource,
+  FetchListDataSource,
+  FetchListDataSourceError,
+  FlatTreeDataSource,
+  MessageDialog,
+  NestedTreeDataSource
+};

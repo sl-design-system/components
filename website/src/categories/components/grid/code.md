@@ -1,7 +1,6 @@
 ---
 title: Grid code
 description: Configure grid data sources and Angular cell renderers.
-layout: categories/getting-started.njk
 tags: code
 APIdescription: Display structured data with sortable columns, custom cell renderers and a data source.
 eleventyNavigation:

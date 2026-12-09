@@ -100,6 +100,7 @@ import { MenuButtonComponent, MenuComponent, MenuItemComponent } from '@sl-desig
 })
 export class ProjectMenuComponent {
   closeMenus(event: Event): void {
+    event.stopPropagation();
     // Also covers versions where a submenu stops the click reaching the menu button.
     for (const target of event.composedPath()) {
       if (target instanceof HTMLElement && target.matches('sl-menu:popover-open')) {

@@ -29,6 +29,11 @@ import { InlineMessageComponent } from '@sl-design-system/angular/inline-message
 import { TextFieldComponent } from '@sl-design-system/angular/text-field';
 import type { Form } from '@sl-design-system/form';
 
+const nonBlankName: ValidatorFn = control =>
+  typeof control.value === 'string' && control.value.length > 0 && !control.value.trim()
+    ? { whitespace: true }
+    : null;
+
 const uniqueNames: ValidatorFn = control => {
   const rows = control.getRawValue() as Array<{ name: string }>;
   const names = rows.map(row => row.name.trim().toLocaleLowerCase()).filter(Boolean);
@@ -57,7 +62,7 @@ const uniqueNames: ValidatorFn = control => {
                   formControlName="name"
                   [required]="true"
                   [maxLength]="40"
-                  [customValidity]="duplicateMessage(index)"
+                  [customValidity]="nameMessage(index)"
                 ></sl-text-field>
               </sl-form-field>
               <sl-button
@@ -90,9 +95,10 @@ export class ProjectsFormComponent {
     this.projects.push(this.newRow());
   }
 
-  duplicateMessage(index: number): string {
+  nameMessage(index: number): string {
     const name = this.projects.at(index).controls.name.value.trim().toLocaleLowerCase();
-    return name && this.projects.controls.some((row, other) =>
+    if (!name) return 'Enter a project name.';
+    return this.projects.controls.some((row, other) =>
       other !== index && row.controls.name.value.trim().toLocaleLowerCase() === name
     ) ? 'Use a different project name.' : '';
   }
@@ -127,13 +133,15 @@ export class ProjectsFormComponent {
     return new FormGroup({
       name: new FormControl('', {
         nonNullable: true,
-        validators: [Validators.required, Validators.maxLength(40)]
+        validators: [Validators.required, nonBlankName, Validators.maxLength(40)]
       })
     });
   }
 }
 ```
 {% endraw %}
+
+`Validators.required` does not reject a string containing only spaces. The `nonBlankName` validator rejects that value before submission, and `nameMessage()` supplies the field message. This keeps validation consistent with the trimmed names sent to the save callback.
 
 Track rows by their control instance so removing a row keeps the other controls attached to the right data. After adding or removing a row, move focus to a useful remaining control or the new field. Wait for Angular to render and for the field's `updateComplete` before focusing it. Announce a row removal when its effect is not otherwise apparent.
 

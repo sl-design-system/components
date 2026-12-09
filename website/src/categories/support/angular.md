@@ -82,7 +82,7 @@ Use property bindings for booleans, arrays and objects. `[disabled]="false"` ena
 
 {.ds-table .ds-table-align-top}
 
-The value-accessor directives in the last column come from `@sl-design-system/angular/forms`. A standalone checkbox or switch has a boolean form value. A checkbox group has an array of selected child values. A select or radio group returns the selected option's value, which can be an object when assigned as a property.
+The value-accessor directives in the last column come from `@sl-design-system/angular/forms`. A standalone checkbox or switch returns its configured value (defaulting to `true`) when checked and `null` when unchecked. Angular's value accessors and `(slChange)` preserve that value; a non-nullable Angular control does not coerce it to `false`. Use a nullable form value or normalize the value explicitly for an application boolean model, for example `detail !== null`. A checkbox group has an array of selected child values. A select or radio group returns the selected option's value, which can be an object when assigned as a property.
 
 The wrappers expose camelCase outputs. For example, the web component's `sl-change` event becomes `(slChange)`; its value remains in `$event.detail`. `(slClear)` and `(slBlur)` follow the same convention on components that expose those events. Subscribe to `control.valueChanges` when a side effect should include programmatic form updates as well as user edits; use `(slChange)` for user-driven actions such as navigation.
 
@@ -283,18 +283,19 @@ For screen reader announcements, import `AnnouncerComponent` from `@sl-design-sy
 
 Signal Forms use a different control contract from `ControlValueAccessor`. The classic directives from `@sl-design-system/angular/forms` remain the integration for reactive and template-driven forms. Do not assume that binding `[formField]` directly to a generated wrapper maps every Signal Forms state correctly. For example, Signal Forms can provide `pattern` as an array of regular expressions, while the SLDS text field expects a string. See [Angular custom controls](https://angular.dev/guide/forms/signals/custom-controls).
 
-An application-owned adapter can expose a `FormValueControl<string>` and translate only the states it supports. This Angular 22 example wraps a text field and maps value, disabled, readonly, touched and error messages. It deliberately does not import `TextFieldDirective` or provide `NG_VALUE_ACCESSOR`: the outer adapter connects through its value model. The adapter's `errors` input receives Signal Forms errors, and `customValidity` gives SLDS their text.
+An application-owned adapter can expose a `FormValueControl<string>` and translate only the states it supports. This Angular 22 example wraps a text field and maps value, disabled, readonly, touched and error messages. It deliberately does not import `TextFieldDirective` or provide `NG_VALUE_ACCESSOR`: the outer adapter connects through its value model. The adapter's `errors` input receives Signal Forms errors, and `customValidity` gives SLDS their text. The explicit `sl-error` displays that text once the field is touched and invalid, including the first empty submit. Changing `showValidity` alone does not publish an updated validation message to the form field.
 
+{% raw %}
 ```ts
 import { Component, computed, input, model, output, signal } from '@angular/core';
 import { FormField, form, required, type FormValueControl, type ValidationError } from '@angular/forms/signals';
 import { ButtonComponent } from '@sl-design-system/angular/button';
-import { FormFieldComponent } from '@sl-design-system/angular/form';
+import { ErrorComponent, FormFieldComponent } from '@sl-design-system/angular/form';
 import { TextFieldComponent } from '@sl-design-system/angular/text-field';
 
 @Component({
   selector: 'app-signal-text',
-  imports: [FormFieldComponent, TextFieldComponent],
+  imports: [ErrorComponent, FormFieldComponent, TextFieldComponent],
   template: `
     <sl-form-field [label]="label()">
       <sl-text-field
@@ -306,6 +307,9 @@ import { TextFieldComponent } from '@sl-design-system/angular/text-field';
         (slChange)="value.set($event.detail ?? '')"
         (slBlur)="touch.emit()"
       ></sl-text-field>
+      @if (touched() && invalid()) {
+        <sl-error slot="error">{{ errorMessage() }}</sl-error>
+      }
     </sl-form-field>
   `
 })
@@ -347,6 +351,7 @@ export class SignalProfileComponent {
   }
 }
 ```
+{% endraw %}
 
 This adapter does not replace every native text-field constraint. Add mappings and browser tests when introducing constraints such as `minLength`, or a control with a different value type. A checkbox-style adapter uses `FormCheckboxControl` and a `checked` model instead. Keep value-accessor support on existing application controls until the forms consuming them have migrated.
 

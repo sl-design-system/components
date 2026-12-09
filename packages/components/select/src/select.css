@@ -12,6 +12,7 @@
 }
 
 :host([shape='pill']) button,
+:host([shape='pill']) button::after,
 :host([shape='pill']) button sl-icon {
   border-radius: var(--sl-size-borderRadius-full);
 }
@@ -41,15 +42,15 @@ button {
   position: absolute;
 
   &::after {
-    block-size: var(--sl-size-200);
-    border-radius: inherit;
+    block-size: var(--sl-size-400);
+    border-radius: var(--sl-size-borderRadius-lg);
     content: '';
-    inline-size: var(--sl-size-200);
+    inline-size: var(--sl-size-400);
     inset-block: 0;
-    inset-inline-start: var(--sl-size-100);
+    inset-inline-start: calc(var(--sl-size-100) + (var(--sl-size-200) - var(--sl-size-400)) / 2);
     margin-block: auto;
     outline: transparent solid var(--sl-size-borderWidth-focusRing);
-    outline-offset: var(--sl-size-100);
+    outline-offset: calc(-1 * var(--sl-size-borderWidth-focusRing));
     pointer-events: none;
     position: absolute;
   }
@@ -90,10 +91,6 @@ button {
       transition: opacity 0.2s ease-in-out;
     }
   }
-}
-
-:host([shape='pill']:not([size='lg'])) button::after {
-  outline-offset: var(--sl-size-050);
 }
 
 :host([size='lg']) button {

@@ -38,7 +38,7 @@ export const Connected: Story = {
           gap: 1rem;
         }
         sl-paginator {
-          flex: 1 1 200px;
+          flex: 1 1 120px;
           justify-content: center;
         }
       </style>

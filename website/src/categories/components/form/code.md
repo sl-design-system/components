@@ -122,4 +122,16 @@ Fields that were never interacted with are still validated when `reportValidity(
 
 </section>
 
+<section>
+
+## Angular forms and submission
+
+Angular's form value and validation state are connected by the directives from `@sl-design-system/angular/forms`, in addition to the component wrappers. A field's `showValidity` controls its appearance; `customValidity` supplies a custom SLDS error message. Neither replaces an Angular cross-field or server validator that must block saving.
+
+Choose one submit entry point: a native `<form (ngSubmit)>` containing `sl-form`, or an `sl-form` with `(slSubmit)` and no outer native form. With a native form, call the SLDS form's `reportValidity()` in the handler. With either model, also check Angular's validity and pending state before saving. See [the submit-model comparison](/categories/support/angular/#choose-a-submit-model).
+
+For [dynamic rows, duplicates, server errors and reset](/categories/support/angular-patterns/), keep the Angular model as the owner of the data. Use the same values when clearing SLDS's interaction state. For newer Angular Signal Forms, use an explicit state adapter rather than assuming that the classic value accessor maps every Signal Forms input; see [Signal Forms](/categories/support/angular/#signal-forms).
+
+</section>
+
 {% include "../component-table.njk" %}

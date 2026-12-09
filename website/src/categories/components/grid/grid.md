@@ -1,8 +1,8 @@
 ---
 title: Grid
-description: Grid description
+description: Display structured data with sortable columns, custom renderers and data sources.
 componentType: grid
-shortDescription: We are still working on the grid component
+shortDescription: Display and interact with structured data.
 layout: "categories/components/components.njk"
 tags: component
 packageName: grid

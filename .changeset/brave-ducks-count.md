@@ -2,7 +2,7 @@
 '@sl-design-system/grid': minor
 ---
 
-Added a `type` property to grid columns, which defaults to `string`:
+Added a `type` property to grid columns; a column without a type behaves as a `string` column:
 
 - `type="number"` formats values with `Intl.NumberFormat`, aligns them to the end and renders tabular numbers
 - `type="date"` formats `Date` objects, timestamps and date strings with `Intl.DateTimeFormat` and renders tabular numbers

@@ -38,10 +38,11 @@ export type GridColumnAlignment = 'start' | 'center' | 'end';
 
 /**
  * The type of the values in a column. The type determines the default alignment and how values are
- * formatted. Values in a `string` column are rendered as is and aligned to the start of the cell.
- * Values in a `number` column are formatted using `Intl.NumberFormat` and aligned to the end of the
- * cell. Values in a `date` column are formatted using `Intl.DateTimeFormat` and aligned to the
- * start of the cell. Both `number` and `date` columns use tabular numbers so the digits line up.
+ * formatted. Values in a `string` column, or a column without a type, are rendered as is and
+ * aligned to the start of the cell. Values in a `number` column are formatted using
+ * `Intl.NumberFormat` and aligned to the end of the cell. Values in a `date` column are formatted
+ * using `Intl.DateTimeFormat` and aligned to the start of the cell. Both `number` and `date`
+ * columns use tabular numbers so the digits line up.
  */
 export type GridColumnType = 'string' | 'number' | 'date';
 
@@ -241,12 +242,10 @@ export class GridColumn<T = any> extends LocaleMixin(LitElement) {
 
   /**
    * The type of the values in this column. This sets the default alignment and formatting of the
-   * values. A custom `renderer` replaces the formatting, but keeps the alignment and tabular
-   * numbers.
-   *
-   * @default 'string'
+   * values. When not set, the column behaves as a `string` column. A custom `renderer` replaces the
+   * formatting, but keeps the alignment and tabular numbers.
    */
-  @property() type: GridColumnType = 'string';
+  @property() type?: GridColumnType;
 
   set width(value: number | undefined) {
     this.#width = value;

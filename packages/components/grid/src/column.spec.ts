@@ -79,10 +79,10 @@ describe('sl-column', () => {
       expect(column.getFormControlLabel({ firstName: 'John' })).to.equal('Action');
     });
 
-    it('should have a string type', () => {
+    it('should not have a type', () => {
       const columns = Array.from(el.querySelectorAll('sl-grid-column'));
 
-      expect(columns.map(column => column.type)).to.deep.equal(['string', 'string', 'string']);
+      expect(columns.map(column => column.type)).to.deep.equal([undefined, undefined, undefined]);
     });
 
     it('should not format the values', () => {

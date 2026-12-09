@@ -86,7 +86,12 @@ export class NavGroup extends ScopedElementsMixin(LitElement) {
   #renderLinkHeading(): TemplateResult {
     return html`
       <h2 id="group-label">
-        <a href=${ifDefined(this.href)} aria-current=${ifDefined(this.#current)}>${this.heading}</a>
+        <a
+          @keydown=${this.#onLinkKeydown}
+          aria-current=${ifDefined(this.#current)}
+          href=${ifDefined(this.href)}
+          >${this.heading}</a
+        >
         ${
           this.collapsible
             ? html`
@@ -109,6 +114,14 @@ export class NavGroup extends ScopedElementsMixin(LitElement) {
         }
       </h2>
     `;
+  }
+
+  /** Links only follow Enter, but people expect Space to work too instead of scrolling the page. */
+  #onLinkKeydown(event: KeyboardEvent & { target: HTMLAnchorElement }): void {
+    if (event.key === ' ') {
+      event.preventDefault();
+      event.target.click();
+    }
   }
 
   #onToggle(): void {

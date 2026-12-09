@@ -6,6 +6,7 @@ import {
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { userEvent } from 'vitest/browser';
 
 const { NavGroup } = await import('./nav-group.js');
 
@@ -236,6 +237,21 @@ describe('doc-nav-group', () => {
       await el.updateComplete;
 
       expect(el.collapsed).to.not.be.ok;
+    });
+
+    it('should follow the link when Space is pressed', async () => {
+      const link = el.renderRoot.querySelector<HTMLAnchorElement>('h2 a')!;
+      let clicked = false;
+
+      link.addEventListener('click', event => {
+        event.preventDefault();
+        clicked = true;
+      });
+      link.focus();
+
+      await userEvent.keyboard(' ');
+
+      expect(clicked).to.be.true;
     });
 
     it('should not collapse when the heading is clicked', async () => {

@@ -125,6 +125,21 @@ describe('doc-nav-item', () => {
 
       expect(link).to.not.have.attribute('aria-current');
     });
+
+    it('should follow the link when Space is pressed', async () => {
+      const link = el.renderRoot.querySelector<HTMLAnchorElement>('a[part="leaf"]')!;
+      let clicked = false;
+
+      link.addEventListener('click', event => {
+        event.preventDefault();
+        clicked = true;
+      });
+      link.focus();
+
+      await userEvent.keyboard(' ');
+
+      expect(clicked).to.be.true;
+    });
   });
 
   describe('active leaf item', () => {
@@ -415,6 +430,21 @@ describe('doc-nav-item', () => {
       await el.updateComplete;
 
       expect(el.open).to.be.false;
+    });
+
+    it('should follow the link when Space is pressed', async () => {
+      const link = el.renderRoot.querySelector<HTMLAnchorElement>('.row a')!;
+      let clicked = false;
+
+      link.addEventListener('click', event => {
+        event.preventDefault();
+        clicked = true;
+      });
+      link.focus();
+
+      await userEvent.keyboard(' ');
+
+      expect(clicked).to.be.true;
     });
   });
 

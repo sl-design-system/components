@@ -140,6 +140,7 @@ export class NavItem extends ScopedElementsMixin(LitElement) {
 
     return html`
       <a
+        @keydown=${this.#onLinkKeydown}
         href=${ifDefined(this.href)}
         aria-current=${ifDefined(this.active ? 'page' : undefined)}
         part="leaf">
@@ -171,8 +172,19 @@ export class NavItem extends ScopedElementsMixin(LitElement) {
     styledRoots.add(root);
   }
 
-  /** The arrow keys expand and collapse the item from its link too; Enter follows the link. */
-  #onLinkKeydown(event: KeyboardEvent): void {
+  /**
+   * Links only follow Enter, but people expect Space to work too instead of scrolling the page. The
+   * arrow keys expand and collapse the item from its link too.
+   */
+  #onLinkKeydown(event: KeyboardEvent & { target: HTMLAnchorElement }): void {
+    if (event.key === ' ') {
+      event.preventDefault();
+      event.target.click();
+      return;
+    } else if (!this.expandable) {
+      return;
+    }
+
     const rtl = getComputedStyle(this).direction === 'rtl',
       expandKey = rtl ? 'ArrowLeft' : 'ArrowRight',
       collapseKey = rtl ? 'ArrowRight' : 'ArrowLeft';

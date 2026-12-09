@@ -84,6 +84,35 @@ export const ColumnGroups: Story = {
   `
 };
 
+export const DateColumn: Story = {
+  render: () => {
+    const items = [
+      { title: 'Essay', handedIn: new Date(2024, 8, 12, 9, 41), deadline: '2024-09-13' },
+      { title: 'Presentation', handedIn: new Date(2024, 9, 3, 14, 5), deadline: '2024-10-01' },
+      { title: 'Lab report', handedIn: new Date(2024, 10, 28, 23, 58), deadline: '2024-11-29' },
+      { title: 'Book review', handedIn: null, deadline: '2024-12-20' }
+    ];
+
+    return html`
+      <p>
+        Set <code>type="date"</code> on a column to format <code>Date</code> objects, timestamps and
+        date strings using the locale. Use <code>formatOptions</code> to pass options to
+        <code>Intl.DateTimeFormat</code>, for example to show the time as well. Values that are not
+        valid dates are shown as is.
+      </p>
+      <sl-grid .items=${items} no-skip-links>
+        <sl-grid-column header="Assignment" path="title"></sl-grid-column>
+        <sl-grid-sort-column header="Deadline" path="deadline" type="date"></sl-grid-sort-column>
+        <sl-grid-sort-column
+          header="Handed in"
+          path="handedIn"
+          type="date"
+          .formatOptions=${{ dateStyle: 'medium', timeStyle: 'short' }}></sl-grid-sort-column>
+      </sl-grid>
+    `;
+  }
+};
+
 export const EllipsizeText: Story = {
   render: (_, { loaded: { students } }) => html`
     <p>

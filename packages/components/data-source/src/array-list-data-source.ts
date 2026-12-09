@@ -266,6 +266,14 @@ export class ArrayListDataSource<T = any> extends ListDataSource<T> {
         const path = this.sort.by as PathKeys<T>;
 
         sortFn = (a: T, b: T): number => {
+          const dateA: unknown = getValueByPath(a, path),
+            dateB: unknown = getValueByPath(b, path);
+
+          // Compare dates by time, since their string representation starts with the weekday
+          if (dateA instanceof Date && dateB instanceof Date) {
+            return dateA.getTime() - dateB.getTime();
+          }
+
           const valueA = getStringByPath(a, path),
             valueB = getStringByPath(b, path);
 

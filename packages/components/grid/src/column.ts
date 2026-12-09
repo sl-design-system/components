@@ -38,10 +38,15 @@ export type GridColumnAlignment = 'start' | 'center' | 'end';
 
 /**
  * The type of the values in a column. The type determines the default alignment and how values are
- * formatted. Values in a `number` column are formatted using `Intl.NumberFormat`, aligned to the
- * end of the cell and rendered with tabular numbers so the digits line up.
+ * formatted. Values in a `string` column are rendered as is and aligned to the start of the cell.
+ * Values in a `number` column are formatted using `Intl.NumberFormat` and aligned to the end of the
+ * cell. Values in a `date` column are formatted using `Intl.DateTimeFormat` and aligned to the
+ * start of the cell. Both `number` and `date` columns use tabular numbers so the digits line up.
  */
-export type GridColumnType = 'number';
+export type GridColumnType = 'string' | 'number' | 'date';
+
+/** Options for formatting the values in a column; which ones apply depends on the column type. */
+export type GridColumnFormatOptions = Intl.NumberFormatOptions | Intl.DateTimeFormatOptions;
 
 /** Custom renderer type for column headers. */
 // oxlint-disable-next-line typescript/no-explicit-any
@@ -69,16 +74,32 @@ export type SlColumnUpdateEvent<T = any> = CustomEvent<{ grid: Grid; column: Gri
 
 let nextHeaderCellId = 0;
 
+/** Converts a `Date`, timestamp or date string to a valid `Date`, or returns `undefined`. */
+const toDate = (value: unknown): Date | undefined => {
+  let date: Date | undefined;
+
+  if (value instanceof Date) {
+    date = value;
+  } else if (typeof value === 'number' || (typeof value === 'string' && value.trim())) {
+    date = new Date(value);
+  }
+
+  return date && !Number.isNaN(date.getTime()) ? date : undefined;
+};
+
 // oxlint-disable-next-line typescript/no-explicit-any
 export class GridColumn<T = any> extends LocaleMixin(LitElement) {
-  /** Cached number formatter; reset when the locale or format options change. */
-  #numberFormat?: Intl.NumberFormat;
+  /** Cached date formatter; reset when the locale or format options change. */
+  #dateTimeFormat?: Intl.DateTimeFormat;
 
   /** The parent grid. */
   #grid?: Grid<T>;
 
   /** Stable id for the rendered header cell. */
   #headerCellId = `sl-grid-column-header-${nextHeaderCellId++}`;
+
+  /** Cached number formatter; reset when the locale or format options change. */
+  #numberFormat?: Intl.NumberFormat;
 
   /** The state changed event callback. */
   #onStateChanged = () => this.stateChanged();
@@ -135,13 +156,15 @@ export class GridColumn<T = any> extends LocaleMixin(LitElement) {
   @property({ type: Boolean, attribute: 'ellipsize-text' }) ellipsizeText?: boolean;
 
   /**
-   * Options for formatting the values when `type` is `number`. These are passed to
-   * `Intl.NumberFormat`, so you can use them for currencies, percentages, units, fraction digits,
-   * etc.
+   * Options for formatting the values. For `number` columns these are passed to
+   * `Intl.NumberFormat`, for currencies, percentages, units, fraction digits, etc. For `date`
+   * columns these are passed to `Intl.DateTimeFormat`, for date and time styles, time zones, etc.
+   * Options that do not apply to the formatter are ignored. Not used for `string` columns.
    *
    * @see {@link https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/NumberFormat/NumberFormat#options}
+   * @see {@link https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/DateTimeFormat/DateTimeFormat#options}
    */
-  @property({ type: Object, attribute: 'format-options' }) formatOptions?: Intl.NumberFormatOptions;
+  @property({ type: Object, attribute: 'format-options' }) formatOptions?: GridColumnFormatOptions;
 
   /** Optional column label for form controls rendered inside a cell. */
   @property({ attribute: 'form-control-column-label' }) formControlColumnLabel?: string;
@@ -207,13 +230,6 @@ export class GridColumn<T = any> extends LocaleMixin(LitElement) {
     this.#scopedElements = { ...this.baseScopedElements, ...value };
   }
 
-  /**
-   * The type of the values in this column. This sets the default alignment and formatting of the
-   * values. A custom `renderer` replaces the formatting, but keeps the alignment and tabular
-   * numbers.
-   */
-  @property() type?: GridColumnType;
-
   /** Whether this column is sticky when the user scrolls horizontally. */
   @property({ type: Boolean }) sticky?: boolean;
 
@@ -222,6 +238,15 @@ export class GridColumn<T = any> extends LocaleMixin(LitElement) {
 
   /** The position where the column should be sticky: at the start of the grid, or at the end. */
   @state() stickyPosition?: 'start' | 'end';
+
+  /**
+   * The type of the values in this column. This sets the default alignment and formatting of the
+   * values. A custom `renderer` replaces the formatting, but keeps the alignment and tabular
+   * numbers.
+   *
+   * @default 'string'
+   */
+  @property() type: GridColumnType = 'string';
 
   set width(value: number | undefined) {
     this.#width = value;
@@ -252,6 +277,7 @@ export class GridColumn<T = any> extends LocaleMixin(LitElement) {
     super.willUpdate(changes);
 
     if (changes.has('formatOptions') || changes.has('locale')) {
+      this.#dateTimeFormat = undefined;
       this.#numberFormat = undefined;
     }
 
@@ -468,14 +494,23 @@ export class GridColumn<T = any> extends LocaleMixin(LitElement) {
   }
 
   /**
-   * Formats a value based on the `type` of the column. Values that cannot be formatted for the
-   * type, such as `null` or a string in a number column, are returned as is.
+   * Formats a value based on the `type` of the column. A `date` column accepts `Date` objects,
+   * timestamps and date strings. Values that cannot be formatted for the type, such as `null`, a
+   * string in a number column or an invalid date, are returned as is.
    */
   formatValue(value: unknown): unknown {
     if (this.type === 'number' && typeof value === 'number' && !Number.isNaN(value)) {
       this.#numberFormat ??= new Intl.NumberFormat(this.locale, this.formatOptions);
 
       return this.#numberFormat.format(value);
+    } else if (this.type === 'date') {
+      const date = toDate(value);
+
+      if (date) {
+        this.#dateTimeFormat ??= new Intl.DateTimeFormat(this.locale, this.formatOptions);
+
+        return this.#dateTimeFormat.format(date);
+      }
     }
 
     return value;

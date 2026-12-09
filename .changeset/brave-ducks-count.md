@@ -2,4 +2,8 @@
 '@sl-design-system/grid': minor
 ---
 
-Added a `type` property to grid columns. Columns with `type="number"` format their values with `Intl.NumberFormat`, use the new `formatOptions` property for currencies, percentages and units, align to the end by default and render tabular numbers
+Added a `type` property to grid columns, which defaults to `string`:
+
+- `type="number"` formats values with `Intl.NumberFormat`, aligns them to the end and renders tabular numbers
+- `type="date"` formats `Date` objects, timestamps and date strings with `Intl.DateTimeFormat` and renders tabular numbers
+- the new `formatOptions` property is passed to the formatter for the column type, for example for currencies, percentages or date and time styles

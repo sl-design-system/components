@@ -617,7 +617,7 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
             flex-grow: ${col.grow};
             inline-size: ${col.width || '100'}px;
             justify-content: ${col.computedAlign};
-            ${col.type === 'number' ? 'font-variant-numeric: tabular-nums;' : ''}
+            ${col.type === 'number' || col.type === 'date' ? 'font-variant-numeric: tabular-nums;' : ''}
             ${col.sticky ? 'position: sticky;' : ''}
             ${
               col.sticky

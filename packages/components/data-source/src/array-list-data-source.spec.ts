@@ -980,6 +980,26 @@ describe('ArrayListDataSource', () => {
       expect(ids).to.deep.equal([211, 201, 32, 3, 1]);
     });
 
+    it('should sort dates', () => {
+      const dates = [
+        new Date(2024, 0, 3), // Wednesday
+        new Date(2024, 0, 1), // Monday
+        new Date(2024, 0, 6) // Saturday
+      ];
+
+      // Use a loose item type, since `PathKeys` recurses infinitely into the members of `Date`
+      const dateDs = new ArrayListDataSource<Record<string, unknown>>(
+        dates.map(date => ({ date })),
+        { sortBy: 'date', sortDirection: 'asc' }
+      );
+
+      const sorted = dateDs.items
+        .filter(item => isListDataSourceDataItem(item))
+        .map(({ data: { date } }) => (date as Date).getDate());
+
+      expect(sorted).to.deep.equal([1, 3, 6]);
+    });
+
     it('should reset the original order when removing a sort', () => {
       ds.setSort('profession', 'asc');
       ds.update();

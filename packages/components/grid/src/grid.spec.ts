@@ -1608,6 +1608,11 @@ describe('sl-grid', () => {
 
       expect(dragClone.isConnected).to.be.true;
 
+      // Safari needs the clone in its own layer, on screen, to draw all of it
+      expect(getComputedStyle(dragClone).position).to.equal('fixed');
+      expect(dragClone.getBoundingClientRect().top).to.equal(row.getBoundingClientRect().top);
+      expect(dragClone.getBoundingClientRect().left).to.equal(row.getBoundingClientRect().left);
+
       // The clone draws its own border, so the cells shouldn't add a second bottom border
       expect(dragClone.querySelectorAll('td')).to.have.length.greaterThan(0);
       dragClone.querySelectorAll('td').forEach(cell => {

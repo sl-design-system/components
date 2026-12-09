@@ -1066,6 +1066,16 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
 
     // Create a clone of the row for the drag image
     const dragClone = this.#cloneRowForDragging(row, item);
+
+    // Put the clone on top of the row, in its own layer. Safari only draws parts of the drag
+    // image (no text, no borders) when the clone is part of the normal flow below the grid.
+    dragClone.style.position = 'fixed';
+    dragClone.style.top = `${rowRect.top}px`;
+    dragClone.style.left = `${rowRect.left}px`;
+    dragClone.style.margin = '0';
+    dragClone.style.pointerEvents = 'none';
+    dragClone.style.zIndex = '1';
+
     this.#dragClone = dragClone;
     this.renderRoot.appendChild(dragClone);
     event.dataTransfer!.setDragImage(

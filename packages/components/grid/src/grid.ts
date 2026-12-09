@@ -1596,6 +1596,8 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
 
     Array.from(clone.querySelectorAll('td')).forEach((cell: HTMLElement, index: number) => {
       cell.style.background = 'var(--sl-elevation-surface-raised-default)';
+      // The clone has its own border, so the cell border would make the bottom border look doubled
+      cell.style.borderBlockEnd = 'none';
       cell.style.flexGrow = '0';
       cell.style.width = row.children[index].getBoundingClientRect().width + 'px';
     });

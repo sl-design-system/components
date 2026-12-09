@@ -1608,6 +1608,12 @@ describe('sl-grid', () => {
 
       expect(dragClone.isConnected).to.be.true;
 
+      // The clone draws its own border, so the cells shouldn't add a second bottom border
+      expect(dragClone.querySelectorAll('td')).to.have.length.greaterThan(0);
+      dragClone.querySelectorAll('td').forEach(cell => {
+        expect(getComputedStyle(cell).borderBlockEndStyle).to.equal('none');
+      });
+
       await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
 
       expect(dragClone.isConnected).to.be.false;

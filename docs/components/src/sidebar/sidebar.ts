@@ -4,7 +4,13 @@ import {
   ScopedElementsMixin
 } from '@open-wc/scoped-elements/lit-element.js';
 import { Icon } from '@sl-design-system/icon';
-import { type CSSResultGroup, LitElement, type TemplateResult, html } from 'lit';
+import {
+  type CSSResultGroup,
+  LitElement,
+  type PropertyValues,
+  type TemplateResult,
+  html
+} from 'lit';
 import { query, state } from 'lit/decorators.js';
 import { Search } from '../search/search.js';
 import styles from './sidebar.css' with { type: 'css' };
@@ -26,10 +32,16 @@ export class Sidebar extends ScopedElementsMixin(LitElement) {
   /** @internal */
   static styles: CSSResultGroup = styles;
 
+  /**
+   * Whether this sidebar is itself shown in a menu dialog, such as the one on the homepage. It then
+   * always shows the full navigation, instead of a top bar with another menu.
+   */
+  #inMenu = false;
+
   #mediaQuery = window.matchMedia(MOBILE_MEDIA_QUERY);
 
   #onMediaChange = (event: MediaQueryListEvent): void => {
-    this.mobile = event.matches;
+    this.mobile = event.matches && !this.#inMenu;
 
     if (!this.mobile) {
       this.menu?.close();
@@ -41,6 +53,9 @@ export class Sidebar extends ScopedElementsMixin(LitElement) {
     this.menu?.close();
   };
 
+  /** @internal */
+  readonly internals = this.attachInternals();
+
   /** @internal The full-screen menu on small screens. */
   @query('dialog') menu?: HTMLDialogElement;
 
@@ -49,6 +64,9 @@ export class Sidebar extends ScopedElementsMixin(LitElement) {
 
   override connectedCallback(): void {
     super.connectedCallback();
+
+    this.#inMenu = !!this.closest('dialog');
+    this.mobile = this.#mediaQuery.matches && !this.#inMenu;
 
     this.#mediaQuery.addEventListener('change', this.#onMediaChange);
     navigation.addEventListener('navigatesuccess', this.#onNavigateSuccess);
@@ -59,6 +77,19 @@ export class Sidebar extends ScopedElementsMixin(LitElement) {
     navigation.removeEventListener('navigatesuccess', this.#onNavigateSuccess);
 
     super.disconnectedCallback();
+  }
+
+  override willUpdate(changes: PropertyValues<this>): void {
+    super.willUpdate(changes);
+
+    // The styles follow this state instead of a media query, so a sidebar in a menu keeps its layout
+    if (changes.has('mobile')) {
+      if (this.mobile) {
+        this.internals.states.add('mobile');
+      } else {
+        this.internals.states.delete('mobile');
+      }
+    }
   }
 
   render(): TemplateResult {

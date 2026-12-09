@@ -88,7 +88,6 @@
     <tr>
       <th class="name">Name</th>
       <th>Description</th>
-      <th class="reflects">Reflects</th>
     </tr>
   </thead>
   <tbody>
@@ -107,14 +106,14 @@
       </td>
       <td>
         {{ item.description | safe }}
-        {% if item.type or item.default %}
+        {% if item.type or item.default or item.reflects %}
         <dl class="field-meta">
           {% if item.type %}<dt>Type</dt><dd><code>{{ item.type.text }}</code></dd>{% endif %}
           {% if item.default %}<dt>Default</dt><dd><code>{{ item.default }}</code></dd>{% endif %}
+          {% if item.reflects %}<dt>Reflects</dt><dd>Yes</dd>{% endif %}
         </dl>
         {% endif %}
       </td>
-      <td class="reflects">{% if item.reflects %}<sl-icon name="check" label="Reflects"></sl-icon>{% else %}<span aria-hidden="true">—</span><span class="visually-hidden">Does not reflect</span>{% endif %}</td>
     </tr>
     {% endfor %}
   </tbody>

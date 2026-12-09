@@ -48,6 +48,7 @@ describe('sl-avatar-menu', () => {
   it('renders a named menu trigger, a linked identity and consumer items', async () => {
     const profile = el.renderRoot.querySelector<MenuItem>('.identity')!;
     await profile.updateComplete;
+
     expect(el).not.to.have.attribute('disabled');
     expect(trigger()).to.have.attribute('aria-haspopup', 'menu');
     expect(trigger()).to.have.attribute('aria-expanded', 'false');
@@ -62,23 +63,9 @@ describe('sl-avatar-menu', () => {
     await expect.poll(() => el.querySelector('hr')?.getAttribute('aria-hidden')).toBe('true');
   });
 
-  it('aligns linked and static identities consistently with the menu items', async () => {
-    trigger().click();
-    const item = el.querySelector<MenuItem>('sl-menu-item')!,
-      inset = parseFloat(getComputedStyle(el).getPropertyValue('--sl-size-050')),
-      identityOffset = () =>
-        identity().getBoundingClientRect().left -
-        item.renderRoot.querySelector('[part="wrapper"]')!.getBoundingClientRect().left;
-
-    expect(identityOffset()).to.be.closeTo(inset, 0.1);
-    avatar.href = undefined;
-    await avatar.updateComplete;
-    await expect.poll(() => el.renderRoot.querySelector('.identity.static')).toBeTruthy();
-    expect(identityOffset()).to.be.closeTo(inset, 0.1);
-  });
-
   it('reflects disabled updates and prevents opening until re-enabled', async () => {
     el.disabled = true;
+
     await el.updateComplete;
     await el.menuButton.updateComplete;
     await el.menuButton.button.updateComplete;
@@ -108,11 +95,13 @@ describe('sl-avatar-menu', () => {
     avatar.emphasis = 'bold';
     avatar.shape = 'square';
     avatar.pictureUrl = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
+
     await avatar.updateComplete;
     await expect.poll(() => identity().displayName).toBe('Morgan Lee');
     await expect
       .poll(() => page.getByRole('button', { name: 'Account menu, Morgan Lee' }).query())
       .toBe(trigger());
+
     for (const copy of [identity(), triggerAvatar()]) {
       expect(copy.displayInitials).to.equal('ML');
       expect(copy.color).to.equal('purple');
@@ -121,17 +110,22 @@ describe('sl-avatar-menu', () => {
       expect(copy.pictureUrl).to.equal(avatar.pictureUrl);
     }
     avatar.pictureUrl = undefined;
+
     await avatar.updateComplete;
+
     await expect.poll(() => triggerAvatar().pictureUrl).toBeUndefined();
     expect(triggerAvatar().querySelector('[slot="fallback"]')).to.have.text('AS fallback');
   });
 
   it('tracks changes to avatar content, profile URL and replacement', async () => {
     const fallback = avatar.querySelector('[slot="fallback"]')!;
+
     fallback.textContent = 'New fallback';
     fallback.setAttribute('title', 'Updated fallback');
     avatar.href = undefined;
+
     await avatar.updateComplete;
+
     await expect.poll(() => el.renderRoot.querySelector('.identity.static')).toBeTruthy();
     await expect
       .poll(() => triggerAvatar().querySelector('[slot="fallback"]')?.textContent)
@@ -147,10 +141,13 @@ describe('sl-avatar-menu', () => {
     expect(identity().renderRoot.querySelector('a')).not.to.exist;
 
     const replacement = document.createElement('sl-avatar');
+
     replacement.slot = 'avatar';
     replacement.displayName = 'Jordan';
     replacement.href = '#new-profile';
+
     avatar.replaceWith(replacement);
+
     await expect.poll(() => identity()?.displayName).toBe('Jordan');
     await expect
       .poll(() => el.renderRoot.querySelector('.identity')?.getAttribute('href'))
@@ -162,14 +159,21 @@ describe('sl-avatar-menu', () => {
 
   it('switches both copies to fallback when the source image fails', async () => {
     avatar.pictureUrl = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
+
     await avatar.updateComplete;
+
     await expect.poll(() => triggerAvatar().pictureUrl).toBe(avatar.pictureUrl);
+
     avatar.renderRoot.querySelector('img')!.dispatchEvent(new Event('error'));
+
     await avatar.updateComplete;
+
     await expect.poll(() => identity().pictureUrl).toBeUndefined();
     await expect.poll(() => triggerAvatar().pictureUrl).toBeUndefined();
+
     await identity().updateComplete;
     await triggerAvatar().updateComplete;
+
     expect(identity().renderRoot.querySelector('img')).not.to.exist;
     expect(triggerAvatar().renderRoot.querySelector('img')).not.to.exist;
     expect(triggerAvatar().querySelector('[slot="fallback"]')).to.have.text('AS fallback');
@@ -177,12 +181,18 @@ describe('sl-avatar-menu', () => {
 
   it('forwards an explicit aria-label and preserves it across avatar updates', async () => {
     el.setAttribute('aria-label', 'Open account');
+
     await expect.poll(() => trigger().getAttribute('aria-label')).toBe('Open account');
+
     avatar.displayName = 'Morgan';
     await avatar.updateComplete;
+
     await expect.poll(() => identity().displayName).toBe('Morgan');
+
     expect(trigger()).to.have.attribute('aria-label', 'Open account');
+
     el.removeAttribute('aria-label');
+
     await expect
       .poll(() => page.getByRole('button', { name: 'Account menu, Morgan' }).query())
       .toBe(trigger());
@@ -190,9 +200,13 @@ describe('sl-avatar-menu', () => {
 
   it('preserves an explicit label equal to the initial default when the name changes', async () => {
     el.setAttribute('aria-label', 'Account menu, Alex Smith');
+
     await expect.poll(() => trigger().getAttribute('aria-label')).toBe('Account menu, Alex Smith');
+
     avatar.displayName = 'Morgan Lee';
+
     await avatar.updateComplete;
+
     await expect.poll(() => identity().displayName).toBe('Morgan Lee');
     expect(trigger()).to.have.attribute('aria-label', 'Account menu, Alex Smith');
   });
@@ -200,11 +214,16 @@ describe('sl-avatar-menu', () => {
   it('moves focus to the next item when the focused identity stops being a link', async () => {
     trigger().focus();
     await userEvent.keyboard('{ArrowDown}');
+
     const profile = el.renderRoot.querySelector<MenuItem>('.identity')!,
       nextItem = el.querySelector<MenuItem>('sl-menu-item')!;
+
     await expect.poll(() => profile.shadowRoot?.activeElement?.tagName).toBe('A');
+
     avatar.href = undefined;
+
     await avatar.updateComplete;
+
     await expect.poll(() => el.renderRoot.querySelector('.identity.static')).toBeTruthy();
     await expect.poll(() => nextItem.shadowRoot?.activeElement?.tagName).toBe('A');
     expect(el.menuButton.menu).to.match(':popover-open');

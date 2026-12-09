@@ -15,7 +15,7 @@ eleventyNavigation:
 sorting, filtering, grouping, selection, inline editing, pagination, drag-and-drop reordering and
 custom styling.
 
-```html {.example .show-source}
+```html {.example .show-source .justify-stretch}
 <sl-grid
   items='[
     { "studentNumber": 1021, "fullName": "Ada Lovelace", "email": "ada.lovelace@example.com" },

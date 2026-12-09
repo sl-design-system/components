@@ -93,9 +93,23 @@ addons.register('sl/subtheme', () => {
   });
 });
 
+/**
+ * Storybook only checks `collapsedRoots.includes(rootId)`, so an array that matches every id starts
+ * all roots collapsed, including roots added later. Folders below the roots already start
+ * collapsed; the selected story's folders still open.
+ */
+class AllRoots extends Array<string> {
+  override includes(): boolean {
+    return true;
+  }
+}
+
 addons.setConfig({
   ui: {
     enableShortcuts: false
+  },
+  sidebar: {
+    collapsedRoots: new AllRoots()
   },
   theme,
   tagBadges: [

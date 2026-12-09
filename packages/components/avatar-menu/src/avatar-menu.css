@@ -19,7 +19,7 @@ sl-menu-button::part(internal-button) {
   --_bg-mix-color: var(--sl-color-background-neutral-interactive-plain);
 
   block-size: var(--sl-size-450);
-  border-color: var(--sl-color-border-bold);
+  border: var(--sl-size-borderWidth-default) solid var(--sl-color-border-bold);
   color: var(--sl-color-foreground-plain);
   gap: var(--sl-size-100);
   inline-size: calc(var(--sl-size-800) + var(--sl-size-050));

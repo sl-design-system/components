@@ -119,8 +119,12 @@ summary {
 }
 
 .chevron {
-  margin-inline-start: auto;
   transition: transform 0.15s ease;
+}
+
+/* A chevron without a button sits at the end of the heading; in a button it stays centered. */
+:not(.toggle) > .chevron {
+  margin-inline-start: auto;
 }
 
 .label {

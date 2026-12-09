@@ -10,6 +10,7 @@ import {
   getNameByPath,
   getValueByPath
 } from '@sl-design-system/shared';
+import { parseISODate } from '@sl-design-system/shared/date.js';
 import { LocaleMixin } from '@sl-design-system/shared/mixins/locale.js';
 import {
   type CSSResult,
@@ -75,14 +76,19 @@ export type SlColumnUpdateEvent<T = any> = CustomEvent<{ grid: Grid; column: Gri
 
 let nextHeaderCellId = 0;
 
-/** Converts a `Date`, timestamp or date string to a valid `Date`, or returns `undefined`. */
+/**
+ * Converts a `Date`, timestamp or date string to a valid `Date`, or returns `undefined`. ISO 8601
+ * date-only strings are parsed as local dates, so their calendar day is preserved.
+ */
 const toDate = (value: unknown): Date | undefined => {
   let date: Date | undefined;
 
   if (value instanceof Date) {
     date = value;
-  } else if (typeof value === 'number' || (typeof value === 'string' && value.trim())) {
+  } else if (typeof value === 'number') {
     date = new Date(value);
+  } else if (typeof value === 'string' && value.trim()) {
+    date = parseISODate(value) ?? new Date(value);
   }
 
   return date && !Number.isNaN(date.getTime()) ? date : undefined;

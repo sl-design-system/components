@@ -545,6 +545,14 @@ describe('sl-column', () => {
       expect(getRow(1)).to.deep.equal(['Report', '3/5/2024', 'Mar 15, 2024']);
     });
 
+    it('should keep the calendar day of date-only strings', async () => {
+      el.items = [{ name: 'Deadline', createdAt: '2024-11-29', updatedAt: '' }];
+      await el.updateComplete;
+      await new Promise(resolve => setTimeout(resolve, 100));
+
+      expect(getRow(1)[1]).to.equal('11/29/2024');
+    });
+
     it('should format timestamps', () => {
       expect(getRow(3)[1]).to.equal('1/1/2024');
     });

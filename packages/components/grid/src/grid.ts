@@ -1065,13 +1065,24 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
     event.dataTransfer!.setData('text/plain', String(item.id));
 
     // Create a clone of the row for the drag image
-    this.#dragClone = this.#cloneRowForDragging(row, item);
-    this.renderRoot.appendChild(this.#dragClone);
+    const dragClone = this.#cloneRowForDragging(row, item);
+    this.#dragClone = dragClone;
+    this.renderRoot.appendChild(dragClone);
     event.dataTransfer!.setDragImage(
-      this.#dragClone,
+      dragClone,
       event.clientX - rowRect.left,
       event.clientY - rowRect.top
     );
+
+    // The browser takes a snapshot of the drag image synchronously, so the clone can be removed
+    // before the next paint. Otherwise it shows up as an extra row at the end of the grid.
+    requestAnimationFrame(() => {
+      dragClone.remove();
+
+      if (this.#dragClone === dragClone) {
+        this.#dragClone = undefined;
+      }
+    });
 
     this.#dragItem = item;
     const items = this.dataSource?.items ?? [],

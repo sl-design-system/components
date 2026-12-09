@@ -33,11 +33,12 @@ export const Connected: Story = {
         section {
           display: flex;
           align-items: center;
+          flex-wrap: wrap;
           justify-content: space-between;
           gap: 1rem;
         }
         sl-paginator {
-          flex: 1;
+          flex: 1 1 200px;
           justify-content: center;
         }
       </style>

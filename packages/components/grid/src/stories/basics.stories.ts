@@ -87,10 +87,10 @@ export const ColumnGroups: Story = {
 export const DateColumn: Story = {
   render: () => {
     const items = [
-      { title: 'Essay', handedIn: new Date(2024, 8, 12, 9, 41), deadline: '2024-09-13' },
-      { title: 'Presentation', handedIn: new Date(2024, 9, 3, 14, 5), deadline: '2024-10-01' },
-      { title: 'Lab report', handedIn: new Date(2024, 10, 28, 23, 58), deadline: '2024-11-29' },
-      { title: 'Book review', handedIn: null, deadline: '2024-12-20' }
+      { title: 'Essay', handedIn: new Date(2024, 10, 28, 23, 58), deadline: '2024-11-29' },
+      { title: 'Book review', handedIn: null, deadline: '2025-01-10' },
+      { title: 'Presentation', handedIn: new Date(2024, 8, 12, 9, 41), deadline: '2024-09-13' },
+      { title: 'Lab report', handedIn: new Date(2024, 11, 2, 8, 15), deadline: '2024-11-15' }
     ];
 
     return html`

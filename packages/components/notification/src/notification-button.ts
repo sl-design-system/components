@@ -6,12 +6,7 @@ import {
 import { Badge } from '@sl-design-system/badge';
 import { Button } from '@sl-design-system/button';
 import { Icon } from '@sl-design-system/icon';
-import {
-  type EventEmitter,
-  dispatchModalToggle,
-  event,
-  positionPopover
-} from '@sl-design-system/shared';
+import { type EventEmitter, event, positionPopover } from '@sl-design-system/shared';
 import { cssState } from '@sl-design-system/shared/decorators/css-state.js';
 import { ElementInternalsMixin } from '@sl-design-system/shared/mixins/element-internals.js';
 import {
@@ -303,7 +298,13 @@ export class NotificationButton extends ScopedElementsMixin(ElementInternalsMixi
     } else {
       dialog.removeAttribute('popover');
       dialog.showModal();
-      dispatchModalToggle(this, dialog, true);
+      this.dispatchEvent(
+        new CustomEvent('sl-modal-toggle', {
+          bubbles: true,
+          composed: true,
+          detail: { dialog: dialog, open: true }
+        })
+      );
     }
 
     this.#watchMedia();
@@ -401,7 +402,13 @@ export class NotificationButton extends ScopedElementsMixin(ElementInternalsMixi
 
   #onClose(): void {
     if (this.dialog) {
-      dispatchModalToggle(this, this.dialog, false);
+      this.dispatchEvent(
+        new CustomEvent('sl-modal-toggle', {
+          bubbles: true,
+          composed: true,
+          detail: { dialog: this.dialog, open: false }
+        })
+      );
     }
 
     this.#closed();

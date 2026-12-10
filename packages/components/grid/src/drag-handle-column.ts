@@ -91,7 +91,7 @@ export class GridDragHandleColumn<T = any> extends GridColumn<T> {
         )}
         headers=${this.headerIds}
         part="data drag-handle ${draggable ? '' : 'fixed'}"
-        role=${this.grid?.keyboardNavigation === 'arrows' ? 'gridcell' : 'cell'}>
+        role=${this.grid?.arrowNavigation ? 'gridcell' : 'cell'}>
         ${draggable ? html`<sl-icon name="grip-lines"></sl-icon>` : nothing}
       </td>
     `;

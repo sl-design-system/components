@@ -160,3 +160,20 @@ export const Grouped: Story = {
     `;
   }
 };
+
+export const ArrowNavigation: Story = {
+  render: (_, { loaded: { students } }) => html`
+    <p>
+      Use the arrow keys to move between headers and cells. Press Enter or Space on a sort button to
+      change the sort order.
+    </p>
+    <sl-grid aria-label="Students" arrow-navigation .items=${students}>
+      <sl-grid-sort-column
+        header="Student number"
+        path="studentNumber"
+        width="160"></sl-grid-sort-column>
+      <sl-grid-sort-column header="Student" path="fullName" width="240"></sl-grid-sort-column>
+      <sl-grid-column header="School" path="school.name" width="240"></sl-grid-column>
+    </sl-grid>
+  `
+};

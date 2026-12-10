@@ -246,7 +246,7 @@ export class GridColumn<T = any> extends LitElement {
    */
   get headerRole(): 'cell' | 'columnheader' | 'gridcell' {
     if (!this.groupHeaderIds.length) return 'columnheader';
-    return this.grid?.keyboardNavigation === 'arrows' ? 'gridcell' : 'cell';
+    return this.grid?.arrowNavigation ? 'gridcell' : 'cell';
   }
 
   /** @internal The scope for the header cell; only column headers have a scope. */
@@ -349,7 +349,7 @@ export class GridColumn<T = any> extends LitElement {
           class=${ifDefined(classes.join(' ') || undefined)}
           headers=${this.headerIds}
           part=${parts.join(' ')}
-          role=${this.grid?.keyboardNavigation === 'arrows' ? 'gridcell' : 'cell'}>
+          role=${this.grid?.arrowNavigation ? 'gridcell' : 'cell'}>
           <sl-ellipsize-text>${data}</sl-ellipsize-text>
         </td>
       `;
@@ -362,7 +362,7 @@ export class GridColumn<T = any> extends LitElement {
           class=${ifDefined(classes.join(' ') || undefined)}
           headers=${this.headerIds}
           part=${parts.join(' ')}
-          role=${this.grid?.keyboardNavigation === 'arrows' ? 'gridcell' : 'cell'}>
+          role=${this.grid?.arrowNavigation ? 'gridcell' : 'cell'}>
           ${data}
         </td>
       `;

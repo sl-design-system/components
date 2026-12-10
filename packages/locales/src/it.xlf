@@ -582,10 +582,6 @@
   <source>Edit</source>
   <target>Modifica</target>
 </trans-unit>
-<trans-unit id="sl.grid.actions">
-  <source>Actions</source>
-  <target>Azioni</target>
-</trans-unit>
 <trans-unit id="sl.grid.actionCellContext">
   <source><x id="0" equiv-text="${label || msg('Cell', { id: 'sl.grid.cell' })}"/>, row <x id="1" equiv-text="${row}"/></source>
   <target><x id="0" equiv-text="${label || msg('Cell', { id: 'sl.grid.cell' })}"/>, riga <x id="1" equiv-text="${row}"/></target>

@@ -58,7 +58,7 @@ export const templates = {
   'sl.form.validation.patternMismatch': 'Voer een waarde in volgens het gevraagde patroon.',
   'sl.form.validation.valueMissing': 'Voer een waarde in.',
   'sl.grid.accessInstructions':
-    'Druk op Enter of Spatie om de bedieningselementen te openen. Gebruik Tab om tussen de bedieningselementen te navigeren. Druk op Escape om terug te keren naar de rasternavigatie.',
+    'Druk op Enter of de spatiebalk om de navigatie binnen een cel met interacties te activeren. Gebruik de Tab-toets om tussen de elementen te navigeren. Druk op Escape om terug te keren naar de tabelnavigatie.',
   'sl.grid.actionCellContext': str`${0}, rij ${1}`,
   'sl.grid.actionsForCell': str`Acties voor ${0}`,
   'sl.grid.blankFilterOption': 'Leeg',

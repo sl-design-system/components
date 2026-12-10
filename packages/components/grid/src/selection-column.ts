@@ -126,7 +126,7 @@ export class GridSelectionColumn<T = any> extends GridColumn<T> {
         class=${ifDefined(classes.join(' ') || undefined)}
         headers=${this.headerIds}
         part="data selection"
-        role=${this.grid?.keyboardNavigation === 'arrows' ? 'gridcell' : 'cell'}>
+        role=${this.grid?.arrowNavigation ? 'gridcell' : 'cell'}>
         ${
           rowLabel
             ? html`

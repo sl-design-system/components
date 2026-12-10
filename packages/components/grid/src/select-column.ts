@@ -43,7 +43,7 @@ export class GridSelectColumn<T = any> extends GridColumn<T> {
         data-grid-column=${this.headerCellId}
         headers=${this.headerIds}
         part="data select delegate-focus"
-        role=${this.grid?.keyboardNavigation === 'arrows' ? 'gridcell' : nothing}>
+        role=${this.grid?.arrowNavigation ? 'gridcell' : nothing}>
         <sl-select
           @sl-change=${(event: SlChangeEvent) => this.#onChange(event, item.data)}
           aria-label=${this.getFormControlLabel(item.data)}

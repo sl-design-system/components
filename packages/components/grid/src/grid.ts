@@ -24,6 +24,7 @@ import { EllipsizeText } from '@sl-design-system/ellipsize-text';
 import { Icon } from '@sl-design-system/icon';
 import { Scrollbar } from '@sl-design-system/scrollbar';
 import { type EventEmitter, event, isSafari, positionPopover } from '@sl-design-system/shared';
+import { ForwardAriaMixin } from '@sl-design-system/shared/mixins/forward-aria.js';
 import { type SlSelectEvent, type SlToggleEvent } from '@sl-design-system/shared/events.js';
 import { Skeleton } from '@sl-design-system/skeleton';
 import { ToggleGroup } from '@sl-design-system/toggle-group';
@@ -123,7 +124,9 @@ export type SlStateChangeEvent<T = any> = CustomEvent<{ grid: Grid<T> }>;
  * display a wide variety of data. It supports sorting, filtering, grouping, and more.
  */
 // oxlint-disable-next-line typescript/no-explicit-any
-export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
+export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitElement), [
+  'aria-label'
+]) {
   /** @internal */
   static override get scopedElements(): ScopedElementsMap {
     return {
@@ -307,9 +310,9 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
   @property({ attribute: false }) groupHeaderRenderer?: GridGroupHeaderRenderer;
 
   /** Enable cell navigation with the arrow keys and a single tab stop for the table. */
-  @property({ attribute: 'keyboard-navigation' }) keyboardNavigation?: 'arrows';
+  @property({ type: Boolean, attribute: 'arrow-navigation' }) arrowNavigation = false;
 
-  /** Number of rows traversed by Page Up and Page Down in arrow navigation mode. */
+  /** Rows traversed by Page Up/Down, bounded by the current page. Independent of pagination size. */
   @property({ type: Number, attribute: 'keyboard-page-size' }) keyboardPageSize = 10;
 
   /** An array of items to be displayed in the grid. */
@@ -384,20 +387,6 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
   /** The model used for rendering the grid. */
   @property({ attribute: false }) view = new GridViewModel<T>(this);
 
-  /** @internal */
-  static override get observedAttributes(): string[] {
-    return [...super.observedAttributes, 'aria-label'];
-  }
-
-  override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
-    super.attributeChangedCallback(name, old, value);
-
-    // The table mirrors the label of the grid in arrow navigation mode.
-    if (name === 'aria-label') {
-      this.requestUpdate();
-    }
-  }
-
   override connectedCallback(): void {
     super.connectedCallback();
 
@@ -434,6 +423,8 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
   }
 
   override async firstUpdated(): Promise<void> {
+    this.setProxyTarget(this.table);
+
     this.#bulkActionsObserver.observe(this, {
       attributes: true,
       attributeFilter: ['aria-disabled', 'disabled'],
@@ -509,9 +500,9 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
   }
 
   override updated(changes: PropertyValues<this>): void {
-    if (this.keyboardNavigation === 'arrows') {
+    if (this.arrowNavigation) {
       this.#keyboard.refresh();
-    } else if (changes.has('keyboardNavigation')) {
+    } else if (changes.has('arrowNavigation')) {
       this.#keyboard.disconnect();
     }
   }
@@ -524,7 +515,7 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
   }
 
   override render(): TemplateResult {
-    const arrows = this.keyboardNavigation === 'arrows',
+    const arrows = this.arrowNavigation,
       headerCount = this.#headerRowCount;
     let headerOffset = 0;
     return html`
@@ -571,7 +562,6 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
         @focusin=${this.#keyboard.onFocusIn}
         @focusout=${this.#keyboard.onFocusOut}
         @pointerdown=${{ handleEvent: this.#keyboard.onPointerDown, capture: true }}
-        aria-label=${ifDefined(arrows ? (this.getAttribute('aria-label') ?? undefined) : undefined)}
         aria-colcount=${this.#headerRows.at(-1)?.length || 0}
         aria-rowcount=${(this.dataSource?.items.length ?? 0) + (arrows ? headerCount : 0)}
         part="table"
@@ -711,9 +701,7 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
     return html`
       ${Array.from({ length: rowCount }).map(
         (_, rowIndex) => html`
-          <tr
-            aria-rowindex=${rowIndex + 1 + (this.keyboardNavigation === 'arrows' ? offset : 0)}
-            role="row">
+          <tr aria-rowindex=${rowIndex + 1 + (this.arrowNavigation ? offset : 0)} role="row">
             ${repeat(
               columns,
               col => col,
@@ -766,7 +754,7 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
         @dragover=${(event: DragEvent) => this.#onDragOver(event, item)}
         @dragend=${(event: DragEvent) => this.#onDragEnd(event, item)}
         @drop=${(event: DragEvent) => this.#onDrop(event, item)}
-        aria-rowindex=${index + 1 + (this.keyboardNavigation === 'arrows' ? this.#headerRowCount : 0)}
+        aria-rowindex=${index + 1 + (this.arrowNavigation ? this.#headerRowCount : 0)}
         aria-selected=${ariaSelected}
         index=${index}
         role="row"
@@ -799,15 +787,15 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
         @dragstart=${(event: DragEvent) => this.#onDragStart(event, item)}
         @dragend=${(event: DragEvent) => this.#onDragEnd(event, item)}
         @drop=${(event: DragEvent) => this.#onGroupDrop(event, item)}
-        aria-rowindex=${index + 1 + (this.keyboardNavigation === 'arrows' ? this.#headerRowCount : 0)}
+        aria-rowindex=${index + 1 + (this.arrowNavigation ? this.#headerRowCount : 0)}
         .draggable=${groupDraggable}
         role="row"
         part="group"
         index=${index}>
         <td
-          aria-colindex=${ifDefined(this.keyboardNavigation === 'arrows' ? '1' : undefined)}
+          aria-colindex=${ifDefined(this.arrowNavigation ? '1' : undefined)}
           part="group-header"
-          role=${this.keyboardNavigation === 'arrows' ? 'gridcell' : 'cell'}>
+          role=${this.arrowNavigation ? 'gridcell' : 'cell'}>
           <sl-grid-group-header
             @sl-select=${(event: SlSelectEvent<boolean>) => this.#onGroupSelect(event, item)}
             @sl-toggle=${(event: SlToggleEvent<boolean>) => this.#onGroupToggle(event, item)}
@@ -1049,7 +1037,7 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
 
     if (index) {
       const headerRowCount = this.thead?.querySelectorAll('tr').length ?? 0,
-        rowNumber = Number(index) + (this.keyboardNavigation === 'arrows' ? 0 : headerRowCount);
+        rowNumber = Number(index) + (this.arrowNavigation ? 0 : headerRowCount);
 
       // Use 'assertive' so the user knows right away which row they are in
       announce(

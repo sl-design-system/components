@@ -34,11 +34,7 @@ async function mount(
     <div>
       <button id="before">Before</button>
       <div id="scroller" style="max-block-size: 260px; overflow: auto">
-        <sl-grid
-          aria-label="Items"
-          keyboard-navigation="arrows"
-          keyboard-page-size="5"
-          .items=${items}>
+        <sl-grid aria-label="Items" arrow-navigation keyboard-page-size="5" .items=${items}>
           <sl-grid-column path="name" width="140"></sl-grid-column>
           <sl-grid-text-field-column path="note" width="160"></sl-grid-text-field-column>
           <sl-grid-column
@@ -63,7 +59,49 @@ async function mount(
 }
 
 describe('sl-grid arrow navigation', () => {
-  it('has one tab stop and restores the last cell from either direction', async () => {
+  it('should forward the grid label to the table and update it through the ARIA mixin', async () => {
+    const { grid } = await mount();
+    await expect.poll(() => grid.table.ariaLabel).toBe('Items');
+    grid.setAttribute('aria-label', 'Student notes');
+    await expect.poll(() => grid.table.ariaLabel).toBe('Student notes');
+    grid.requestUpdate();
+    await grid.updateComplete;
+    expect(grid.table.ariaLabel).toBe('Student notes');
+  });
+
+  it('should bound keyboard paging to the current data page without changing its configured step', async () => {
+    const dataSource = new ArrayListDataSource(
+      Array.from({ length: 60 }, (_, index) => ({
+        name: `Student ${index + 1}`,
+        status: 'Complete'
+      })),
+      { pagination: true, pageSize: 5 }
+    );
+    const grid = await fixture<Grid>(html`
+      <sl-grid arrow-navigation .dataSource=${dataSource}>
+        <sl-grid-column path="name" width="160"></sl-grid-column>
+        <sl-grid-column path="status" width="160"></sl-grid-column>
+      </sl-grid>
+    `);
+    await waitForGridToRenderData(grid);
+    grid.tbody.rows[0].cells[1].focus();
+    await userEvent.keyboard('{PageDown}');
+    expect(grid.shadowRoot!.activeElement).toBe(grid.tbody.rows[4].cells[1]);
+    await userEvent.keyboard('{PageDown}');
+    expect(grid.shadowRoot!.activeElement).toBe(grid.tbody.rows[4].cells[1]);
+    expect(dataSource.page).toBe(0);
+    expect(grid.keyboardPageSize).toBe(10);
+
+    dataSource.setPageSize(50);
+    dataSource.update();
+    await expect.poll(() => grid.tbody.querySelector('tr[index="10"]')).not.toBeNull();
+    grid.tbody.rows[0].cells[1].focus();
+    await userEvent.keyboard('{PageDown}');
+    expect(grid.shadowRoot!.activeElement?.closest('tr')?.getAttribute('index')).toBe('10');
+    expect(grid.keyboardPageSize).toBe(10);
+  });
+
+  it('should have one tab stop and restore the last cell from either direction', async () => {
     const { grid } = await mount();
 
     await tab();
@@ -88,7 +126,7 @@ describe('sl-grid arrow navigation', () => {
     expect(document.activeElement?.id).toBe('before');
   });
 
-  it('commits with Enter, discards with Escape and keeps Tab inside the editor', async () => {
+  it('should commit with Enter, discard with Escape and keep Tab inside the editor', async () => {
     const { grid, items } = await mount();
 
     await tab();
@@ -115,7 +153,7 @@ describe('sl-grid arrow navigation', () => {
     expect(button?.textContent?.trim()).toBe('Original saved');
   });
 
-  it('enters on the first enabled action and reaches disabled actions without wrapping', async () => {
+  it('should enter on the first enabled action and reach disabled actions without wrapping', async () => {
     const { grid } = await mount();
 
     await tab();
@@ -152,7 +190,7 @@ describe('sl-grid arrow navigation', () => {
     expect(disabled.disabled).toBe(true);
   });
 
-  it('shows one inset focus indicator on the edit button or editor without outlining the cell', async () => {
+  it('should show one inset focus indicator on the edit button or editor without outlining the cell', async () => {
     const { grid } = await mount();
     await tab();
     await userEvent.keyboard('{ArrowDown}{ArrowRight}');
@@ -182,10 +220,10 @@ describe('sl-grid arrow navigation', () => {
     assertVisibleOutline(edit.button);
   });
 
-  it('shows the placeholder for an empty cell without saving it as the value', async () => {
+  it('should show the placeholder for an empty cell without saving it as the value', async () => {
     const item = { note: '' },
       grid = await fixture<Grid>(html`
-        <sl-grid keyboard-navigation="arrows" .items=${[item]}>
+        <sl-grid arrow-navigation .items=${[item]}>
           <sl-grid-text-field-column
             path="note"
             placeholder="Add a note"
@@ -217,10 +255,10 @@ describe('sl-grid arrow navigation', () => {
     expect(entry.textContent?.trim()).toBe('Paid');
   });
 
-  it('edits a single native text input through its value button and restores cancelled changes', async () => {
+  it('should edit a single native text input through its value button and restore cancelled changes', async () => {
     const item = { note: 'Original' },
       grid = await fixture<Grid>(html`
-        <sl-grid keyboard-navigation="arrows" .items=${[item]}>
+        <sl-grid arrow-navigation .items=${[item]}>
           <sl-grid-column
             header="Note"
             width="220"
@@ -269,9 +307,9 @@ describe('sl-grid arrow navigation', () => {
     expect(entry.button.getAttribute('aria-label')).toBe('Edit empty cell');
   });
 
-  it('skips CSS-hidden controls on entry and when tabbing in either direction', async () => {
+  it('should skip CSS-hidden controls on entry and when tabbing in either direction', async () => {
     const grid = await fixture<Grid>(html`
-      <sl-grid keyboard-navigation="arrows" .items=${[{}]}>
+      <sl-grid arrow-navigation .items=${[{}]}>
         <sl-grid-column
           header="Actions"
           width="250"
@@ -301,11 +339,11 @@ describe('sl-grid arrow navigation', () => {
     expect(grid.shadowRoot!.activeElement).toBe(open);
   });
 
-  it('lets a menu consume the first Escape before leaving the cell', async () => {
+  it('should let a menu consume the first Escape before leaving the cell', async () => {
     const wrapper = await fixture<HTMLDivElement>(html`
       <div>
         <button type="button">Before</button>
-        <sl-grid keyboard-navigation="arrows" .items=${[{}]}>
+        <sl-grid arrow-navigation .items=${[{}]}>
           <sl-grid-column
             header="Actions"
             width="300"
@@ -381,7 +419,7 @@ describe('sl-grid arrow navigation', () => {
     expect(grid.shadowRoot!.activeElement).toBe(access);
   });
 
-  it('keeps the column when paging and focuses an offscreen row with Ctrl+End', async () => {
+  it('should keep the column when paging and focuses an offscreen row with Ctrl+End', async () => {
     const { grid } = await mount(200);
 
     await tab();
@@ -408,7 +446,7 @@ describe('sl-grid arrow navigation', () => {
     await expect.poll(focusedRow).toBe('199');
   });
 
-  it('activates a control clicked directly with the mouse inside a multi-control cell', async () => {
+  it('should activate a control clicked directly with the mouse inside a multi-control cell', async () => {
     const { grid } = await mount();
 
     const cell = grid.tbody.rows[0].cells[2],
@@ -427,11 +465,11 @@ describe('sl-grid arrow navigation', () => {
     expect(grid.shadowRoot!.activeElement).toBe(openButton);
   });
 
-  it('manages sl-grid-select-column controls and lets the select consume the first Escape', async () => {
+  it('should manage sl-grid-select-column controls and lets the select consume the first Escape', async () => {
     const wrapper = await fixture<HTMLDivElement>(html`
       <div>
         <button id="before" type="button">Before</button>
-        <sl-grid keyboard-navigation="arrows" .items=${[{ status: 'Open' }]}>
+        <sl-grid arrow-navigation .items=${[{ status: 'Open' }]}>
           <sl-grid-select-column
             header="Status"
             path="status"
@@ -485,13 +523,13 @@ describe('sl-grid arrow navigation', () => {
     expect(grid.shadowRoot!.activeElement).toBe(access);
   });
 
-  it('focuses the cell and preserves native disabled on a single disabled button while adding aria-disabled', async () => {
+  it('should focus the cell and preserves native disabled on a single disabled button while adding aria-disabled', async () => {
     let clicked = false;
 
     const wrapper = await fixture<HTMLDivElement>(html`
       <div>
         <button id="before" type="button">Before</button>
-        <sl-grid keyboard-navigation="arrows" .items=${[{}]}>
+        <sl-grid arrow-navigation .items=${[{}]}>
           <sl-grid-column
             header="Action"
             width="160"
@@ -528,11 +566,11 @@ describe('sl-grid arrow navigation', () => {
     expect(clicked).toBe(false);
   });
 
-  it('manages nested focusable descendants and supports Shift+Tab back to the parent control', async () => {
+  it('should manage nested focusable descendants and supports Shift+Tab back to the parent control', async () => {
     const wrapper = await fixture<HTMLDivElement>(html`
       <div>
         <button id="before" type="button">Before</button>
-        <sl-grid keyboard-navigation="arrows" .items=${[{}]}>
+        <sl-grid arrow-navigation .items=${[{}]}>
           <sl-grid-column
             header="Details"
             width="240"
@@ -570,11 +608,11 @@ describe('sl-grid arrow navigation', () => {
     expect(grid.shadowRoot!.activeElement).toBe(summary);
   });
 
-  it('keeps a single tab stop when details are opened and closed', async () => {
+  it('should keep a single tab stop when details are opened and closed', async () => {
     const wrapper = await fixture<HTMLDivElement>(html`
       <div>
         <button id="before">Before</button>
-        <sl-grid keyboard-navigation="arrows" .items=${[{}]}>
+        <sl-grid arrow-navigation .items=${[{}]}>
           <sl-grid-column
             header="Details"
             width="240"
@@ -620,11 +658,11 @@ describe('sl-grid arrow navigation', () => {
     expect(document.activeElement?.id).toBe('before');
   });
 
-  it('moves focus to the bulk actions toolbar on Tab when a row is selected', async () => {
+  it('should move focus to the bulk actions toolbar on Tab when a row is selected', async () => {
     const wrapper = await fixture<HTMLDivElement>(html`
       <div>
         <button id="before" type="button">Before</button>
-        <sl-grid keyboard-navigation="arrows" .items=${[{ name: 'Item 1' }]}>
+        <sl-grid arrow-navigation .items=${[{ name: 'Item 1' }]}>
           <sl-grid-selection-column width="40"></sl-grid-selection-column>
           <sl-grid-column path="name" width="140"></sl-grid-column>
         </sl-grid>
@@ -647,11 +685,11 @@ describe('sl-grid arrow navigation', () => {
     expect(grid.shadowRoot!.activeElement).toBe(cancelSelection);
   });
 
-  it('keeps arrow navigation working while the bulk actions are shown', async () => {
+  it('should keep arrow navigation working while the bulk actions are shown', async () => {
     const wrapper = await fixture<HTMLDivElement>(html`
       <div>
         <button id="before" type="button">Before</button>
-        <sl-grid keyboard-navigation="arrows" .items=${[{ name: 'Item 1' }, { name: 'Item 2' }]}>
+        <sl-grid arrow-navigation .items=${[{ name: 'Item 1' }, { name: 'Item 2' }]}>
           <sl-grid-selection-column width="40"></sl-grid-selection-column>
           <sl-grid-column path="name" width="140"></sl-grid-column>
         </sl-grid>
@@ -678,7 +716,7 @@ describe('sl-grid arrow navigation', () => {
     expect(grid.shadowRoot!.activeElement).toBe(grid.tbody.rows[1].cells[1]);
   });
 
-  it('names grouped actions cells after their items and restores their header references', async () => {
+  it('should name grouped actions cells after their items and restore their header references', async () => {
     const grid = await fixture<Grid>(html`
       <sl-grid .items=${[{ id: 1042 }, { id: 1043 }]}>
         <sl-grid-column-group header="Invoice">
@@ -702,7 +740,7 @@ describe('sl-grid arrow navigation', () => {
 
     expect(headerIds?.split(' ')).toHaveLength(2);
 
-    grid.keyboardNavigation = 'arrows';
+    grid.arrowNavigation = true;
     await grid.updateComplete;
 
     await expect.element(first).toHaveAccessibleName('Actions for 1042');
@@ -718,14 +756,14 @@ describe('sl-grid arrow navigation', () => {
     await expect.poll(() => first.getAttribute('aria-labelledby')).toBe(headerIds);
     expect(first.hasAttribute('aria-label')).toBe(false);
 
-    grid.keyboardNavigation = undefined;
+    grid.arrowNavigation = false;
     await grid.updateComplete;
 
     expect(second.getAttribute('aria-labelledby')).toBe(headerIds);
     expect(second.hasAttribute('aria-label')).toBe(false);
   });
 
-  it('names the actions of a group row after the group', async () => {
+  it('should name the actions of a group row after the group', async () => {
     const dataSource = new ArrayListDataSource(
       [
         { name: 'Item 1', group: 'Group A' },
@@ -735,7 +773,7 @@ describe('sl-grid arrow navigation', () => {
     );
 
     const grid = await fixture<Grid>(html`
-      <sl-grid keyboard-navigation="arrows" .dataSource=${dataSource}>
+      <sl-grid arrow-navigation .dataSource=${dataSource}>
         <sl-grid-selection-column width="40"></sl-grid-selection-column>
         <sl-grid-column path="name" width="140"></sl-grid-column>
       </sl-grid>
@@ -748,7 +786,7 @@ describe('sl-grid arrow navigation', () => {
     expect(cell.getAttribute('aria-describedby')).toContain('grid-access-instructions');
   });
 
-  it('saves the edit when focus leaves the cell', async () => {
+  it('should save the edit when focus leaves the cell', async () => {
     const { grid, items } = await mount();
 
     await tab();

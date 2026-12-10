@@ -40,6 +40,13 @@ interface Cell {
   editor?: Editor;
 }
 
+interface NavigationElements {
+  roots: Set<Node>;
+  managed: Set<HTMLElement>;
+  accessCells: Set<HTMLTableCellElement>;
+  disabledControls: Set<HTMLElement>;
+}
+
 const controlSelector =
   'a[href], button, input:not([type="hidden"]), select, textarea, summary, [contenteditable="true"], [tabindex], [role="button"], [role="link"], [role="combobox"]';
 
@@ -109,8 +116,11 @@ export class GridKeyboardNavigation {
   }
 
   refresh = (): void => {
-    const { table, thead, tbody, dataSource } = this.grid;
-    if (this.grid.keyboardNavigation !== 'arrows' || !table || !this.grid.isConnected) return;
+    const { table, thead, tbody } = this.grid;
+
+    if (!this.grid.arrowNavigation || !table || !this.grid.isConnected) {
+      return;
+    }
 
     const roots = new Set<Node>([table]),
       managed = new Set<HTMLElement>(),
@@ -119,134 +129,15 @@ export class GridKeyboardNavigation {
 
     this.#rows.clear();
     this.#cells.clear();
-    const addRow = (row: HTMLTableRowElement, index: number): void => {
-      const cells: Cell[] = [];
-      Array.from(row.cells).forEach((element, columnIndex) => {
-        if (element.closest('[hidden], [inert]') || getComputedStyle(element).display === 'none')
-          return;
+    const elements = { roots, managed, accessCells, disabledControls };
 
-        const start = Number(element.getAttribute('aria-colindex')) || columnIndex + 1,
-          span = row.part.contains('group')
-            ? Number(table.getAttribute('aria-colcount')) || 1
-            : element.colSpan,
-          controls = this.#getControls(element, roots),
-          editButton = element.querySelector<HTMLElement>('[data-grid-edit]'),
-          editable = (control: HTMLElement): boolean =>
-            control.matches(
-              'select, textarea, [role="combobox"], [contenteditable="true"], input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="reset"])'
-            ),
-          singleEditable = controls.length === 1 && editable(controls[0]),
-          input = controls[0],
-          nativeEditor =
-            singleEditable &&
-            !editButton &&
-            input instanceof HTMLInputElement &&
-            input.getRootNode() === element.getRootNode() &&
-            ['text', 'search', 'tel', 'url', 'email'].includes(input.type)
-              ? input
-              : undefined,
-          editor = nativeEditor ?? element.querySelector<Editor>('[data-grid-editor]') ?? undefined,
-          needsAccess = !editButton && (controls.length > 1 || singleEditable);
-        let access: HTMLElement | undefined;
-        if (needsAccess && !singleEditable) {
-          access = element;
-          const original = this.#actionCells.get(element) ?? {
-            description: element.getAttribute('aria-describedby'),
-            label: element.ariaLabel
-          };
-          this.#actionCells.set(element, original);
-          element.dataset.gridActions = '';
-          if (element.localName === 'td' && original.label === null) {
-            // Grouped header references would take precedence over the action name.
-            const labelledBy = element.getAttribute('aria-labelledby');
-            if (labelledBy !== null) {
-              original.labelledBy = labelledBy;
-              element.removeAttribute('aria-labelledby');
-            }
-            const context = this.#getCellContext(element, start);
-            element.ariaLabel = context
-              ? msg(str`Actions for ${context}`, { id: 'sl.grid.actionsForCell' })
-              : msg('Cell actions', { id: 'sl.grid.cellActions' });
-          }
-          element.setAttribute(
-            'aria-describedby',
-            [original.description, 'grid-access-instructions'].filter(Boolean).join(' ')
-          );
-        } else if (needsAccess) {
-          accessCells.add(element);
-          access = this.#accessButtons.get(element);
-          if (!access) {
-            access = this.grid.shadowRoot!.createElement('sl-button');
-            access.setAttribute('size', 'sm');
-            element.prepend(access);
-            this.#accessButtons.set(element, access);
-          }
-          access.dataset.gridAccess = 'edit';
-          access.setAttribute('fill', 'outline');
-          const context = this.#getCellContext(element, start),
-            value = nativeEditor?.value.trim(),
-            label = nativeEditor
-              ? value || msg('Edit empty cell', { id: 'sl.grid.editEmptyCell' })
-              : context
-                ? msg(str`Edit ${context}`, { id: 'sl.grid.editCell' })
-                : msg('Edit cell', { id: 'sl.grid.editCellFallback' }),
-            text = nativeEditor ? label : msg('Edit', { id: 'sl.grid.edit' }),
-            describedBy = 'grid-edit-instructions';
-          // `<sl-button>` moves ARIA attributes to its internal button, so track what was set.
-          if (access.dataset.gridLabel !== label) {
-            access.dataset.gridLabel = label;
-            access.setAttribute('aria-label', label);
-          }
-          if (access.dataset.gridDescribedby !== describedBy) {
-            access.dataset.gridDescribedby = describedBy;
-            access.setAttribute('aria-describedby', describedBy);
-          }
-          if (access.textContent !== text) access.textContent = text;
-          managed.add(access);
-        }
-
-        controls.forEach(control => {
-          control.toggleAttribute(
-            'data-grid-inactive-input',
-            control === nativeEditor && this.#session?.cell.element !== element
-          );
-          if (
-            (control.matches(':disabled') || this.#temporarilyEnabled.has(control)) &&
-            (!control.hasAttribute('aria-disabled') || this.#disabledControls.has(control))
-          ) {
-            if (!control.hasAttribute('aria-disabled'))
-              control.setAttribute('aria-disabled', 'true');
-            disabledControls.add(control);
-          }
-          managed.add(control);
-        });
-        managed.add(element);
-        if (editButton) managed.add(editButton);
-        controls.forEach(control => {
-          if (this.#disabledControls.has(control) && !disabledControls.has(control)) {
-            control.removeAttribute('aria-disabled');
-          }
-        });
-        if (access && access !== element) {
-          const accessDisabled = String(controls.every(isDisabled));
-          if (access.dataset.gridDisabled !== accessDisabled) {
-            access.dataset.gridDisabled = accessDisabled;
-            // `<sl-button>` treats any `aria-disabled` attribute as disabled, so clear it instead.
-            access.ariaDisabled = accessDisabled === 'true' ? 'true' : null;
-          }
-        }
-        const target =
-            editButton ?? access ?? controls.find(control => !isDisabled(control)) ?? element,
-          cell = { element, start, end: start + span - 1, controls, target, access, editor };
-        cells.push(cell);
-        this.#cells.set(element, cell);
-      });
-      if (cells.length) this.#rows.set(index, cells);
-    };
-
-    Array.from(thead.rows).forEach((row, index) => addRow(row, index - thead.rows.length));
+    Array.from(thead.rows).forEach((row, index) =>
+      this.#addRow(row, index - thead.rows.length, elements)
+    );
     Array.from(tbody.rows).forEach(row => {
-      if (row.hasAttribute('index')) addRow(row, Number(row.getAttribute('index')));
+      if (row.hasAttribute('index')) {
+        this.#addRow(row, Number(row.getAttribute('index')), elements);
+      }
     });
 
     this.#actionCells.forEach((original, cell) => {
@@ -262,13 +153,17 @@ export class GridKeyboardNavigation {
       }
     });
     this.#disabledControls.forEach(control => {
-      if (!disabledControls.has(control)) control.removeAttribute('aria-disabled');
+      if (!disabledControls.has(control)) {
+        control.removeAttribute('aria-disabled');
+      }
     });
     this.#disabledControls = disabledControls;
 
     const session = this.#session;
+
     if (session) {
       const current = this.#cells.get(session.cell.element);
+
       if (current?.target === session.cell.target) {
         session.cell = current;
       } else {
@@ -276,31 +171,7 @@ export class GridKeyboardNavigation {
       }
     }
 
-    if (this.#active && this.#active.row >= 0 && this.#active.id !== ListDataSourcePlaceholder) {
-      const { id, type, row } = this.#active,
-        items = dataSource?.items ?? [];
-      if (items[row]?.id !== id || items[row]?.type !== type) {
-        const index = items.findIndex(item => item.id === id && item.type === type);
-        const fallback = Math.min(row, items.length - 1);
-        if (index < 0 && fallback < 0) {
-          this.#active = undefined;
-        } else {
-          this.#active = {
-            ...this.#active,
-            row: index < 0 ? fallback : index,
-            ...this.#rowIdentity(index < 0 ? fallback : index)
-          };
-        }
-      }
-    }
-
-    const firstRow = this.#rows.keys().next().value;
-    if (!this.#active && firstRow !== undefined) {
-      this.#active = this.#position(firstRow, this.#rows.get(firstRow)![0]);
-    } else if (this.#active && this.#active.row < -thead.rows.length) {
-      this.#active =
-        firstRow === undefined ? undefined : this.#position(firstRow, this.#rows.get(firstRow)![0]);
-    }
+    this.#refreshPosition(thead);
     const active = this.#active && this.#cellAt(this.#active);
     const entry = active?.target ?? table;
     managed.add(table);
@@ -324,7 +195,9 @@ export class GridKeyboardNavigation {
       }
     });
     roots.forEach(root => {
-      if (this.#observers.has(root)) return;
+      if (this.#observers.has(root)) {
+        return;
+      }
       const observer = new MutationObserver(this.refresh);
       observer.observe(root, {
         childList: true,
@@ -346,8 +219,205 @@ export class GridKeyboardNavigation {
     });
   };
 
+  #refreshPosition(thead: HTMLTableSectionElement): void {
+    if (this.#active && this.#active.row >= 0 && this.#active.id !== ListDataSourcePlaceholder) {
+      const { id, type, row } = this.#active,
+        items = this.grid.dataSource?.items ?? [];
+
+      if (items[row]?.id !== id || items[row]?.type !== type) {
+        const index = items.findIndex(item => item.id === id && item.type === type);
+        const fallback = Math.min(row, items.length - 1);
+
+        if (index < 0 && fallback < 0) {
+          this.#active = undefined;
+        } else {
+          this.#active = {
+            ...this.#active,
+            row: index < 0 ? fallback : index,
+            ...this.#rowIdentity(index < 0 ? fallback : index)
+          };
+        }
+      }
+    }
+
+    const firstRow = this.#rows.keys().next().value;
+
+    if (!this.#active && firstRow !== undefined) {
+      this.#active = this.#position(firstRow, this.#rows.get(firstRow)![0]);
+    } else if (this.#active && this.#active.row < -thead.rows.length) {
+      this.#active =
+        firstRow === undefined ? undefined : this.#position(firstRow, this.#rows.get(firstRow)![0]);
+    }
+  }
+
+  #addRow(row: HTMLTableRowElement, index: number, state: NavigationElements): void {
+    const cells = Array.from(row.cells)
+      .filter(
+        element =>
+          !element.closest('[hidden], [inert]') && getComputedStyle(element).display !== 'none'
+      )
+      .map((element, columnIndex) => this.#createCell(element, columnIndex, state));
+
+    if (cells.length) {
+      this.#rows.set(index, cells);
+    }
+    cells.forEach(cell => this.#cells.set(cell.element, cell));
+  }
+
+  #createCell(element: HTMLTableCellElement, columnIndex: number, state: NavigationElements): Cell {
+    const { roots, managed, disabledControls } = state,
+      row = element.parentElement as HTMLTableRowElement,
+      table = this.grid.table;
+    const start = Number(element.getAttribute('aria-colindex')) || columnIndex + 1,
+      span = row.part.contains('group')
+        ? Number(table.getAttribute('aria-colcount')) || 1
+        : element.colSpan,
+      controls = this.#getControls(element, roots),
+      editButton = element.querySelector<HTMLElement>('[data-grid-edit]'),
+      editable = (control: HTMLElement): boolean =>
+        control.matches(
+          'select, textarea, [role="combobox"], [contenteditable="true"], input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="reset"])'
+        ),
+      singleEditable = controls.length === 1 && editable(controls[0]),
+      input = controls[0],
+      nativeEditor =
+        singleEditable &&
+        !editButton &&
+        input instanceof HTMLInputElement &&
+        input.getRootNode() === element.getRootNode() &&
+        ['text', 'search', 'tel', 'url', 'email'].includes(input.type)
+          ? input
+          : undefined,
+      editor = nativeEditor ?? element.querySelector<Editor>('[data-grid-editor]') ?? undefined,
+      needsAccess = !editButton && (controls.length > 1 || singleEditable);
+    let access: HTMLElement | undefined;
+
+    if (needsAccess && !singleEditable) {
+      access = element;
+      this.#configureActionCell(element, start);
+    } else if (needsAccess) {
+      access = this.#configureEditButton(element, start, nativeEditor, state);
+    }
+
+    controls.forEach(control => {
+      control.toggleAttribute(
+        'data-grid-inactive-input',
+        control === nativeEditor && this.#session?.cell.element !== element
+      );
+
+      if (
+        (control.matches(':disabled') || this.#temporarilyEnabled.has(control)) &&
+        (!control.hasAttribute('aria-disabled') || this.#disabledControls.has(control))
+      ) {
+        if (!control.hasAttribute('aria-disabled')) {
+          control.setAttribute('aria-disabled', 'true');
+        }
+        disabledControls.add(control);
+      }
+      managed.add(control);
+    });
+    managed.add(element);
+
+    if (editButton) {
+      managed.add(editButton);
+    }
+    controls.forEach(control => {
+      if (this.#disabledControls.has(control) && !disabledControls.has(control)) {
+        control.removeAttribute('aria-disabled');
+      }
+    });
+
+    if (access && access !== element) {
+      const accessDisabled = String(controls.every(isDisabled));
+
+      if (access.dataset.gridDisabled !== accessDisabled) {
+        access.dataset.gridDisabled = accessDisabled;
+        // `<sl-button>` treats any `aria-disabled` attribute as disabled, so clear it instead.
+        access.ariaDisabled = accessDisabled === 'true' ? 'true' : null;
+      }
+    }
+    const target =
+        editButton ?? access ?? controls.find(control => !isDisabled(control)) ?? element,
+      cell = { element, start, end: start + span - 1, controls, target, access, editor };
+    return cell;
+  }
+
+  #configureActionCell(element: HTMLTableCellElement, start: number): void {
+    const original = this.#actionCells.get(element) ?? {
+      description: element.getAttribute('aria-describedby'),
+      label: element.ariaLabel
+    };
+    this.#actionCells.set(element, original);
+    element.dataset.gridActions = '';
+
+    if (element.localName === 'td' && original.label === null) {
+      // Grouped header references would take precedence over the action name.
+      const labelledBy = element.getAttribute('aria-labelledby');
+
+      if (labelledBy !== null) {
+        original.labelledBy = labelledBy;
+        element.removeAttribute('aria-labelledby');
+      }
+      const context = this.#getCellContext(element, start);
+      element.ariaLabel = context
+        ? msg(str`Actions for ${context}`, { id: 'sl.grid.actionsForCell' })
+        : msg('Cell actions', { id: 'sl.grid.cellActions' });
+    }
+    element.setAttribute(
+      'aria-describedby',
+      [original.description, 'grid-access-instructions'].filter(Boolean).join(' ')
+    );
+  }
+
+  #configureEditButton(
+    element: HTMLTableCellElement,
+    start: number,
+    nativeEditor: HTMLInputElement | undefined,
+    state: NavigationElements
+  ): HTMLElement {
+    state.accessCells.add(element);
+    let access = this.#accessButtons.get(element);
+
+    if (!access) {
+      access = this.grid.shadowRoot!.createElement('sl-button');
+      access.setAttribute('size', 'sm');
+      element.prepend(access);
+      this.#accessButtons.set(element, access);
+    }
+    access.dataset.gridAccess = 'edit';
+    access.setAttribute('fill', 'outline');
+    const context = this.#getCellContext(element, start),
+      value = nativeEditor?.value.trim(),
+      label = nativeEditor
+        ? value || msg('Edit empty cell', { id: 'sl.grid.editEmptyCell' })
+        : context
+          ? msg(str`Edit ${context}`, { id: 'sl.grid.editCell' })
+          : msg('Edit cell', { id: 'sl.grid.editCellFallback' }),
+      text = nativeEditor ? label : msg('Edit', { id: 'sl.grid.edit' }),
+      describedBy = 'grid-edit-instructions';
+    // `<sl-button>` moves ARIA attributes to its internal button, so track what was set.
+
+    if (access.dataset.gridLabel !== label) {
+      access.dataset.gridLabel = label;
+      access.setAttribute('aria-label', label);
+    }
+
+    if (access.dataset.gridDescribedby !== describedBy) {
+      access.dataset.gridDescribedby = describedBy;
+      access.setAttribute('aria-describedby', describedBy);
+    }
+
+    if (access.textContent !== text) {
+      access.textContent = text;
+    }
+    state.managed.add(access);
+    return access;
+  }
+
   onPointerDown = (): void => {
-    if (this.grid.keyboardNavigation !== 'arrows') return;
+    if (!this.grid.arrowNavigation) {
+      return;
+    }
     this.#pointerListeners?.abort();
     const listeners = new AbortController();
     this.#pointerListeners = listeners;
@@ -356,9 +426,12 @@ export class GridKeyboardNavigation {
       listeners.abort();
       // Wait for click, without finishing a newer interaction or a disconnected grid.
       setTimeout(() => {
-        if (this.#pointerListeners !== listeners) return;
+        if (this.#pointerListeners !== listeners) {
+          return;
+        }
         this.#pointerListeners = undefined;
         this.#pointerDown = false;
+
         if (
           this.#session?.cell.access &&
           this.#session.cell.access !== this.#session.cell.element
@@ -372,25 +445,43 @@ export class GridKeyboardNavigation {
   };
 
   onFocusIn = (event: FocusEvent): void => {
-    if (this.grid.keyboardNavigation !== 'arrows') return;
+    if (!this.grid.arrowNavigation) {
+      return;
+    }
     const [target] = event.composedPath();
+
     if (target === this.grid.table) {
-      if (this.#active && !this.#parkingFocus) void this.#focus(this.#active);
+      if (this.#active && !this.#parkingFocus) {
+        void this.#focus(this.#active);
+      }
       return;
     }
     const cell = this.#eventCell(event);
-    if (!cell) return;
-    const control = eventControl(event, cell.controls);
-    if (this.#session?.cell.element === cell.element) {
-      // Focus in a popup may no longer be on the trigger itself.
-      if (control) this.#session.control = control;
+
+    if (!cell) {
       return;
     }
-    if (this.#session) this.#leave();
+    const control = eventControl(event, cell.controls);
+
+    if (this.#session?.cell.element === cell.element) {
+      // Focus in a popup may no longer be on the trigger itself.
+
+      if (control) {
+        this.#session.control = control;
+      }
+      return;
+    }
+
+    if (this.#session) {
+      this.#leave();
+    }
 
     const row = this.#rowIndex(cell.element);
+
     if (target !== cell.target && cell.access && control) {
-      if (!this.#pointerDown && cell.access !== cell.element) cell.access.hidden = true;
+      if (!this.#pointerDown && cell.access !== cell.element) {
+        cell.access.hidden = true;
+      }
       this.#session = { cell, control, draft: cell.editor?.value };
       this.#prepareDisabledControls(cell);
     }
@@ -399,16 +490,21 @@ export class GridKeyboardNavigation {
   };
 
   onFocusOut = (event: FocusEvent): void => {
-    if (this.grid.keyboardNavigation !== 'arrows') return;
+    if (!this.grid.arrowNavigation) {
+      return;
+    }
     const session = this.#session;
+
     if (!session) {
-      if (event.relatedTarget && !this.grid.table.contains(event.relatedTarget as Node))
+      if (event.relatedTarget && !this.grid.table.contains(event.relatedTarget as Node)) {
         this.#move++;
+      }
       return;
     }
     // A popup can briefly leave focus on the body before restoring it to its trigger.
     queueMicrotask(() => {
       // Top-layer popovers are DOM descendants but do not propagate :focus-within to the cell.
+
       if (
         this.#session === session &&
         !this.#closingPopup &&
@@ -421,10 +517,17 @@ export class GridKeyboardNavigation {
 
   onClick = (event: MouseEvent): void => {
     this.#pointerDown = false;
-    if (this.grid.keyboardNavigation !== 'arrows') return;
+
+    if (!this.grid.arrowNavigation) {
+      return;
+    }
     const cell = this.#eventCell(event);
-    if (!cell) return;
+
+    if (!cell) {
+      return;
+    }
     const path = event.composedPath();
+
     if (
       cell.controls.some(control => path.includes(control) && isDisabled(control)) ||
       (path.includes(cell.target) && isDisabled(cell.target))
@@ -448,13 +551,19 @@ export class GridKeyboardNavigation {
   };
 
   onNavigationKeyDown = (event: KeyboardEvent): void => {
-    if (this.grid.keyboardNavigation !== 'arrows' || event.isComposing) return;
+    if (!this.grid.arrowNavigation || event.isComposing) {
+      return;
+    }
     const cell = this.#eventCell(event);
-    if (!cell) return;
+
+    if (!cell) {
+      return;
+    }
     const path = event.composedPath(),
       onDisabledControl =
         cell.controls.some(control => path.includes(control) && isDisabled(control)) ||
         (path.includes(cell.target) && isDisabled(cell.target));
+
     if (
       this.#session?.cell.element === cell.element &&
       onDisabledControl &&
@@ -465,6 +574,7 @@ export class GridKeyboardNavigation {
       event.stopPropagation();
       return;
     }
+
     if (
       this.#session?.cell.element !== cell.element &&
       onDisabledControl &&
@@ -475,10 +585,14 @@ export class GridKeyboardNavigation {
       return;
     }
     const interacting = this.#session?.cell.element === cell.element;
+
     if (!(interacting && event.key === 'Tab') && this.#hasOpenPopup(event)) {
-      if (interacting && event.key === 'Escape') this.#trackPopupClose(event);
+      if (interacting && event.key === 'Escape') {
+        this.#trackPopupClose(event);
+      }
       return;
     }
+
     if (interacting) {
       this.#handleSessionKey(event, cell);
     } else {
@@ -488,6 +602,7 @@ export class GridKeyboardNavigation {
 
   #handleSessionKey(event: KeyboardEvent, cell: Cell): void {
     const { key } = event;
+
     if (key === 'Escape') {
       event.preventDefault();
       event.stopPropagation();
@@ -514,13 +629,15 @@ export class GridKeyboardNavigation {
 
   #navigate(event: KeyboardEvent, cell: Cell): void {
     const { key } = event;
+
     if (
       event.altKey ||
       event.metaKey ||
       event.shiftKey ||
       (event.ctrlKey && key !== 'Home' && key !== 'End')
-    )
+    ) {
       return;
+    }
     const row = this.#rowIndex(cell.element),
       column = Math.max(cell.start, Math.min(this.#active?.column ?? cell.start, cell.end)),
       siblings = this.#rows.get(row)!,
@@ -531,10 +648,14 @@ export class GridKeyboardNavigation {
         Number.isFinite(this.grid.keyboardPageSize) && this.grid.keyboardPageSize >= 1
           ? Math.floor(this.grid.keyboardPageSize)
           : 10;
+
     if (cell.access === cell.element && (key === 'Enter' || key === ' ')) {
       event.preventDefault();
       event.stopPropagation();
-      if (cell.controls.some(control => !isDisabled(control))) this.#enter(cell);
+
+      if (cell.controls.some(control => !isDisabled(control))) {
+        this.#enter(cell);
+      }
       return;
     }
     let next: Position | undefined;
@@ -544,7 +665,10 @@ export class GridKeyboardNavigation {
         const right = key === 'ArrowRight',
           rtl = getComputedStyle(this.grid).direction === 'rtl',
           target = siblings[index + (right === rtl ? -1 : 1)];
-        if (target) next = this.#position(row, target);
+
+        if (target) {
+          next = this.#position(row, target);
+        }
         break;
       }
       case 'ArrowUp':
@@ -561,6 +685,7 @@ export class GridKeyboardNavigation {
       case 'Home':
       case 'End': {
         const start = key === 'Home';
+
         if (event.ctrlKey) {
           const targetRow = start ? first : last,
             cells = this.#rows.get(targetRow),
@@ -581,7 +706,10 @@ export class GridKeyboardNavigation {
     }
     event.preventDefault();
     event.stopPropagation();
-    if (next && (next.row !== row || next.column !== column)) void this.#focus(next);
+
+    if (next && (next.row !== row || next.column !== column)) {
+      void this.#focus(next);
+    }
   }
 
   #getControls(cell: HTMLTableCellElement, roots: Set<Node>): HTMLElement[] {
@@ -597,13 +725,18 @@ export class GridKeyboardNavigation {
         return false;
       }
       // Keep discovering inputs hidden by navigation mode, but not renderer-hidden actions.
+
       if (
         node.hasAttribute('data-grid-inactive-input')
           ? getComputedStyle(node).visibility !== 'visible'
           : !node.checkVisibility({ visibilityProperty: true })
-      )
+      ) {
         return false;
-      if (node.hasAttribute('data-grid-control')) return true;
+      }
+
+      if (node.hasAttribute('data-grid-control')) {
+        return true;
+      }
       const tabIndex = this.#tabIndices.has(node)
         ? this.#tabIndices.get(node)
         : node.getAttribute('tabindex');
@@ -619,21 +752,26 @@ export class GridKeyboardNavigation {
         ) ||
         (getComputedStyle(node).display === 'none' &&
           !node.hasAttribute('data-grid-inactive-input'))
-      )
+      ) {
         return;
+      }
 
       if (node instanceof HTMLSlotElement) {
         const assigned = node.assignedElements({ flatten: true });
         (assigned.length ? assigned : Array.from(node.children)).forEach(walk);
       } else if (node instanceof HTMLElement && node.hasAttribute('data-grid-control')) {
-        if (node.checkVisibility({ visibilityProperty: true })) controls.push(node);
+        if (node.checkVisibility({ visibilityProperty: true })) {
+          controls.push(node);
+        }
       } else if (node.shadowRoot) {
         const before = controls.length;
         roots.add(node.shadowRoot);
         Array.from(node.shadowRoot.children).forEach(walk);
+
         if (controls.length === before) {
           Array.from(node.children).forEach(walk);
         }
+
         if (controls.length === before && isControl(node)) {
           controls.push(node);
         }
@@ -653,7 +791,10 @@ export class GridKeyboardNavigation {
       cell.querySelector('[data-grid-actions-label]')?.getAttribute('data-grid-actions-label') ||
       // Group rows span all columns, so the group label describes them better than a header.
       cell.querySelector('sl-grid-group-header')?.getAttribute('group-label');
-    if (context) return context;
+
+    if (context) {
+      return context;
+    }
 
     const header = Array.from(this.grid.thead.rows)
         .reverse()
@@ -706,8 +847,9 @@ export class GridKeyboardNavigation {
 
   #eventCell(event: Event): Cell | undefined {
     for (const node of event.composedPath()) {
-      if (node instanceof HTMLTableCellElement && this.#cells.has(node))
+      if (node instanceof HTMLTableCellElement && this.#cells.has(node)) {
         return this.#cells.get(node);
+      }
     }
     return undefined;
   }
@@ -715,6 +857,7 @@ export class GridKeyboardNavigation {
   async #focus(position: Position): Promise<void> {
     const move = ++this.#move;
     let cell = this.#cellAt(position);
+
     if (!cell && position.row >= 0) {
       // Keep focus in the grid while the virtualizer removes the previously focused row.
       this.#parkingFocus = true;
@@ -727,26 +870,40 @@ export class GridKeyboardNavigation {
       } catch {
         return;
       }
-      if (move !== this.#move || !this.grid.isConnected) return;
+
+      if (move !== this.#move || !this.grid.isConnected) {
+        return;
+      }
       this.refresh();
       cell = this.#cellAt(position);
     }
-    if (!cell || !this.grid.table.matches(':focus-within')) return;
+
+    if (!cell || !this.grid.table.matches(':focus-within')) {
+      return;
+    }
     cell.target.focus();
     this.#active = { ...this.#position(position.row, cell), column: position.column };
     this.refresh();
   }
 
   #enter(cell: Cell): void {
-    if (this.#session?.cell.element === cell.element) return;
+    if (this.#session?.cell.element === cell.element) {
+      return;
+    }
     this.#leave();
     this.#active = this.#position(this.#rowIndex(cell.element), cell);
     this.#session = { cell, draft: cell.editor?.value };
-    if (cell.target !== cell.element) cell.target.hidden = true;
+
+    if (cell.target !== cell.element) {
+      cell.target.hidden = true;
+    }
+
     if (cell.editor) {
-      if (cell.editor instanceof HTMLInputElement)
+      if (cell.editor instanceof HTMLInputElement) {
         cell.editor.removeAttribute('data-grid-inactive-input');
-      else cell.editor.hidden = false;
+      } else {
+        cell.editor.hidden = false;
+      }
       cell.editor.focus();
     } else {
       this.#prepareDisabledControls(cell);
@@ -766,12 +923,15 @@ export class GridKeyboardNavigation {
   }
 
   #finish(commit: boolean, restoreFocus: boolean, refresh = true): void {
-    if (!this.#session) return;
+    if (!this.#session) {
+      return;
+    }
     const { cell, draft } = this.#session;
     this.#popupListeners?.abort();
     this.#popupListeners = undefined;
     this.#closingPopup = undefined;
     this.#session = undefined;
+
     if (cell.editor instanceof HTMLInputElement) {
       if (!commit && cell.editor.value !== draft) {
         cell.editor.value = draft ?? '';
@@ -779,15 +939,27 @@ export class GridKeyboardNavigation {
         cell.editor.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
       }
     } else if (cell.editor) {
-      if (commit) cell.editor.dispatchEvent(new Event('sl-grid-edit-commit'));
-      else cell.editor.value = draft ?? '';
+      if (commit) {
+        cell.editor.dispatchEvent(new Event('sl-grid-edit-commit'));
+      } else {
+        cell.editor.value = draft ?? '';
+      }
       cell.editor.hidden = true;
     }
     this.#temporarilyEnabled.forEach(control => control.setAttribute('disabled', ''));
     this.#temporarilyEnabled.clear();
-    if (cell.target !== cell.element) cell.target.hidden = false;
-    if (restoreFocus) cell.target.focus();
-    if (refresh) this.refresh();
+
+    if (cell.target !== cell.element) {
+      cell.target.hidden = false;
+    }
+
+    if (restoreFocus) {
+      cell.target.focus();
+    }
+
+    if (refresh) {
+      this.refresh();
+    }
   }
 
   /** Ends the session because focus moved elsewhere; pending edits are kept. */
@@ -801,14 +973,24 @@ export class GridKeyboardNavigation {
   ): void {
     cell.removeAttribute('data-grid-actions');
     cell.ariaLabel = label;
-    if (labelledBy !== undefined) cell.setAttribute('aria-labelledby', labelledBy);
-    if (description === null) cell.removeAttribute('aria-describedby');
-    else cell.setAttribute('aria-describedby', description);
+
+    if (labelledBy !== undefined) {
+      cell.setAttribute('aria-labelledby', labelledBy);
+    }
+
+    if (description === null) {
+      cell.removeAttribute('aria-describedby');
+    } else {
+      cell.setAttribute('aria-describedby', description);
+    }
   }
 
   #trackPopupClose(event: KeyboardEvent): void {
     const session = this.#session;
-    if (!session) return;
+
+    if (!session) {
+      return;
+    }
     const popup = event
       .composedPath()
       .flatMap(node =>
@@ -820,24 +1002,34 @@ export class GridKeyboardNavigation {
           : []
       )
       .find(node => node.matches(':popover-open'));
-    if (!popup || this.#closingPopup === popup) return;
+
+    if (!popup || this.#closingPopup === popup) {
+      return;
+    }
     this.#popupListeners?.abort();
     const listeners = new AbortController();
     this.#popupListeners = listeners;
     this.#closingPopup = popup;
     const restore = (): void => {
-      if (this.#closingPopup !== popup || popup.matches(':popover-open')) return;
+      if (this.#closingPopup !== popup || popup.matches(':popover-open')) {
+        return;
+      }
       listeners.abort();
       this.#popupListeners = undefined;
       this.#closingPopup = undefined;
-      if (this.#session === session && this.grid.isConnected) session.control?.focus();
+
+      if (this.#session === session && this.grid.isConnected) {
+        session.control?.focus();
+      }
     };
     // Closing may blur the menu before its queued toggle event is dispatched. Observe
     // beforetoggle in capture phase, then check focus after the native close and layout complete.
     popup.addEventListener(
       'beforetoggle',
       event => {
-        if (event.newState === 'closed') requestAnimationFrame(restore);
+        if (event.newState === 'closed') {
+          requestAnimationFrame(restore);
+        }
       },
       { capture: true, signal: listeners.signal }
     );
@@ -862,11 +1054,15 @@ export class GridKeyboardNavigation {
   }
 
   #setTabIndex(element: HTMLElement, value: number): void {
-    if (!this.#tabIndices.has(element))
+    if (!this.#tabIndices.has(element)) {
       this.#tabIndices.set(element, element.getAttribute('tabindex'));
-    if (element.getAttribute('tabindex') !== String(value))
+    }
+
+    if (element.getAttribute('tabindex') !== String(value)) {
       element.setAttribute('tabindex', String(value));
+    }
     // `<sl-button>` applies its `tabIndex` property to the button in its shadow root.
+
     if (element.matches('[data-grid-access], [data-grid-edit]') && element.tabIndex !== value) {
       element.tabIndex = value;
     }
@@ -874,7 +1070,11 @@ export class GridKeyboardNavigation {
 
   #restoreTabIndex(element: HTMLElement, value: string | null): void {
     element.removeAttribute('data-grid-inactive-input');
-    if (value === null) element.removeAttribute('tabindex');
-    else element.setAttribute('tabindex', value);
+
+    if (value === null) {
+      element.removeAttribute('tabindex');
+    } else {
+      element.setAttribute('tabindex', value);
+    }
   }
 }

@@ -556,7 +556,7 @@
 </trans-unit>
 <trans-unit id="sl.grid.accessInstructions">
   <source>Press Enter or Space to access controls. Use Tab to move between controls. Press Escape to return to grid navigation.</source>
-  <target>Druk op Enter of Spatie om de bedieningselementen te openen. Gebruik Tab om tussen de bedieningselementen te navigeren. Druk op Escape om terug te keren naar de rasternavigatie.</target>
+  <target>Druk op Enter of de spatiebalk om de navigatie binnen een cel met interacties te activeren. Gebruik de Tab-toets om tussen de elementen te navigeren. Druk op Escape om terug te keren naar de tabelnavigatie.</target>
 </trans-unit>
 <trans-unit id="sl.grid.editInstructions">
   <source>Press Enter or Space to edit. Press Escape to return to grid navigation.</source>
@@ -581,10 +581,6 @@
 <trans-unit id="sl.grid.edit">
   <source>Edit</source>
   <target>Bewerken</target>
-</trans-unit>
-<trans-unit id="sl.grid.actions">
-  <source>Actions</source>
-  <target>Acties</target>
 </trans-unit>
 <trans-unit id="sl.grid.actionCellContext">
   <source><x id="0" equiv-text="${label || msg('Cell', { id: 'sl.grid.cell' })}"/>, row <x id="1" equiv-text="${row}"/></source>

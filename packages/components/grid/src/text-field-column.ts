@@ -34,7 +34,7 @@ export class GridTextFieldColumn<T = any> extends GridColumn<T> {
           ? [...this.groupHeaderIds, this.headerCellId].join(' ')
           : undefined,
       value = getValueByPath(item.data, this.path!);
-    if (this.grid?.keyboardNavigation === 'arrows') {
+    if (this.grid?.arrowNavigation) {
       const unavailable = item.id === ListDataSourcePlaceholder,
         text = String(value ?? '').trim(),
         hint = unavailable ? undefined : this.placeholder,

@@ -44,14 +44,6 @@ describe('sl-relative-time', () => {
     expect(await text(new Date(2022, 0, 16))).to.equal('tomorrow');
   });
 
-  it('should add the time to "tomorrow" when it is not midnight', async () => {
-    expect(await text(new Date(2022, 0, 16, 10, 0), { locale: 'nl' })).to.equal('morgen om 10:00');
-  });
-
-  it('should add the time to "tomorrow" without date suffixes in Japanese', async () => {
-    expect(await text(new Date(2022, 0, 16, 10, 0), { locale: 'ja-JP' })).to.equal('明日 10:00');
-  });
-
   it('should render hours for an earlier time on the same day', async () => {
     vi.setSystemTime(new Date(2022, 0, 15, 23, 0));
 
@@ -61,9 +53,7 @@ describe('sl-relative-time', () => {
   it('should render "yesterday" for a late time on the day before', async () => {
     vi.setSystemTime(new Date(2022, 0, 15, 1, 0));
 
-    expect(await text(new Date(2022, 0, 14, 23, 0), { locale: 'nl' })).to.equal(
-      'gisteren om 23:00'
-    );
+    expect(await text(new Date(2022, 0, 14, 23, 0))).to.equal('yesterday');
   });
 
   it('should render "yesterday"', async () => {

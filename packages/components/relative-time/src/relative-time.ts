@@ -43,30 +43,6 @@ const SYNC_INTERVALS: Partial<Record<Intl.RelativeTimeFormatUnit, number>> = {
   day: HOUR
 };
 
-/**
- * Returns the "glue" between a date and a time, for example " at " in English ("tomorrow at
- * 10:00"). It is the text between the date and the time when they are formatted together, so
- * suffixes that belong to the date (like 日 in Japanese) are not part of it.
- */
-export const getDateTimeSeparator = (locale?: string): string => {
-  const date = new Date(2000, 0, 2, 10, 0),
-    dateTime = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeStyle: 'short' }).format(
-      date
-    ),
-    dateOnly = new Intl.DateTimeFormat(locale, { dateStyle: 'long' }).format(date),
-    timeOnly = new Intl.DateTimeFormat(locale, { timeStyle: 'short' }).format(date);
-
-  if (
-    dateTime.startsWith(dateOnly) &&
-    dateTime.endsWith(timeOnly) &&
-    dateTime.length >= dateOnly.length + timeOnly.length
-  ) {
-    return dateTime.slice(dateOnly.length, dateTime.length - timeOnly.length);
-  }
-
-  return ' ';
-};
-
 /** Returns the number of calendar days from today to the given date, in local time. */
 const getCalendarDays = (date: Date, now: Date): number => {
   const start = new Date(now.getFullYear(), now.getMonth(), now.getDate()),
@@ -77,9 +53,9 @@ const getCalendarDays = (date: Date, now: Date): number => {
 };
 
 /**
- * Shows how long ago, or how far in the future, a date is: "3 minutes ago", "yesterday at 10:00",
- * "in 2 weeks". It uses `Intl.RelativeTimeFormat`, so the text follows the locale of the document
- * (or the `locale` property).
+ * Shows how long ago, or how far in the future, a date is: "3 minutes ago", "yesterday", "in 2
+ * weeks". It uses `Intl.RelativeTimeFormat`, so the text follows the locale of the document (or the
+ * `locale` property).
  *
  * ```html
  * <sl-relative-time date="2026-11-25T10:00:00" sync></sl-relative-time>
@@ -206,20 +182,9 @@ export class RelativeTime extends LocaleMixin(LitElement) {
       this.#scheduleSync(SYNC_INTERVALS[unit] ?? DAY);
     }
 
-    return html`<time datetime=${date.toISOString()}>${this.#format(amount, unit, date)}</time>`;
-  }
+    const text = this.#formatter.format(amount, unit);
 
-  #format(value: number, unit: Intl.RelativeTimeFormatUnit, date: Date): string {
-    const text = this.#formatter!.format(value, unit);
-
-    // For "yesterday" and "tomorrow", add the time, unless it is midnight
-    if (Math.abs(value) === 1 && unit === 'day' && (date.getHours() || date.getMinutes())) {
-      const time = new Intl.DateTimeFormat(this.locale, { timeStyle: 'short' }).format(date);
-
-      return `${text}${getDateTimeSeparator(this.locale)}${time}`;
-    }
-
-    return text;
+    return html`<time datetime=${date.toISOString()}>${text}</time>`;
   }
 
   /**

@@ -1,5 +1,3 @@
-import { dispatchModalToggle } from '@sl-design-system/shared';
-
 let patched = false;
 
 /**
@@ -19,7 +17,13 @@ export const patchModalDialogs = (): void => {
 
   HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
     showModal.call(this);
-    dispatchModalToggle(this, this, true);
+    this.dispatchEvent(
+      new CustomEvent('sl-modal-toggle', {
+        bubbles: true,
+        composed: true,
+        detail: { dialog: this, open: true }
+      })
+    );
   };
 
   HTMLDialogElement.prototype.close = function (this: HTMLDialogElement, returnValue?: string) {
@@ -28,7 +32,13 @@ export const patchModalDialogs = (): void => {
     close.call(this, returnValue);
 
     if (wasOpen) {
-      dispatchModalToggle(this, this, false);
+      this.dispatchEvent(
+        new CustomEvent('sl-modal-toggle', {
+          bubbles: true,
+          composed: true,
+          detail: { dialog: this, open: false }
+        })
+      );
     }
   };
 };

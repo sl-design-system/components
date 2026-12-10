@@ -8,7 +8,6 @@ import { Button } from '@sl-design-system/button';
 import { Icon } from '@sl-design-system/icon';
 import { type EventEmitter, event, positionPopover } from '@sl-design-system/shared';
 import { cssState } from '@sl-design-system/shared/decorators/css-state.js';
-import { type SlModalToggleEvent } from '@sl-design-system/shared/events.js';
 import { ElementInternalsMixin } from '@sl-design-system/shared/mixins/element-internals.js';
 import {
   type CSSResultGroup,
@@ -20,6 +19,7 @@ import {
 } from 'lit';
 import { property, query, state } from 'lit/decorators.js';
 import { registerFallbackIcons } from './icons.js';
+import { dispatchDialogToggle } from './modal.js';
 import styles from './notification-button.css' with { type: 'css' };
 import { NotificationManager } from './notification-manager.js';
 import { Notification, type NotificationStore } from './notification-store.js';
@@ -127,9 +127,6 @@ export class NotificationButton extends ScopedElementsMixin(ElementInternalsMixi
 
   /** @internal Emits when the manager has opened. */
   @event({ name: 'sl-open' }) openEvent!: EventEmitter<SlOpenEvent>;
-
-  /** @internal Emits when the modal dialog opens or closes, so the notification stack can follow it. */
-  @event({ name: 'sl-modal-toggle' }) modalToggleEvent!: EventEmitter<SlModalToggleEvent>;
 
   /** The number of unread notifications; read-only. */
   @state() count = 0;
@@ -302,7 +299,7 @@ export class NotificationButton extends ScopedElementsMixin(ElementInternalsMixi
     } else {
       dialog.removeAttribute('popover');
       dialog.showModal();
-      this.modalToggleEvent.emit({ dialog: dialog, open: true });
+      dispatchDialogToggle(this, dialog, true);
     }
 
     this.#watchMedia();
@@ -400,7 +397,7 @@ export class NotificationButton extends ScopedElementsMixin(ElementInternalsMixi
 
   #onClose(): void {
     if (this.dialog) {
-      this.modalToggleEvent.emit({ dialog: this.dialog, open: false });
+      dispatchDialogToggle(this, this.dialog, false);
     }
 
     this.#closed();

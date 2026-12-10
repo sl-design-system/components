@@ -2,7 +2,12 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "composite": true,
-    "rootDir": "."
+    "rootDir": "../.."
   },
-  "include": ["../../vite-env.d.ts", "**/*.ts"]
+  "include": [
+    "../../vite-env.d.ts",
+    "../../.storybook/preview.ts",
+    "../../.storybook/themes.ts",
+    "**/*.ts"
+  ]
 }

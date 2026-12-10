@@ -1,11 +1,10 @@
-import { type Meta, type StoryObj } from '@storybook/web-components-vite';
 import { html } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import './register.js';
+import preview from '../../../../.storybook/preview.js';
 import { type RelativeTime } from './relative-time.js';
 
 type Props = Pick<RelativeTime, 'format' | 'locale' | 'numeric' | 'sync'> & { date: number };
-type Story = StoryObj<Props>;
 
 const locales = ['de', 'en-GB', 'es', 'fi', 'fr', 'it', 'nl', 'nl-BE', 'no', 'pl', 'sv'];
 
@@ -13,7 +12,7 @@ const MINUTE = 60_000,
   HOUR = 60 * MINUTE,
   DAY = 24 * HOUR;
 
-export default {
+const meta = preview.type<{ args: Props }>().meta({
   title: 'Utilities/Relative time',
   args: {
     date: Date.now() - 5 * MINUTE,
@@ -44,11 +43,11 @@ export default {
       locale=${ifDefined(locale)}
       numeric=${ifDefined(numeric)}></sl-relative-time>
   `
-} satisfies Meta<Props>;
+});
 
-export const Basic: Story = {};
+export const Basic = meta.story();
 
-export const All: Story = {
+export const All = meta.story({
   render: ({ format, locale, numeric }) => {
     const now = Date.now(),
       examples: Array<[string, number]> = [
@@ -98,4 +97,4 @@ export const All: Story = {
       </dl>
     `;
   }
-};
+});

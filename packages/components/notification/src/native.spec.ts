@@ -48,7 +48,9 @@ const fakeCapacitor = ({
 };
 
 /** The notification passed to `schedule()`. */
-const scheduled = (plugin: FakePlugin): { body: string; id: number; title: string } =>
+const scheduled = (
+  plugin: FakePlugin
+): Parameters<Plugin['schedule']>[0]['notifications'][number] =>
   plugin.schedule.firstCall.args[0].notifications[0];
 
 /** Lets the permission check resolve. */
@@ -102,6 +104,53 @@ describe('native notifications', () => {
     expect(notification.active).to.be.false;
     expect(notification.read).to.be.false;
     expect(store.all).to.deep.equal([notification]);
+
+    await settle();
+
+    expect(await notification.closed).to.equal('api');
+    expect(notification.active).to.be.false;
+  });
+
+  it('should show the notification in the app when scheduling fails', async () => {
+    const plugin = fakeCapacitor();
+    plugin.schedule.rejects(new Error('Not allowed'));
+    isNativeAvailable();
+    await settle();
+
+    const notification = store.add({ label: 'Saved' });
+
+    expect(notification.active).to.be.false;
+
+    await settle();
+
+    expect(notification.active).to.be.true;
+    expect(store.active).to.deep.equal([notification]);
+  });
+
+  it('should check the permission again when the app becomes visible', async () => {
+    const plugin = fakeCapacitor();
+    isNativeAvailable();
+    await settle();
+
+    // Turned off in the system settings while the app was in the background
+    plugin.checkPermissions.resolves({ display: 'denied' });
+    document.dispatchEvent(new Event('visibilitychange'));
+    await settle();
+
+    const notification = store.add({ label: 'Saved' });
+
+    expect(plugin.schedule).not.to.have.been.called;
+    expect(notification.active).to.be.true;
+  });
+
+  it('should store the link of the action with the native notification', async () => {
+    const plugin = fakeCapacitor();
+    isNativeAvailable();
+    await settle();
+
+    store.add({ label: 'Report ready', action: { label: 'View', href: '#report' } });
+
+    expect(scheduled(plugin).extra).to.deep.equal({ href: '#report' });
   });
 
   it('should show the notification in the app while asking for permission', async () => {
@@ -160,5 +209,47 @@ describe('native notifications', () => {
 
     expect(handler).to.have.been.calledOnceWith(notification);
     expect(notification.read).to.be.true;
+
+    onActionPerformed({ notification: { id } });
+
+    expect(handler).to.have.been.calledOnce;
+  });
+
+  it('should not run the action once the notification is no longer in the history', async () => {
+    const plugin = fakeCapacitor();
+    isNativeAvailable();
+    await settle();
+
+    const handler = stub();
+    store.add({ label: 'Note archived', action: { label: 'Undo', handler } });
+    const { id } = scheduled(plugin);
+
+    store.clear();
+    store.add({ label: 'Saved' });
+
+    const [, onActionPerformed] = plugin.addListener.firstCall.args;
+    onActionPerformed({ notification: { id } });
+
+    expect(handler).not.to.have.been.called;
+  });
+
+  it('should follow the stored link when the app was restarted', async () => {
+    const plugin = fakeCapacitor();
+    isNativeAvailable();
+    await settle();
+
+    const click = stub(HTMLAnchorElement.prototype, 'click');
+
+    try {
+      const [, onActionPerformed] = plugin.addListener.firstCall.args;
+      onActionPerformed({ notification: { id: 42, extra: { href: '#report' } } });
+
+      expect(click).to.have.been.calledOnce;
+      expect((click.firstCall.thisValue as HTMLAnchorElement).getAttribute('href')).to.equal(
+        '#report'
+      );
+    } finally {
+      click.restore();
+    }
   });
 });

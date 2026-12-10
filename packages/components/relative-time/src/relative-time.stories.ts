@@ -80,6 +80,11 @@ export const All = meta.story({
         }
       </style>
       <p>The date that is passed in, and how it is shown.</p>
+      <p>
+        Outside of development, Storybook fixes the current date to 1 June 2025, 00:00 UTC, so
+        screenshots stay the same. The examples are relative to that date, not to the actual time:
+        "now" is ${new Date(now).toLocaleString(locale)}.
+      </p>
       <dl>
         ${examples.map(
           ([label, date]) => html`

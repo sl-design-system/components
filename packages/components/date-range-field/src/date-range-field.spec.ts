@@ -127,13 +127,17 @@ describe('sl-date-range-field', () => {
     await button.click();
 
     const calendar = field.renderRoot.querySelector<Calendar>('sl-calendar')!;
+
     await expect.poll(() => calendar.visibleMonthCount).toBe(2);
+
     await userEvent.click(dayButton(calendar, 20));
+
     expect(field.value).to.be.undefined;
     expect(announcement(field, 'picker')).to.contain('Select second date');
     expect(globalAnnouncer.renderRoot.textContent?.trim()).to.be.empty;
 
     await userEvent.click(dayButton(calendar, 14));
+
     await expect.element(button).toHaveAttribute('aria-expanded', 'false');
 
     expect(field.formValue).to.equal('2026-03-14/2026-03-20');
@@ -153,19 +157,25 @@ describe('sl-date-range-field', () => {
     await button.click();
 
     const calendar = field.renderRoot.querySelector<Calendar>('sl-calendar')!;
+
     await expect.poll(() => dayButton(calendar, 14)).toBeTruthy();
+
     visibleMonths(calendar)[0].focus(month);
     await userEvent.keyboard('{Enter}');
+
     expect(calendar.rangeStart).to.equalDate(month);
 
     await userEvent.keyboard('{ArrowRight}');
+
     await expect.poll(() => dayButton(calendar, 15)?.part.contains('range-preview')).toBe(true);
 
     await userEvent.keyboard('{Escape}');
+
     expect(calendar.rangeStart).to.be.undefined;
     await expect.element(button).toHaveAttribute('aria-expanded', 'true');
 
     await userEvent.keyboard('{Escape}');
+
     await expect.element(button).toHaveAttribute('aria-expanded', 'false');
     expect(button.element().matches(':focus')).to.be.true;
     expect(field.value).to.be.undefined;
@@ -179,6 +189,7 @@ describe('sl-date-range-field', () => {
     await page.getByRole('button', { name: 'Select date range' }).click();
 
     const calendar = field.renderRoot.querySelector<Calendar>('sl-calendar')!;
+
     await expect.poll(() => dayButton(calendar, 14)?.disabled).toBe(true);
     await expect.element(page.getByRole('button', { name: /Next month/ })).toBeEnabled();
   });
@@ -195,9 +206,12 @@ describe('sl-date-range-field', () => {
     await button.click();
 
     const calendar = field.renderRoot.querySelector<Calendar>('sl-calendar')!;
+
     await expect.poll(() => dayButton(calendar, 14)).toBeTruthy();
+
     await userEvent.click(dayButton(calendar, 14));
     await userEvent.hover(dayButton(calendar, 20));
+
     expect(dayButton(calendar, 20).part.contains('range-preview')).to.be.true;
 
     (page.getByRole('button', { name: 'Confirm' }).element() as HTMLElement).focus();
@@ -215,7 +229,9 @@ describe('sl-date-range-field', () => {
 
     await button.click();
     const dialog = field.renderRoot.querySelector('dialog')!;
+
     await expect.poll(() => dialog.matches(':modal')).toBe(true);
+
     const { left, top } = dialog.getBoundingClientRect();
     dialog.dispatchEvent(
       new MouseEvent('click', { clientX: left - 1, clientY: top, bubbles: true })
@@ -239,16 +255,19 @@ describe('sl-date-range-field', () => {
       outside = wrapper.querySelector('button')!;
 
     await button.click();
+
     await expect
       .poll(() => field.renderRoot.querySelector('sl-calendar')?.matches(':focus-within'))
       .toBe(true);
 
     start.focus();
     outside.focus();
+
     expect(field.calendar?.matches(':focus-within')).to.be.true;
 
     for (let i = 0; i < 6; i++) {
       await userEvent.tab();
+
       expect(start.matches(':focus')).to.be.false;
       expect(button.element().matches(':focus')).to.be.false;
       expect(outside.matches(':focus')).to.be.false;
@@ -266,7 +285,9 @@ describe('sl-date-range-field', () => {
     await button.click();
 
     const calendar = field.renderRoot.querySelector<Calendar>('sl-calendar')!;
+
     await expect.poll(() => dayButton(calendar, 14)).toBeTruthy();
+
     visibleMonths(calendar)[0].focus(month);
     await userEvent.keyboard('{Enter}{ArrowRight}{Enter}');
 
@@ -329,6 +350,7 @@ describe('sl-date-range-field', () => {
 
     (await firstSegment(field, 'start')).focus();
     await userEvent.keyboard('{Control>}a{/Control}');
+
     await expect.poll(() => editor(field, 'start').selectAll).toBe(true);
 
     await userEvent.tab();
@@ -350,9 +372,13 @@ describe('sl-date-range-field', () => {
     await button.click();
 
     const calendar = field.renderRoot.querySelector<Calendar>('sl-calendar')!;
+
     await expect.poll(() => dayButton(calendar, 14)).toBeTruthy();
+
     await userEvent.click(dayButton(calendar, 14));
+
     expect(announcement(field, 'picker')).to.contain('Select second date');
+
     await userEvent.click(dayButton(calendar, 20));
 
     await expect.element(button).toHaveAttribute('aria-expanded', 'true');
@@ -405,9 +431,11 @@ describe('sl-date-range-field', () => {
     expect(calendar.range?.[1]).to.equalDate(new Date(2026, 2, 5));
 
     await button.click();
+
     await expect.poll(() => calendar.matches(':focus-within')).toBe(true);
 
     (button.element() as HTMLElement).focus();
+
     expect(calendar.matches(':focus-within')).to.be.true;
     await expect.element(button).toHaveAttribute('aria-expanded', 'true');
 
@@ -428,16 +456,22 @@ describe('sl-date-range-field', () => {
       button = pickerButton();
 
     await button.click();
+
     await expect.poll(() => calendar.matches(':focus-within')).toBe(true);
+
     await userEvent.click(dayButton(calendar, 14));
+
     expect(calendar.rangeStart).to.equalDate(month);
 
     await page.getByRole('button', { name: 'Confirm' }).click();
+
     await expect.element(button).toHaveAttribute('aria-expanded', 'false');
     expect(field.value).to.be.undefined;
 
     await button.click();
+
     await expect.poll(() => calendar.matches(':focus-within')).toBe(true);
+
     await userEvent.click(dayButton(calendar, 20));
 
     expect(calendar.range).to.be.undefined;
@@ -502,7 +536,9 @@ describe('sl-date-range-field', () => {
 
     field.addEventListener('sl-change', change);
     await button.click();
+
     await expect.poll(() => calendar.matches(':focus-within')).toBe(true);
+
     await userEvent.click(dayButton(calendar, 14));
     await userEvent.click(dayButton(calendar, 20));
     await page.getByRole('button', { name: 'Confirm' }).click();
@@ -515,7 +551,9 @@ describe('sl-date-range-field', () => {
     // Without confirmation the calendar reports the range right away, which is ignored as well.
     field.requireConfirmation = false;
     await button.click();
+
     await expect.poll(() => calendar.matches(':focus-within')).toBe(true);
+
     await userEvent.click(dayButton(calendar, 14));
     await userEvent.click(dayButton(calendar, 20));
 

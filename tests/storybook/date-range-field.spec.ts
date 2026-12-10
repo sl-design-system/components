@@ -30,6 +30,7 @@ test('announces that Next 7 days needs confirmation while the picker stays open'
   );
 
   await picker.getByRole('button', { name: 'Confirm', exact: true }).press('Enter');
+
   await expect(picker).toBeHidden();
   await expect(
     page.locator('sl-date-range-field #range-announcer [aria-live="polite"]')
@@ -44,6 +45,7 @@ test('switches date segment labels and empty values back to English', async ({ p
   async function expectSegments(groupNames: string[], segmentNames: string[], empty: string) {
     for (const groupName of groupNames) {
       const group = preview.getByRole('group', { name: groupName, exact: true });
+
       await expect(group.getByRole('spinbutton')).toHaveCount(3);
 
       for (const name of segmentNames) {
@@ -63,9 +65,11 @@ test('switches date segment labels and empty values back to English', async ({ p
   await expectSegments(['Start date', 'End date'], ['Day', 'Month', 'Year'], 'Empty');
 
   await switchLocale('English (UK)', 'Polski');
+
   await expectSegments(['Data początkowa', 'Data końcowa'], ['Dzień', 'Miesiąc', 'Rok'], 'Puste');
 
   await switchLocale('Polski', 'English (UK)');
+
   await expect(preview.locator('html')).toHaveAttribute('lang', 'en-GB');
   await expectSegments(['Start date', 'End date'], ['Day', 'Month', 'Year'], 'Empty');
 });
@@ -87,7 +91,9 @@ test('shows the full outside focus ring on calendar navigation', async ({ page }
     }
 
     const arrows = picker.getByRole('button', { name: navigation });
+
     await expect(arrows).toHaveCount(2);
+
     await page.keyboard.press('Tab');
 
     for (const arrow of await arrows.all()) {

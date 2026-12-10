@@ -91,7 +91,7 @@ describe('sl-date-input', () => {
     });
 
     it('should not emit form control events', async () => {
-      const onEvent = vi.fn(),
+      const onEvent = vi.fn<(event: Event) => void>(),
         wrapper = await fixture(html`<div></div>`);
 
       ['sl-form-control', 'sl-update-state', 'sl-update-validity', 'sl-validate'].forEach(name =>
@@ -143,8 +143,8 @@ describe('sl-date-input', () => {
     });
 
     it('should not emit events when the value is set from the outside', async () => {
-      const onChange = vi.fn(),
-        onInput = vi.fn();
+      const onChange = vi.fn<(event: CustomEvent<Date | undefined>) => void>(),
+        onInput = vi.fn<(event: SlDateInputEvent) => void>();
 
       el.addEventListener('sl-change', onChange);
       el.addEventListener('sl-date-input', onInput);
@@ -164,8 +164,8 @@ describe('sl-date-input', () => {
     beforeEach(async () => {
       el = await fixture(html`<sl-date-input></sl-date-input>`);
 
-      onChange = vi.fn();
-      onInput = vi.fn();
+      onChange = vi.fn<(event: CustomEvent<Date | undefined>) => void>();
+      onInput = vi.fn<(event: SlDateInputEvent) => void>();
       el.addEventListener('sl-change', onChange);
       el.addEventListener('sl-date-input', onInput);
 
@@ -428,7 +428,7 @@ describe('sl-date-input', () => {
 
       segments(el)[0].focus();
       await userEvent.keyboard('{Control>}a{/Control}');
-      await expect.poll(() => el.shadowRoot?.activeElement?.matches('.select-all')).toBe(true);
+      await vi.waitUntil(() => el.shadowRoot?.activeElement?.matches('.select-all'));
     });
 
     it('should show the whole date as one selection', () => {

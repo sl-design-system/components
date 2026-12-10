@@ -868,6 +868,7 @@ describe('sl-calendar', () => {
 
       monthView.focus(start);
       await userEvent.keyboard('{Enter}{ArrowRight}');
+
       expect(selectDay.rangePreview).to.equalDate(new Date(2023, 2, 18));
 
       await userEvent.hover(getDayButton(hovered)!);
@@ -881,6 +882,7 @@ describe('sl-calendar', () => {
 
       monthView.focus(start);
       await userEvent.keyboard('{Enter}{ArrowRight}');
+
       expect(selectDay.rangePreview).to.equalDate(previewed);
 
       getDayButton(previewed)!.blur();
@@ -895,6 +897,7 @@ describe('sl-calendar', () => {
 
       await userEvent.click(getDayButton(start)!);
       await userEvent.hover(getDayButton(hovered)!);
+
       expect(selectDay.rangePreview).to.equalDate(hovered);
 
       getDayButton(start)!.blur();

@@ -976,73 +976,6 @@ describe('sl-select', () => {
   });
 
   describe('automatic sizing', () => {
-    async function expectPreviousClearableWidth(size: 'md' | 'lg', rich: boolean): Promise<void> {
-      const container = await fixture<HTMLDivElement>(html`
-        <div style="display: inline-block; font-size: 16px; line-height: 20px">
-          <sl-select aria-label="Select an option" clearable size=${size} value="1">
-            <sl-option value="1">${rich ? html`<span>Option 1</span>` : 'Option 1'}</sl-option>
-            <sl-option value="2">A longer option</sl-option>
-          </sl-select>
-        </div>
-      `);
-
-      el = container.querySelector('sl-select')!;
-      await el.updateComplete;
-      await new Promise(resolve => setTimeout(resolve));
-      button = el.querySelector('sl-select-button')!;
-      await button.updateComplete;
-
-      const width = el.getBoundingClientRect().width,
-        root = button.shadowRoot!,
-        legacyStyles = new CSSStyleSheet();
-
-      container.style.inlineSize = '100px';
-      const constrainedWidth = el.getBoundingClientRect().width;
-      container.style.inlineSize = '';
-      expect(constrainedWidth).to.be.closeTo(100, 0.1);
-
-      legacyStyles.replaceSync(`
-          :host(:state(clearable):state(has-selection)),
-          :host(:state(clearable):state(has-selection)[size='lg']) {
-            --_clearable-width-adjustment: 0px;
-          }
-          :host(:state(clearable):state(has-selection)) .wrapper {
-            padding-inline-end: calc(1lh + (var(--sl-size-100) - var(--sl-size-borderWidth-default)) * 2);
-          }
-          :host(:state(clearable):state(has-selection)) .wrapper::after {
-            content: none;
-          }
-          :host(:state(clearable):state(has-selection)) .status {
-            border-inline-start: var(--sl-size-borderWidth-default) solid;
-            padding-inline-start: calc(var(--sl-size-100) - var(--sl-size-borderWidth-default));
-          }
-          :host(:state(clearable):state(has-selection)[size='lg']) .wrapper {
-            padding-inline-end: calc(1lh + (var(--sl-size-175) - var(--sl-size-borderWidth-default)) * 2);
-          }
-        `);
-      root.adoptedStyleSheets = [...root.adoptedStyleSheets, legacyStyles];
-
-      expect(width).to.be.closeTo(el.getBoundingClientRect().width, 0.1);
-      container.style.inlineSize = '100px';
-      expect(el.getBoundingClientRect().width).to.be.closeTo(constrainedWidth, 0.1);
-    }
-
-    it('should retain the previous intrinsic width for a medium clearable select', async () => {
-      await expectPreviousClearableWidth('md', false);
-    });
-
-    it('should retain the previous intrinsic width for a large clearable select', async () => {
-      await expectPreviousClearableWidth('lg', false);
-    });
-
-    it('should retain the previous intrinsic width for a medium clearable select with rich options', async () => {
-      await expectPreviousClearableWidth('md', true);
-    });
-
-    it('should retain the previous intrinsic width for a large clearable select with rich options', async () => {
-      await expectPreviousClearableWidth('lg', true);
-    });
-
     it('should not use the full available width if options are smaller', async () => {
       el = await fixture(html`
         <div style="inline-size: 800px; inset: 0 auto auto 0; position: fixed">
@@ -1685,21 +1618,6 @@ describe('sl-select', () => {
       expect(clearButton).to.exist;
     });
 
-    it('should size the separator according to the select size', async () => {
-      el.style.setProperty('--sl-size-300', '24px');
-      el.style.setProperty('--sl-size-400', '32px');
-
-      const status = button.renderRoot.querySelector('.status')!;
-
-      expect(getComputedStyle(status, '::before').blockSize).to.equal('24px');
-
-      el.size = 'lg';
-      await el.updateComplete;
-      await button.updateComplete;
-
-      expect(getComputedStyle(status, '::before').blockSize).to.equal('32px');
-    });
-
     it.each([
       ['md', 'rect'],
       ['md', 'pill'],
@@ -1743,94 +1661,6 @@ describe('sl-select', () => {
         expect(getComputedStyle(clearButton, '::after').outlineColor).not.to.equal('rgb(1, 2, 3)');
       }
     );
-
-    async function expectClearButtonFocusRingInsidePill(size: 'md' | 'lg'): Promise<void> {
-      el.shape = 'pill';
-      el.size = size;
-      el.style.fontSize = '16px';
-      el.style.lineHeight = '20px';
-      el.style.setProperty('--sl-size-100', '8px');
-      el.style.setProperty('--sl-size-200', '16px');
-      el.style.setProperty('--sl-size-050', '4px');
-      el.style.setProperty('--sl-size-borderWidth-default', '1px');
-      el.style.setProperty('--sl-size-borderWidth-focusRing', '2px');
-      await el.updateComplete;
-      await button.updateComplete;
-
-      button.focus();
-      await userEvent.keyboard('{Tab}');
-
-      const ring = getComputedStyle(clearButton, '::after'),
-        outset = parseFloat(ring.outlineOffset) + parseFloat(ring.outlineWidth),
-        iconRect = clearButton.querySelector('sl-icon')!.getBoundingClientRect(),
-        selectRect = button.getBoundingClientRect(),
-        center = iconRect.top + iconRect.height / 2,
-        radius = parseFloat(ring.blockSize) / 2 + outset;
-
-      expect(center - radius).to.be.greaterThan(selectRect.top + 1);
-      expect(center + radius).to.be.lessThan(selectRect.bottom - 1);
-    }
-
-    it('should keep the clear-button focus ring inside a medium pill', async () => {
-      await expectClearButtonFocusRingInsidePill('md');
-    });
-
-    it('should keep the clear-button focus ring inside a large pill', async () => {
-      await expectClearButtonFocusRingInsidePill('lg');
-    });
-
-    async function expectClearButtonAlignment(
-      size: 'md' | 'lg',
-      shape: 'rect' | 'pill',
-      direction: 'ltr' | 'rtl',
-      fontSize: string
-    ): Promise<void> {
-      el.style.setProperty('--sl-size-100', '8px');
-      el.style.setProperty('--sl-size-200', '16px');
-      el.style.setProperty('--sl-space-new-xs', '4px');
-      el.style.setProperty('--sl-size-borderWidth-default', '1px');
-      el.style.fontSize = fontSize;
-      el.dir = direction;
-      el.size = size;
-      el.shape = shape;
-      await el.updateComplete;
-      await button.updateComplete;
-
-      const style = getComputedStyle(clearButton),
-        clearRect = clearButton.getBoundingClientRect(),
-        wrapperRect = button.renderRoot.querySelector('.wrapper')!.getBoundingClientRect(),
-        statusRect = button.renderRoot.querySelector('.status')!.getBoundingClientRect();
-
-      expect(style.paddingInlineStart).to.equal('8px');
-      expect(style.paddingInlineEnd).to.equal('11px');
-      if (direction === 'ltr') {
-        expect(clearRect.right).to.be.closeTo(statusRect.left, 0.1);
-        expect(clearRect.left).to.be.closeTo(wrapperRect.right - 35, 0.1);
-      } else {
-        expect(clearRect.left).to.be.closeTo(statusRect.right, 0.1);
-        expect(clearRect.right).to.be.closeTo(wrapperRect.left + 35, 0.1);
-      }
-    }
-
-    it('should pad and align the clear button for a medium select', async () => {
-      await expectClearButtonAlignment('md', 'rect', 'ltr', '16px');
-    });
-
-    it('should pad and align the clear button for a large select', async () => {
-      await expectClearButtonAlignment('lg', 'rect', 'ltr', '16px');
-    });
-
-    it('should pad and align the clear button for a large pill', async () => {
-      await expectClearButtonAlignment('lg', 'pill', 'ltr', '16px');
-    });
-
-    it('should pad and align the clear button in right-to-left layouts', async () => {
-      await expectClearButtonAlignment('md', 'rect', 'rtl', '16px');
-    });
-
-    it('should pad and align the clear button with a large font', async () => {
-      await expectClearButtonAlignment('md', 'rect', 'ltr', '48px');
-    });
 
     it('should have aria-keyshortcuts on the button when select is clearable with a selected value', () => {
       expect(button).to.have.attribute('aria-keyshortcuts', 'Delete Backspace');

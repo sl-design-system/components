@@ -12,6 +12,7 @@
     "@sl-design-system/example-data",
     "@sl-design-system/lit-examples",
     "@sl-design-system/scripts",
-    "@sl-design-system/website"
+    "@sl-design-system/website",
+    "@sl-design-system/website-v2"
   ]
 }

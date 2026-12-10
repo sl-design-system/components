@@ -1,0 +1,41 @@
+{% extends './docs.njk' %}
+{#
+  A component page. The component is found in the custom elements manifest by its tag name: the
+  `tagName` front matter, else `sl-` plus the file name. A component whose main element isn't in the
+  manifest (such as `<sl-grid>`) sets `componentPackage` and `tagName` instead, and its metadata
+  comes from the package.json.
+#}
+{% if componentPackage %}
+{% set component = getComponentPackage(componentPackage) %}
+{% set elementName = tagName %}
+{% else %}
+{% set component = getComponent(tagName or 'sl-' + page.fileSlug) %}
+{% set elementName = component.tagName %}
+{% endif %}
+
+{% set resources = [
+  { id: 'api', label: 'API reference', icon: 'far-code', href: '/api-reference/' + component.tagName } if component.tagName,
+  { id: 'changelog', label: 'Changelog', icon: 'far-file-lines', href: component.repositoryUrl + '/blob/main/' + component.repositoryDirectory + '/CHANGELOG.md' },
+  { id: 'figma', label: 'Figma', icon: 'fab-figma', href: figma } if figma,
+  { id: 'storybook', label: 'Storybook', icon: 'fab-storybook', href: 'https://storybook.sanomalearning.design/?path=/story/' + storybook } if storybook,
+  { id: 'github', label: 'GitHub', icon: 'fab-github', href: component.repositoryUrl + '/blob/main/' + component.repositoryDirectory }
+] | select %}
+
+{% block header %}
+{% set heading = title %}
+{% include 'component-header.njk' %}
+{% endblock %}
+
+{% block beforeContent %}
+{% if component.summary %}
+<p class="summary">{{ component.summary }}</p>
+{% endif %}
+{% endblock %}
+
+{% block afterContent %}
+<h2>Installation</h2>
+<p>Install the component via npm:</p>
+<pre><code class="language-bash">npm add {{ component.packageName }}</code></pre>
+<p>Then import it to register <code>&lt;{{ elementName }}&gt;</code>:</p>
+<pre><code class="language-javascript">import '{{ component.packageName }}/register.js';</code></pre>
+{% endblock %}

@@ -59,6 +59,7 @@ const timeSeparators = new Map<string, string>();
  * A form component that allows the user to pick a time. Uses individual spinbutton inputs per time
  * part for improved accessibility.
  *
+ * @customElement sl-time-field
  * @cssstate has-focus - Set when the time field has focus.
  * @cssstate has-value - Set when the time field has a value.
  * @cssstate placeholder-shown - Set when the time field is empty and has a placeholder.

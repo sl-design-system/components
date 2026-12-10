@@ -26,7 +26,7 @@ let nextUniqueId = 0;
  * property. By default, it will use `ariaLabelledByElements`, but if `type` is set to
  * `description`, it will use `ariaDescribedByElements` instead.
  *
- * @element sl-tooltip
+ * @customElement sl-tooltip
  *
  * @slot - The content of the tooltip.
  *

@@ -54,6 +54,7 @@ export type SlColumnUpdateEvent<T = any> = CustomEvent<{ grid: Grid; column: Gri
 
 let nextHeaderCellId = 0;
 
+/** @customElement sl-grid-column */
 // oxlint-disable-next-line typescript/no-explicit-any
 export class GridColumn<T = any> extends LitElement {
   /** The parent grid. */

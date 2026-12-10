@@ -48,6 +48,7 @@ export interface MessageDialogButton<T = any> {
  * // Dialog has been closed or cancelled at this point
  * ```
  *
+ * @customElement sl-message-dialog
  * @csspart dialog - The dialog element
  */
 @localized()

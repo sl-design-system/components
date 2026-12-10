@@ -30,7 +30,9 @@ let nextUniqueId = 0;
  * </sl-label>
  * ```
  *
- * @slot default - The content to display inside the infotip popover.
+ * @customElement sl-infotip
+ *
+ * @slot - The content to display inside the infotip popover.
  * @slot icon - The icon to display in the button, defaults to `circle-info`.
  *
  * @csspart button - The button element.

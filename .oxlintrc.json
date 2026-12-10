@@ -220,6 +220,17 @@
         "lit-a11y/alt-text": "off",
         "lit-a11y/anchor-is-valid": "off"
       }
+    },
+    {
+      // Plain JavaScript without type information (Eleventy config and client scripts)
+      "files": ["docs/website/**/*.js"],
+      "rules": {
+        "typescript/no-unsafe-argument": "off",
+        "typescript/no-unsafe-assignment": "off",
+        "typescript/no-unsafe-call": "off",
+        "typescript/no-unsafe-member-access": "off",
+        "typescript/no-unsafe-return": "off"
+      }
     }
   ],
   "ignorePatterns": [
@@ -228,6 +239,6 @@
     "**/node_modules/**",
     "**/dist/**",
     "**/vendor/**",
-    "website"
+    "/website/**"
   ]
 }

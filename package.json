@@ -4,7 +4,7 @@
   "private": true,
   "repository": {
     "type": "git",
-    "url": "https://github.com/sl-design-system/components.git"
+    "url": "https://github.com/sl-design-system/components"
   },
   "type": "module",
   "workspaces": [
@@ -25,6 +25,8 @@
     "tools/stylelint-config",
     "tools/theme-selector-plugin",
     "tools/vitest-browser-lit",
+    "docs/components",
+    "docs/website",
     "website"
   ],
   "scripts": {
@@ -171,7 +173,7 @@
       ]
     },
     "dist:angular": {
-      "command": "cem analyze --config cem-angular-wrapper.config.mjs",
+      "command": "custom-elements-manifest analyze --config cem-angular-wrapper.config.mjs",
       "dependencies": [
         "dist:components"
       ]
@@ -215,7 +217,8 @@
     "lint": {
       "dependencies": [
         "lint:components:code",
-        "lint:components:styles"
+        "lint:components:styles",
+        "lint:docs"
       ]
     },
     "lint:components:code": {
@@ -227,6 +230,19 @@
         "tools/eslint-plugin-slds/lib/**/*.js",
         "tsconfig.base.json",
         "vite-env.d.ts"
+      ],
+      "output": []
+    },
+    "lint:docs": {
+      "command": "oxlint docs",
+      "files": [
+        ".oxlintrc.json",
+        "docs/components/**/*.ts",
+        "docs/components/tsconfig.json",
+        "docs/website/**/*.js",
+        "tools/eslint-plugin-slds/lib/**/*.js",
+        "tsconfig.base.json",
+        "vitest.shims.d.ts"
       ],
       "output": []
     },
@@ -322,7 +338,7 @@
     },
     "website": {
       "dependencies": [
-        "./website:build"
+        "./docs/website:build"
       ]
     },
     "website:a11y:test": {
@@ -342,6 +358,7 @@
     "@lit/localize-tools": "^0.8.2",
     "@oddbird/css-anchor-positioning": "0.10.1",
     "@playwright/test": "^1.62.1",
+    "@pwrs/cem": "^0.10.6",
     "@sl-design-system/eslint-plugin-slds": "workspace:^",
     "@storybook/addon-a11y": "^11.0.1",
     "@storybook/addon-docs": "^11.0.1",

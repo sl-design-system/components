@@ -26,6 +26,8 @@ export type SlAnnounceEvent = CustomEvent<{
  * ```html
  * <sl-live-aria></sl-live-aria>
  * ```
+ *
+ * @customElement sl-announcer
  */
 @localized()
 export class Announcer extends LitElement {

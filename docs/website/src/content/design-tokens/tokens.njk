@@ -1,0 +1,274 @@
+---js
+{
+  layout: 'design-tokens',
+  pagination: {
+    data: 'designTokens',
+    size: 1,
+    alias: 'category',
+    addAllPagesToCollections: true
+  },
+  permalink: data => `design-tokens/${data.category.slug}/index.html`,
+  eleventyComputed: {
+    title: data => data.category.title,
+    eleventyNavigation: {
+      key: data => data.category.title,
+      parent: 'Design tokens',
+      order: data => data.category.order,
+      icon: data => data.category.icon
+    }
+  }
+}
+---
+
+{#- The sections of each page are built by src/utils/design-token-pages.js. Previews use the
+    tokens themselves, so they show what the token does in the current theme. -#}
+
+{% macro star(size, solid = true) -%}
+<svg class="tp-star" viewBox="0 0 24 24" aria-hidden="true" style="inline-size: {{ size }}; block-size: {{ size }}">
+  <path d="M12 2.5l2.9 6.2 6.8.8-5 4.7 1.3 6.7L12 17.6l-6 3.3 1.3-6.7-5-4.7 6.8-.8z"
+    {%- if solid %} fill="currentColor"{% else %} fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"{% endif %}/>
+</svg>
+{%- endmacro %}
+
+{% macro preview(token) -%}
+{%- set v = 'var(' + token.cssVariable + ')' -%}
+{%- if token.preview == 'duration' -%}
+  <span class="tp-track"><span class="tp-dot" style="animation-duration: {{ v }}"></span></span>
+{%- elif token.preview == 'easing' -%}
+  <svg class="tp-curve" viewBox="0 0 64 40" aria-hidden="true">
+    <path class="tp-curve-axis" d="M4 36H60"/>
+    <path d="M4 36C21 36 43 4 60 4"/>
+  </svg>
+{%- elif token.preview == 'swatch' -%}
+  <span class="tp-checker"><span class="tp-fill" style="background: {{ v }}"></span></span>
+{%- elif token.preview == 'opacity' -%}
+  <span class="tp-checker"><span class="tp-fill tp-opacity" style="opacity: {{ v }}"></span></span>
+{%- elif token.preview == 'weight' -%}
+  <span class="tp-weight" style="font-weight: {{ v }}">Learn and play</span>
+{%- elif token.preview == 'typeface' -%}
+  <span class="tp-typeface" style="font-family: {{ v }}">Aa</span>
+{%- elif token.preview == 'icon' -%}
+  {{ star(v) }}
+{%- elif token.preview == 'iconSolid' or token.preview == 'iconOutline' -%}
+  <span class="tp-icons">{{ star('24px', token.preview == 'iconSolid') }}</span>
+{%- elif token.preview == 'size' -%}
+  <span class="tp-size" style="inline-size: {{ v }}; block-size: {{ v }}"></span>
+{%- elif token.preview == 'radius' -%}
+  <span class="tp-radius" style="border-radius: {{ v }}"></span>
+{%- elif token.preview == 'borderWidth' -%}
+  <span class="tp-border-width{% if token.value == '0px' %} none{% endif %}" style="border-width: {{ v }}"></span>
+{%- elif token.preview == 'outline' -%}
+  <span class="tp-outline" style="{% if 'Offset' in token.short %}outline-offset: {{ v }}{% else %}outline-width: {{ v }}{% endif %}"></span>
+{%- elif token.preview == 'fontSize' -%}
+  <span class="tp-font-size" style="font-size: {{ v }}">Aa</span>
+{%- elif token.preview == 'lineHeight' -%}
+  <span class="tp-line-height" style="block-size: {{ v }}">Line</span>
+{%- elif token.preview == 'space' -%}
+  <span class="tp-space"><span class="tp-space-block"></span><span class="tp-space-gap" style="inline-size: {{ v }}"></span><span class="tp-space-block"></span></span>
+{%- elif token.preview == 'border' -%}
+  <span class="tp-surface{% if token.surface == 'inverted' %} inverted{% endif %}"><span class="tp-border" style="border-color: {{ v }}"></span></span>
+{%- elif token.preview == 'link' -%}
+  <span class="tp-surface{% if token.surface == 'inverted' %} inverted{% endif %}"><span class="tp-link" style="color: {{ v }}">Link text</span></span>
+{%- elif token.preview == 'blanket' -%}
+  <span class="tp-blanket"><span class="tp-fill" style="background: {{ v }}"></span><span class="tp-dialog"></span></span>
+{%- else -%}
+  <span class="tp-none">—</span>
+{%- endif -%}
+{%- endmacro %}
+
+{% macro value(token) -%}
+<code class="token-value">{{ token.value }}</code>
+{%- endmacro %}
+
+{% macro table(section, items) %}
+<table class="token-table" style="--preview-width: {{ section.previewWidth }}px">
+  <thead>
+    <tr>
+      <th>Preview</th>
+      <th>Token</th>
+      <th>Value</th>
+    </tr>
+  </thead>
+  <tbody>
+    {%- for token in items %}
+    <tr>
+      <td class="token-preview">{{ preview(token) }}</td>
+      <td><code>{{ token.label or token.cssVariable }}</code></td>
+      <td>{{ value(token) }}</td>
+    </tr>
+    {%- endfor %}
+  </tbody>
+</table>
+{% endmacro %}
+
+{% macro cards(items) %}
+<ul class="token-cards">
+  {%- for token in items %}
+  <li class="token-card">
+    <div class="token-card-preview">
+      {%- if token.preview == 'surface' %}
+      <span class="tp-layer-surface{% if token.raised %} raised{% endif %}{% if token.dark %} dark{% endif %}" style="background: var({{ token.cssVariable }})">{{ token.label }}</span>
+      {%- else %}
+      <span class="tp-shadow" style="box-shadow: var({{ token.cssVariable }})"></span>
+      {%- endif %}
+    </div>
+    <div class="token-card-info">
+      <code>{{ token.cssVariable }}</code>
+      {{ value(token) }}
+    </div>
+  </li>
+  {%- endfor %}
+</ul>
+{% endmacro %}
+
+{% macro styles(items) %}
+{%- for style in items %}
+<doc-text-style heading="{{ style.title }}" token-prefix="{{ style.prefix }}">{{ style.specimen }}</doc-text-style>
+{%- endfor %}
+{% endmacro %}
+
+{% macro states(items) %}
+<table class="token-table token-states">
+  <thead>
+    <tr>
+      <th>Variant</th>
+      <th>Idle</th>
+      <th>Hover</th>
+      <th>Active</th>
+    </tr>
+  </thead>
+  <tbody>
+    {%- for row in items %}
+    <tr>
+      <th scope="row">
+        <strong>{{ row.title }}</strong>
+        <span>{{ row.description }}</span>
+      </th>
+      {%- for state in row.states %}
+      <td>
+        <span class="tp-state {{ row.variant }}" title="{{ state.cssVariable }}">
+          <span class="tp-fill" style="opacity: var({{ state.cssVariable }})"></span>
+          <span class="tp-state-label">{{ state.title }}</span>
+        </span>
+        {{ value(state) }}
+      </td>
+      {%- endfor %}
+    </tr>
+    {%- endfor %}
+  </tbody>
+</table>
+{% endmacro %}
+
+{% macro scale(items) %}
+<ul class="token-scale">
+  {%- for token in items %}
+  <li title="{{ token.cssVariable }}">
+    <span class="tp-checker"><span class="tp-fill tp-opacity" style="opacity: var({{ token.cssVariable }})"></span></span>
+    <code>{{ token.step }}</code>
+    <span class="token-value">{{ token.value }}</span>
+  </li>
+  {%- endfor %}
+</ul>
+{% endmacro %}
+
+{% macro pairs(items) %}
+<ul class="token-pairs">
+  {%- for token in items %}
+  <li class="token-pair">
+    <div class="token-pair-preview{% if token.surface == 'inverted' %} inverted{% endif %}">
+      {%- if token.base %}
+      <span class="tp-fill" style="background: var({{ token.base.cssVariable }})"></span>
+      {%- endif %}
+      <span class="tp-fill" style="background: var({{ token.cssVariable }}){% if token.opacityVariable %}; opacity: var({{ token.opacityVariable }}){% endif %}"></span>
+      {%- if token.foreground %}
+      <span class="tp-aa" style="color: var({{ token.foreground.cssVariable }})">Aa</span>
+      {%- endif %}
+      {%- if token.hover %}
+      <span class="token-pair-tag">Hover</span>
+      {%- endif %}
+    </div>
+    <div class="token-pair-row">
+      <span class="token-pair-label">Background</span>
+      <code title="{{ token.cssVariable }}">{{ token.label }}</code>
+      <span class="token-value"><span class="tp-mini-swatch" style="background: var({{ token.cssVariable }})"></span>{{ token.value }}</span>
+    </div>
+    <div class="token-pair-row">
+      {%- if token.foreground %}
+      <span class="token-pair-label">Text</span>
+      <code title="{{ token.foreground.cssVariable }}">{{ token.foreground.label }}</code>
+      <span class="token-value"><span class="tp-mini-swatch" style="background: var({{ token.foreground.cssVariable }})"></span>{{ token.foreground.value }}</span>
+      {%- endif %}
+    </div>
+    <div class="token-pair-contrast">
+      {%- if token.contrast %}
+      Contrast {{ token.contrast.ratio }}:1
+      <span class="token-badge {{ token.contrast.level }}">{{ token.contrast.label }}</span>
+      {%- endif %}
+    </div>
+  </li>
+  {%- endfor %}
+</ul>
+{% endmacro %}
+
+{% macro foregrounds(items) %}
+<ul class="token-pairs">
+  {%- for token in items %}
+  <li class="token-pair foreground">
+    <div class="token-pair-preview{% if token.surface == 'inverted' %} inverted{% endif %}">
+      <span class="tp-aa" style="color: var({{ token.cssVariable }})">Aa</span>
+    </div>
+    <div class="token-pair-row">
+      <code title="{{ token.cssVariable }}">{{ token.label }}</code>
+      {{ value(token) }}
+    </div>
+  </li>
+  {%- endfor %}
+</ul>
+{% endmacro %}
+
+{% macro palette(ramps) %}
+<div class="token-palette">
+  {%- for ramp in ramps %}
+  <div class="token-ramp">
+    <span class="token-ramp-label" id="ramp-{{ ramp.title | slugify }}">{{ ramp.title }}</span>
+    <ul aria-labelledby="ramp-{{ ramp.title | slugify }}">
+      {%- for token in ramp.items %}
+      <li title="{{ token.cssVariable }}">
+        <span class="tp-ramp-swatch" style="background: var({{ token.cssVariable }})"></span>
+        <code>{{ token.step }}</code>
+        <span class="token-value">{{ token.value }}</span>
+      </li>
+      {%- endfor %}
+    </ul>
+  </div>
+  {%- endfor %}
+</div>
+{% endmacro %}
+
+{% macro body(section, items) %}
+{%- if section.layout == 'cards' -%}{{ cards(items) }}
+{%- elif section.layout == 'styles' -%}{{ styles(items) }}
+{%- elif section.layout == 'states' -%}{{ states(items) }}
+{%- elif section.layout == 'scale' -%}{{ scale(items) }}
+{%- elif section.layout == 'pairs' -%}{{ pairs(items) }}
+{%- elif section.layout == 'foregrounds' -%}{{ foregrounds(items) }}
+{%- else -%}{{ table(section, items) }}
+{%- endif -%}
+{% endmacro %}
+
+<p class="token-page-intro">{{ category.page.intro }}</p>
+
+{% for section in category.page.sections %}
+<h2 id="{{ section.title | slugify }}">{{ section.title }}</h2>
+{% if section.description %}<p class="token-section-description">{{ section.description | safe }}</p>{% endif %}
+{% if section.layout == 'palette' %}
+{{ palette(section.groups) }}
+{% elif section.groups %}
+{% for group in section.groups %}
+<h3 id="{{ section.title | slugify }}-{{ group.title | slugify }}">{{ group.title }}</h3>
+{{ body(section, group.items) }}
+{% endfor %}
+{% else %}
+{{ body(section, section.items) }}
+{% endif %}
+{% endfor %}

@@ -1,0 +1,109 @@
+:host {
+  display: block;
+}
+
+:host(:not(:first-of-type)) {
+  margin-block-start: var(--sl-size-300);
+}
+
+:host([collapsible]:not([href])) h2 {
+  cursor: pointer;
+}
+
+:host([collapsible]) h2 {
+  align-items: center;
+  display: flex;
+  user-select: none;
+}
+
+:host([collapsed]) {
+  .chevron {
+    transform: rotate(-90deg);
+  }
+
+  slot {
+    display: none;
+  }
+}
+
+h2 {
+  color: var(--sl-color-foreground-plain);
+  font-size: inherit;
+  font-weight: var(--sl-text-new-typeset-fontWeight-semiBold);
+  margin: 0;
+  padding: var(--sl-size-075) var(--sl-size-100);
+}
+
+/* A heading that links to a page, such as Design tokens, looks like a nav item but stays bold. */
+:host([href]) h2 {
+  --_bg-color: transparent;
+  --_bg-mix-color: var(--sl-color-background-neutral-interactive-plain);
+  --_bg-opacity: var(--sl-opacity-interactive-plain-idle);
+
+  align-items: center;
+  background: color-mix(
+    in srgb,
+    var(--_bg-color),
+    var(--_bg-mix-color) calc(100% * var(--_bg-opacity))
+  );
+  border-radius: var(--sl-size-borderRadius-default);
+  display: flex;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: background 200ms ease-in-out;
+  }
+
+  &:hover {
+    --_bg-opacity: var(--sl-opacity-interactive-plain-hover);
+  }
+
+  &:active {
+    --_bg-opacity: var(--sl-opacity-interactive-plain-active);
+  }
+
+  &:has(a:focus-visible) {
+    outline: var(--sl-size-borderWidth-focusRing) solid var(--sl-color-border-focused);
+    outline-offset: calc(var(--sl-size-borderWidth-focusRing) * -1);
+  }
+}
+
+:host([href][active]) h2 {
+  --_bg-color: var(--sl-color-background-selected-subtlest);
+  --_bg-mix-color: var(--sl-color-background-selected-interactive-plain);
+
+  color: var(--sl-color-foreground-accent-blue-bold);
+}
+
+a {
+  color: inherit;
+  flex: 1;
+  outline: none;
+  text-decoration: none;
+}
+
+.chevron {
+  transition: transform 0.2s ease;
+}
+
+/* A chevron without a button sits at the end of the heading; in a button it stays centered. */
+:not(.toggle) > .chevron {
+  margin-inline-start: auto;
+}
+
+/* The link covers the heading, so the space around it follows the link too. */
+:host([href]) a {
+  margin-block: calc(-1 * var(--sl-size-075));
+  padding-block: var(--sl-size-075);
+}
+
+/* The button doesn't make the heading taller than the nav items. */
+.toggle {
+  margin-block: calc(-1 * var(--sl-size-075));
+  margin-inline-end: calc(-1 * var(--sl-size-050));
+}
+
+slot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sl-size-025);
+}

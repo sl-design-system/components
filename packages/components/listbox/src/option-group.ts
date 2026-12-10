@@ -16,7 +16,8 @@ declare global {
 /**
  * An option group in a list, such as select or combobox.
  *
- * @slot default - The option's label.
+ * @customElement sl-option-group
+ * @slot - The option's label.
  */
 export class OptionGroup extends ScopedElementsMixin(LitElement) {
   /** Watches for `label` attribute updates so we can consume and remove it from the host. */

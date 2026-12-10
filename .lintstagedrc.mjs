@@ -4,6 +4,10 @@ export default {
     'oxfmt --no-error-on-unmatched-pattern'
   ],
   'packages/components/**/*.ts': ['oxlint --fix', 'oxfmt --no-error-on-unmatched-pattern'],
+  'docs/{components/**/*.ts,website/**/*.js}': [
+    'oxlint --fix',
+    'oxfmt --no-error-on-unmatched-pattern'
+  ],
   '*.scss': [
     'stylelint --quiet-deprecation-warnings --fix',
     'oxfmt --no-error-on-unmatched-pattern'

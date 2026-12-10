@@ -3,12 +3,20 @@
   "arrowParens": "avoid",
   "bracketSameLine": true,
   "htmlWhitespaceSensitivity": "css",
-  "ignorePatterns": ["*dist", "*generated", "packages/components/shared/src/vendor", "website"],
+  "ignorePatterns": ["*dist", "*generated", "packages/components/shared/src/vendor", "/website"],
   "insertFinalNewline": true,
   "jsdoc": true,
   "printWidth": 100,
   "singleQuote": true,
   "sortPackageJson": false,
   "tabWidth": 2,
-  "trailingComma": "none"
+  "trailingComma": "none",
+  "overrides": [
+    {
+      "files": ["docs/website/**/*.md"],
+      "options": {
+        "embeddedLanguageFormatting": "off"
+      }
+    }
+  ]
 }

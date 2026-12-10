@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# PostToolUse hook (Edit|Write): oxlint the component file Claude just changed.
+# PostToolUse hook (Edit|Write): oxlint the component or docs file Claude just changed.
 # Runs in the background (asyncRewake); exit 2 wakes Claude with the lint output.
 # CSS is left out until packages/components/stylelint.config.mjs passes on the
 # existing stylesheets (its custom-property-pattern rejects the camelCase tokens).
@@ -14,7 +14,7 @@ cd "$root" || exit 0
 [ -f "$rel" ] || exit 0
 
 case "$rel" in
-  packages/components/*.ts) ;;
+  packages/components/*.ts | docs/components/*.ts | docs/website/*.js) ;;
   *) exit 0 ;;
 esac
 

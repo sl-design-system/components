@@ -40,11 +40,10 @@ export type ButtonVariant =
   | 'inverted';
 
 /**
- * A single, simple button, with optionally an icon.
+ * @customElement sl-button
+ * @summary Buttons are used to trigger an action or event.
  *
- * @element sl-button
- *
- * @slot - Text label of the button. Optionally an <code>sl-icon</code> can be added
+ * @slot - Text label of the button. Optionally an `<sl-icon>` can be added
  *
  * @csspart button - The internal <code>&lt;button&gt;</code> element.
  * @csspart tooltip - The tooltip element that is shown when the <code>tooltip</code> attribute is set.
@@ -105,7 +104,11 @@ export class Button extends ForwardAriaMixin(
    */
   @property({ attribute: false }) commandForElement?: Element;
 
-  /** Whether the button is disabled; when set no interaction is possible. */
+  /**
+   * Whether the button is disabled; when set no interaction is possible.
+   *
+   * @default false
+   */
   @property({ type: Boolean, reflect: true }) disabled?: boolean;
 
   /**

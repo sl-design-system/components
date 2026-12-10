@@ -43,6 +43,8 @@ export type SlCloseEvent = CustomEvent<void>;
 /**
  * A dialog component for displaying modal UI.
  *
+ * @customElement sl-dialog
+ *
  * @csspart dialog - The dialog element
  * @csspart header - The dialog header
  * @csspart titles - The container for the title
@@ -195,7 +197,7 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
    * Only use this when extending the `Dialog` class. If you are using the `<sl-dialog>` custom
    * element, use the slots.
    */
-  renderHeader(title: string = ''): TemplateResult {
+  protected renderHeader(title: string = ''): TemplateResult {
     return html`
       <slot name="header">
         <div part="titles">
@@ -236,7 +238,7 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
    * Only use this when extending the `Dialog` class. If you are using the `<sl-dialog>` custom
    * element, use the slots.
    */
-  renderBody(): TemplateResult {
+  protected renderBody(): TemplateResult {
     return html`
       <slot></slot>
       ${
@@ -258,7 +260,7 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
    * Only use this when extending the `Dialog` class. If you are using the `<sl-dialog>` custom
    * element, use the slots.
    */
-  renderFooter(): TemplateResult {
+  protected renderFooter(): TemplateResult {
     return html`
       <slot name="footer">
         <sl-button-bar align="end" part="footer-bar">
@@ -274,7 +276,7 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
    * Only use this when extending the `Dialog` class. If you are using the `<sl-dialog>` custom
    * element, use the slots.
    */
-  renderActions(): TemplateResult | typeof nothing {
+  protected renderActions(): TemplateResult | typeof nothing {
     return html`
       <slot name="secondary-actions">${this.renderSecondaryActions()}</slot>
       <slot @slotchange=${this.#updatePrimaryButtons} name="primary-actions">
@@ -289,7 +291,7 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
    * Only use this when extending the `Dialog` class. If you are using the `<sl-dialog>` custom
    * element, use the slots.
    */
-  renderPrimaryActions(): TemplateResult | typeof nothing {
+  protected renderPrimaryActions(): TemplateResult | typeof nothing {
     return nothing;
   }
 
@@ -299,7 +301,7 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
    * Only use this when extending the `Dialog` class. If you are using the `<sl-dialog>` custom
    * element, use the slots.
    */
-  renderSecondaryActions(): TemplateResult | typeof nothing {
+  protected renderSecondaryActions(): TemplateResult | typeof nothing {
     return nothing;
   }
 

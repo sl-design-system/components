@@ -1,0 +1,119 @@
+{% extends "../includes/base.njk" %}
+
+{#
+  The homepage has no sidebar: a header with links to the main sections and search replaces
+  it, and the cards below the hero lead to the main parts of the site. On small screens the
+  site navigation opens in a full screen menu.
+#}
+{% block body %}
+<div class="homepage">
+  <div class="homepage-top-bar">
+    <header class="homepage-header">
+      <a class="homepage-logo" href="/" aria-label="SL Design System home">
+        <img src="/assets/logo-black.svg" alt="" width="179" height="32">
+      </a>
+      <nav class="homepage-nav" aria-label="Main">
+        <a href="/introduction/getting-started/">Getting started</a>
+        <a href="/components/">Components</a>
+        <a href="/design-tokens/">Design tokens</a>
+        <a href="/api-reference/">API reference</a>
+      </nav>
+      <doc-search></doc-search>
+      <sl-button class="homepage-menu-button" commandfor="site-menu" command="show-modal" fill="ghost" aria-label="Open menu">
+        <sl-icon name="far-bars"></sl-icon>
+      </sl-button>
+    </header>
+  </div>
+
+  <main class="homepage-content" id="main-content">
+    <div class="homepage-top">
+      <img class="homepage-mosaic" src="/assets/homepage/hero-mosaic.svg" alt="" width="672" height="728">
+      <img class="homepage-mosaic homepage-mosaic-small" src="/assets/homepage/hero-mosaic-small.svg" alt="" width="208" height="182">
+
+      <section class="hero">
+        <p class="hero-eyebrow">
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+            <rect x="0" y="0" width="7" height="7" rx="1" fill="#7042ee"/>
+            <rect x="9" y="0" width="7" height="7" rx="1" fill="#b4a3f4"/>
+            <rect x="0" y="9" width="7" height="7" rx="1" fill="#b4a3f4"/>
+            <rect x="9" y="9" width="7" height="7" rx="1" fill="#7042ee"/>
+          </svg>
+          The design system of Sanoma Learning
+        </p>
+        <h1>Learn,<br>develop,<br><span>deploy.</span></h1>
+        <p class="hero-summary">Build learning products that are enjoyable, meet the needs of students and teachers, and are accessible for all.</p>
+        <div class="hero-actions">
+          <sl-link variant="primary" size="lg"><a href="/introduction/getting-started/for-designers/">Start designing</a></sl-link>
+          <sl-link variant="primary" fill="outline" size="lg"><a href="/introduction/getting-started/for-developers/">Start developing</a></sl-link>
+        </div>
+        <p class="hero-meta">
+          <strong>{{ getStableComponentCount() }}</strong> stable components ·
+          <a href="https://github.com/sl-design-system/components/releases">What’s new</a>
+        </p>
+      </section>
+    </div>
+
+    <section class="explore" aria-label="Explore">
+      <div class="explore-cards">
+        <a class="explore-card" href="/introduction/getting-started/">
+          <img src="/assets/homepage/getting-started.svg" alt="" width="78" height="68">
+          <span>
+            <strong>Getting started</strong>
+            <span>Set up the Figma library or install the components in your project.</span>
+          </span>
+        </a>
+        <a class="explore-card" href="/components/">
+          <img src="/assets/homepage/components.svg" alt="" width="78" height="68">
+          <span>
+            <strong>Components</strong>
+            <span>Usage guidance, code and accessibility notes for every component.</span>
+          </span>
+        </a>
+        <a class="explore-card" href="/design-tokens/">
+          <img src="/assets/homepage/design-tokens.svg" alt="" width="78" height="78">
+          <span>
+            <strong>Design tokens</strong>
+            <span>The colors, type, spacing and sizes behind the look of every product.</span>
+          </span>
+        </a>
+      </div>
+
+      <div class="explore-links">
+        <a href="/introduction/faq/">
+          <span><strong>FAQ</strong><span>Answers to common questions</span></span>
+          <sl-icon name="far-chevron-right"></sl-icon>
+        </a>
+        <a href="https://github.com/sl-design-system/components/releases">
+          <span><strong>What’s new</strong><span>Release notes and changes</span></span>
+          <sl-icon name="far-chevron-right"></sl-icon>
+        </a>
+        <a href="/api-reference/">
+          <span><strong>API reference</strong><span>Attributes, events and slots</span></span>
+          <sl-icon name="far-chevron-right"></sl-icon>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="homepage-footer">
+    <div class="homepage-footer-intro">
+      <img src="/assets/logo.svg" alt="SL Design System" width="179" height="32">
+      <p>Questions or ideas? We’d love to hear them.</p>
+    </div>
+    <nav aria-label="Get in touch">
+      <sl-link variant="inverted" fill="outline" size="lg"><a href="https://sanoma.slack.com/archives/C03SA9HUUA3">Ask in Slack</a></sl-link>
+      <sl-link variant="inverted" fill="outline" size="lg"><a href="https://github.com/sl-design-system/components/issues/new/choose">Submit an issue</a></sl-link>
+      <sl-link variant="inverted" fill="outline" size="lg"><a href="https://github.com/sl-design-system/components/blob/main/CONTRIBUTING.md">Contribute on GitHub</a></sl-link>
+    </nav>
+  </footer>
+</div>
+
+<dialog id="site-menu" class="site-menu" aria-label="Menu">
+  <doc-sidebar>
+    {% include "sidebar.njk" %}
+  </doc-sidebar>
+  <sl-button class="site-menu-close" commandfor="site-menu" command="close" fill="ghost" aria-label="Close menu">
+    <sl-icon name="far-xmark"></sl-icon>
+  </sl-button>
+</dialog>
+{% endblock %}

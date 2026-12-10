@@ -189,7 +189,7 @@ describe('sl-notification-stack', () => {
 
       dialog.showModal();
       dialog.dispatchEvent(
-        new CustomEvent('sl-modal-toggle', {
+        new CustomEvent('sl-dialog-toggle', {
           bubbles: true,
           composed: true,
           detail: { dialog, open: true }
@@ -208,7 +208,7 @@ describe('sl-notification-stack', () => {
 
       dialog.showModal();
       dialog.dispatchEvent(
-        new CustomEvent('sl-modal-toggle', {
+        new CustomEvent('sl-dialog-toggle', {
           bubbles: true,
           composed: true,
           detail: { dialog, open: true }
@@ -229,7 +229,7 @@ describe('sl-notification-stack', () => {
 
       dialog.showModal();
       dialog.dispatchEvent(
-        new CustomEvent('sl-modal-toggle', {
+        new CustomEvent('sl-dialog-toggle', {
           bubbles: true,
           composed: true,
           detail: { dialog, open: true }

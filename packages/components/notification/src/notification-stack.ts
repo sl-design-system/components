@@ -5,7 +5,6 @@ import {
 } from '@open-wc/scoped-elements/lit-element.js';
 import { announce } from '@sl-design-system/announcer';
 import { ShortcutController } from '@sl-design-system/shared';
-import { type SlModalToggleEvent } from '@sl-design-system/shared/events.js';
 import { cssState } from '@sl-design-system/shared/decorators/css-state.js';
 import { ElementInternalsMixin } from '@sl-design-system/shared/mixins/element-internals.js';
 import {
@@ -19,7 +18,7 @@ import {
 import { property, state } from 'lit/decorators.js';
 import { classMap } from 'lit/directives/class-map.js';
 import { repeat } from 'lit/directives/repeat.js';
-import { patchModalDialogs } from './modal.js';
+import { type DialogToggleEvent, patchModalDialogs } from './modal.js';
 import { type NotificationButton } from './notification-button.js';
 import styles from './notification-stack.css' with { type: 'css' };
 import { Notification, type NotificationStore } from './notification-store.js';
@@ -213,7 +212,7 @@ export class NotificationStack extends ScopedElementsMixin(ElementInternalsMixin
     this.addEventListener('pointerenter', this.#onPointerEnter);
     this.addEventListener('pointerleave', this.#onPointerLeave);
 
-    document.addEventListener('sl-modal-toggle', this.#onModalToggle);
+    document.addEventListener('sl-dialog-toggle', this.#onDialogToggle);
     document.addEventListener('toggle', this.#onToggle, true);
     this.#small.addEventListener('change', this.#onSmallChange);
 
@@ -242,7 +241,7 @@ export class NotificationStack extends ScopedElementsMixin(ElementInternalsMixin
     this.removeEventListener('pointerenter', this.#onPointerEnter);
     this.removeEventListener('pointerleave', this.#onPointerLeave);
 
-    document.removeEventListener('sl-modal-toggle', this.#onModalToggle);
+    document.removeEventListener('sl-dialog-toggle', this.#onDialogToggle);
     document.removeEventListener('toggle', this.#onToggle, true);
     this.#small.removeEventListener('change', this.#onSmallChange);
 
@@ -586,7 +585,7 @@ export class NotificationStack extends ScopedElementsMixin(ElementInternalsMixin
     }
   };
 
-  #onModalToggle = (event: SlModalToggleEvent): void => {
+  #onDialogToggle = (event: DialogToggleEvent): void => {
     if (this.followDialogs === 'false') {
       return;
     }

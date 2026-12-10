@@ -122,7 +122,7 @@ export class NotificationStore extends EventTarget {
 
     // Shown natively instead of on screen; it stays in the history, unread
     if (this.native && showNative(notification)) {
-      notification.dismiss('api');
+      notification.native = true;
     }
 
     this.dispatchEvent(new CustomEvent('add', { detail: notification }));
@@ -284,6 +284,7 @@ export class Notification {
   }
 
   #active = true;
+  #native = false;
   #read = false;
   #resolveClosed!: (reason: NotificationCloseReason) => void;
   #store: NotificationStore;
@@ -317,7 +318,22 @@ export class Notification {
 
   /** Whether the notification is still on screen. */
   get active(): boolean {
-    return this.#active;
+    return this.#active && !this.#native;
+  }
+
+  /**
+   * @internal Whether the notification is being shown as a native notification, instead of on
+   * screen. Set it back to `false` to show it on screen after all.
+   */
+  get native(): boolean {
+    return this.#native;
+  }
+
+  set native(native: boolean) {
+    if (native !== this.#native) {
+      this.#native = native;
+      this.#store.notify();
+    }
   }
 
   /**

@@ -7,6 +7,11 @@ import { type Notification } from './notification-store.js';
  * the app runs natively and has the plugin installed.
  */
 
+/** Data stored with the native notification, so a tap still works after the app restarted. */
+interface NativeExtra {
+  href?: string;
+}
+
 type PermissionState = 'granted' | 'denied' | 'prompt' | 'prompt-with-rationale';
 
 interface PermissionStatus {
@@ -17,12 +22,12 @@ interface PermissionStatus {
 export interface LocalNotificationsPlugin {
   addListener(
     eventName: 'localNotificationActionPerformed',
-    listener: (event: { notification: { id: number } }) => void
+    listener: (event: { notification: { extra?: NativeExtra; id: number } }) => void
   ): Promise<{ remove(): Promise<void> }>;
   checkPermissions(): Promise<PermissionStatus>;
   requestPermissions(): Promise<PermissionStatus>;
   schedule(options: {
-    notifications: Array<{ body: string; id: number; title: string }>;
+    notifications: Array<{ body: string; extra?: NativeExtra; id: number; title: string }>;
   }): Promise<object>;
 }
 
@@ -52,26 +57,54 @@ const shown = new Map<number, Notification>();
 const getCapacitor = (): CapacitorGlobal | undefined =>
   (globalThis as { Capacitor?: CapacitorGlobal }).Capacitor;
 
-/** Does what using the notification in the app would do: run its action, and mark it read. */
-const activate = (notification?: Notification): void => {
+/** Clicks a link, so client-side routers handle it like the action in the app. */
+const navigate = (href: string): void => {
+  const link = document.createElement('a');
+  link.href = href;
+  link.hidden = true;
+  document.body.append(link);
+  link.click();
+  link.remove();
+};
+
+/**
+ * Does what using the notification in the app would do: run its action, and mark it read. After the
+ * app restarted, the notification itself is gone, but its link is stored with the native one.
+ */
+const activate = (id: number, extra?: NativeExtra): void => {
+  const notification = shown.get(id);
+  shown.delete(id);
+
   if (!notification) {
+    if (extra?.href) {
+      navigate(extra.href);
+    }
+
     return;
   }
 
   const { action } = notification;
 
   if (action?.href) {
-    // Click a link, so client-side routers handle it like the action in the app
-    const link = document.createElement('a');
-    link.href = action.href;
-    link.hidden = true;
-    document.body.append(link);
-    link.click();
-    link.remove();
+    navigate(action.href);
   }
 
   action?.handler?.(notification);
   notification.markRead();
+};
+
+/** Checks the permission again; the user may have changed it in the system settings. */
+const refreshPermission = (): void => {
+  void plugin?.checkPermissions().then(({ display }) => (permission = display));
+};
+
+/** Forgets notifications that are no longer in the history of their store. */
+const prune = (): void => {
+  shown.forEach((notification, id) => {
+    if (!notification.store.get(notification.id)) {
+      shown.delete(id);
+    }
+  });
 };
 
 /** Returns the plugin when running natively with the plugin installed; `null` otherwise. */
@@ -88,9 +121,15 @@ const getPlugin = (): LocalNotificationsPlugin | null => {
 
   plugin = capacitor.registerPlugin<LocalNotificationsPlugin>(PLUGIN);
 
-  void plugin.checkPermissions().then(({ display }) => (permission ??= display));
+  refreshPermission();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      refreshPermission();
+    }
+  });
+
   void plugin.addListener('localNotificationActionPerformed', ({ notification }) =>
-    activate(shown.get(notification.id))
+    activate(notification.id, notification.extra)
   );
 
   return plugin;
@@ -104,7 +143,8 @@ export const isNativeAvailable = (): boolean => !!getPlugin();
 
 /**
  * Shows the notification as a native local notification. Returns `false` when that isn't possible
- * (yet), so the notification is shown in the app instead.
+ * (yet), so the notification is shown in the app instead. Once the native notification has been
+ * scheduled, the notification is dismissed; if that fails, it is shown in the app after all.
  *
  * The first notification asks for permission and is shown in the app meanwhile, so it isn't lost
  * when the user declines. Once permission is granted, notifications are shown natively.
@@ -123,14 +163,29 @@ export const showNative = (notification: Notification): boolean => {
     return false;
   }
 
+  prune();
+
   const id = nextId++ % 2_147_483_647;
   shown.set(id, notification);
 
   void localNotifications
     .schedule({
-      notifications: [{ id, title: notification.label, body: notification.description ?? '' }]
+      notifications: [
+        {
+          id,
+          title: notification.label,
+          body: notification.description ?? '',
+          extra: notification.action?.href ? { href: notification.action.href } : undefined
+        }
+      ]
     })
-    .catch(() => shown.delete(id));
+    .then(
+      () => notification.dismiss('api'),
+      () => {
+        shown.delete(id);
+        notification.native = false;
+      }
+    );
 
   return true;
 };
@@ -141,3 +196,8 @@ export const resetNative = (): void => {
   requested = false;
   shown.clear();
 };
+
+// Listen for taps on native notifications from the start, so a tap that launched the app is handled
+if (getCapacitor()?.isNativePlatform()) {
+  getPlugin();
+}

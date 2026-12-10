@@ -28,17 +28,16 @@ button {
   cursor: pointer;
   display: inline-grid;
   font: inherit;
+  inline-size: calc(var(--sl-size-400) + 2 * var(--sl-space-new-xs));
   inset-block: 0;
   inset-inline-end: calc(
-    var(--sl-size-150) + var(--_chevron-size) + var(--sl-size-100) + var(--sl-space-new-xs) -
-      var(--sl-size-borderWidth-default)
+    var(--sl-size-150) + var(--_chevron-size) + var(--sl-size-100) + var(--sl-space-new-xs)
   );
   justify-content: center;
   margin-block: auto;
   outline: transparent solid var(--sl-size-borderWidth-focusRing);
   padding: 0;
-  padding-inline: var(--sl-size-100)
-    calc(var(--sl-size-100) + var(--sl-space-new-xs) - var(--sl-size-borderWidth-default));
+  padding-inline: var(--sl-space-new-xs);
   position: absolute;
 
   &::after {
@@ -47,7 +46,7 @@ button {
     content: '';
     inline-size: var(--sl-size-400);
     inset-block: 0;
-    inset-inline-start: calc(var(--sl-size-100) + (var(--sl-size-200) - var(--sl-size-400)) / 2);
+    inset-inline-start: var(--sl-space-new-xs);
     margin-block: auto;
     outline: transparent solid var(--sl-size-borderWidth-focusRing);
     outline-offset: calc(-1 * var(--sl-size-borderWidth-focusRing));
@@ -96,15 +95,13 @@ button {
 :host([size='lg']) button {
   block-size: calc(1lh + (var(--sl-size-175) - var(--sl-size-borderWidth-default)) * 2);
   inset-inline-end: calc(
-    var(--sl-size-200) + var(--_chevron-size) + var(--sl-size-100) + var(--sl-space-new-xs) -
-      var(--sl-size-borderWidth-default)
+    var(--sl-size-200) + var(--_chevron-size) + var(--sl-size-100) + var(--sl-space-new-xs)
   );
 }
 
 :host([shape='pill'][size='lg']) button {
   inset-inline-end: calc(
-    var(--sl-size-250) + var(--_chevron-size) + var(--sl-size-100) + var(--sl-space-new-xs) -
-      var(--sl-size-borderWidth-default)
+    var(--sl-size-250) + var(--_chevron-size) + var(--sl-size-100) + var(--sl-space-new-xs)
   );
 }
 

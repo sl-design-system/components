@@ -1,3 +1,5 @@
+import { showNative } from './native.js';
+
 export type NotificationVariant = 'info' | 'success' | 'warning' | 'error';
 
 /** Why a notification was closed. */
@@ -69,6 +71,15 @@ export class NotificationStore extends EventTarget {
   #items: Notification[] = [];
   #limit = 50;
 
+  /**
+   * Whether to show notifications as native local notifications when the app runs in Capacitor on a
+   * device, with the `@capacitor/local-notifications` plugin installed. They are still added to the
+   * history, unread, so they can be found in the manager. Elsewhere this has no effect.
+   *
+   * @default true
+   */
+  native = true;
+
   /** All notifications in the history, newest first. */
   get all(): Notification[] {
     return [...this.#items];
@@ -108,6 +119,11 @@ export class NotificationStore extends EventTarget {
 
     this.#items.unshift(notification);
     this.#trim();
+
+    // Shown natively instead of on screen; it stays in the history, unread
+    if (this.native && showNative(notification)) {
+      notification.dismiss('api');
+    }
 
     this.dispatchEvent(new CustomEvent('add', { detail: notification }));
     this.notify();

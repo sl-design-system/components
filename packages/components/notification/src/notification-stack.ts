@@ -4,7 +4,8 @@ import {
   ScopedElementsMixin
 } from '@open-wc/scoped-elements/lit-element.js';
 import { announce } from '@sl-design-system/announcer';
-import { ShortcutController, type SlModalToggleEvent } from '@sl-design-system/shared';
+import { ShortcutController } from '@sl-design-system/shared';
+import { type SlModalToggleEvent } from '@sl-design-system/shared/events.js';
 import { cssState } from '@sl-design-system/shared/decorators/css-state.js';
 import { ElementInternalsMixin } from '@sl-design-system/shared/mixins/element-internals.js';
 import {

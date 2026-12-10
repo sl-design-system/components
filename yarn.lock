@@ -8313,6 +8313,17 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@sl-design-system/relative-time@workspace:packages/components/relative-time":
+  version: 0.0.0-use.local
+  resolution: "@sl-design-system/relative-time@workspace:packages/components/relative-time"
+  dependencies:
+    "@sl-design-system/shared": "npm:^0.14.2"
+    lit: "npm:^3.3.3"
+  peerDependencies:
+    lit: ^3.1.4
+  languageName: unknown
+  linkType: soft
+
 "@sl-design-system/rolldown-plugin-css-sheet@workspace:tools/rolldown-plugin-css-sheet":
   version: 0.0.0-use.local
   resolution: "@sl-design-system/rolldown-plugin-css-sheet@workspace:tools/rolldown-plugin-css-sheet"

@@ -20,6 +20,99 @@ eleventyNavigation:
 <section>
 
 ## SL Design System Update
+<small>April - December 2026</small>
+
+Here's an update on what we've been working on recently:
+
+### New Components
+- **Infotip** shows additional information next to a form control's label and connects it to the control for screen readers. It can also be used with Checkbox, Radio Group and Switch. <ds-status status="draft"></ds-status>
+- **Link** styles a native link like a button. <ds-status status="draft"></ds-status>
+- **Segmented Control** lets users switch between a small set of related options. It supports icons, different shapes and sizes, and falls back to a Select when there is not enough space. <ds-status status="draft"></ds-status>
+
+### Component Status Updates
+- **Format Date** and **Format Number** have been promoted from `draft` to `preview`. <ds-status status="preview"></ds-status>
+- **Combobox** and **Listbox** have been promoted from `draft` to `preview`. <ds-status status="preview"></ds-status>
+- **Paginator** has been promoted from `draft` to `preview`. <ds-status status="preview"></ds-status>
+- **Callout**, **Progress Bar**, **Search Field**, **Tag** and **Toggle Button** have been promoted from `preview` to `stable`. <ds-status status="stable"></ds-status>
+
+### New Features
+- **Button** and **Dialog** support the Invoker Commands API, allowing buttons to open and close dialogs declaratively. Button also has a `tooltip` property for adding accessible tooltips. <ds-status status="stable"></ds-status>
+- **Calendar** supports date range selection, including hover previews, keyboard cancellation, screen reader announcements and an optional responsive two-month layout. <ds-status status="draft"></ds-status>
+- **Checkbox** and **Radio Group** support descriptions and tooltips, with accessible descriptions connected to the controls. <ds-status status="stable"></ds-status>
+- **Combobox** supports `option-disabled-path` for mapping disabled options from data. Large option lists benefit from Listbox and Virtual List improvements. <ds-status status="preview"></ds-status>
+- **Data Source** adds `getSelectedItems()` to `ArrayListDataSource` to retrieve selected data objects.
+- **Form** adds opt-in `validate-on-blur` behavior and an `announce-errors` property for controlling field error announcements. <ds-status status="stable"></ds-status>
+- **Grid** supports dragging groups and moving rows between groups, and allows column header text to be visually hidden while remaining accessible to screen readers. <ds-status status="draft"></ds-status>
+- **Menu** supports selectable options displayed with a switch, and Menu Button has a `tooltip` property and an `sl-toggle` event. <ds-status status="stable"></ds-status>
+- **Select** supports `fill="ghost"` alongside the default outline style. Combobox, Date Field, Number Field, Search Field, Select, Text Field and Time Field also support a `shape` property with `rect` and `pill` options. <ds-status status="stable"></ds-status>
+- **Text Area** can display a remaining character count using `showCount`. <ds-status status="stable"></ds-status>
+- **Toggle Group** has a `chips` property that adds spacing between toggle buttons for a chip-style appearance. <ds-status status="stable"></ds-status>
+- **Tool Bar** passes its fill and inverted variant to child buttons unless they have an explicit value. <ds-status status="draft"></ds-status>
+
+### Breaking Changes
+- **Button** and **Toggle Button** now render native buttons inside their shadow DOM. The `icon-only` attribute has been replaced by `:state(icon-only)`; Toggle Button also replaces several other attributes with CSS custom states and replaces its `label` property with `tooltip`.
+- **Button**, **Menu** and **Toggle Group** use `shape="rect"` instead of `shape="square"`. Menu items now use `aria-disabled="true"` instead of the `disabled` property, so disabled items remain keyboard accessible.
+- **Switch** is now the form-associated element. The `input` slot has been removed, labels should reference the `<sl-switch>` id, and `toggle()` replaces `click()` for toggling its value.
+- **Tooltip** has been rewritten using native popovers and CSS Anchor Positioning, with changes to its properties and positioning API. A [polyfill may be needed](https://sanomalearning.design/categories/getting-started/developers/#css-anchor-positioning) for full browser support.
+- **Shared** mixins are no longer exported from the package root or `mixins.js`; import them from their dedicated entry points instead.
+- All theme packages replace `light.css` and `dark.css` with `theme.css`. The deprecated stylesheets remain available for components using legacy tokens. See the [release notes](https://github.com/sl-design-system/components/blob/main/RELEASE_NOTES.md#october-7-2026) for migration details.
+
+### Bug Fixes & Improvements
+We have also made accessibility, keyboard navigation, styling and reliability improvements. The following components have one or more issues resolved:
+- [`accordion`](https://github.com/sl-design-system/components/blob/main/packages/components/accordion/CHANGELOG.md)
+- [`avatar`](https://github.com/sl-design-system/components/blob/main/packages/components/avatar/CHANGELOG.md)
+- [`button`](https://github.com/sl-design-system/components/blob/main/packages/components/button/CHANGELOG.md)
+- [`calendar`](https://github.com/sl-design-system/components/blob/main/packages/components/calendar/CHANGELOG.md)
+- [`checkbox`](https://github.com/sl-design-system/components/blob/main/packages/components/checkbox/CHANGELOG.md)
+- [`combobox`](https://github.com/sl-design-system/components/blob/main/packages/components/combobox/CHANGELOG.md)
+- [`date-field`](https://github.com/sl-design-system/components/blob/main/packages/components/date-field/CHANGELOG.md)
+- [`dialog`](https://github.com/sl-design-system/components/blob/main/packages/components/dialog/CHANGELOG.md)
+- [`form`](https://github.com/sl-design-system/components/blob/main/packages/components/form/CHANGELOG.md)
+- [`grid`](https://github.com/sl-design-system/components/blob/main/packages/components/grid/CHANGELOG.md)
+- [`listbox`](https://github.com/sl-design-system/components/blob/main/packages/components/listbox/CHANGELOG.md)
+- [`menu`](https://github.com/sl-design-system/components/blob/main/packages/components/menu/CHANGELOG.md)
+- [`paginator`](https://github.com/sl-design-system/components/blob/main/packages/components/paginator/CHANGELOG.md)
+- [`select`](https://github.com/sl-design-system/components/blob/main/packages/components/select/CHANGELOG.md)
+- [`tag`](https://github.com/sl-design-system/components/blob/main/packages/components/tag/CHANGELOG.md)
+- [`time-field`](https://github.com/sl-design-system/components/blob/main/packages/components/time-field/CHANGELOG.md)
+- [`tool-bar`](https://github.com/sl-design-system/components/blob/main/packages/components/tool-bar/CHANGELOG.md)
+- [`tooltip`](https://github.com/sl-design-system/components/blob/main/packages/components/tooltip/CHANGELOG.md)
+- [`tree`](https://github.com/sl-design-system/components/blob/main/packages/components/tree/CHANGELOG.md)
+
+### Theme & Developer Tool Updates
+- The Teacher Assistant theme has been renamed to **SL Ecosystem**, with subthemes for switching its primary and secondary colors. An optional `typography.css` is also available for body text, headings, labels and captions.
+- All themes have received updated design tokens, and the **Sanoma Pro** theme has been added. **Magister** has added The Message as a typeface for headings and titles.
+- **Angular** now supports Angular 22 alongside Angular 19, 20 and 21.
+- **Locales** adds Italian, Polish and Castilian Spanish translations, as well as translations for new component features. If you provide your own translations, check the release notes for changed translation keys.
+- **ESLint Plugin** adds accessibility rules requiring labels for SLDS form controls.
+
+### Documentation Updates
+- [Calendar](/categories/components/calendar/) and [Date Field](/categories/components/date-field/) - New documentation with usage and accessibility guidelines.
+- [Standalone Link](/categories/components/standalone-link/) - New documentation with usage guidelines, accessibility information and code examples.
+- [Infotip](/categories/components/infotip/) and [Segmented Control](/categories/components/segmented-control/) - Documentation added for the new components.
+- [Tool Bar](/categories/components/tool-bar/) - New documentation, including examples of fill inheritance and variants.
+- [Format Date](/categories/utilities/format-date/) and [Format Number](/categories/utilities/format-number/) - New documentation for the formatting utilities.
+- [ESLint Plugin](/categories/utilities/eslint-plugin/) - New documentation covering setup, accessibility rules and code-style rules.
+- [Feedback](/categories/patterns/feedback/) - Guidance on feedback icons and accessible alternatives to inline messages with actions.
+- [Form](/categories/components/form/code/) - Added validation-on-blur examples and an interaction table, alongside accessibility guidance for error announcements.
+- [Dialog](/categories/components/dialog/code/) and [Message Dialog](/categories/components/message-dialog/code/) - Added links to Angular service documentation. Dialog also includes Invoker Commands API examples.
+- [Tooltip](/categories/components/tooltip/code/) - Updated examples and accessibility guidance for the new tooltip API.
+- **Angular Storybook** - Added [Grid documentation and examples](https://storybook.sanomalearning.design/angular/?path=/docs/wrappers-grid-basics--documentation) covering setup, sorting, filtering, grouping, editing, selection, pagination, scrolling, styling and drag and drop. The [Forms](https://storybook.sanomalearning.design/angular/?path=/docs/components-forms--documentation) documentation explains reactive and template-driven validation, including validation on blur, and the [Tooltip](https://storybook.sanomalearning.design/angular/?path=/docs/components-tooltip--documentation) documentation covers the directive, accessible labeling and styling.
+
+### Upcoming Changes
+The following changes have been merged since the November release, but have **not been released yet**. They are expected to be available after the next release:
+- **Angular**, **Checkbox** and **Radio Group** improve reactive form initialization, validation and `updateOn: 'blur'` support.
+- **Grid** announces the column name and sorting state when sorting changes, with translations for Dutch, Italian, Polish and Spanish.
+- **Menu** fixes page scrolling when opening a menu with arrow keys and prevents menus from jumping while closing inside a grid.
+- **Menu** and **Message Dialog** expose additional CSS parts for the group heading and native dialog.
+- **Time Field** improves screen reader announcements for focused time parts while preserving copying of the full time.
+- **Calendar**, **Tree**, **Toggle Button** and **Paginator** receive accessibility, layout and styling fixes.
+- Theme updates add a `.label-bold` typography class and change `.label` to regular weight. The SL Ecosystem and Magister themes also receive typography and contrast improvements.
+
+</section>
+<section>
+
+## SL Design System Update
 <small>February - March 2026</small>
 
 Here's an update on what we've been working on recently:
@@ -76,7 +169,7 @@ Here’s an update on what we’ve been working on recently:
 - **Shared** - New utilities added to the shared package for potential reuse across components:
   - `dateListConverter` - Utility for date list conversions
   - `NewFocusGroupController` - Utility for focus management
-  
+
   Both utilities are currently used in the Calendar component and have been added to `@sl-design-system/shared` for potential reuse in other packages in the future.
 
 ### Other Improvements
@@ -234,16 +327,16 @@ We're continuing to enhance the datagrid component with:
 - Refactored list data sources for better grouping support
 - New filter patterns for inside/outside the datagrid
 - Example data tailored for the education domain
-  
+
 Work on this is ongoing.
 
 ### Other Improvements
 - Progress Bar: [Now supports more color options](https://storybook.sanomalearning.design/?path=/story/feedback-status-progress-bar--colors)
-- Icons: [Now scalable](https://storybook.sanomalearning.design/?path=/story/media-icon--basic) 
+- Icons: [Now scalable](https://storybook.sanomalearning.design/?path=/story/media-icon--basic)
 - Bugfixes: Minor cosmetic fixes for Tabs, Radio Group, and Select
 </section>
 <section>
-  
+
 ## SL Design System Update
 <small>January 2025</small>
 
@@ -256,7 +349,7 @@ Below are the updates we made last month. Everything will be available after the
 - [Panel](https://storybook.sanomalearning.design/?path=/story/layout-panel--basic) <ds-status status="draft"></ds-status>
 
 ### Improvements & Maintenance
-- [Make it possible to use paginator component with FetchDataSource](https://storybook.sanomalearning.design/?path=/story/grid-pagination--data-source-2) 
+- [Make it possible to use paginator component with FetchDataSource](https://storybook.sanomalearning.design/?path=/story/grid-pagination--data-source-2)
 - [Added pill-shaped buttons and implemented new contextual tokens in the button component](https://storybook.sanomalearning.design/?path=/story/actions-button--all)
 - [Implemented new contextual tokens in the badge component](https://storybook.sanomalearning.design/?path=/story/feedback-status-badge--all)
 
@@ -265,10 +358,10 @@ Below are the updates we made last month. Everything will be available after the
 - [Accordion with external toggle give no status for a screen reader](https://github.com/sl-design-system/components/issues/1559)
 - [Inline messages reading order is unconventional](https://github.com/sl-design-system/components/issues/1558)
 - [Fix skip table links when at viewport edge](https://github.com/sl-design-system/components/issues/1689)
-  
+
 </section>
 <section>
-  
+
 ## Accessibility Audit, new components and further updates
 <small>December 2024</small>
 
@@ -281,7 +374,7 @@ Last period, we did a survey where all products using the SL Design System parti
 [Here](https://github.com/orgs/sl-design-system/projects/5) you can find the timeline for the design and development of the new components.
 
 ### Contextual Tokens and Unified Figma Library
-The past period, the team has been working hard on contextual tokens. Right now, the SL Design System is using component-specific tokens. By making our tokens contextual instead of component-specific, we’re improving UI consistency across all products. 
+The past period, the team has been working hard on contextual tokens. Right now, the SL Design System is using component-specific tokens. By making our tokens contextual instead of component-specific, we’re improving UI consistency across all products.
 
 We’re currently refactoring our components in code to use the new contextual token setup. At the same time, there are some big changes coming in Figma. Right now, every product has its own Figma library with SL Design System components. The goal is to have a single Figma library with one theme that works for all products. Designers will be able to switch between themes directly in this library using Figma Variables.
 
@@ -305,10 +398,10 @@ In the end, this will make the SL Design System team more efficient—less maint
 - [Tabs aren't correctly marked for screen reader](https://github.com/sl-design-system/components/issues/1560)
 - [Switch is not correctly marked for screen reader](https://github.com/sl-design-system/components/issues/1561)
 - [Checkbox has redundant aria role and property](https://github.com/sl-design-system/components/issues/1553)
-  
+
 </section>
 <section>
-  
+
 ## New Components, Bug fixes, and enhancements
 <small>September 2024</small>
 
@@ -341,7 +434,7 @@ You can find these updates in the Formfield folder in the assets panel.
 </section>
 
 <section>
-  
+
 ## New Components and Key Bugfixes Rolled Out, Including Tool-Bar, Checkbox Group, and Enhanced Styling
 <small>July 2024</small>
 
@@ -357,7 +450,7 @@ You can find these updates in the Formfield folder in the assets panel.
 - [Various message dialog fixes](https://github.com/sl-design-system/components/blob/main/packages/components/message-dialog/CHANGELOG.md)
 - [Fix avatar line-height bug](https://github.com/sl-design-system/components/blob/main/packages/components/avatar/CHANGELOG.md)
 - [Fix inline size behavior of dialog](https://github.com/sl-design-system/components/blob/main/packages/components/dialog/CHANGELOG.md)
-  
+
 ### Enhancements
 - [Add size property to button-bar](https://github.com/sl-design-system/components/blob/main/packages/components/button-bar/CHANGELOG.md)
 - [Accordion item summary slottable](https://github.com/sl-design-system/components/blob/main/packages/components/accordion/CHANGELOG.md)
@@ -385,7 +478,7 @@ You can find these updates in the Formfield folder in the assets panel.
 - [switch](https://github.com/sl-design-system/components/blob/main/packages/components/switch/CHANGELOG.md)
 - [tabs](https://github.com/sl-design-system/components/blob/main/packages/components/tabs/CHANGELOG.md)
 - [tooltip](https://github.com/sl-design-system/components/blob/main/packages/components/tooltip/CHANGELOG.md)
-  
+
 ### Styling updates in
 - [dialog](https://github.com/sl-design-system/components/blob/main/packages/components/dialog/CHANGELOG.md)
 - [warning color palettes of Sanoma Learning and Editorial suite](https://storybook.sanomalearning.design/?path=/story/components-button--all) (this change impacts the styling of multiple components)
@@ -399,7 +492,7 @@ We sent out a survey to gather input from all UX Designers to define the core fu
 </section>
 
 <section>
-  
+
 ## Version 1.0 Milestone, Developer-Focused Enhancements, and Issue Tracking
 <small>May 2024</small>
 

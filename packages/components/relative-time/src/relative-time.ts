@@ -117,12 +117,6 @@ export class RelativeTime extends LocaleMixin(LitElement) {
   /** Keeps the text up to date as time passes. */
   @property({ type: Boolean }) sync?: boolean;
 
-  override disconnectedCallback(): void {
-    clearTimeout(this.#syncTimeout);
-
-    super.disconnectedCallback();
-  }
-
   override connectedCallback(): void {
     super.connectedCallback();
 
@@ -130,6 +124,12 @@ export class RelativeTime extends LocaleMixin(LitElement) {
     if (this.hasUpdated && this.sync) {
       this.requestUpdate();
     }
+  }
+
+  override disconnectedCallback(): void {
+    clearTimeout(this.#syncTimeout);
+
+    super.disconnectedCallback();
   }
 
   override willUpdate(changes: PropertyValues<this>): void {

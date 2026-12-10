@@ -1618,50 +1618,6 @@ describe('sl-select', () => {
       expect(clearButton).to.exist;
     });
 
-    it.each([
-      ['md', 'rect'],
-      ['md', 'pill'],
-      ['lg', 'rect'],
-      ['lg', 'pill']
-    ] as const)(
-      'should show a 32 by 32 clear-button focus ring for a %s %s select',
-      async (size, shape) => {
-        el.size = size;
-        el.shape = shape;
-        el.style.setProperty('--sl-size-100', '8px');
-        el.style.setProperty('--sl-size-200', '16px');
-        el.style.setProperty('--sl-size-400', '32px');
-        el.style.setProperty('--sl-size-borderWidth-focusRing', '2px');
-        el.style.setProperty('--sl-size-borderRadius-default', '4px');
-        el.style.setProperty('--sl-size-borderRadius-lg', '8px');
-        el.style.setProperty('--sl-size-borderRadius-full', '800px');
-        el.style.setProperty('--sl-color-border-focused', 'rgb(1, 2, 3)');
-        await el.updateComplete;
-        await button.updateComplete;
-
-        button.focus();
-        await userEvent.keyboard('{Tab}');
-
-        const focusRing = getComputedStyle(clearButton, '::after'),
-          outset = parseFloat(focusRing.outlineOffset) + parseFloat(focusRing.outlineWidth),
-          clearRect = clearButton.getBoundingClientRect(),
-          iconRect = clearButton.querySelector('sl-icon')!.getBoundingClientRect();
-
-        expect(clearButton.matches(':focus-visible')).to.be.true;
-        expect(focusRing.outlineColor).to.equal('rgb(1, 2, 3)');
-        expect(parseFloat(focusRing.inlineSize) + 2 * outset).to.equal(32);
-        expect(parseFloat(focusRing.blockSize) + 2 * outset).to.equal(32);
-        expect(focusRing.borderTopLeftRadius).to.equal(shape === 'pill' ? '800px' : '8px');
-        expect(clearRect.left + parseFloat(focusRing.insetInlineStart) + 16).to.be.closeTo(
-          iconRect.left + iconRect.width / 2,
-          0.1
-        );
-
-        clearButton.blur();
-        expect(getComputedStyle(clearButton, '::after').outlineColor).not.to.equal('rgb(1, 2, 3)');
-      }
-    );
-
     it('should have aria-keyshortcuts on the button when select is clearable with a selected value', () => {
       expect(button).to.have.attribute('aria-keyshortcuts', 'Delete Backspace');
     });

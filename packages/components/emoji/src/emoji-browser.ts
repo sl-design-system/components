@@ -20,6 +20,7 @@ import { Icon } from '@sl-design-system/icon';
 import { SearchField } from '@sl-design-system/search-field';
 import { type EventEmitter, event } from '@sl-design-system/shared';
 import { type SlChangeEvent, type SlSelectEvent } from '@sl-design-system/shared/events.js';
+import { LocaleMixin } from '@sl-design-system/shared/mixins/locale.js';
 import { Tab, TabGroup } from '@sl-design-system/tabs';
 import {
   type CSSResultGroup,
@@ -37,7 +38,8 @@ import {
   type Emoji,
   type EmojiGroup,
   EmojiService,
-  type SupportedLocale
+  type SupportedLocale,
+  toSupportedLocale
 } from './emoji-service.js';
 
 declare global {
@@ -72,7 +74,7 @@ const GROUP_ICONS: Record<number, string> = {
 };
 
 @localized()
-export class EmojiBrowser extends ScopedElementsMixin(LitElement) {
+export class EmojiBrowser extends LocaleMixin(ScopedElementsMixin(LitElement)) {
   /** @internal */
   static override get scopedElements(): ScopedElementsMap {
     return {
@@ -87,8 +89,14 @@ export class EmojiBrowser extends ScopedElementsMixin(LitElement) {
   /** @internal */
   static override styles: CSSResultGroup = styles;
 
+  /** The emojibase locale the emojis were loaded for. */
+  #loadedLocale?: SupportedLocale;
+
   /** The base URL where the emoji data can be found. */
   @property({ attribute: 'base-url' }) baseUrl = '';
+
+  /** @internal The emojis, grouped by group. */
+  @state() emojis?: Map<EmojiGroup, Emoji[]>;
 
   /** @internal The filtered emojis based on the `query` value. */
   @state() filteredEmojis: Emoji[] = [];
@@ -98,12 +106,6 @@ export class EmojiBrowser extends ScopedElementsMixin(LitElement) {
 
   /** @internal The frequently used emojis. */
   @state() frequentlyUsedEmojis: Emoji[] = [];
-
-  /** @internal The emojis, grouped by group. */
-  @state() emojis?: Map<EmojiGroup, Emoji[]>;
-
-  /** The locale for this component. TODO: Use the LocaleMixin. */
-  @property() locale?: string;
 
   /** The query string to filter emojis. */
   @property() query?: string;
@@ -129,25 +131,43 @@ export class EmojiBrowser extends ScopedElementsMixin(LitElement) {
   override async willUpdate(changes: PropertyValues<this>): Promise<void> {
     super.willUpdate(changes);
 
-    if (changes.has('frequentlyUsed')) {
-      const emojis = await this.service?.getEmojis(this.locale as SupportedLocale);
+    // `locale` follows the document's language and is not in `changes` until it is set, so compare
+    // with the locale the emojis were loaded for instead.
+    const locale = toSupportedLocale(this.locale),
+      localeChanged = locale !== this.#loadedLocale;
 
-      this.frequentlyUsedEmojis = this.frequentlyUsed
-        ?.split(' ')
-        .map(unicode => emojis?.find(emoji => emoji.unicode === unicode))
-        .filter(Boolean) as Emoji[];
+    this.#loadedLocale = locale;
+
+    // Loading is async, so a newer update can start before this one finishes. Only use the results
+    // when the locale, and the value they were loaded for, are still current.
+    const isCurrent = () => this.#loadedLocale === locale;
+
+    if (localeChanged || changes.has('frequentlyUsed')) {
+      const frequentlyUsed = this.frequentlyUsed,
+        emojis = await this.service?.getEmojis(locale);
+
+      if (isCurrent() && frequentlyUsed === this.frequentlyUsed) {
+        this.frequentlyUsedEmojis = frequentlyUsed
+          ?.split(' ')
+          .map(unicode => emojis?.find(emoji => emoji.unicode === unicode))
+          .filter(Boolean) as Emoji[];
+      }
     }
 
-    if (changes.has('locale')) {
-      this.emojis = await this.service?.getGroupedEmojis(this.locale as SupportedLocale);
+    if (localeChanged) {
+      const emojis = await this.service?.getGroupedEmojis(locale);
+
+      if (isCurrent()) {
+        this.emojis = emojis;
+      }
     }
 
-    if (changes.has('query')) {
-      if (this.query) {
-        this.filteredEmojis =
-          (await this.service?.findEmojis(this.locale as SupportedLocale, this.query)) ?? [];
-      } else {
-        this.filteredEmojis = [];
+    if (localeChanged || changes.has('query')) {
+      const query = this.query,
+        filteredEmojis = query ? ((await this.service?.findEmojis(locale, query)) ?? []) : [];
+
+      if (isCurrent() && query === this.query) {
+        this.filteredEmojis = filteredEmojis;
       }
     }
   }

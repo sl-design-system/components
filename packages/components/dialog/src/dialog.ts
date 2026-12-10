@@ -113,9 +113,6 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
   /** @internal Emits when the dialog has been closed. */
   @event({ name: 'sl-close' }) closeEvent!: EventEmitter<SlCloseEvent>;
 
-  /** Emits when the dialog opens or closes. */
-  @event({ name: 'sl-dialog-toggle' }) dialogToggleEvent!: EventEmitter<SlDialogToggleEvent>;
-
   /** @internal */
   @query('dialog') dialog?: HTMLDialogElement;
 
@@ -125,6 +122,9 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
    * @default 'dialog'
    */
   @property({ attribute: 'dialog-role' }) dialogRole: 'dialog' | 'alertdialog' = 'dialog';
+
+  /** Emits when the dialog opens or closes. */
+  @event({ name: 'sl-dialog-toggle' }) dialogToggleEvent!: EventEmitter<SlDialogToggleEvent>;
 
   /**
    * Disables the body scale and translate animation on mobile. The dialog itself still animates and
@@ -435,8 +435,9 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
   }
 
   async #onClose(): Promise<void> {
-    if (this.dialog) {
-      this.dialogToggleEvent.emit({ dialog: this.dialog, open: false });
+    // The native close event is queued; if the dialog has been reopened since, it is stale
+    if (this.dialog?.open) {
+      return;
     }
 
     // Only needed if the dialog was closed externally (e.g. via dialog.close() directly)
@@ -448,6 +449,11 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
     document.documentElement.style.overflow = '';
 
     this.inert = true;
+
+    // Emit after the cleanup above, so a listener can reopen the dialog without it being undone
+    if (this.dialog) {
+      this.dialogToggleEvent.emit({ dialog: this.dialog, open: false });
+    }
 
     // Wait until all animations have finished before emitting the close event
     await Promise.allSettled(

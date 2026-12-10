@@ -6,7 +6,7 @@ import {
 import { type Path, type PathKeys, getValueByPath, setValueByPath } from '@sl-design-system/shared';
 import { type SlChangeEvent } from '@sl-design-system/shared/events.js';
 import { TextField } from '@sl-design-system/text-field';
-import { type TemplateResult, html } from 'lit';
+import { type PropertyValues, type TemplateResult, html } from 'lit';
 import { property } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { GridColumn } from './column.js';
@@ -25,6 +25,14 @@ export class GridTextFieldColumn<T = any> extends GridColumn<T> {
   /** @internal */
   override get baseScopedElements(): Record<string, typeof HTMLElement> {
     return { 'sl-text-field': TextField };
+  }
+
+  override updated(changes: PropertyValues<this>): void {
+    super.updated(changes);
+
+    if (changes.has('placeholder')) {
+      this.grid?.requestUpdate();
+    }
   }
 
   override renderData(item: ListDataSourceDataItem<T>): TemplateResult {

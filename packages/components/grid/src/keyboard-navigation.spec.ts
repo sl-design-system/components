@@ -1,9 +1,10 @@
 import { type Button } from '@sl-design-system/button';
 import { ArrayListDataSource } from '@sl-design-system/data-source';
 import { MenuButton, MenuItem } from '@sl-design-system/menu';
+import { Select } from '@sl-design-system/select';
 import { type TextField } from '@sl-design-system/text-field';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
-import { html } from 'lit';
+import { html, nothing } from 'lit';
 import { describe, expect, it } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
 import { type Grid } from './grid.js';
@@ -59,6 +60,112 @@ async function mount(
 }
 
 describe('sl-grid arrow navigation', () => {
+  it.each([
+    { editable: '', tabIndex: undefined },
+    { editable: 'plaintext-only', tabIndex: undefined },
+    { editable: '', tabIndex: 0 },
+    { editable: 'plaintext-only', tabIndex: 0 }
+  ])(
+    'should manage contenteditable="$editable" with tabindex=$tabIndex',
+    async ({ editable, tabIndex }) => {
+      const wrapper = await fixture<HTMLDivElement>(html`
+        <div>
+          <button id="before" type="button">Before</button>
+          <sl-grid arrow-navigation .items=${[{}]}>
+            <sl-grid-column
+              header="Note"
+              width="240"
+              .renderer=${() => html`
+                <div contenteditable=${editable} tabindex=${tabIndex ?? nothing}>Note</div>
+              `}></sl-grid-column>
+          </sl-grid>
+          <button id="after" type="button">After</button>
+        </div>
+      `);
+
+      const grid = wrapper.querySelector<Grid>('sl-grid')!;
+      await waitForGridToRenderData(grid);
+
+      const editor = grid.tbody.querySelector<HTMLElement>('[contenteditable]')!;
+
+      wrapper.querySelector<HTMLButtonElement>('#before')!.focus();
+
+      await tab();
+      await userEvent.keyboard('{ArrowDown}');
+
+      const entry = grid.shadowRoot!.activeElement;
+
+      expect(entry?.hasAttribute('data-grid-access')).toBe(true);
+      expect(editor.tabIndex).toBe(-1);
+
+      await userEvent.keyboard('{Enter}');
+
+      expect(grid.shadowRoot!.activeElement).toBe(editor);
+
+      editor.ownerDocument.getSelection()!.collapse(editor.firstChild, 4);
+
+      await userEvent.keyboard('{ArrowLeft}X');
+
+      expect(editor.textContent).toBe('NotXe');
+      expect(grid.shadowRoot!.activeElement).toBe(editor);
+
+      await tab();
+      await tab({ shift: true });
+
+      expect(grid.shadowRoot!.activeElement).toBe(editor);
+
+      await userEvent.keyboard('{Escape}');
+
+      expect(grid.shadowRoot!.activeElement).toBe(entry);
+
+      await tab();
+
+      expect(document.activeElement?.id).toBe('after');
+    }
+  );
+
+  it('should keep an initially disabled select reachable after enabling and restore its current tabindex', async () => {
+    const grid = await fixture<Grid>(html`
+      <sl-grid arrow-navigation .items=${[{}]}>
+        <sl-grid-column
+          header="Status"
+          width="240"
+          .scopedElements=${{ 'sl-select': Select }}
+          .renderer=${() => html`<sl-select disabled aria-label="Status"></sl-select>`}>
+        </sl-grid-column>
+      </sl-grid>
+    `);
+
+    await waitForGridToRenderData(grid);
+
+    const select = grid.tbody.querySelector('sl-select')!;
+    await select.updateComplete;
+
+    const entry = grid.tbody.querySelector<Button>('[data-grid-access]')!;
+    await entry.updateComplete;
+
+    await expect.poll(() => entry.button.ariaDisabled).toBe('true');
+
+    select.disabled = false;
+    await select.updateComplete;
+
+    await expect.poll(() => entry.button.ariaDisabled).toBeNull();
+
+    entry.focus();
+
+    await userEvent.keyboard('{Enter}');
+
+    expect(grid.shadowRoot!.activeElement).toBe(select.button);
+
+    await userEvent.keyboard('{Escape}');
+
+    grid.arrowNavigation = false;
+    await grid.updateComplete;
+
+    expect(select.button.tabIndex).toBe(0);
+    expect(grid.tbody.querySelector('[data-grid-access]')).toBeNull();
+  });
+
   it('should forward the grid label to the table and update it through the ARIA mixin', async () => {
     const { grid } = await mount();
 

@@ -48,7 +48,7 @@ interface NavigationElements {
 }
 
 const controlSelector =
-  'a[href], button, input:not([type="hidden"]), select, textarea, summary, [contenteditable="true"], [tabindex], [role="button"], [role="link"], [role="combobox"]';
+  'a[href], button, input:not([type="hidden"]), select, textarea, summary, [contenteditable=""], [contenteditable="true" i], [contenteditable="plaintext-only" i], [tabindex], [role="button"], [role="link"], [role="combobox"]';
 
 const disabledSelector = ':disabled, [disabled], [aria-disabled="true"]';
 
@@ -76,6 +76,7 @@ export class GridKeyboardNavigation {
   #active?: Position;
   #session?: { cell: Cell; draft?: string; control?: HTMLElement };
   #tabIndices = new Map<HTMLElement, string | null>();
+  #appliedTabIndices = new WeakMap<HTMLElement, string>();
   #disabledControls = new Set<HTMLElement>();
   #temporarilyEnabled = new Set<HTMLElement>();
   #accessButtons = new Map<HTMLTableCellElement, HTMLElement>();
@@ -87,11 +88,16 @@ export class GridKeyboardNavigation {
   #parkingFocus = false;
   #pointerDown = false;
   #pointerListeners?: AbortController;
+  #focusedElement?: HTMLElement;
+  #focusListeners?: AbortController;
 
   constructor(private grid: Grid) {}
 
   disconnect(): void {
     this.#move++;
+    this.#focusedElement = undefined;
+    this.#focusListeners?.abort();
+    this.#focusListeners = undefined;
     this.#closingPopup = undefined;
     this.#popupListeners?.abort();
     this.#popupListeners = undefined;
@@ -122,6 +128,7 @@ export class GridKeyboardNavigation {
       return;
     }
 
+    this.#observeFocusOwnership();
     const roots = new Set<Node>([table]),
       managed = new Set<HTMLElement>(),
       accessCells = new Set<HTMLTableCellElement>(),
@@ -212,12 +219,51 @@ export class GridKeyboardNavigation {
           'href',
           'class',
           'style',
-          'open'
+          'open',
+          'tabindex',
+          'contenteditable'
         ]
       });
       this.#observers.set(root, observer);
     });
+
+    // A fetched row has a different virtualizer key from its placeholder. Restore
+    // navigation focus after that replacement, unless the user has left the table.
+    if (active && this.#focusedElement && !this.#focusedElement.isConnected && !this.#session) {
+      active.target.focus({ preventScroll: true });
+    }
   };
+
+  #observeFocusOwnership(): void {
+    if (this.#focusListeners) {
+      return;
+    }
+
+    const listeners = new AbortController(),
+      document = this.grid.ownerDocument;
+    this.#focusListeners = listeners;
+
+    const release = (event: Event): void => {
+      if (event.composedPath().includes(this.grid.table)) {
+        return;
+      }
+
+      // Some browsers focus the body when the focused row is removed.
+      if (
+        event.type === 'focusin' &&
+        event.target === document.body &&
+        this.#focusedElement &&
+        !this.#focusedElement.isConnected
+      ) {
+        return;
+      }
+
+      this.#focusedElement = undefined;
+    };
+
+    document.addEventListener('focusin', release, { capture: true, signal: listeners.signal });
+    document.addEventListener('pointerdown', release, { capture: true, signal: listeners.signal });
+  }
 
   #refreshPosition(thead: HTMLTableSectionElement): void {
     if (this.#active && this.#active.row >= 0 && this.#active.id !== ListDataSourcePlaceholder) {
@@ -282,8 +328,9 @@ export class GridKeyboardNavigation {
       controls = this.#getControls(element, roots),
       editButton = element.querySelector<HTMLElement>('[data-grid-edit]'),
       editable = (control: HTMLElement): boolean =>
+        control.isContentEditable ||
         control.matches(
-          'select, textarea, [role="combobox"], [contenteditable="true"], input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="reset"])'
+          'select, textarea, [role="combobox"], input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="reset"])'
         ),
       singleEditable = controls.length === 1 && editable(controls[0]),
       input = controls[0],
@@ -456,6 +503,7 @@ export class GridKeyboardNavigation {
       return;
     }
     const [target] = event.composedPath();
+    this.#focusedElement = target instanceof HTMLElement ? target : undefined;
 
     if (target === this.grid.table) {
       if (this.#active && !this.#parkingFocus) {
@@ -504,7 +552,20 @@ export class GridKeyboardNavigation {
 
     if (!session) {
       if (event.relatedTarget && !this.grid.table.contains(event.relatedTarget as Node)) {
+        this.#focusedElement = undefined;
         this.#move++;
+      } else if (!event.relatedTarget) {
+        const focused = this.#focusedElement;
+
+        queueMicrotask(() => {
+          if (
+            focused?.isConnected &&
+            this.#focusedElement === focused &&
+            !this.grid.table.matches(':focus-within')
+          ) {
+            this.#focusedElement = undefined;
+          }
+        });
       }
       return;
     }
@@ -744,6 +805,10 @@ export class GridKeyboardNavigation {
       if (node.hasAttribute('data-grid-control')) {
         return true;
       }
+      if (this.#tabIndices.has(node)) {
+        this.#rememberTabIndex(node);
+      }
+
       const tabIndex = this.#tabIndices.has(node)
         ? this.#tabIndices.get(node)
         : node.getAttribute('tabindex');
@@ -1066,14 +1131,24 @@ export class GridKeyboardNavigation {
       );
   }
 
-  #setTabIndex(element: HTMLElement, value: number): void {
-    if (!this.#tabIndices.has(element)) {
-      this.#tabIndices.set(element, element.getAttribute('tabindex'));
+  #rememberTabIndex(element: HTMLElement): void {
+    const current = element.getAttribute('tabindex'),
+      applied = this.#appliedTabIndices.get(element);
+
+    // Keep component-owned changes (for example a select becoming enabled) as
+    // the value to restore when the grid releases this element.
+    if (!this.#tabIndices.has(element) || (applied !== undefined && current !== applied)) {
+      this.#tabIndices.set(element, current);
     }
+  }
+
+  #setTabIndex(element: HTMLElement, value: number): void {
+    this.#rememberTabIndex(element);
 
     if (element.getAttribute('tabindex') !== String(value)) {
       element.setAttribute('tabindex', String(value));
     }
+    this.#appliedTabIndices.set(element, String(value));
     // `<sl-button>` applies its `tabIndex` property to the button in its shadow root.
 
     if (element.matches('[data-grid-access], [data-grid-edit]') && element.tabIndex !== value) {
@@ -1082,6 +1157,14 @@ export class GridKeyboardNavigation {
   }
 
   #restoreTabIndex(element: HTMLElement, value: string | null): void {
+    const current = element.getAttribute('tabindex'),
+      applied = this.#appliedTabIndices.get(element);
+
+    if (applied !== undefined && current !== applied) {
+      value = current;
+    }
+
+    this.#appliedTabIndices.delete(element);
     element.removeAttribute('data-grid-inactive-input');
 
     if (value === null) {

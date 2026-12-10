@@ -283,19 +283,19 @@ For screen reader announcements, import `AnnouncerComponent` from `@sl-design-sy
 
 Signal Forms use a different control contract from `ControlValueAccessor`. The classic directives from `@sl-design-system/angular/forms` remain the integration for reactive and template-driven forms. Do not assume that binding `[formField]` directly to a generated wrapper maps every Signal Forms state correctly. For example, Signal Forms can provide `pattern` as an array of regular expressions, while the SLDS text field expects a string. See [Angular custom controls](https://angular.dev/guide/forms/signals/custom-controls).
 
-An application-owned adapter can expose a `FormValueControl<string>` and translate only the states it supports. This Angular 22 example wraps a text field and maps value, disabled, readonly, touched and error messages. It deliberately does not import `TextFieldDirective` or provide `NG_VALUE_ACCESSOR`: the outer adapter connects through its value model. The adapter's `errors` input receives Signal Forms errors, and `customValidity` gives SLDS their text. The explicit `sl-error` displays that text once the field is touched and invalid, including the first empty submit. Changing `showValidity` alone does not publish an updated validation message to the form field.
+An application-owned adapter can expose a `FormValueControl<string>` and translate only the states it supports. This Angular 22 example wraps a text field and maps value, disabled, readonly, touched and error messages. It deliberately does not import `TextFieldDirective` or provide `NG_VALUE_ACCESSOR`: the outer adapter connects through its value model. The adapter's `errors` input receives Signal Forms errors, and `customValidity` gives SLDS their text. After Angular has applied the bindings, the adapter waits for the text field's Lit update before reporting validity. SLDS then generates the visible error and announces it through the application's announcer. Once the form field has rendered its error, the adapter also links that error directly from the native input. Changing `showValidity` or rendering an error alone does not establish an accessible description.
 
 {% raw %}
 ```ts
-import { Component, computed, input, model, output, signal } from '@angular/core';
+import { Component, afterRenderEffect, computed, input, model, output, signal, viewChild } from '@angular/core';
 import { FormField, form, required, type FormValueControl, type ValidationError } from '@angular/forms/signals';
 import { ButtonComponent } from '@sl-design-system/angular/button';
-import { ErrorComponent, FormFieldComponent } from '@sl-design-system/angular/form';
+import { FormFieldComponent } from '@sl-design-system/angular/form';
 import { TextFieldComponent } from '@sl-design-system/angular/text-field';
 
 @Component({
   selector: 'app-signal-text',
-  imports: [ErrorComponent, FormFieldComponent, TextFieldComponent],
+  imports: [FormFieldComponent, TextFieldComponent],
   template: `
     <sl-form-field [label]="label()">
       <sl-text-field
@@ -303,13 +303,9 @@ import { TextFieldComponent } from '@sl-design-system/angular/text-field';
         [disabled]="disabled()"
         [readonly]="readonly()"
         [customValidity]="errorMessage()"
-        [showValidity]="touched() && invalid() ? 'invalid' : undefined"
         (slChange)="value.set($event.detail ?? '')"
         (slBlur)="touch.emit()"
       ></sl-text-field>
-      @if (touched() && invalid()) {
-        <sl-error slot="error">{{ errorMessage() }}</sl-error>
-      }
     </sl-form-field>
   `
 })
@@ -319,12 +315,47 @@ export class SignalTextComponent implements FormValueControl<string> {
   readonly disabled = input(false);
   readonly readonly = input(false);
   readonly touched = input(false);
-  readonly invalid = input(false);
   readonly errors = input<readonly ValidationError.WithOptionalFieldTree[]>([]);
   readonly touch = output<void>();
   readonly errorMessage = computed(() =>
     this.errors().map(error => error.message).filter(Boolean).join(' ')
   );
+  private readonly textField = viewChild.required(TextFieldComponent);
+  private readonly formField = viewChild.required(FormFieldComponent);
+
+  constructor() {
+    afterRenderEffect(onCleanup => {
+      const field = this.textField().el;
+      const container = this.formField().el;
+      const touched = this.touched();
+      const value = this.value();
+      // Re-report changed errors even when the touched state stays true.
+      this.errorMessage();
+      let current = true;
+      onCleanup(() => { current = false; });
+
+      void field.updateComplete.then(async () => {
+        if (!current || !field.isConnected) return;
+        if (touched) {
+          field.reportValidity();
+        } else {
+          field.reset(value);
+        }
+
+        await container.updateComplete;
+        if (!current || !container.isConnected) return;
+        const error = container.querySelector('sl-error');
+        if (error) {
+          error.id ||= `${field.id}-error`;
+          const descriptions = new Set(
+            (field.input.getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean)
+          );
+          descriptions.add(error.id);
+          field.input.setAttribute('aria-describedby', [...descriptions].join(' '));
+        }
+      });
+    });
+  }
 }
 
 @Component({
@@ -352,6 +383,8 @@ export class SignalProfileComponent {
 }
 ```
 {% endraw %}
+
+Keep one `sl-announcer` in the application shell, as described in [validation and error feedback](#validation-and-error-feedback). The generated SLDS error supplies both the visible feedback and the accessible description. The adapter adds its id to `aria-describedby` on `field.input`, preserving other description ids and avoiding duplicates when focus returns to the field. Setting this attribute only on the `sl-text-field` host does not associate the error with its native input. SLDS removes the error reference when validation clears. Before the field is touched, `reset(value)` clears SLDS feedback without changing the model value. Cleanup prevents an obsolete update callback from changing the feedback after the state changes or the control is destroyed.
 
 This adapter does not replace every native text-field constraint. Add mappings and browser tests when introducing constraints such as `minLength`, or a control with a different value type. A checkbox-style adapter uses `FormCheckboxControl` and a `checked` model instead. Keep value-accessor support on existing application controls until the forms consuming them have migrated.
 

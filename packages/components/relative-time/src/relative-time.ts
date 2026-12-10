@@ -45,16 +45,35 @@ const SYNC_INTERVALS: Partial<Record<Intl.RelativeTimeFormatUnit, number>> = {
 
 /**
  * Returns the "glue" between a date and a time, for example " at " in English ("tomorrow at
- * 10:00").
+ * 10:00"). It is the text between the date and the time when they are formatted together, so
+ * suffixes that belong to the date (like 日 in Japanese) are not part of it.
  */
 export const getDateTimeSeparator = (locale?: string): string => {
-  const parts = new Intl.DateTimeFormat(locale, {
-      dateStyle: 'long',
-      timeStyle: 'short'
-    }).formatToParts(new Date()),
-    hourIndex = parts.findIndex(({ type }) => type === 'hour');
+  const date = new Date(2000, 0, 2, 10, 0),
+    dateTime = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeStyle: 'short' }).format(
+      date
+    ),
+    dateOnly = new Intl.DateTimeFormat(locale, { dateStyle: 'long' }).format(date),
+    timeOnly = new Intl.DateTimeFormat(locale, { timeStyle: 'short' }).format(date);
 
-  return hourIndex > 0 && parts[hourIndex - 1].type === 'literal' ? parts[hourIndex - 1].value : '';
+  if (
+    dateTime.startsWith(dateOnly) &&
+    dateTime.endsWith(timeOnly) &&
+    dateTime.length >= dateOnly.length + timeOnly.length
+  ) {
+    return dateTime.slice(dateOnly.length, dateTime.length - timeOnly.length);
+  }
+
+  return ' ';
+};
+
+/** Returns the number of calendar days from today to the given date, in local time. */
+const getCalendarDays = (date: Date, now: Date): number => {
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate()),
+    end = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+
+  // Round, because a day with a daylight saving time change is not 24 hours
+  return Math.round((end.getTime() - start.getTime()) / DAY);
 };
 
 /**
@@ -88,7 +107,7 @@ export class RelativeTime extends LocaleMixin(LitElement) {
     const oldValue = this.#date;
 
     if (value instanceof Date) {
-      this.#date = value;
+      this.#date = isNaN(value.getTime()) ? undefined : value;
     } else if (typeof value === 'number' || typeof value === 'string') {
       const date = new Date(value);
 
@@ -161,18 +180,33 @@ export class RelativeTime extends LocaleMixin(LitElement) {
       return nothing;
     }
 
-    const diff = date.getTime() - Date.now(),
-      { unit, value } = UNITS.find(u => Math.abs(diff) < u.max)!;
+    const now = new Date(),
+      diff = date.getTime() - now.getTime();
 
-    if (this.sync) {
+    const match = UNITS.find(u => Math.abs(diff) < u.max)!;
+
+    let unit = match.unit,
+      amount = Math.round(diff / match.value);
+
+    // Name days after the calendar, not after elapsed time: at 23:00, 01:00 the same day is
+    // "22 hours ago" and not "yesterday"; and 23:00 the day before is "yesterday", not "1 hour ago".
+    if (unit === 'hour' || unit === 'day') {
+      const days = getCalendarDays(date, now);
+
+      if (days === 0) {
+        unit = 'hour';
+        amount = Math.round(diff / HOUR);
+      } else if (Math.abs(days) < 7) {
+        unit = 'day';
+        amount = days;
+      }
+    }
+
+    if (this.sync && this.isConnected) {
       this.#scheduleSync(SYNC_INTERVALS[unit] ?? DAY);
     }
 
-    return html`
-      <time datetime=${date.toISOString()}
-        >${this.#format(Math.round(diff / value), unit, date)}</time
-      >
-    `;
+    return html`<time datetime=${date.toISOString()}>${this.#format(amount, unit, date)}</time>`;
   }
 
   #format(value: number, unit: Intl.RelativeTimeFormatUnit, date: Date): string {

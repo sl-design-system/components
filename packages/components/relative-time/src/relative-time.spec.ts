@@ -48,6 +48,24 @@ describe('sl-relative-time', () => {
     expect(await text(new Date(2022, 0, 16, 10, 0), { locale: 'nl' })).to.equal('morgen om 10:00');
   });
 
+  it('should add the time to "tomorrow" without date suffixes in Japanese', async () => {
+    expect(await text(new Date(2022, 0, 16, 10, 0), { locale: 'ja-JP' })).to.equal('明日 10:00');
+  });
+
+  it('should render hours for an earlier time on the same day', async () => {
+    vi.setSystemTime(new Date(2022, 0, 15, 23, 0));
+
+    expect(await text(new Date(2022, 0, 15, 1, 0))).to.equal('22 hours ago');
+  });
+
+  it('should render "yesterday" for a late time on the day before', async () => {
+    vi.setSystemTime(new Date(2022, 0, 15, 1, 0));
+
+    expect(await text(new Date(2022, 0, 14, 23, 0), { locale: 'nl' })).to.equal(
+      'gisteren om 23:00'
+    );
+  });
+
   it('should render "yesterday"', async () => {
     expect(await text(new Date(2022, 0, 14))).to.equal('yesterday');
   });
@@ -77,15 +95,19 @@ describe('sl-relative-time', () => {
   });
 
   it('should parse an ISO string', async () => {
-    expect(await text(new Date(2022, 0, 14, 12).toISOString())).to.equal('12 hours ago');
+    expect(await text(new Date(2022, 0, 15, 12).toISOString())).to.equal('in 12 hours');
   });
 
   it('should parse a timestamp', async () => {
-    expect(await text(new Date(2022, 0, 14, 12).getTime())).to.equal('12 hours ago');
+    expect(await text(new Date(2022, 0, 15, 12).getTime())).to.equal('in 12 hours');
   });
 
   it('should render nothing for an invalid date', async () => {
     expect(await text('foo')).to.equal('');
+  });
+
+  it('should render nothing for an invalid Date object', async () => {
+    expect(await text(new Date('foo'))).to.equal('');
   });
 
   it('should render nothing without a date', async () => {
@@ -122,6 +144,16 @@ describe('sl-relative-time', () => {
       await el.updateComplete;
 
       expect(el.renderRoot.textContent?.trim()).to.equal('3 minutes ago');
+    });
+
+    it('should not schedule an update after it has been removed', async () => {
+      const el = await render(new Date(2022, 0, 15, 11, 58, 0), { sync: true });
+
+      el.date = new Date(2022, 0, 15, 11, 50, 0);
+      el.remove();
+      await el.updateComplete;
+
+      expect(vi.getTimerCount()).to.equal(0);
     });
 
     it('should not update without sync', async () => {

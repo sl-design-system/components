@@ -414,7 +414,7 @@ describe('sl-button', () => {
       beforeEach(async () => await setup('button'));
 
       it('should have the form associated flag', () => {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access
+        // oxlint-disable-next-line typescript/no-explicit-any, typescript/no-unsafe-member-access
         expect((el.constructor as any).formAssociated).to.be.true;
       });
 

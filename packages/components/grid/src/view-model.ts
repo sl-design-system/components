@@ -13,7 +13,7 @@ export class GridViewModelGroup {
   ) {}
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export class GridViewModel<T = any> {
   #columnDefinitions: Array<GridColumn<T>> = [];
   #columns: Array<GridColumn<T>> = [];

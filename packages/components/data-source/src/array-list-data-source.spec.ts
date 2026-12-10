@@ -1411,7 +1411,7 @@ describe('ArrayListDataSource', () => {
 
       ds.reorder(gastroenterologist, endocrinologist, 'before');
 
-      const allIds = [...people.map(({ id }) => id)].sort((a, b) => a - b),
+      const allIds = people.map(({ id }) => id).sort((a, b) => a - b),
         unfilteredIds = ds.unfilteredItems.map(({ data }) => data.id).sort((a, b) => a - b);
 
       expect(ds.totalSize).to.equal(people.length);

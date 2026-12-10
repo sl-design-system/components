@@ -3,8 +3,9 @@ import { withThemeFromJSXProvider } from '@storybook/addon-themes';
 import { type Preview } from '@storybook/web-components';
 import '@webcomponents/scoped-custom-element-registry/scoped-custom-element-registry.min.js';
 import { html } from 'lit';
-import { themes, updateTheme, type Mode } from '../../.storybook/themes';
+import { type Mode, themes, updateTheme } from '../../.storybook/themes';
 import MockDate from 'mockdate';
+import { type GlobalTypes } from 'storybook/internal/types';
 
 // Id's of components that only need to be rendered once, not in all mock states.
 const singleState = [
@@ -71,8 +72,16 @@ const preview: Preview = {
 
       return story();
     },
-    (story, { globals: { userGroup = 'superuser' } }) => {
+    (story, { globals: { userGroup = 'poweruser' } }) => {
       document.querySelector('body')?.setAttribute('data-User-Group', userGroup);
+
+      return story();
+    },
+    (story, { globals }) => {
+      document.body.setAttribute(
+        'data-density',
+        (globals.density as string | undefined) ?? 'default'
+      );
 
       return story();
     },
@@ -97,9 +106,13 @@ const preview: Preview = {
   ],
   loaders: [
     async ({ globals: { theme = 'sanoma-learning' } }) => {
-      await updateTheme(theme);
+      await updateTheme(theme || 'sanoma-learning');
     }
   ],
+  initialGlobals: {
+    userGroup: 'poweruser',
+    density: 'default'
+  },
   globalTypes: {
     subtheme: {
       name: 'Subtheme',
@@ -109,10 +122,9 @@ const preview: Preview = {
           .filter(({ subthemes }) => subthemes?.length)
           .map(({ id, subthemes }) => [id, subthemes])
       )
-    },
+    } as GlobalTypes[string],
     userGroup: {
       name: 'Target Group',
-      defaultValue: 'superuser',
       toolbar: {
         dynamicTitle: true,
         icon: 'users',
@@ -120,7 +132,19 @@ const preview: Preview = {
           { value: 'early', title: 'Early (Draft)' },
           { value: 'developing', title: 'Developing (Draft)' },
           { value: 'advanced', title: 'Advanced (Draft)' },
-          { value: 'superuser', title: 'Superuser' }
+          { value: 'poweruser', title: 'Poweruser' }
+        ]
+      }
+    },
+    density: {
+      name: 'Density',
+      toolbar: {
+        dynamicTitle: true,
+        icon: 'menu',
+        items: [
+          { value: 'compact', title: 'Compact' },
+          { value: 'default', title: 'Default' },
+          { value: 'relaxed', title: 'Relaxed' }
         ]
       }
     }
@@ -130,11 +154,6 @@ const preview: Preview = {
       hover: '.sb-fake-hover *',
       active: '.sb-fake-active *',
       focusVisible: '.sb-fake-focus-visible *'
-    },
-    options: {
-      storySort: {
-        method: 'alphabetical'
-      }
     },
     a11y: {
       options: {

@@ -12,6 +12,7 @@ env:
   TOKENS_STUDIO_API_KEY: ${{ secrets.TOKENS_STUDIO_2_API_KEY }}
 
 permissions:
+  actions: read
   contents: read
   packages: write
   pull-requests: read
@@ -41,6 +42,29 @@ jobs:
 
       - name: Test canary publishing safeguards
         run: yarn test:canary
+
+      # A manual run skips this step and releases every package with a pending changeset.
+      - name: Keep only the changesets added since the last canary
+        if: github.event_name == 'push'
+        shell: bash
+        run: |
+          since="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow canary.yml --branch main --status success --limit 1 --json headSha --jq '.[0].headSha // empty')" || since=""
+
+          if ! git merge-base --is-ancestor "$since" HEAD 2>/dev/null; then
+            echo "No usable baseline; releasing every pending changeset."
+            exit 0
+          fi
+
+          added="$(git diff --name-only --no-renames --diff-filter=AM "$since" HEAD -- .changeset)"
+
+          for file in .changeset/*.md; do
+            if [ "$file" != .changeset/README.md ] && ! grep -qxF "$file" <<< "$added"; then
+              echo "Skipping $file"
+              rm "$file"
+            fi
+          done
+        env:
+          GH_TOKEN: ${{ github.token }}
 
       - id: changesets
         name: Check pending releases

@@ -1,7 +1,7 @@
 import { html } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import './register.js';
-import preview from '../../../../.storybook/preview.js';
+import preview from '#storybook/preview.js';
 import { type RelativeTime } from './relative-time.js';
 
 type Props = Pick<RelativeTime, 'format' | 'locale' | 'numeric' | 'sync'> & { date: number };

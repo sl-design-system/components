@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { importCssSheet } from '@sl-design-system/rolldown-plugin-css-sheet';
 import { storybookTest } from '@storybook/addon-vitest/vitest-plugin';
 import { playwright } from '@vitest/browser-playwright';
@@ -6,7 +7,10 @@ import { defaultClientConditions } from 'vite';
 
 export default defineConfig({
   plugins: [importCssSheet()],
-  resolve: { conditions: [...defaultClientConditions, '@sl-design-system/source'] },
+  resolve: {
+    alias: { '#storybook': fileURLToPath(new URL('./.storybook', import.meta.url)) },
+    conditions: [...defaultClientConditions, '@sl-design-system/source']
+  },
   test: {
     onConsoleLog: log => {
       return !(

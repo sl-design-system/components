@@ -1,6 +1,6 @@
 import { msg, str } from '@lit/localize';
 import { type VirtualizerHostElement, virtualizerRef } from '@lit-labs/virtualizer/virtualize.js';
-import { ListDataSourcePlaceholder } from '@sl-design-system/data-source';
+import { type ListDataSourceItem, ListDataSourcePlaceholder } from '@sl-design-system/data-source';
 import { type ForwardAriaMixinInterface } from '@sl-design-system/shared/mixins/forward-aria.js';
 import { type Grid } from './grid.js';
 
@@ -222,11 +222,18 @@ export class GridKeyboardNavigation {
   #refreshPosition(thead: HTMLTableSectionElement): void {
     if (this.#active && this.#active.row >= 0 && this.#active.id !== ListDataSourcePlaceholder) {
       const { id, type, row } = this.#active,
-        items = this.grid.dataSource?.items ?? [];
+        items = this.grid.dataSource?.items ?? [],
+        current = this.#getLoadedItem(items, row);
 
-      if (items[row]?.id !== id || items[row]?.type !== type) {
-        const index = items.findIndex(item => item.id === id && item.type === type);
-        const fallback = Math.min(row, items.length - 1);
+      if (current?.id !== id || current?.type !== type) {
+        // Numeric reads on a lazy data source can request a page. Enumerate only
+        // existing entries and inspect their stored values without invoking its getter.
+        const key = Object.keys(items).find(key => {
+          const item = this.#getLoadedItem(items, Number(key));
+          return item !== undefined && item.id === id && item.type === type;
+        });
+        const index = key === undefined ? -1 : Number(key),
+          fallback = Math.min(row, items.length - 1);
 
         if (index < 0 && fallback < 0) {
           this.#active = undefined;
@@ -816,8 +823,14 @@ export class GridKeyboardNavigation {
       : row.sectionRowIndex - this.grid.thead.rows.length;
   }
 
+  #getLoadedItem(items: ListDataSourceItem[], index: number): ListDataSourceItem | undefined {
+    return Object.getOwnPropertyDescriptor(items, String(index))?.value as
+      | ListDataSourceItem
+      | undefined;
+  }
+
   #rowIdentity(row: number): Pick<Position, 'id' | 'type'> {
-    const item = this.grid.dataSource?.items[row];
+    const item = this.#getLoadedItem(this.grid.dataSource?.items ?? [], row);
     return { id: item?.id, type: item?.type };
   }
 

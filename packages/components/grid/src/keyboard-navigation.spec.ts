@@ -61,11 +61,16 @@ async function mount(
 describe('sl-grid arrow navigation', () => {
   it('should forward the grid label to the table and update it through the ARIA mixin', async () => {
     const { grid } = await mount();
+
     await expect.poll(() => grid.table.ariaLabel).toBe('Items');
+
     grid.setAttribute('aria-label', 'Student notes');
+
     await expect.poll(() => grid.table.ariaLabel).toBe('Student notes');
+
     grid.requestUpdate();
     await grid.updateComplete;
+
     expect(grid.table.ariaLabel).toBe('Student notes');
   });
 
@@ -77,26 +82,35 @@ describe('sl-grid arrow navigation', () => {
       })),
       { pagination: true, pageSize: 5 }
     );
+
     const grid = await fixture<Grid>(html`
       <sl-grid arrow-navigation .dataSource=${dataSource}>
         <sl-grid-column path="name" width="160"></sl-grid-column>
         <sl-grid-column path="status" width="160"></sl-grid-column>
       </sl-grid>
     `);
+
     await waitForGridToRenderData(grid);
+
     grid.tbody.rows[0].cells[1].focus();
     await userEvent.keyboard('{PageDown}');
+
     expect(grid.shadowRoot!.activeElement).toBe(grid.tbody.rows[4].cells[1]);
+
     await userEvent.keyboard('{PageDown}');
+
     expect(grid.shadowRoot!.activeElement).toBe(grid.tbody.rows[4].cells[1]);
     expect(dataSource.page).toBe(0);
     expect(grid.keyboardPageSize).toBe(10);
 
     dataSource.setPageSize(50);
     dataSource.update();
+
     await expect.poll(() => grid.tbody.querySelector('tr[index="10"]')).not.toBeNull();
+
     grid.tbody.rows[0].cells[1].focus();
     await userEvent.keyboard('{PageDown}');
+
     expect(grid.shadowRoot!.activeElement?.closest('tr')?.getAttribute('index')).toBe('10');
     expect(grid.keyboardPageSize).toBe(10);
   });
@@ -192,16 +206,21 @@ describe('sl-grid arrow navigation', () => {
 
   it('should show one inset focus indicator on the edit button or editor without outlining the cell', async () => {
     const { grid } = await mount();
+
     await tab();
     await userEvent.keyboard('{ArrowDown}{ArrowRight}');
+
     const cell = grid.tbody.rows[0].cells[1],
       edit = cell.querySelector<Button>('[data-grid-edit]')!,
       editor = cell.querySelector<TextField>('[data-grid-editor]')!;
+
     await edit.updateComplete;
+
     const assertVisibleOutline = (target: HTMLElement): void => {
       const style = getComputedStyle(target),
         bounds = target.getBoundingClientRect(),
         cellBounds = cell.getBoundingClientRect();
+
       expect(getComputedStyle(cell).outlineStyle).toBe('none');
       expect(style.outlineStyle).toBe('solid');
       expect(parseFloat(style.outlineWidth)).toBeGreaterThan(0);
@@ -212,11 +231,16 @@ describe('sl-grid arrow navigation', () => {
       expect(bounds.top).toBeGreaterThanOrEqual(cellBounds.top);
       expect(bounds.bottom).toBeLessThanOrEqual(cellBounds.bottom);
     };
+
     assertVisibleOutline(edit.button);
+
     await userEvent.keyboard('{Enter}');
+
     await expect.poll(() => editor.hasFocusRing).toBe(true);
     assertVisibleOutline(editor);
+
     await userEvent.keyboard('{Escape}');
+
     assertVisibleOutline(edit.button);
   });
 

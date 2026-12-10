@@ -10,6 +10,69 @@ import { type Grid } from './grid.js';
 import './register.js';
 
 describe('sl-grid with a FetchListDataSource', () => {
+  it('should not fetch unloaded pages when restoring arrow navigation after a data refresh', async () => {
+    type Item = { id: number };
+
+    const pending = Promise.withResolvers<FetchListDataSourceCallbackResult<Item>>(),
+      requestedPages: number[] = [];
+
+    let refreshing = false;
+
+    const dataSource = new FetchListDataSource<Item>({
+      size: 2000,
+      pageSize: 20,
+      getId: item => item.id,
+      fetchPage: ({ page, pageSize }) => {
+        if (refreshing) {
+          requestedPages.push(page);
+
+          return pending.promise.then(({ totalItems }) => ({
+            items: Array.from({ length: pageSize }, (_, index) => ({
+              id: page * pageSize + index
+            })),
+            totalItems
+          }));
+        }
+
+        return Promise.resolve({
+          items: Array.from({ length: pageSize }, (_, index) => ({ id: page * pageSize + index })),
+          totalItems: 2000
+        });
+      }
+    });
+
+    const container = await fixture<HTMLDivElement>(html`
+      <div style="block-size: 240px; overflow: auto">
+        <sl-grid arrow-navigation .dataSource=${dataSource}>
+          <sl-grid-column path="id" width="160"></sl-grid-column>
+        </sl-grid>
+      </div>
+    `);
+
+    const grid = container.querySelector<Grid<Item>>('sl-grid')!;
+
+    await expect.poll(() => grid.tbody.querySelector('td')?.textContent?.trim()).toBe('0');
+
+    grid.tbody.rows[0].cells[0].focus();
+    refreshing = true;
+    dataSource.update();
+    await grid.updateComplete;
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+    // Rendering the visible range may reload its pages; restoring an identity must
+    // not walk all 100 pages while those replacement requests are still pending.
+    expect(requestedPages.length).toBeGreaterThan(0);
+    expect(Math.max(...requestedPages)).toBeLessThan(10);
+    expect(new Set(requestedPages).size).toBeLessThan(10);
+
+    pending.resolve({
+      items: Array.from({ length: 20 }, (_, id) => ({ id })),
+      totalItems: 2000
+    });
+
+    await expect.poll(() => grid.tbody.querySelector('td')?.textContent?.trim()).toBe('0');
+  });
+
   it('should not duplicate pending requests when two grids mount and rerender with separate data sources', async () => {
     type Item = { id: number };
     const request = Promise.withResolvers<FetchListDataSourceCallbackResult<Item>>();

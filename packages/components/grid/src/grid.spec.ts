@@ -1573,6 +1573,62 @@ describe('sl-grid', () => {
   });
 
   describe('drag and drop', () => {
+    it('should remove the drag image clone before the next paint', async () => {
+      el = await fixture(html`
+        <sl-grid
+          .items=${[
+            { firstName: 'John', lastName: 'Doe' },
+            { firstName: 'Jane', lastName: 'Smith' }
+          ]}>
+          <sl-grid-drag-handle-column></sl-grid-drag-handle-column>
+          <sl-grid-column path="firstName"></sl-grid-column>
+        </sl-grid>
+      `);
+      await waitForGridToRenderData(el);
+
+      const row = el.renderRoot.querySelector<HTMLTableRowElement>('tbody tr')!,
+        dataTransfer = new DataTransfer(),
+        setDragImage = spy(dataTransfer, 'setDragImage');
+
+      row
+        .querySelector('[part~="drag-handle"]')!
+        .dispatchEvent(new MouseEvent('mousedown', { bubbles: true, composed: true }));
+      row.dispatchEvent(
+        new DragEvent('dragstart', {
+          bubbles: true,
+          composed: true,
+          cancelable: true,
+          dataTransfer
+        })
+      );
+
+      expect(setDragImage).to.have.been.calledOnce;
+
+      const dragClone = setDragImage.firstCall.args[0];
+
+      expect(dragClone.isConnected).to.be.true;
+
+      // Safari needs the clone in its own layer, on screen, to draw all of it
+      expect(getComputedStyle(dragClone).position).to.equal('fixed');
+      expect(dragClone.getBoundingClientRect().top).to.equal(row.getBoundingClientRect().top);
+      expect(dragClone.getBoundingClientRect().left).to.equal(row.getBoundingClientRect().left);
+
+      // The clone draws its own border, so the cells shouldn't add a second bottom border
+      expect(dragClone.querySelectorAll('td')).to.have.length.greaterThan(0);
+      dragClone.querySelectorAll('td').forEach(cell => {
+        expect(getComputedStyle(cell).borderBlockEndStyle).to.equal('none');
+      });
+
+      await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+
+      expect(dragClone.isConnected).to.be.false;
+      expect(el.renderRoot.querySelectorAll('tr[aria-hidden="true"]')).to.have.lengthOf(0);
+
+      row.dispatchEvent(
+        new DragEvent('dragend', { bubbles: true, composed: true, cancelable: true, dataTransfer })
+      );
+    });
+
     it('should preserve the dragged row through successive reorder gestures', async () => {
       el = await fixture(html`
         <sl-grid

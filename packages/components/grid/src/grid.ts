@@ -1065,13 +1065,34 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
     event.dataTransfer!.setData('text/plain', String(item.id));
 
     // Create a clone of the row for the drag image
-    this.#dragClone = this.#cloneRowForDragging(row, item);
-    this.renderRoot.appendChild(this.#dragClone);
+    const dragClone = this.#cloneRowForDragging(row, item);
+
+    // Put the clone on top of the row, in its own layer. Safari only draws parts of the drag
+    // image (no text, no borders) when the clone is part of the normal flow below the grid.
+    dragClone.style.position = 'fixed';
+    dragClone.style.top = `${rowRect.top}px`;
+    dragClone.style.left = `${rowRect.left}px`;
+    dragClone.style.margin = '0';
+    dragClone.style.pointerEvents = 'none';
+    dragClone.style.zIndex = '1';
+
+    this.#dragClone = dragClone;
+    this.renderRoot.appendChild(dragClone);
     event.dataTransfer!.setDragImage(
-      this.#dragClone,
+      dragClone,
       event.clientX - rowRect.left,
       event.clientY - rowRect.top
     );
+
+    // The browser takes a snapshot of the drag image synchronously, so the clone can be removed
+    // before the next paint. Otherwise it shows up as an extra row at the end of the grid.
+    requestAnimationFrame(() => {
+      dragClone.remove();
+
+      if (this.#dragClone === dragClone) {
+        this.#dragClone = undefined;
+      }
+    });
 
     this.#dragItem = item;
     const items = this.dataSource?.items ?? [],
@@ -1585,6 +1606,8 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
 
     Array.from(clone.querySelectorAll('td')).forEach((cell: HTMLElement, index: number) => {
       cell.style.background = 'var(--sl-elevation-surface-raised-default)';
+      // The clone has its own border, so the cell border would make the bottom border look doubled
+      cell.style.borderBlockEnd = 'none';
       cell.style.flexGrow = '0';
       cell.style.width = row.children[index].getBoundingClientRect().width + 'px';
     });

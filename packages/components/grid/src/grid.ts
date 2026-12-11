@@ -1,5 +1,6 @@
 /* oxlint-disable lit/prefer-static-styles */
 import { localized, msg, str } from '@lit/localize';
+import { provideResizeObserver } from '@lit-labs/virtualizer/polyfillLoaders/ResizeObserver.js';
 import {
   type VirtualizerHostElement,
   virtualize,
@@ -42,6 +43,7 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { GridColumnGroup } from './column-group.js';
 import { GridColumn } from './column.js';
+import { DeferredResizeObserver } from './deferred-resize-observer.js';
 import { GridDragHandleColumn } from './drag-handle-column.js';
 import { GridFilterColumn } from './filter-column.js';
 import { type GridFilter, type SlFilterRegisterEvent } from './filter.js';
@@ -67,6 +69,10 @@ declare global {
     'sl-grid': Grid;
   }
 }
+
+// Prevents "ResizeObserver loop completed with undelivered notifications." errors while
+// scrolling; this applies to every virtualizer created after this module has loaded.
+provideResizeObserver(DeferredResizeObserver);
 
 /** Callback method for setting the parts on the `<tr>` for this item. */
 export type GridItemParts<T> = (item: T) => string | undefined;

@@ -2787,6 +2787,49 @@ describe('sl-grid', () => {
 
       expect(thead.scrollLeft).to.equal(tbody.scrollLeft);
     });
+
+    it('should not report resize observer loop errors while scrolling', async () => {
+      const errors: string[] = [],
+        frames = () =>
+          new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+        onError = (event: ErrorEvent) => {
+          if (event.message.includes('ResizeObserver loop')) {
+            errors.push(event.message);
+          }
+        };
+
+      el = await fixture(html`
+        <sl-grid
+          .items=${Array.from({ length: 500 }, (_, index) => ({
+            firstName: `Name ${index}`,
+            lastName: 'Lorem ipsum dolor sit amet '.repeat((index * 7) % 9)
+          }))}
+          style="block-size: 300px; inline-size: 400px; overflow-y: auto">
+          <sl-grid-column grow="0" path="firstName" width="100"></sl-grid-column>
+          <sl-grid-column grow="0" path="lastName" width="300"></sl-grid-column>
+        </sl-grid>
+      `);
+
+      await waitForGridToRenderData(el);
+
+      // Let the initial render settle; this is only about scrolling.
+      await frames();
+      await frames();
+
+      window.addEventListener('error', onError);
+
+      try {
+        for (let i = 0; i < 20; i++) {
+          el.scrollTop += 120;
+          await frames();
+        }
+      } finally {
+        window.removeEventListener('error', onError);
+      }
+
+      expect(el.scrollTop).to.equal(2400);
+      expect(errors).to.be.empty;
+    });
   });
 
   describe.each(['activate', 'select'] as const)('row action %s backgrounds', rowAction => {

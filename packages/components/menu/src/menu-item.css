@@ -108,6 +108,9 @@ sl-switch::part(input) {
   display: none;
   position: fixed;
 
+  /* Paint above the following (relatively positioned) sibling items, including a focused one. */
+  z-index: 2;
+
   &:hover + [part='wrapper'] {
     --_bg-opacity: var(--sl-opacity-interactive-plain-hover);
   }

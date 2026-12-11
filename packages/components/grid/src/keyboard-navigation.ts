@@ -175,7 +175,7 @@ export class GridKeyboardNavigation {
       if (current?.target === session.cell.target) {
         session.cell = current;
       } else {
-        this.#finish(false, false, false);
+        this.#finish(!!session.cell.editor, false, false);
       }
     }
 
@@ -524,6 +524,11 @@ export class GridKeyboardNavigation {
   onFocusIn = (event: FocusEvent): void => {
     if (!this.grid.arrowNavigation) {
       return;
+    }
+    // A newer focus change supersedes navigation waiting for a virtualized row.
+    // Parking focus on the table is part of that navigation, so keep its request alive.
+    if (!this.#parkingFocus) {
+      this.#move++;
     }
     const [target] = event.composedPath();
     this.#focusedElement = target instanceof HTMLElement ? target : undefined;

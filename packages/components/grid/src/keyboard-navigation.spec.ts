@@ -1,3 +1,4 @@
+import { type VirtualizerHostElement, virtualizerRef } from '@lit-labs/virtualizer/virtualize.js';
 import { type Button } from '@sl-design-system/button';
 import { ArrayListDataSource } from '@sl-design-system/data-source';
 import { MenuButton, MenuItem } from '@sl-design-system/menu';
@@ -5,7 +6,7 @@ import { Select } from '@sl-design-system/select';
 import { type TextField } from '@sl-design-system/text-field';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html, nothing } from 'lit';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
 import { type Grid } from './grid.js';
 import './register.js';
@@ -272,6 +273,31 @@ describe('sl-grid arrow navigation', () => {
     expect(items[0].note).toBe('Original saved');
     expect(grid.shadowRoot!.activeElement).toBe(button);
     expect(button?.textContent?.trim()).toBe('Original saved');
+  });
+
+  it('should save pending edits when scrolling unmounts the edited row', async () => {
+    const { grid, items } = await mount(200),
+      row = grid.tbody.rows[0],
+      edit = row.querySelector<Button>('[data-grid-edit]')!;
+
+    edit.focus();
+
+    await userEvent.keyboard('{Enter}{End} saved');
+
+    expect(items[0].note).toBe('Original');
+
+    grid.parentElement!.scrollTop = grid.parentElement!.scrollHeight;
+
+    await expect.poll(() => row.isConnected).toBe(false);
+    await expect.poll(() => items[0].note).toBe('Original saved');
+
+    const virtualizer = (grid.tbody as VirtualizerHostElement)[virtualizerRef]!;
+
+    virtualizer.element(0)?.scrollIntoView({ block: 'start' });
+
+    await expect
+      .poll(() => grid.tbody.querySelector('tr[index="0"] [data-grid-edit]')?.textContent?.trim())
+      .toBe('Original saved');
   });
 
   it('should enter on the first enabled action and reach disabled actions without wrapping', async () => {
@@ -575,6 +601,34 @@ describe('sl-grid arrow navigation', () => {
     await tab({ shift: true });
 
     await expect.poll(focusedRow).toBe('199');
+  });
+
+  it('should keep newer header focus while an offscreen move waits for layout', async () => {
+    const { grid } = await mount(200),
+      virtualizer = (grid.tbody as VirtualizerHostElement)[virtualizerRef]!,
+      pending = Promise.withResolvers<void>(),
+      layout = vi.spyOn(virtualizer, 'layoutComplete', 'get').mockReturnValueOnce(pending.promise),
+      header = grid.thead.rows[0].cells[0];
+
+    try {
+      grid.tbody.rows[0].cells[0].focus();
+
+      await userEvent.keyboard('{Control>}{End}{/Control}');
+
+      expect(layout).toHaveBeenCalled();
+
+      header.focus();
+
+      await expect.poll(() => grid.tbody.querySelector('tr[index="199"]')).not.toBeNull();
+
+      pending.resolve();
+      await pending.promise;
+
+      expect(grid.shadowRoot!.activeElement).toBe(header);
+    } finally {
+      pending.resolve();
+      layout.mockRestore();
+    }
   });
 
   it('should activate a control clicked directly with the mouse inside a multi-control cell', async () => {

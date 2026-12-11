@@ -2,7 +2,8 @@
 title: Form field code
 tags: code
 APIdescription: {
-  sl-form-field: "Form field component provides a wrapper around a form control with a label, help text, and error messages."
+  sl-form-field: "Form field component provides a wrapper around a form control with a label, help text, and error messages.",
+  sl-label: "Label component that links its label to the form control and shows whether the field is optional or required. Use it inside a form field when you need more than a text label, such as an infotip."
 }
 eleventyNavigation:
   parent: FormField
@@ -51,6 +52,20 @@ If you need more control over the contents of the label or hint, the form field 
   ...
 </sl-form-field>
 ```
+
+To show additional information next to the label, put an `<sl-infotip>` in the `infotip` slot of `<sl-label>`.
+
+```html
+<sl-form-field>
+  <sl-label>
+    Course name
+    <sl-infotip slot="infotip">This name is visible to all students.</sl-infotip>
+  </sl-label>
+  <sl-text-field></sl-text-field>
+</sl-form-field>
+```
+
+See the [Label API](#sl-label) below for all properties and slots of `<sl-label>`.
 
 </section>
 

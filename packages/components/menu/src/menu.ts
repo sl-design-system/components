@@ -219,9 +219,9 @@ export class Menu extends LitElement {
     }
   }
 
-  #onSlotchange(event: Event & { target: HTMLSlotElement }): void {
+  #onSlotchange(event: Event & { currentTarget: HTMLSlotElement }): void {
     // Separators are decorative and should not be announced by screen readers.
-    event.target.assignedElements({ flatten: true }).forEach(element => {
+    event.currentTarget.assignedElements({ flatten: true }).forEach(element => {
       if (element instanceof HTMLHRElement) {
         element.setAttribute('aria-hidden', 'true');
       }
@@ -231,7 +231,7 @@ export class Menu extends LitElement {
 
     if (this.querySelector('slot:not([name])')) {
       // Find all slotted nested menu items
-      menuItems = event.target
+      menuItems = event.currentTarget
         .assignedElements({ flatten: true })
         .map(element => {
           if (element instanceof MenuItem) {

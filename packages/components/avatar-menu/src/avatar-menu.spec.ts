@@ -425,6 +425,53 @@ describe('sl-avatar-menu', () => {
   });
 
   describe('menu interactions', () => {
+    async function expectProfileNavigationAfterActionChange(change: () => void): Promise<void> {
+      trigger().focus();
+      await userEvent.keyboard('{ArrowDown}');
+
+      const profile = el.renderRoot.querySelector<MenuItem>('.identity')!,
+        settings = el.querySelector<MenuItem>('sl-menu-item[href="#settings"]')!;
+
+      await expect.poll(() => profile.matches(':focus-within')).toBe(true);
+      await userEvent.keyboard('{Escape}');
+      await expect.poll(() => el.menuButton.menu.matches(':popover-open')).toBe(false);
+
+      const slotChanged = new Promise<void>(resolve =>
+        el.menuButton.menu.renderRoot
+          .querySelector('slot')!
+          .addEventListener('slotchange', () => resolve(), { once: true })
+      );
+
+      change();
+      await slotChanged;
+
+      trigger().focus();
+      await userEvent.keyboard('{ArrowDown}');
+
+      expect(profile).to.match(':focus-within');
+
+      await userEvent.keyboard('{ArrowDown}');
+
+      expect(settings).to.match(':focus-within');
+
+      await userEvent.keyboard('{ArrowUp}');
+
+      expect(profile).to.match(':focus-within');
+    }
+
+    it('should retain profile navigation when a consumer action is added', async () => {
+      const item = document.createElement('sl-menu-item');
+      item.textContent = 'New action';
+
+      await expectProfileNavigationAfterActionChange(() => el.append(item));
+    });
+
+    it('should retain profile navigation when a consumer action is removed', async () => {
+      const item = el.querySelectorAll<MenuItem>(':scope > sl-menu-item')[1];
+
+      await expectProfileNavigationAfterActionChange(() => item.remove());
+    });
+
     it('opens with the keyboard, navigates items and restores focus on Escape', async () => {
       trigger().focus();
       await userEvent.keyboard('{ArrowDown}');

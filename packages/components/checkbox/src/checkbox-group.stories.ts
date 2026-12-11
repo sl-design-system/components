@@ -83,11 +83,6 @@ export default {
           <sl-button @click=${onClick}>Report validity</sl-button>
         </sl-button-bar>
       </sl-form>
-      <style>
-        sl-tooltip {
-          position-area: right;
-        }
-      </style>
     `;
   }
 } satisfies Meta<Props>;

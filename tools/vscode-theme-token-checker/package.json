@@ -60,6 +60,6 @@
     "postcss-value-parser": "^4.2.0"
   },
   "devDependencies": {
-    "@vscode/vsce": "^3.6.2"
+    "@vscode/vsce": "^4.1.1"
   }
 }

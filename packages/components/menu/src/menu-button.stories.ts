@@ -418,8 +418,8 @@ export const Links: Story = {
 
     return html`
       <p>
-        This profile menu example combines links to Profile and Settings, which open in a new tab,
-        with a Sign out action.
+        This profile menu example combines links in the main menu and a Resources submenu, which
+        open in a new tab, with a Sign out action.
       </p>
       <div class="profile-menu-example">
         <sl-menu-button>
@@ -435,6 +435,23 @@ export const Links: Story = {
             target="_blank"
             rel="noopener noreferrer">
             Settings (opens in a new tab)
+          </sl-menu-item>
+          <sl-menu-item>
+            Resources
+            <sl-menu slot="submenu">
+              <sl-menu-item
+                href="https://example.com/help"
+                target="_blank"
+                rel="noopener noreferrer">
+                Help center (opens in a new tab)
+              </sl-menu-item>
+              <sl-menu-item
+                href="https://example.com/privacy"
+                target="_blank"
+                rel="noopener noreferrer">
+                Privacy policy (opens in a new tab)
+              </sl-menu-item>
+            </sl-menu>
           </sl-menu-item>
           <hr />
           <sl-menu-item @click=${onSignOut}>Sign out</sl-menu-item>

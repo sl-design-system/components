@@ -8349,15 +8349,6 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@sl-design-system/scripts-build-packages@workspace:scripts/build-packages":
-  version: 0.0.0-use.local
-  resolution: "@sl-design-system/scripts-build-packages@workspace:scripts/build-packages"
-  dependencies:
-    esbuild: "npm:^0.25.12"
-    fast-glob: "npm:^3.3.3"
-  languageName: unknown
-  linkType: soft
-
 "@sl-design-system/scripts-cem@workspace:scripts/cem":
   version: 0.0.0-use.local
   resolution: "@sl-design-system/scripts-cem@workspace:scripts/cem"

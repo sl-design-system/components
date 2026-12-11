@@ -6,7 +6,6 @@ Each folder holds the scripts for one task, with its own `package.json` for the 
 | -------------------------- | ------------------------------------------------------------------------- |
 | `build-icons`              | Generates each theme's `icons.ts` from Font Awesome and the exported SVGs |
 | `build-locales`            | Post-processes the locale modules that `lit-localize build` generates     |
-| `build-packages`           | Compiles package TypeScript sources with esbuild                          |
 | `cem`                      | Generates `custom-elements.json` and holds the analyzer plugins           |
 | `check-packages`           | Verifies the package exports and theme types after building               |
 | `connect-figma-components` | Figma Code Connect mappings                                               |

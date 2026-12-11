@@ -67,6 +67,7 @@ export class AvatarMenu extends ForwardAriaMixin(ScopedElementsMixin(LitElement)
     super.connectedCallback();
     if (this.hasUpdated) {
       this.#connectAvatar();
+      this.requestUpdate();
     }
   }
 

@@ -236,6 +236,32 @@ describe('sl-avatar-menu', () => {
         .toBe(trigger());
     });
 
+    it('should clear the identity when the avatar is removed while disconnected', async () => {
+      const parent = el.parentElement!,
+        slotChanged = new Promise<void>(resolve =>
+          el.renderRoot
+            .querySelector('slot[name="avatar"]')!
+            .addEventListener('slotchange', () => resolve(), { once: true })
+        );
+
+      el.remove();
+      avatar.remove();
+      await slotChanged;
+
+      parent.append(el);
+      await el.updateComplete;
+      await identity().updateComplete;
+      await triggerAvatar().updateComplete;
+
+      expect(el.renderRoot.querySelector('.identity.static')).to.exist;
+      expect(identity().displayName).to.be.undefined;
+      expect(triggerAvatar().displayName).to.be.undefined;
+      expect(triggerAvatar().querySelector('[slot="fallback"]')).not.to.exist;
+      await expect
+        .poll(() => page.getByRole('button', { name: 'Account menu,' }).query())
+        .toBe(trigger());
+    });
+
     it('switches both copies to fallback when the source image fails', async () => {
       avatar.pictureUrl = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
 

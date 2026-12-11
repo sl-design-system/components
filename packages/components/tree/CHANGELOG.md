@@ -1,5 +1,15 @@
 # @sl-design-system/tree
 
+## 0.3.4
+
+### Patch Changes
+
+- [#3866](https://github.com/sl-design-system/components/pull/3866) [`e19fc9f`](https://github.com/sl-design-system/components/commit/e19fc9f24adcad7cf434428dc366d0c74a20ae00) - Fixes screenreader not announcing disabled tree nodes correctly and fixes the amount of rows mentioned by screenreader
+
+- Updated dependencies [[`3edf0ad`](https://github.com/sl-design-system/components/commit/3edf0ad2f04e964f4bd7a9672e180bddd006bd93), [`61cd74d`](https://github.com/sl-design-system/components/commit/61cd74df6e1e0d9ee14f0fe610f32355d9d8268a), [`a5aee4b`](https://github.com/sl-design-system/components/commit/a5aee4be8245176df02bf651e7924eeec3289e20), [`843591b`](https://github.com/sl-design-system/components/commit/843591bf8f0af171d7e6bb0e28182ba847b031de)]:
+  - @sl-design-system/menu@1.1.2
+  - @sl-design-system/checkbox@2.4.4
+
 ## 0.3.3
 
 ### Patch Changes

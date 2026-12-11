@@ -1,5 +1,17 @@
 # @sl-design-system/emoji
 
+## 0.0.17
+
+### Patch Changes
+
+- [#3952](https://github.com/sl-design-system/components/pull/3952) [`61ead20`](https://github.com/sl-design-system/components/commit/61ead2028c4ca8fcc4f0f5004a8ec713790d4be5) - Fix `sl-emoji-browser` showing no emojis, and throwing on search or `frequently-used`, when `locale` is not set:
+
+  - The `locale` now defaults to the document's language, like other components
+  - A regional locale without emoji data uses its language (`nl-NL` loads `nl`), and an unsupported locale falls back to English
+
+- Updated dependencies [[`817e64e`](https://github.com/sl-design-system/components/commit/817e64ed4d77c1629b0f7126707214ab9d83a118)]:
+  - @sl-design-system/search-field@1.1.0
+
 ## 0.0.16
 
 ### Patch Changes

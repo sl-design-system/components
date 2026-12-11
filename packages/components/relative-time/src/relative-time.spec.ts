@@ -204,6 +204,12 @@ describe('sl-relative-time', () => {
       expect(el.renderRoot.querySelector('time')).to.have.attribute('tabindex', '0');
     });
 
+    it('should name the focusable text after the relative time', async () => {
+      const el = await renderTooltip(true);
+
+      expect(el.renderRoot.querySelector('time')).to.have.attribute('aria-label', '5 days ago');
+    });
+
     it('should describe the text with the precise date', async () => {
       const el = await renderTooltip(true),
         time = el.renderRoot.querySelector('time'),

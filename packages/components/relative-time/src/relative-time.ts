@@ -253,8 +253,10 @@ export class RelativeTime extends ScopedElementsMixin(LocaleMixin(LitElement)) {
       return html`<time datetime=${date.toISOString()}>${text}</time>`;
     }
 
+    // Safari and Firefox don't name a focused <time> after its content, so VoiceOver would only
+    // read the description; the label makes it read the text and then the precise date
     return html`
-      <time datetime=${date.toISOString()} id="time" tabindex="0">${text}</time>
+      <time aria-label=${text} datetime=${date.toISOString()} id="time" tabindex="0">${text}</time>
       <sl-tooltip for="time" type="description">${this.#tooltipFormatter.format(date)}</sl-tooltip>
     `;
   }

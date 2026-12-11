@@ -66,3 +66,49 @@ export const Select: Story = {
     </sl-grid>
   `
 };
+
+const studentNotes = [
+  { student: 'Emma de Vries', note: 'Review the next assignment', status: 'Needs review' },
+  { student: 'Noah Jansen', note: '', status: 'Complete' },
+  { student: 'Sofia Bakker', note: 'Discuss progress at the next lesson', status: 'In progress' }
+];
+
+export const ArrowNavigationWithTextField: Story = {
+  render: () => html`
+    <p>
+      Use the arrow keys to focus a note. Press Enter or Space to edit. Enter saves the note and
+      Escape discards the change.
+    </p>
+    <sl-grid
+      aria-label="Student notes"
+      arrow-navigation
+      .items=${studentNotes.map(item => ({ ...item }))}>
+      <sl-grid-column header="Student" path="student" width="200"></sl-grid-column>
+      <sl-grid-text-field-column
+        header="Teacher note"
+        path="note"
+        placeholder="Add a note"
+        width="300"></sl-grid-text-field-column>
+    </sl-grid>
+  `
+};
+
+export const ArrowNavigationWithSelect: Story = {
+  render: () => html`
+    <p>
+      Use the arrow keys to focus a status. Press Enter or Space to access the select. Escape closes
+      the dropdown first, then returns to cell navigation.
+    </p>
+    <sl-grid
+      aria-label="Assignment status"
+      arrow-navigation
+      .items=${studentNotes.map(item => ({ ...item }))}>
+      <sl-grid-column header="Student" path="student" width="200"></sl-grid-column>
+      <sl-grid-select-column
+        header="Assignment status"
+        path="status"
+        .options=${['Needs review', 'In progress', 'Complete']}
+        width="220"></sl-grid-select-column>
+    </sl-grid>
+  `
+};

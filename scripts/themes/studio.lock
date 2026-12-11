@@ -3,7 +3,7 @@
 # Commit this file to version control.
 
 version = 2
-generated_at = "2026-12-02T09:58:12Z"
+generated_at = "2026-12-08T14:03:27Z"
 cli_version = "dev"
 dependencies = []
 
@@ -230,8 +230,8 @@ dependencies = []
   source_ref_type = "branch"
   source_ref_name = "main"
   preset_hash = "sha256:0b7e0f0526862a68031328e8005301a230b2cc96643e7e967f13209f31f7db4f"
-  output_hash = "sha256:ffc13c17f57080aebd677824b08106d9843375910dd052997e7caf91e15344ce"
-  updated_at = "2026-12-02T09:58:12Z"
+  output_hash = "sha256:df5ad7e5230c40d40423a191ad3a34ae3d6e6b3cb14ff78c243a044164eeda91"
+  updated_at = "2026-12-08T14:03:27Z"
 
   [[exports.files]]
     path = "brand/bingel-dc.css"
@@ -271,8 +271,8 @@ dependencies = []
 
   [[exports.files]]
     path = "brand/magister.css"
-    hash = "sha256:60185813bb6e709cd19736ef2636ca5c41471f8ab396594734b812069994b65a"
-    size = 59699
+    hash = "sha256:288fcc086d29fadbb4cb03c076e14c206ad2658a2dec4e07f6be2ea3a102f3fe"
+    size = 59733
     tokens = 0
 
   [[exports.files]]
@@ -289,14 +289,14 @@ dependencies = []
 
   [[exports.files]]
     path = "brand/neon.css"
-    hash = "sha256:d883b5ead1a0e2bf6612ab2cdc9ef9962c45fd6127f05394b0c29f61144e6b66"
-    size = 59349
+    hash = "sha256:02a2882a0b666aaeb0f082d3218e0f5822e4e30c9bf9130d3029505c33eec270"
+    size = 59383
     tokens = 0
 
   [[exports.files]]
     path = "brand/sanoma-learning.css"
-    hash = "sha256:3c755c216e223152b27260b3f0597b1cfe37dd50a4e609dd40261d360d55fef7"
-    size = 59476
+    hash = "sha256:02b9050a87ee572aed28a81a759b4308777cde338a87594930515c7a13a97650"
+    size = 59510
     tokens = 0
 
   [[exports.files]]
@@ -438,5 +438,5 @@ dependencies = []
     tokens = 0
 
 [integrity]
-  lockfile_hash = "sha256:532d2dca814874cdbfc485a9a943cd8e26e656cf2720f3109bd1db8aefc6d522"
+  lockfile_hash = "sha256:5ed9e94ea0236c2e1d3a6c54d5033f59df63d3dfee3cde7756570867568ec68e"
   algorithm = "sha256"

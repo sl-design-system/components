@@ -5,6 +5,7 @@ import { far } from '@fortawesome/pro-regular-svg-icons';
 import { faPinata as fasPinata } from '@fortawesome/pro-solid-svg-icons';
 import { type Meta, type StoryObj } from '@storybook/web-components-vite';
 import { html } from 'lit';
+import { ref } from 'lit/directives/ref.js';
 import { Icon, type IconSize } from './icon.js';
 import './register.js';
 
@@ -42,6 +43,30 @@ const copyIconName = async (name: string): Promise<void> => {
   await navigator.clipboard.writeText(name);
 };
 
+const observeIconSizes = (el: Element | undefined) => {
+  if (!el) return;
+  requestAnimationFrame(() => {
+    const sections = Array.from(el.querySelectorAll('section.copyable')),
+      labels = Array.from(el.querySelectorAll('span.icon-size'));
+
+    sections.forEach((section, index) => {
+      const icon = section.querySelector('sl-icon'),
+        label = labels[index];
+      if (!icon || !label) return;
+
+      const update = () => {
+        const { height, width } = icon.getBoundingClientRect();
+        label.textContent = `${parseFloat(width.toFixed(2))}px × ${parseFloat(height.toFixed(2))}px`;
+      };
+
+      update();
+
+      // updates the label when the rendered icon size changes, e.g. on (text) zoom or font-size changes
+      new ResizeObserver(update).observe(icon);
+    });
+  });
+};
+
 export default {
   title: 'Media/Icon',
   args: {
@@ -58,9 +83,9 @@ export default {
     icons = ['info', 'star', 'chevron-right', 'home-blank'];
     return html`
       <style>
-        #root-inner {
+        .icon-grid {
           display: grid;
-          grid-template-columns: max-content 1fr;
+          grid-template-columns: max-content 1fr max-content;
           align-items: center;
           gap: 16px;
         }
@@ -73,23 +98,26 @@ export default {
           cursor: pointer;
         }
       </style>
-      ${sizes.map(
-        size => html`
-          <h3>${sizeName(size)}</h3>
-          <section class="copyable">
-            ${icons.map(
-              i => html`
-                <sl-icon
-                  .name=${i}
-                  .size=${size}
-                  .label=${i}
-                  title=${i}
-                  @click=${async () => await copyIconName(i)}></sl-icon>
-              `
-            )}
-          </section>
-        `
-      )}
+      <div class="icon-grid" ${ref(observeIconSizes)}>
+        ${sizes.map(
+          size => html`
+            <h3>${sizeName(size)}</h3>
+            <section class="copyable">
+              ${icons.map(
+                i => html`
+                  <sl-icon
+                    .name=${i}
+                    .size=${size}
+                    .label=${i}
+                    title=${i}
+                    @click=${async () => await copyIconName(i)}></sl-icon>
+                `
+              )}
+            </section>
+            <div>size: <span class="icon-size"></span></div>
+          `
+        )}
+      </div>
 
       <h3>Icon based on text size</h3>
       <p>
@@ -115,15 +143,18 @@ export const SizeInheritance: Story = {
   },
   render: ({ headingSize }) => {
     return html`
+      <style>
+        sl-button::part(button) {
+          font-size: ${headingSize}px;
+        }
+      </style>
       <p>
         When an explicit font size is set to the parent of the icon, or if a user uses (text) zoom
         in the browser the icon will use the maximum value of either the set icon size or 1cap of
         the current font-size.
       </p>
       <h1 style="font-size:${headingSize}px"><sl-icon name="info"> </sl-icon> Inheritance</h1>
-      <sl-button variant="primary" style="font-size:${headingSize}px">
-        <sl-icon name="info"></sl-icon> Agree
-      </sl-button>
+      <sl-button variant="primary"> <sl-icon name="info"></sl-icon> Agree </sl-button>
       <p>
         The icons above have no explicit size set, so they will default to the height of the
         <code>md</code> size icon. When the font-size (or zoom) is increased to the point where the
@@ -134,9 +165,9 @@ export const SizeInheritance: Story = {
         <code>1cap</code>.
       </p>
       <p>
-        You can of course still set the size of the icon by using the size property, that will
-        impact the minimum size of the icon; it will grow to be 1cap high when zoomed in or when the
-        text size increases, as you can see in the example below.
+        You can of course still set the size (in this example XL) of the icon by using the size
+        property, that will impact the minimum size of the icon; it will grow to be 1cap high when
+        zoomed in or when the text size increases, as you can see in the example below.
       </p>
       <sl-button variant="primary" style="flex-direction:column;">
         <sl-icon name="info" size="2xl"></sl-icon>Agree

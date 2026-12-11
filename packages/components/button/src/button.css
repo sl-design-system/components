@@ -143,13 +143,13 @@
 
 :host(:state(icon-only)) button {
   aspect-ratio: 1;
-  block-size: calc(1lh + var(--sl-size-200));
+  block-size: calc(var(--sl-label-lg-lineHeight) + 2 * var(--sl-space-static-100));
   padding: 0;
 }
 
 :host([size='sm']) button {
-  padding: calc(var(--sl-size-025) - var(--sl-size-borderWidth-action))
-    calc(var(--sl-size-175) - var(--sl-size-borderWidth-action));
+  padding: calc(var(--sl-space-static-025) - var(--sl-size-borderWidth-action))
+    calc(var(--sl-space-static-150) - var(--sl-size-borderWidth-action));
 }
 
 :host([size='sm']) ::slotted(sl-icon) {
@@ -157,18 +157,18 @@
 }
 
 :host([size='sm']:state(icon-only)) button {
-  block-size: calc(1lh + var(--sl-size-050));
+  block-size: calc(var(--sl-label-lg-lineHeight) + 2 * var(--sl-space-static-025));
   padding: 0;
 }
 
 :host([size='lg']) button {
-  gap: var(--sl-size-100);
-  padding: calc(var(--sl-size-175) - var(--sl-size-borderWidth-action))
-    calc(var(--sl-size-300) - var(--sl-size-borderWidth-action));
+  gap: var(--sl-space-static-100);
+  padding: calc(var(--sl-space-static-150) - var(--sl-size-borderWidth-action))
+    calc(var(--sl-space-static-300) - var(--sl-size-borderWidth-action));
 }
 
 :host([size='lg']:state(icon-only)) button {
-  block-size: calc(1lh + var(--sl-size-350));
+  block-size: calc(var(--sl-label-lg-lineHeight) + 2 * var(--sl-space-static-150));
   padding: 0;
 }
 
@@ -236,7 +236,7 @@
 button {
   --_bg-color: var(--sl-color-background-secondary-bold);
   --_bg-mix-color: var(--sl-color-background-secondary-interactive-bold);
-  --_bg-opacity: var(--sl-opacity-interactive-bold-idle);
+  --_bg-opacity: var(--sl-opacity-interactive-plain-idle);
 
   align-items: center;
   appearance: none;
@@ -245,22 +245,25 @@ button {
     var(--_bg-color),
     var(--_bg-mix-color) calc(100% * var(--_bg-opacity))
   );
-  border: var(--sl-size-borderWidth-action) solid var(--sl-color-border-secondary-bold);
   border-radius: var(--sl-size-borderRadius-default);
+  border: var(--sl-size-borderWidth-action) solid var(--sl-color-border-secondary-bold);
   color: var(--sl-color-foreground-secondary-bold);
   cursor: pointer;
   display: inline-flex;
   flex: 1;
-  font: inherit;
-  font-weight: var(--sl-text-new-typeset-fontWeight-semiBold);
-  gap: var(--sl-size-075);
+  font-family: var(--sl-label-fontFamily);
+  font-size: var(--sl-label-lg-fontSize);
+  font-weight: var(--sl-fontWeight-semiBold);
+  gap: var(--sl-space-static-075);
   justify-content: center;
+  letter-spacing: var(--sl-typography-label-lg-regular-letterSpacing);
+  line-height: var(--sl-typography-label-lg-regular-lineHeight);
   margin: 0;
   min-inline-size: 0;
-  outline: transparent solid var(--sl-size-borderWidth-focusRing);
   outline-offset: var(--sl-size-outlineOffset-default);
-  padding: calc(var(--sl-size-100) - var(--sl-size-borderWidth-action))
-    calc(var(--sl-size-200) - var(--sl-size-borderWidth-action));
+  outline: transparent solid var(--sl-size-borderWidth-focusRing);
+  padding: calc(var(--sl-space-static-100) - var(--sl-size-borderWidth-action))
+    calc(var(--sl-space-static-200) - var(--sl-size-borderWidth-action));
   user-select: none;
 
   &:focus-visible {

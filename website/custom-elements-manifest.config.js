@@ -1,6 +1,6 @@
 import { getTsProgram, expandTypesPlugin } from 'cem-plugin-expanded-types';
-import { excludeStandardMethodsPlugin, methodAndFieldPlugin, noPrivateFieldsPlugin, sortMembersPlugin, omitPlugin } from '../scripts/cem-plugins.js';
-import { eventDecoratorPlugin } from '../scripts/cem-plugin-event-decorator.js';
+import { excludeStandardMethodsPlugin, methodAndFieldPlugin, noPrivateFieldsPlugin, sortMembersPlugin, omitPlugin } from '../scripts/cem/cem-plugins.js';
+import { eventDecoratorPlugin } from '../scripts/cem/cem-plugin-event-decorator.js';
 
 export default {
   globs: ['../packages/components/**/*.ts'],

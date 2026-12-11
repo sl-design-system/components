@@ -1,25 +1,14 @@
 {
-  "name": "@sl-design-system/scripts",
+  "name": "@sl-design-system/scripts-build-icons",
   "license": "ISC",
-  "description": "Build scripts for SLDS monorepo",
+  "description": "Generates the theme icon sets from Font Awesome",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "scripts": {
-    "connect-figma-components": "yarn workspace @sl-design-system/connect-figma-components connect:publish",
-    "import-tokens": "yarn workspace @sl-design-system/scripts-themes import-tokens",
-    "studio-auth": "yarn workspace @sl-design-system/scripts-themes studio-auth",
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
-  "workspaces": [
-    "deprecated-tokens"
-  ],
   "devDependencies": {
-    "@custom-elements-manifest/analyzer": "^0.11.0",
     "@fortawesome/duotone-light-svg-icons": "^7.2.0",
     "@fortawesome/duotone-regular-svg-icons": "^7.2.0",
     "@fortawesome/fontawesome-svg-core": "^7.2.0",
-    "@fortawesome/free-brands-svg-icons": "^7.2.0",
     "@fortawesome/pro-duotone-svg-icons": "^7.2.0",
     "@fortawesome/pro-light-svg-icons": "^7.2.0",
     "@fortawesome/pro-regular-svg-icons": "^7.2.0",
@@ -30,12 +19,6 @@
     "@fortawesome/sharp-light-svg-icons": "^7.2.0",
     "@fortawesome/sharp-regular-svg-icons": "^7.2.0",
     "@fortawesome/sharp-solid-svg-icons": "^7.2.0",
-    "@lit/localize-tools": "^0.8.2",
-    "esbuild": "^0.25.12",
-    "fast-glob": "^3.3.3",
-    "graphql": "^16.13.1",
-    "postcss": "^8.5.26",
-    "sass": "^1.102.0",
-    "style-dictionary": "^5.1.1"
+    "fast-glob": "^3.3.3"
   }
 }

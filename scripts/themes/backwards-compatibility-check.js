@@ -4,7 +4,7 @@
  * This script compares CSS variables between the current theme files and reference theme files to
  * ensure backwards compatibility.
  *
- * See backwards-compatibility-check-README.md for setup instructions.
+ * See README-backwards-compatibility-check.md for setup instructions.
  */
 
 import { readFile, readdir } from 'fs/promises';
@@ -102,8 +102,10 @@ async function checkBackwardsCompatibility() {
 
   if (!referenceRoot) {
     console.error('❌ Error: Please provide a reference path as an argument');
-    console.log('\nUsage: node scripts/backwards-compatibility-check.js <reference-path>');
-    console.log('Example: node scripts/backwards-compatibility-check.js /path/to/old/themes');
+    console.log('\nUsage: node scripts/themes/backwards-compatibility-check.js <reference-path>');
+    console.log(
+      'Example: node scripts/themes/backwards-compatibility-check.js /path/to/old/themes'
+    );
     process.exit(1);
   }
 

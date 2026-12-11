@@ -69,6 +69,56 @@ describe('sl-menu-item', () => {
     });
   });
 
+  describe('danger indicator', () => {
+    it.each([
+      ['action', false],
+      ['link', true]
+    ] as const)(
+      'should use the negative color when a danger %s is keyboard-focused',
+      async (_, link) => {
+        el = await fixture(
+          link
+            ? html`<sl-menu-item href="#profile" variant="danger">Profile</sl-menu-item>`
+            : html`<sl-menu-item variant="danger">Action</sl-menu-item>`
+        );
+        el.style.setProperty('--sl-color-background-selected-bold', 'rgb(1, 2, 3)');
+        el.style.setProperty('--sl-color-background-negative-bold', 'rgb(4, 5, 6)');
+
+        await userEvent.keyboard('{Tab}');
+        el.focus();
+
+        const focused = link ? el.renderRoot.querySelector('a')! : el,
+          indicator = link ? el.renderRoot.querySelector('.container')! : el,
+          style = getComputedStyle(indicator, '::before');
+
+        expect(focused).to.match(':focus-visible');
+        expect(style.content).to.equal('""');
+        expect(style.backgroundColor).to.equal('rgb(4, 5, 6)');
+      }
+    );
+
+    it.each([
+      ['action', false],
+      ['link', true]
+    ] as const)('should use the negative color when a danger %s is hovered', async (_, link) => {
+      el = await fixture(
+        link
+          ? html`<sl-menu-item href="#profile" variant="danger">Profile</sl-menu-item>`
+          : html`<sl-menu-item variant="danger">Action</sl-menu-item>`
+      );
+      el.style.setProperty('--sl-color-background-selected-bold', 'rgb(1, 2, 3)');
+      el.style.setProperty('--sl-color-background-negative-bold', 'rgb(4, 5, 6)');
+
+      await userEvent.hover(el);
+
+      const style = getComputedStyle(el, '::before');
+
+      expect(el).to.match(':hover');
+      expect(style.content).to.equal('""');
+      expect(style.backgroundColor).to.equal('rgb(4, 5, 6)');
+    });
+  });
+
   describe('links', () => {
     beforeEach(async () => {
       el = await fixture(html`<sl-menu-item href="#profile">Profile</sl-menu-item>`);

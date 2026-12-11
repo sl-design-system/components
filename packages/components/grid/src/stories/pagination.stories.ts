@@ -277,3 +277,47 @@ export const Manual: Story = {
     `;
   }
 };
+
+export const ArrowNavigation: Story = {
+  render: (_, { loaded: { students } }) => {
+    const dataSource = new ArrayListDataSource(students as Student[], {
+      pagination: true,
+      pageSize: 5
+    });
+
+    return html`
+      <style>
+        .pagination {
+          display: flex;
+          gap: 1rem;
+          align-items: center;
+          margin-block: 1rem;
+          justify-content: space-between;
+        }
+        .pagination sl-paginator {
+          flex: 1;
+          justify-content: center;
+        }
+      </style>
+      <p>
+        Page Up and Page Down move by up to 10 rows within the current page. With five students per
+        page, they stop at its first or last row. Use the paginator to change pages.
+      </p>
+      <sl-grid aria-label="Students" arrow-navigation .dataSource=${dataSource}>
+        <sl-grid-column header="Student number" path="studentNumber" width="160"></sl-grid-column>
+        <sl-grid-column header="Student" path="fullName" width="240"></sl-grid-column>
+        <sl-grid-column header="School" path="school.name" width="240"></sl-grid-column>
+      </sl-grid>
+      <div class="pagination">
+        <sl-paginator-status
+          .itemLabel=${'students'}
+          .dataSource=${dataSource}></sl-paginator-status>
+        <sl-paginator .dataSource=${dataSource}></sl-paginator>
+        <sl-paginator-page-size
+          .dataSource=${dataSource}
+          .itemLabel=${'Students'}
+          page-sizes="[5,10,50]"></sl-paginator-page-size>
+      </div>
+    `;
+  }
+};

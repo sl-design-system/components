@@ -127,6 +127,18 @@ With `sync`, the text is updated as time passes: every second while it shows min
 
 </div>
 
+### Tooltip
+
+With `tooltip`, the precise date and time is shown in a tooltip, in the same locale as the text: "25 November 2026 at 10:00". The text can then be focused, so keyboard users can see the tooltip too, and screen readers announce the precise date as its description.
+
+<div class="ds-code">
+
+```html
+<sl-relative-time date="2026-11-25T10:00:00" tooltip></sl-relative-time>
+```
+
+</div>
+
 </section>
 
 <section>
@@ -143,6 +155,7 @@ With `sync`, the text is updated as time passes: every second while it shows min
 | `format` | `format` | `'long' \| 'short' \| 'narrow'` | The length of the text. Defaults to `long`. |
 | `numeric` | `numeric` | `'auto' \| 'always'` | With `auto`, words like "yesterday" are used when possible; with `always` it is "1 day ago". Defaults to `auto`. |
 | `sync` | `sync` | `boolean` | Keeps the text up to date as time passes. |
+| `tooltip` | `tooltip` | `boolean` | Shows the precise date and time in a tooltip, and makes the text focusable. |
 | `locale` | `locale` | `string` | The BCP 47 locale tag to use. Inherits from the nearest `lang` attribute by default. |
 
 {.ds-table .ds-table-align-top}

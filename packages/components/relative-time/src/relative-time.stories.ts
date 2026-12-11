@@ -4,7 +4,9 @@ import './register.js';
 import preview from '#storybook/preview.js';
 import { type RelativeTime } from './relative-time.js';
 
-type Props = Pick<RelativeTime, 'format' | 'locale' | 'numeric' | 'sync'> & { date: number };
+type Props = Pick<RelativeTime, 'format' | 'locale' | 'numeric' | 'sync' | 'tooltip'> & {
+  date: number;
+};
 
 const locales = ['de', 'en-GB', 'es', 'fi', 'fr', 'it', 'nl', 'nl-BE', 'no', 'pl', 'sv'];
 
@@ -18,7 +20,8 @@ const meta = preview.type<{ args: Props }>().meta({
     date: Date.now() - 5 * MINUTE,
     format: 'long',
     numeric: 'auto',
-    sync: true
+    sync: true,
+    tooltip: false
   },
   argTypes: {
     date: { control: 'date' },
@@ -35,10 +38,11 @@ const meta = preview.type<{ args: Props }>().meta({
       options: ['auto', 'always']
     }
   },
-  render: ({ date, format, locale, numeric, sync }) => html`
+  render: ({ date, format, locale, numeric, sync, tooltip }) => html`
     <sl-relative-time
       .date=${date}
       ?sync=${sync}
+      ?tooltip=${tooltip}
       format=${ifDefined(format)}
       locale=${ifDefined(locale)}
       numeric=${ifDefined(numeric)}></sl-relative-time>
@@ -46,6 +50,13 @@ const meta = preview.type<{ args: Props }>().meta({
 });
 
 export const Basic = meta.story();
+
+export const Tooltip = meta.story({
+  args: {
+    date: Date.now() - 3 * DAY,
+    tooltip: true
+  }
+});
 
 export const All = meta.story({
   render: ({ format, locale, numeric }) => {

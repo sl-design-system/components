@@ -1,6 +1,19 @@
+import {
+  type ScopedElementsMap,
+  ScopedElementsMixin
+} from '@open-wc/scoped-elements/lit-element.js';
 import { LocaleMixin } from '@sl-design-system/shared/mixins/locale.js';
-import { LitElement, type PropertyValues, type TemplateResult, html, nothing } from 'lit';
+import { Tooltip } from '@sl-design-system/tooltip';
+import {
+  type CSSResultGroup,
+  LitElement,
+  type PropertyValues,
+  type TemplateResult,
+  html,
+  nothing
+} from 'lit';
 import { property } from 'lit/decorators.js';
+import styles from './relative-time.css' with { type: 'css' };
 
 declare global {
   interface HTMLElementTagNameMap {
@@ -85,14 +98,28 @@ const getCalendarDays = (date: Date, now: Date): number => {
  * <sl-relative-time date="2026-11-25T10:00:00" sync></sl-relative-time>
  * ```
  *
- * The text is rendered in a `<time>` element with the date as its `datetime` attribute.
+ * The text is rendered in a `<time>` element with the date as its `datetime` attribute. With
+ * `tooltip`, the precise date is shown in a tooltip.
  */
-export class RelativeTime extends LocaleMixin(LitElement) {
+export class RelativeTime extends ScopedElementsMixin(LocaleMixin(LitElement)) {
+  /** @internal */
+  static override get scopedElements(): ScopedElementsMap {
+    return {
+      'sl-tooltip': Tooltip
+    };
+  }
+
+  /** @internal */
+  static override styles: CSSResultGroup = styles;
+
   /** The date to show the relative time of. */
   #date?: Date = new Date();
 
   /** The formatter, recreated when the locale or options change. */
   #formatter?: Intl.RelativeTimeFormat;
+
+  /** The formatter for the precise date in the tooltip, recreated when the locale changes. */
+  #tooltipFormatter?: Intl.DateTimeFormat;
 
   /** Timer for the next update, when syncing. */
   #syncTimeout?: ReturnType<typeof setTimeout>;
@@ -141,6 +168,13 @@ export class RelativeTime extends LocaleMixin(LitElement) {
   /** Keeps the text up to date as time passes. */
   @property({ type: Boolean }) sync?: boolean;
 
+  /**
+   * Shows the precise date and time in a tooltip, for example "25 November 2026 at 10:00". The text
+   * can then be focused, so keyboard users can see the tooltip too, and screen readers announce the
+   * precise date as its description.
+   */
+  @property({ type: Boolean }) tooltip?: boolean;
+
   override connectedCallback(): void {
     super.connectedCallback();
 
@@ -168,6 +202,13 @@ export class RelativeTime extends LocaleMixin(LitElement) {
       this.#formatter = new Intl.RelativeTimeFormat(this.locale, {
         numeric: this.numeric ?? 'auto',
         style: this.format ?? 'long'
+      });
+    }
+
+    if (this.tooltip && (!this.#tooltipFormatter || changes.has('locale'))) {
+      this.#tooltipFormatter = new Intl.DateTimeFormat(this.locale, {
+        dateStyle: 'long',
+        timeStyle: 'short'
       });
     }
   }
@@ -206,7 +247,16 @@ export class RelativeTime extends LocaleMixin(LitElement) {
       this.#scheduleSync(SYNC_INTERVALS[unit] ?? DAY);
     }
 
-    return html`<time datetime=${date.toISOString()}>${this.#format(amount, unit, date)}</time>`;
+    const text = this.#format(amount, unit, date);
+
+    if (!this.tooltip || !this.#tooltipFormatter) {
+      return html`<time datetime=${date.toISOString()}>${text}</time>`;
+    }
+
+    return html`
+      <time datetime=${date.toISOString()} id="time" tabindex="0">${text}</time>
+      <sl-tooltip for="time" type="description">${this.#tooltipFormatter.format(date)}</sl-tooltip>
+    `;
   }
 
   #format(value: number, unit: Intl.RelativeTimeFormatUnit, date: Date): string {

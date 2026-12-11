@@ -165,4 +165,63 @@ describe('sl-relative-time', () => {
       expect(el.renderRoot.textContent?.trim()).to.equal('2 minutes ago');
     });
   });
+
+  describe('tooltip', () => {
+    const renderTooltip = async (tooltip: boolean, locale = 'en'): Promise<RelativeTime> =>
+      await fixture(html`
+        <sl-relative-time
+          .date=${new Date(2022, 0, 10, 14, 30)}
+          ?tooltip=${tooltip}
+          locale=${locale}></sl-relative-time>
+      `);
+
+    it('should not have a tooltip by default', async () => {
+      const el = await renderTooltip(false);
+
+      expect(el.renderRoot.querySelector('sl-tooltip')).not.to.exist;
+      expect(el.renderRoot.querySelector('time')).not.to.have.attribute('tabindex');
+    });
+
+    it('should show the precise date in a tooltip', async () => {
+      const el = await renderTooltip(true);
+
+      expect(el.renderRoot.querySelector('sl-tooltip')?.textContent?.trim()).to.equal(
+        'January 10, 2022 at 2:30 PM'
+      );
+    });
+
+    it('should format the precise date in the locale', async () => {
+      const el = await renderTooltip(true, 'nl');
+
+      expect(el.renderRoot.querySelector('sl-tooltip')?.textContent?.trim()).to.equal(
+        '10 januari 2022 om 14:30'
+      );
+    });
+
+    it('should make the text focusable', async () => {
+      const el = await renderTooltip(true);
+
+      expect(el.renderRoot.querySelector('time')).to.have.attribute('tabindex', '0');
+    });
+
+    it('should describe the text with the precise date', async () => {
+      const el = await renderTooltip(true),
+        time = el.renderRoot.querySelector('time'),
+        tooltip = el.renderRoot.querySelector('sl-tooltip');
+
+      await new Promise(resolve => setTimeout(resolve));
+
+      expect(time?.ariaDescribedByElements).to.deep.equal([tooltip]);
+    });
+
+    it('should remove the tooltip when it is turned off', async () => {
+      const el = await renderTooltip(true);
+
+      el.tooltip = false;
+      await el.updateComplete;
+
+      expect(el.renderRoot.querySelector('sl-tooltip')).not.to.exist;
+      expect(el.renderRoot.querySelector('time')).not.to.have.attribute('tabindex');
+    });
+  });
 });

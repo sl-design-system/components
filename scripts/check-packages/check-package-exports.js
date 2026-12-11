@@ -57,8 +57,9 @@ try {
     const packed = JSON.parse(readFileSync(join(destination, 'package.json'), 'utf8'));
     assert.deepEqual(packed.exports, manifest.exports, 'npm must not need to rewrite exports');
     for (const [key, entry] of Object.entries(packed.exports)) {
-      // Subpath patterns, such as a theme's `./css/*.css`, have no single file to check
-      if (key.includes('*')) {
+      // Theme stylesheets come from `build-themes.js`, not tsdown, and the minified ones only
+      // exist after `yarn dist`; subpath patterns such as `./css/*.css` have no single file
+      if (key.includes('*') || key.endsWith('.css')) {
         continue;
       }
 

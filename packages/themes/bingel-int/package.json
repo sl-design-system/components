@@ -4,7 +4,17 @@
   "version": "2.0.1",
   "license": "Apache-2.0",
   "publishConfig": {
-    "registry": "https://npm.pkg.github.com"
+    "registry": "https://npm.pkg.github.com",
+    "exports": {
+      ".": "./dist/index.js",
+      "./package.json": "./package.json",
+      "./global.css": "./global.css",
+      "./theme.css": "./theme.css",
+      "./light-deprecated.css": "./light-deprecated.css",
+      "./light-deprecated.min.css": "./light-deprecated.min.css",
+      "./typography.css": "./typography.css",
+      "./css/*.css": "./css/*.css"
+    }
   },
   "repository": {
     "type": "git",
@@ -12,20 +22,16 @@
     "directory": "packages/themes/bingel-int"
   },
   "type": "module",
-  "main": "./index.js",
-  "module": "./index.js",
-  "types": "./index.d.ts",
   "exports": {
     ".": {
-      "types": "./index.d.ts",
-      "import": "./index.js",
-      "default": "./index.js"
+      "@sl-design-system/source": "./index.ts",
+      "default": "./dist/index.js"
     },
+    "./package.json": "./package.json",
     "./global.css": "./global.css",
     "./theme.css": "./theme.css",
     "./light-deprecated.css": "./light-deprecated.css",
     "./light-deprecated.min.css": "./light-deprecated.min.css",
-    "./package.json": "./package.json",
     "./typography.css": "./typography.css",
     "./css/*.css": "./css/*.css"
   },

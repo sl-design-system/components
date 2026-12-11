@@ -66,4 +66,57 @@ eleventyNavigation:
 
 </section>
 <ds-install-info link-in-navigation package="menu"></ds-install-info>
+<section>
+
+## Angular navigation and tooltips
+
+Import `MenuButtonComponent`, `MenuItemComponent` and `MenuComponent` from `@sl-design-system/angular/menu`, plus `RouterLink` and `RouterLinkActive` from Angular Router. Use a slot named `button` for the trigger content. This example assumes the application has configured routes for the projects and archive pages.
+
+```ts
+import { Component } from '@angular/core';
+import { RouterLink, RouterLinkActive } from '@angular/router';
+import { IconComponent } from '@sl-design-system/angular/icon';
+import { MenuButtonComponent, MenuComponent, MenuItemComponent } from '@sl-design-system/angular/menu';
+
+@Component({
+  selector: 'app-project-menu',
+  imports: [RouterLink, RouterLinkActive, IconComponent, MenuButtonComponent, MenuComponent, MenuItemComponent],
+  template: `
+    <sl-menu-button tooltip="Project actions">
+      <sl-icon slot="button" name="face-smile"></sl-icon>
+      <sl-menu-item routerLink="/projects" routerLinkActive="active" (click)="closeMenus($event)">
+        Projects
+      </sl-menu-item>
+      <sl-menu-item>
+        Archive
+        <sl-menu slot="submenu">
+          <sl-menu-item routerLink="/archive" routerLinkActive="active" (click)="closeMenus($event)">
+            Archived projects
+          </sl-menu-item>
+        </sl-menu>
+      </sl-menu-item>
+    </sl-menu-button>
+  `
+})
+export class ProjectMenuComponent {
+  closeMenus(event: Event): void {
+    event.stopPropagation();
+    // Also covers versions where a submenu stops the click reaching the menu button.
+    for (const target of event.composedPath()) {
+      if (target instanceof HTMLElement && target.matches('sl-menu:popover-open')) {
+        target.hidePopover();
+      }
+    }
+  }
+}
+```
+
+Use router state for the active page and selection state for selectable choices; the two describe different things. Do not add a second click handler that navigates when `routerLink` already owns navigation. Give icon-only menu triggers an accessible name, through the supported `tooltip` property or a forwarded ARIA label.
+
+The current menu button exposes `sl-toggle` as `(slToggle)` in Angular. Older versions, including `0.2.8`, do not offer the same API. Check the installed manifest before relying on it. If an external tooltip is used with an older menu, suppress it while the menu is open so it does not cover the menu items. Prefer the menu button's own tooltip when upgrading to a version that supplies it.
+
+The current menu button omits its default chevron for a single `sl-icon` in the `button` slot. Use that supported composition for an icon-only trigger. Do not copy an application's `adoptedStyleSheets` patch against a private icon name; it can break when the shadow implementation changes.
+
+</section>
+
 {% include "../component-table.njk" %}

@@ -130,7 +130,7 @@ The theme packages also support package exports, meaning you can import the styl
 
 </div>
 
-If you are working in an Angular application you can do this by adding the theme stylesheet in your `angular.json`, as explained [in the official Angular documentation](https://angular.io/guide/workspace-config#styles-and-scripts-configuration).
+In an Angular application, add the theme stylesheet to the build target's `styles` configuration in `angular.json` (or `project.json` in an Nx workspace). See [Angular workspace configuration](https://angular.dev/reference/configs/workspace-config#styles-and-scripts-configuration).
 
 To initialize the theme you need to run theme's `setup` function in a global JS file:
 
@@ -241,6 +241,32 @@ A couple of notes about this snippet:
 - `patchAndPolyfillConstructedStylesheets()` has to run before the first component is upgraded, so run this before importing any `register.js`. The `polyfill()` call after it takes care of anchor positioning in the light DOM.
 - `positionAreaContainingBlock: false` tells the polyfill not to wrap positioned elements in an extra element. That wrapper breaks CSS that relies on the DOM structure of our components. This is the same configuration we use in our own Storybook.
 
+### Bootstrap after asynchronous patches
+
+If setup includes an asynchronous patch, finish it before importing the application code that registers components. This also applies to Angular wrappers, which register components when imported. For example, keep your Angular platform bootstrap and root-component imports in `bootstrap.ts`, and use this browser entry point:
+
+```js
+// main.ts or another browser entry point
+import '@webcomponents/scoped-custom-element-registry/scoped-custom-element-registry.min.js';
+import 'invokers-polyfill';
+
+async function start() {
+  if (!('anchorName' in document.documentElement.style)) {
+    window.ANCHOR_POSITIONING_POLYFILL_OPTIONS = { positionAreaContainingBlock: false };
+    const { default: polyfill, patchAndPolyfillConstructedStylesheets } = await import(
+      '@oddbird/css-anchor-positioning/fn'
+    );
+    patchAndPolyfillConstructedStylesheets();
+    await polyfill();
+  }
+  await import('./bootstrap');
+}
+
+void start().catch(error => console.error('Application startup failed', error));
+```
+
+This is a bootstrap-order example; keep your framework's platform setup and error reporting in the corresponding modules. In TypeScript, declare the polyfill option on `Window` using the installed package's types or an application declaration. Do not statically import `bootstrap.ts` as well: static imports run before this asynchronous function completes. Keep a single owner for each polyfill to avoid loading it both in a framework polyfills entry and in the application entry.
+
 ### No longer needed
 
 The following polyfills were previously required but are no longer needed since all major browsers now support these features:
@@ -264,7 +290,7 @@ This will load the button component and register it as `<sl-button>`. After that
 <sl-button>Hello world!</sl-button>
 ```
 
-If you encounter errors compiling because Angular doesn't recognize the SLDS components as valid tags you can add `CUSTOM_ELEMENTS_SCHEMA`. We are still thinking about a solution to wrap our components with an Angular shell so this step is no longer necessary.
+In Angular applications, import the SLDS Angular wrappers to use the components in your templates. For setup and examples, see [Angular](/categories/support/angular/).
 
 </section>
 
@@ -310,7 +336,7 @@ We support the 2 latest versions of the major browsers Chrome, Edge, Firefox and
 
 ### Which versions of Angular are supported?
 
-We support the 2 latest versions of Angular. You can find these version in [the documentation on Angular.io](https://angular.io/guide/releases#actively-supported-versions).
+We support the 2 latest versions of Angular. Check [Angular release support](https://angular.dev/reference/releases#actively-supported-versions) and the Angular wrapper's installed package requirements when upgrading. See [Upgrading SLDS](/categories/support/upgrading/) for package alignment, polyfills and token migration.
 
 ### Do you support SSR?
 

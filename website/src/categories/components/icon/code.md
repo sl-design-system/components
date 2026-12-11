@@ -16,9 +16,11 @@ eleventyNavigation:
 <div class="ds-code">
 
   ```html
-  <script>
+  <script type="module">
+    import { Icon } from '@sl-design-system/icon';
+    import '@sl-design-system/icon/register.js';
     import { faTruckFast } from '@fortawesome/pro-regular-svg-icons';
-    Icon.Register(faTruckFast);
+    Icon.register(faTruckFast);
   </script>
 
   <sl-icon name="face-smile"></sl-icon>
@@ -50,7 +52,8 @@ In addition to the provided icons you can use all icons available in Font Awesom
 
 The icons need to be registered in order for them to load and be available in your application. You can choose the icon you want to use on [the Font Awesome website](https://fontawesome.com/icons) to find the name and package. Then you will need to import that icon from the corresponding package:
 
-<ds-code-snippet language="javascript">import { faTruckFast } from '@fortawesome/pro-regular-svg-icons';</ds-code-snippet>
+<ds-code-snippet language="javascript">import { Icon } from '@sl-design-system/icon';
+import { faTruckFast } from '@fortawesome/pro-regular-svg-icons';</ds-code-snippet>
 
 To add the icon<sup>[2]</sup> to the registry that is used in the browser you use the function on the Icon component:
 

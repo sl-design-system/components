@@ -141,7 +141,8 @@ describe('sl-paginator', () => {
       expect(select).to.exist;
       await select!.updateComplete;
       await new Promise(resolve => setTimeout(resolve, 50));
-      expect(select!.button).to.have.attribute('aria-label', 'Page');
+      // The label is forwarded to the native select, or to the button in the fallback
+      expect(select!.nativeSelect ?? select!.button).to.have.attribute('aria-label', 'Page');
     });
 
     it('should have a menu button with hidden pages before the last page if the current page is near the start', () => {

@@ -13,6 +13,7 @@ declare global {
   }
 }
 
+/** @deprecated Use the native `ariaNotify()` method instead. */
 export type SlAnnounceEvent = CustomEvent<{
   message: string;
   urgency?: 'polite' | 'assertive';
@@ -24,8 +25,11 @@ export type SlAnnounceEvent = CustomEvent<{
  * screenreaders from a central place in your application.
  *
  * ```html
- * <sl-live-aria></sl-live-aria>
+ * <sl-announcer></sl-announcer>
  * ```
+ *
+ * @deprecated Use the native `ariaNotify()` method instead:
+ * https://developer.mozilla.org/en-US/docs/Web/API/Element/ariaNotify
  */
 @localized()
 export class Announcer extends LitElement {

@@ -3,7 +3,6 @@ import {
   type ScopedElementsMap,
   ScopedElementsMixin
 } from '@open-wc/scoped-elements/lit-element.js';
-import { announce } from '@sl-design-system/announcer';
 import { Button } from '@sl-design-system/button';
 import { FormatDate, format } from '@sl-design-system/format-date';
 import { Icon } from '@sl-design-system/icon';
@@ -771,7 +770,7 @@ export class SelectDay extends LocaleMixin(ScopedElementsMixin(LitElement)) {
 
       const monthFormatted = format(month, this.locale, { month: 'long', year: 'numeric' });
 
-      announce(`${monthFormatted}`, 'polite');
+      this.ariaNotify?.(monthFormatted);
     }, 250);
   }
 

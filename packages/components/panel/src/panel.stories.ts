@@ -12,7 +12,6 @@ import {
   faTrash,
   faUnlock
 } from '@fortawesome/pro-regular-svg-icons';
-import { announce } from '@sl-design-system/announcer';
 import '@sl-design-system/avatar/register.js';
 import '@sl-design-system/badge/register.js';
 import '@sl-design-system/button/register.js';
@@ -448,7 +447,7 @@ export const ToggleExternally: Story = {
 
           togglePanel() {
             this.renderRoot.querySelector('sl-panel')?.toggle();
-            announce(`Panel ${this.collapsed ? 'expanding' : 'collapsing'}`);
+            this.ariaNotify?.(`Panel ${this.collapsed ? 'expanding' : 'collapsing'}`);
             this.requestUpdate();
           }
 

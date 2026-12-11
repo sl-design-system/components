@@ -3,7 +3,6 @@ import {
   type ScopedElementsMap,
   ScopedElementsMixin
 } from '@open-wc/scoped-elements/lit-element.js';
-import { announce } from '@sl-design-system/announcer';
 import { Button, type ButtonFill, type ButtonVariant } from '@sl-design-system/button';
 import {
   LIST_DATA_SOURCE_DEFAULT_PAGE_SIZE,
@@ -386,7 +385,7 @@ export class Paginator<T = any> extends ScopedElementsMixin(LitElement) {
     this.#updateVisibility();
 
     if (announcePage) {
-      announce(
+      this.ariaNotify?.(
         msg(str`Page ${this.page + 1} of ${this.pageCount}`, {
           id: 'sl.paginator.pageChangeAnnouncement'
         })

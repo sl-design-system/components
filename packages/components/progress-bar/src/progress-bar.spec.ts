@@ -1,22 +1,23 @@
-import { SlAnnounceEvent } from '@sl-design-system/announcer';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
-import { spy } from 'sinon';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { type SinonSpy, spy } from 'sinon';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { type ProgressBar } from './progress-bar.js';
 import './register.js';
 
 describe('sl-progress-bar', () => {
   let el: ProgressBar;
   let progressBar: HTMLDivElement;
-  const sendToAnnouncerSpy = spy();
+  let ariaNotify: SinonSpy<Parameters<Element['ariaNotify']>>;
 
   beforeEach(async () => {
-    document.body.addEventListener('sl-announce', sendToAnnouncerSpy);
+    ariaNotify = spy(Element.prototype, 'ariaNotify');
     el = await fixture(html`<sl-progress-bar> Downloaded 30% of 100% </sl-progress-bar>`);
 
     progressBar = el.renderRoot.querySelector('div.container') as HTMLDivElement;
   });
+
+  afterEach(() => ariaNotify.restore());
 
   it('should have no variant by default', () => {
     expect(el).not.to.have.attribute('variant');
@@ -147,15 +148,13 @@ describe('sl-progress-bar', () => {
     expect(helperIcon).to.exist;
   });
 
-  it('should send a message to the announcer with the current value', async () => {
+  it('should announce the current value', async () => {
     // Give the resize observer time to do its thing
     await new Promise(resolve => setTimeout(resolve, 1500));
     el.value = 60;
     el.variant = 'warning';
     await el.updateComplete;
 
-    expect((sendToAnnouncerSpy.getCall(-1).args[0] as SlAnnounceEvent).detail.message).to.equal(
-      '60%'
-    );
+    expect(ariaNotify.lastCall.args).to.deep.equal(['60%', { priority: 'high' }]);
   });
 });

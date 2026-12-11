@@ -13,6 +13,9 @@
     "noImplicitReturns": true,
     "noImplicitThis": true,
     "noUnusedParameters": true,
+    "paths": {
+      "#storybook/*": ["./.storybook/*"]
+    },
     "skipLibCheck": true,
     "sourceMap": true,
     "target": "esnext",

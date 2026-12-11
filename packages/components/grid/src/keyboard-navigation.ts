@@ -1,6 +1,7 @@
 import { msg, str } from '@lit/localize';
 import { type VirtualizerHostElement, virtualizerRef } from '@lit-labs/virtualizer/virtualize.js';
 import { type ListDataSourceItem, ListDataSourcePlaceholder } from '@sl-design-system/data-source';
+import { type Select } from '@sl-design-system/select';
 import { type ForwardAriaMixinInterface } from '@sl-design-system/shared/mixins/forward-aria.js';
 import { type Grid } from './grid.js';
 
@@ -334,6 +335,15 @@ export class GridKeyboardNavigation {
         ),
       singleEditable = controls.length === 1 && editable(controls[0]),
       input = controls[0],
+      selectControl =
+        singleEditable && input.matches('select, sl-select-button') ? input : undefined,
+      select = selectControl?.closest('sl-select') as Select | null,
+      selectValue =
+        selectControl instanceof HTMLSelectElement
+          ? (selectControl.selectedOptions[0]?.label ?? '')
+          : selectControl
+            ? select?.selectedOption?.textContent?.trim() || select?.placeholder || ''
+            : undefined,
       nativeEditor =
         singleEditable &&
         !editButton &&
@@ -350,13 +360,14 @@ export class GridKeyboardNavigation {
       access = element;
       this.#configureActionCell(element, start);
     } else if (needsAccess) {
-      access = this.#configureEditButton(element, start, nativeEditor, state);
+      access = this.#configureEditButton(element, start, nativeEditor, state, selectValue);
     }
 
     controls.forEach(control => {
       control.toggleAttribute(
         'data-grid-inactive-input',
-        control === nativeEditor && this.#session?.cell.element !== element
+        (control === nativeEditor || control === selectControl) &&
+          this.#session?.cell.element !== element
       );
 
       if (
@@ -427,7 +438,8 @@ export class GridKeyboardNavigation {
     element: HTMLTableCellElement,
     start: number,
     nativeEditor: HTMLInputElement | undefined,
-    state: NavigationElements
+    state: NavigationElements,
+    selectValue?: string
   ): HTMLElement {
     state.accessCells.add(element);
     let access = this.#accessButtons.get(element);
@@ -439,15 +451,17 @@ export class GridKeyboardNavigation {
       this.#accessButtons.set(element, access);
     }
     access.dataset.gridAccess = 'edit';
-    access.setAttribute('fill', 'outline');
+    const valueButton = !!nativeEditor || selectValue !== undefined;
+    access.toggleAttribute('data-grid-value', valueButton);
+    access.setAttribute('fill', valueButton ? 'ghost' : 'outline');
     const context = this.#getCellContext(element, start),
-      value = nativeEditor?.value.trim(),
-      label = nativeEditor
+      value = nativeEditor?.value.trim() ?? selectValue,
+      label = valueButton
         ? value || msg('Edit empty cell', { id: 'sl.grid.editEmptyCell' })
         : context
           ? msg(str`Edit ${context}`, { id: 'sl.grid.editCell' })
           : msg('Edit cell', { id: 'sl.grid.editCellFallback' }),
-      text = nativeEditor ? label : msg('Edit', { id: 'sl.grid.edit' }),
+      text = valueButton ? label : msg('Edit', { id: 'sl.grid.edit' }),
       describedBy = 'grid-edit-instructions';
     // `<sl-button>` moves ARIA attributes to its internal button, so track what was set.
 
@@ -468,9 +482,18 @@ export class GridKeyboardNavigation {
     return access;
   }
 
-  onPointerDown = (): void => {
+  onPointerDown = (event: PointerEvent): void => {
     if (!this.grid.arrowNavigation) {
       return;
+    }
+    if (
+      this.#session &&
+      event
+        .composedPath()
+        .some(node => node instanceof HTMLElement && node.localName === 'sl-option') &&
+      this.#hasOpenPopup(event)
+    ) {
+      this.#trackPopupClose(event);
     }
     this.#pointerListeners?.abort();
     const listeners = new AbortController();
@@ -597,6 +620,14 @@ export class GridKeyboardNavigation {
     const path = event.composedPath();
 
     if (
+      this.#session?.cell.element === cell.element &&
+      path.some(node => node instanceof HTMLElement && node.localName === 'sl-option') &&
+      this.#hasOpenPopup(event)
+    ) {
+      this.#trackPopupClose(event);
+    }
+
+    if (
       cell.controls.some(control => path.includes(control) && isDisabled(control)) ||
       (path.includes(cell.target) && isDisabled(cell.target))
     ) {
@@ -655,7 +686,12 @@ export class GridKeyboardNavigation {
     const interacting = this.#session?.cell.element === cell.element;
 
     if (!(interacting && event.key === 'Tab') && this.#hasOpenPopup(event)) {
-      if (interacting && event.key === 'Escape') {
+      if (
+        interacting &&
+        (event.key === 'Escape' ||
+          (['Enter', ' '].includes(event.key) &&
+            path.some(node => node instanceof HTMLElement && node.localName === 'sl-select')))
+      ) {
         this.#trackPopupClose(event);
       }
       return;
@@ -792,7 +828,7 @@ export class GridKeyboardNavigation {
       ) {
         return false;
       }
-      // Keep discovering inputs hidden by navigation mode, but not renderer-hidden actions.
+      // Keep discovering controls hidden by navigation mode, but not renderer-hidden actions.
 
       if (
         node.hasAttribute('data-grid-inactive-input')
@@ -984,6 +1020,7 @@ export class GridKeyboardNavigation {
       }
       cell.editor.focus();
     } else {
+      cell.controls.forEach(control => control.removeAttribute('data-grid-inactive-input'));
       this.#prepareDisabledControls(cell);
       cell.controls.find(control => !isDisabled(control))?.focus();
     }
@@ -1063,7 +1100,7 @@ export class GridKeyboardNavigation {
     }
   }
 
-  #trackPopupClose(event: KeyboardEvent): void {
+  #trackPopupClose(event: Event): void {
     const session = this.#session;
 
     if (!session) {

@@ -559,6 +559,8 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
       }
       <table
         @click=${{ handleEvent: this.#keyboard.onClick, capture: true }}
+        @change=${this.#keyboard.refresh}
+        @sl-change=${this.#keyboard.refresh}
         @focusin=${this.#keyboard.onFocusIn}
         @focusout=${this.#keyboard.onFocusOut}
         @pointerdown=${{ handleEvent: this.#keyboard.onPointerDown, capture: true }}

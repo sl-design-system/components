@@ -658,7 +658,7 @@ table[role='grid'] {
   }
 
   :is([data-grid-access], [data-grid-edit], [data-grid-editor])[hidden],
-  input[data-grid-inactive-input] {
+  [data-grid-inactive-input] {
     display: none;
   }
 
@@ -667,9 +667,11 @@ table[role='grid'] {
   }
 
   /* The edit button shows the value of the cell, so it should read like the other cells. */
-  [data-grid-edit] {
+  [data-grid-edit],
+  [data-grid-access][data-grid-value] {
     inline-size: 100%;
     min-inline-size: 0;
+    margin-inline-end: 0;
 
     &::part(button) {
       outline-offset: calc(-1 * var(--sl-size-borderWidth-focusRing));

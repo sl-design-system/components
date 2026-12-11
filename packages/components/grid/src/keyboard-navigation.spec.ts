@@ -626,7 +626,7 @@ describe('sl-grid arrow navigation', () => {
     const access = grid.tbody.rows[0].querySelector<Button>('[data-grid-access]')!;
 
     expect(grid.shadowRoot!.activeElement).toBe(access);
-    expect(access.button.getAttribute('aria-label')).toBe('Edit Status, row 1');
+    expect(access.button.getAttribute('aria-label')).toBe('Open');
 
     await tab();
 

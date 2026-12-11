@@ -269,6 +269,12 @@ export class Menu extends LitElement {
     this.#propagateEmphasis();
 
     this.#rovingTabindexController.clearElementCache();
+
+    const focusedIndex = menuItems.findIndex(item => item.matches(':focus-within'));
+
+    if (focusedIndex !== -1) {
+      this.#rovingTabindexController.currentIndex = focusedIndex;
+    }
   }
 
   /** Check if a menu is a direct submenu of any menu item in this menu. */

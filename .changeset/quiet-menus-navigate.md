@@ -2,4 +2,4 @@
 '@sl-design-system/menu': patch
 ---
 
-Fix grouped submenu navigation and safely focus menus without items.
+Fix keyboard navigation for grouped items with submenus and when menu items change. Prevent errors when focusing an empty menu.

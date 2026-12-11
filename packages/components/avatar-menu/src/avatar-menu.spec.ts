@@ -313,6 +313,30 @@ describe('sl-avatar-menu', () => {
       expect(el.menuButton.menu).to.match(':popover-open');
     });
 
+    it('should navigate to the next item after the focused identity stops being a link', async () => {
+      trigger().focus();
+      await userEvent.keyboard('{ArrowDown}');
+
+      const profile = el.renderRoot.querySelector<MenuItem>('.identity')!,
+        [settings, signOut] = el.querySelectorAll<MenuItem>(':scope > sl-menu-item');
+
+      await expect.poll(() => profile.renderRoot.querySelector(':focus')?.tagName).toBe('A');
+
+      const slotChanged = new Promise<void>(resolve =>
+        el.menuButton.menu.renderRoot
+          .querySelector('slot')!
+          .addEventListener('slotchange', () => resolve(), { once: true })
+      );
+
+      avatar.href = undefined;
+
+      await slotChanged;
+      await expect.poll(() => settings.matches(':focus-within')).toBe(true);
+      await userEvent.keyboard('{ArrowDown}');
+
+      expect(signOut).to.match(':focus-within');
+    });
+
     it('returns focus to the trigger when a focused identity loses its link and no items remain', async () => {
       const empty = await fixture<AvatarMenu>(html`
         <sl-avatar-menu>

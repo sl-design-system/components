@@ -262,6 +262,36 @@ describe('sl-menu', () => {
     });
   });
 
+  describe('dynamic items', () => {
+    it('should navigate from the focused item after an item is inserted before it', async () => {
+      el = await fixture(html`
+        <sl-menu>
+          <sl-menu-item>First</sl-menu-item>
+          <sl-menu-item>Second</sl-menu-item>
+          <sl-menu-item>Third</sl-menu-item>
+        </sl-menu>
+      `);
+
+      el.showPopover();
+
+      const [first, second, third] = el.querySelectorAll<MenuItem>('sl-menu-item'),
+        slotChanged = new Promise<void>(resolve =>
+          el.renderRoot.querySelector('slot')!.addEventListener('slotchange', () => resolve(), {
+            once: true
+          })
+        ),
+        inserted = document.createElement('sl-menu-item');
+
+      second.focus();
+      inserted.textContent = 'Inserted';
+      el.insertBefore(inserted, first);
+      await slotChanged;
+      await userEvent.keyboard('{ArrowDown}');
+
+      expect(third).to.match(':focus-within');
+    });
+  });
+
   describe('focusout handling', () => {
     describe('menu without submenu', () => {
       beforeEach(async () => {

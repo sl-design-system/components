@@ -29,7 +29,7 @@ declare global {
   }
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export type SlSorterChangeEvent<T = any> = CustomEvent<{
   column: GridColumn<T>;
   direction?: DataSourceSortDirection;
@@ -39,7 +39,7 @@ export type SlSorterRegisterEvent = CustomEvent<void>;
 
 /** Component that is used as the column header for a sortable column. */
 @localized()
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export class GridSorter<T = any> extends ScopedElementsMixin(LitElement) {
   /** @internal */
   static override get scopedElements(): ScopedElementsMap {

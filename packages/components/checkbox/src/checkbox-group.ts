@@ -40,7 +40,7 @@ const OBSERVER_OPTIONS: MutationObserverInit = {
  * @csspart wrapper - The wrapper around the slotted checkboxes.
  */
 @localized()
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export class CheckboxGroup<T = any> extends FormControlMixin(ElementInternalsMixin(LitElement)) {
   /** @internal */
   static formAssociated = true;

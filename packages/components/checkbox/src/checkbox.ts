@@ -61,7 +61,7 @@ export type CheckboxSize = 'sm' | 'md' | 'lg';
  * @cssstate no-label - Set when there is no text in the default slot.
  */
 @localized()
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export class Checkbox<T = any> extends FormControlMixin(
   ScopedElementsMixin(ElementInternalsMixin(LitElement))
 ) {

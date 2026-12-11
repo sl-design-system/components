@@ -44,7 +44,7 @@ export type TreeNodeType = 'node' | 'placeholder' | 'skeleton';
  * is used internally by `<sl-tree>`.
  */
 @localized()
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export class TreeNode<T = any> extends ScopedElementsMixin(LitElement) {
   /** @internal */
   static override styles: CSSResultGroup = styles;
@@ -61,7 +61,7 @@ export class TreeNode<T = any> extends ScopedElementsMixin(LitElement) {
     };
   }
 
-  // eslint-disable-next-line no-unused-private-class-members
+  // oxlint-disable-next-line no-unused-private-class-members
   #events = new EventsController(this, {
     click: this.#onClick,
     keydown: this.#onKeydown

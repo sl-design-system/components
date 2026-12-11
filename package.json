@@ -78,11 +78,12 @@
       ]
     },
     "build:locales:code": {
-      "command": "lit-localize build && eslint --fix 'packages/locales/src/*.ts' && oxfmt packages/locales/src",
+      "command": "lit-localize build && node scripts/strip-locale-eslint-directives.js && oxlint --fix packages/locales/src && oxfmt packages/locales/src",
       "clean": false,
       "files": [
         "lit-localize.json",
-        "packages/locales/src/*.xlf"
+        "packages/locales/src/*.xlf",
+        "scripts/strip-locale-eslint-directives.js"
       ],
       "output": [
         "packages/locales/src/*.ts"
@@ -218,7 +219,16 @@
       ]
     },
     "lint:components:code": {
-      "command": "eslint --config packages/components/eslint.config.mjs 'packages/components/**/*.ts'"
+      "command": "oxlint packages/components",
+      "files": [
+        ".oxlintrc.json",
+        "packages/components/**/*.ts",
+        "packages/components/**/tsconfig*.json",
+        "tools/eslint-plugin-slds/lib/**/*.js",
+        "tsconfig.base.json",
+        "vite-env.d.ts"
+      ],
+      "output": []
     },
     "lint:components:styles": {
       "command": "stylelint 'packages/components/**/*.{css,scss}'"
@@ -238,7 +248,7 @@
       ]
     },
     "start": {
-      "command": "storybook dev -p 6006 --no-open",
+      "command": "storybook dev -p 6006",
       "service": {
         "readyWhen": {
           "lineMatches": "Storybook ready!"
@@ -333,45 +343,54 @@
     "@microsoft/focusgroup-polyfill": "^1.6.0",
     "@oddbird/css-anchor-positioning": "0.10.1",
     "@playwright/test": "^1.62.1",
-    "@storybook/addon-a11y": "^10.5.10",
-    "@storybook/addon-docs": "^10.5.10",
-    "@storybook/addon-vitest": "^10.5.10",
-    "@storybook/web-components": "^10.5.10",
-    "@storybook/web-components-vite": "^10.5.10",
+    "@sl-design-system/eslint-plugin-slds": "workspace:^",
+    "@storybook/addon-a11y": "^11.0.1",
+    "@storybook/addon-docs": "^11.0.1",
+    "@storybook/addon-vitest": "^11.0.1",
+    "@storybook/web-components": "^11.0.1",
+    "@storybook/web-components-vite": "^11.0.1",
+    "@stylistic/eslint-plugin": "^4.4.1",
     "@types/chai-datetime": "^1.0.0",
     "@types/chai-dom": "^1.11.3",
     "@types/react": "^19.2.18",
     "@types/sinon": "^22.0.0",
     "@types/sinon-chai": "^4.0.0",
     "@typescript/native-preview": "7.0.0-dev.20260707.2",
-    "@vitest/browser-playwright": "~4.1.10",
-    "@vitest/coverage-v8": "~4.1.10",
-    "@vitest/ui": "~4.1.10",
+    "@vitest/browser-playwright": "~4.1.11",
+    "@vitest/coverage-v8": "~4.1.11",
+    "@vitest/ui": "~4.1.11",
     "@webcomponents/scoped-custom-element-registry": "^0.0.10",
     "axe-core": "^4.13.0",
     "axe-html-reporter": "^2.2.11",
     "chai": "^6.2.2",
     "chai-datetime": "^1.8.1",
     "chai-dom": "^1.12.1",
-    "chromatic": "^18.1.0",
-    "eslint": "^9.27.0",
+    "chromatic": "^18.13.1",
+    "eslint-plugin-chai-expect": "^4.1.1",
+    "eslint-plugin-chai-friendly": "^1.2.1",
+    "eslint-plugin-lit": "^2.3.1",
+    "eslint-plugin-lit-a11y": "^5.1.3",
+    "eslint-plugin-storybook": "^11.0.1",
+    "eslint-plugin-wc": "^3.1.0",
     "husky": "^9.1.7",
-    "invokers-polyfill": "^1.0.3",
+    "invokers-polyfill": "^1.0.4",
     "lint-staged": "^17.3.0",
     "lit": "^3.3.3",
     "mockdate": "^3.0.5",
-    "oxfmt": "^0.62.0",
+    "oxfmt": "^0.65.0",
+    "oxlint": "^1.96.0",
     "playwright": "^1.62.1",
     "playwright-core": "^1.62.1",
     "sinon": "^22.1.0",
     "sinon-chai": "^4.0.1",
-    "storybook": "^10.5.10",
-    "storybook-addon-tag-badges": "^3.1.0",
+    "storybook": "^11.0.1",
+    "storybook-addon-tag-badges": "^4.1.0",
     "stylelint": "^16.19.1",
     "tsdown": "^0.22.14",
+    "tsrs": "7.1.0-beta.tsrs9",
     "typescript": "^6.0.3",
-    "vite": "^8.2.1",
-    "vitest": "~4.1.10",
+    "vite": "^8.2.2",
+    "vitest": "~4.1.11",
     "wireit": "^0.14.13"
   }
 }

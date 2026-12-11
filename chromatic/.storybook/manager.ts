@@ -32,7 +32,10 @@ addons.setConfig({
 
 const SubthemeTool = () => {
   const [globals, updateGlobals] = useGlobals(),
-    subthemes = useGlobalTypes().subtheme?.subthemes as Record<string, string[]> | undefined,
+    // Extra data on the subtheme global type, set in preview.ts (not part of Storybook's GlobalTypes)
+    { subthemes } = (useGlobalTypes().subtheme ?? {}) as {
+      subthemes?: Record<string, string[]>;
+    },
     theme = (globals.theme as string | undefined) ?? 'sanoma-learning',
     values = subthemes?.[theme];
 
@@ -70,7 +73,6 @@ addons.register('sl/subtheme', () => {
     addons.add('sl/subtheme/tool', {
       title: 'Subtheme',
       type: types.TOOL,
-      match: ({ tabId }) => !tabId,
       render: () => createElement(SubthemeTool)
     });
   });

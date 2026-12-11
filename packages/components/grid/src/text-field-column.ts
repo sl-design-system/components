@@ -3,7 +3,7 @@ import { type Path, type PathKeys, getValueByPath, setValueByPath } from '@sl-de
 import { type SlChangeEvent } from '@sl-design-system/shared/events.js';
 import { TextField } from '@sl-design-system/text-field';
 import { type TemplateResult, html } from 'lit';
-import { GridColumn } from './column.js';
+import { GridColumn, type GridColumnType } from './column.js';
 
 declare global {
   interface HTMLElementTagNameMap {
@@ -16,6 +16,11 @@ export class GridTextFieldColumn<T = any> extends GridColumn<T> {
   /** @internal */
   override get baseScopedElements(): Record<string, typeof HTMLElement> {
     return { 'sl-text-field': TextField };
+  }
+
+  /** @internal This column renders a text field, so `type` does not apply. */
+  override get computedType(): GridColumnType | undefined {
+    return undefined;
   }
 
   override renderData(item: ListDataSourceDataItem<T>): TemplateResult {

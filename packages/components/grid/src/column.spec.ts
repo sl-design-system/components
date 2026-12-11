@@ -5,7 +5,7 @@ import { Person } from '@sl-design-system/example-data';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { GridColumnDataRenderer } from './column.js';
+import { type GridColumn, GridColumnDataRenderer } from './column.js';
 import { type Grid } from './grid.js';
 import './register.js';
 
@@ -589,6 +589,69 @@ describe('sl-column', () => {
       await el.updateComplete;
 
       expect(getRow(3)[1]).to.equal(String(Date.UTC(2024, 0, 1, 12)));
+    });
+  });
+
+  describe('columns that ignore the type', () => {
+    beforeEach(async () => {
+      el = await fixture(html`
+        <sl-grid>
+          <sl-grid-selection-column type="number"></sl-grid-selection-column>
+          <sl-grid-text-field-column path="price" type="number"></sl-grid-text-field-column>
+          <sl-grid-select-column
+            path="size"
+            type="number"
+            .options=${[1, 2, 3].map(String)}></sl-grid-select-column>
+          <sl-grid-drag-handle-column type="date"></sl-grid-drag-handle-column>
+        </sl-grid>
+      `);
+      el.items = [{ price: 1234.5, size: '2' }];
+      await el.updateComplete;
+
+      // Give grid time to render the table structure
+      await new Promise(resolve => setTimeout(resolve, 100));
+      await el.updateComplete;
+
+      cells = Array.from(el.renderRoot.querySelectorAll('tbody tr:first-of-type td'));
+    });
+
+    it('should not have a computed type', () => {
+      const columns = Array.from(el.children) as GridColumn[];
+
+      expect(columns.map(column => column.computedType)).to.deep.equal([
+        undefined,
+        undefined,
+        undefined,
+        undefined
+      ]);
+    });
+
+    it('should not align the cells to the end', () => {
+      // The drag handle column centers its own cells
+      expect(cells.map(cell => getComputedStyle(cell).justifyContent)).to.deep.equal([
+        'start',
+        'start',
+        'start',
+        'center'
+      ]);
+    });
+
+    it('should not use tabular numbers', () => {
+      expect(cells.map(cell => getComputedStyle(cell).fontVariantNumeric)).to.deep.equal([
+        'normal',
+        'normal',
+        'normal',
+        'normal'
+      ]);
+    });
+
+    it('should still honor an explicit alignment', async () => {
+      const column = el.querySelector('sl-grid-text-field-column')!;
+      column.align = 'end';
+      el.requestUpdate();
+      await el.updateComplete;
+
+      expect(getComputedStyle(cells[1]).justifyContent).to.equal('end');
     });
   });
 });

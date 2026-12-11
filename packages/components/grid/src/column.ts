@@ -250,6 +250,10 @@ export class GridColumn<T = any> extends LocaleMixin(LitElement) {
    * The type of the values in this column. This sets the default alignment and formatting of the
    * values. When not set, the column behaves as a `string` column. A custom `renderer` replaces the
    * formatting, but keeps the alignment and tabular numbers.
+   *
+   * This applies to columns that render the value, such as `sl-grid-column`, `sl-grid-sort-column`
+   * and `sl-grid-filter-column`. It has no effect on columns that render their own content: the
+   * text field, select, selection and drag handle columns, and column groups.
    */
   @property() type?: GridColumnType;
 
@@ -316,7 +320,16 @@ export class GridColumn<T = any> extends LocaleMixin(LitElement) {
 
   /** @internal The alignment used for rendering; falls back to the default for the column type. */
   get computedAlign(): GridColumnAlignment {
-    return this.align ?? (this.type === 'number' ? 'end' : 'start');
+    return this.align ?? (this.computedType === 'number' ? 'end' : 'start');
+  }
+
+  /**
+   * @internal The type used for rendering. Columns that render their own content instead of the
+   * value, such as form controls or a checkbox, override this to return `undefined`, so `type` has
+   * no effect on their alignment, formatting or font settings.
+   */
+  get computedType(): GridColumnType | undefined {
+    return this.type;
   }
 
   /** @internal */
@@ -504,11 +517,11 @@ export class GridColumn<T = any> extends LocaleMixin(LitElement) {
    * string in a number column or an invalid date, are returned as is.
    */
   formatValue(value: unknown): unknown {
-    if (this.type === 'number' && typeof value === 'number' && !Number.isNaN(value)) {
+    if (this.computedType === 'number' && typeof value === 'number' && !Number.isNaN(value)) {
       this.#numberFormat ??= new Intl.NumberFormat(this.locale, this.formatOptions);
 
       return this.#numberFormat.format(value);
-    } else if (this.type === 'date') {
+    } else if (this.computedType === 'date') {
       const date = toDate(value);
 
       if (date) {

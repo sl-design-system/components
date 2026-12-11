@@ -38,6 +38,10 @@ describe('sl-grid-select-column', () => {
     await select!.updateComplete;
     await waitForAriaForwarding();
 
-    expect(select!.button).to.have.attribute('aria-label', 'Status John Doe');
+    // The label is forwarded to the native select, or to the button in the fallback
+    expect(select!.nativeSelect ?? select!.button).to.have.attribute(
+      'aria-label',
+      'Status John Doe'
+    );
   });
 });

@@ -1,0 +1,293 @@
+/**
+ * Styles for the native customizable select. These mirror the styles of `sl-select-button`,
+ * `sl-listbox` and `sl-option-group`, so both implementations look the same.
+ */
+
+select,
+::picker(select) {
+  appearance: base-select;
+}
+
+select {
+  --_bg-color: var(--sl-color-background-input-plain);
+  --_bg-mix-color: var(--sl-color-background-input-interactive);
+  --_bg-opacity: var(--sl-opacity-interactive-plain-idle);
+
+  align-items: center;
+  background: color-mix(
+    in srgb,
+    var(--_bg-color),
+    var(--_bg-mix-color) calc(100% * var(--_bg-opacity))
+  );
+  border: var(--sl-size-borderWidth-default) solid var(--sl-color-border-input);
+  border-radius: var(--sl-size-borderRadius-default);
+  box-sizing: border-box;
+  color: var(--sl-color-foreground-plain);
+  cursor: pointer;
+  display: inline-flex;
+  flex-grow: 1;
+  font: inherit;
+  margin: 0;
+  max-inline-size: 100%;
+  min-block-size: auto;
+  min-inline-size: 0;
+  outline: transparent solid var(--sl-size-borderWidth-focusRing);
+  outline-offset: var(--sl-size-outlineOffset-default);
+  padding: 0;
+  padding-inline-end: calc(var(--sl-size-150) - var(--sl-size-borderWidth-default));
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: 0.2s ease-in-out;
+    transition-property: background, border, color, outline-color;
+  }
+
+  &:hover {
+    --_bg-opacity: var(--sl-opacity-interactive-plain-hover);
+  }
+
+  &:active {
+    --_bg-opacity: var(--sl-opacity-interactive-plain-active);
+  }
+
+  &:focus-visible,
+  &:open {
+    outline-color: var(--sl-color-border-focused);
+  }
+
+  &:open .status sl-icon {
+    rotate: 180deg;
+  }
+
+  /* The clear button has its own focus ring */
+  &:has(~ .clear:focus-visible) {
+    outline-color: transparent;
+  }
+
+  &:disabled {
+    background: var(--sl-color-background-disabled);
+    border-color: var(--sl-color-border-disabled);
+    color: var(--sl-color-foreground-disabled);
+    pointer-events: none;
+
+    [part='placeholder'] {
+      color: var(--sl-color-foreground-disabled);
+    }
+  }
+
+  /* The chevron is part of the button, so it looks the same as the fallback */
+  &::picker-icon {
+    display: none;
+  }
+
+  > button {
+    align-items: center;
+    background: none;
+    border: 0;
+    color: inherit;
+    cursor: inherit;
+    display: flex;
+    flex: 1;
+    font: inherit;
+    margin: 0;
+    min-inline-size: 0;
+    padding: 0;
+    text-align: start;
+  }
+}
+
+:host([fill='ghost']) select {
+  border-color: transparent;
+}
+
+:host([shape='pill']) select {
+  border-radius: var(--sl-size-borderRadius-full);
+
+  .wrapper {
+    padding-inline-start: calc(var(--sl-size-175) - var(--sl-size-borderWidth-default));
+  }
+}
+
+:host([shape='pill'][size='lg']) select {
+  padding-inline-end: calc(var(--sl-size-250) - var(--sl-size-borderWidth-default));
+
+  .wrapper {
+    padding-inline-start: calc(var(--sl-size-250) - var(--sl-size-borderWidth-default));
+  }
+}
+
+:host([show-validity='invalid']) select:enabled {
+  --_bg-color: var(--sl-color-background-input-plain);
+  --_bg-mix-color: var(--sl-color-background-negative-interactive-plain);
+
+  border-color: var(--sl-color-border-negative-plain);
+}
+
+:host([show-validity='valid']) select:enabled {
+  --_bg-color: var(--sl-color-background-input-plain);
+  --_bg-mix-color: var(--sl-color-background-positive-interactive-plain);
+
+  border-color: var(--sl-color-border-positive-plain);
+}
+
+:host([clearable]:state(has-selection)) select {
+  .wrapper {
+    padding-inline-end: calc(1lh + (var(--sl-size-100) - var(--sl-size-borderWidth-default)) * 2);
+  }
+
+  .status {
+    border-inline-start: var(--sl-size-borderWidth-default) solid
+      var(--sl-color-border-neutral-subtle);
+    margin-inline-start: 0;
+    padding-inline-start: calc(var(--sl-size-100) - var(--sl-size-borderWidth-default));
+  }
+}
+
+:host([size='lg']) select {
+  padding-inline-end: calc(var(--sl-size-200) - var(--sl-size-borderWidth-default));
+
+  .wrapper {
+    padding-block: calc(var(--sl-size-175) - var(--sl-size-borderWidth-default));
+    padding-inline-start: calc(var(--sl-size-200) - var(--sl-size-borderWidth-default));
+  }
+}
+
+:host([clearable][size='lg']:state(has-selection)) select .wrapper {
+  padding-inline-end: calc(1lh + (var(--sl-size-175) - var(--sl-size-borderWidth-default)) * 2);
+}
+
+select .wrapper {
+  flex: 1;
+  overflow: hidden;
+  padding-block: calc(var(--sl-size-100) - var(--sl-size-borderWidth-default));
+  padding-inline-start: calc(var(--sl-size-150) - var(--sl-size-borderWidth-default));
+  pointer-events: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+select [part='placeholder'] {
+  color: var(--sl-color-foreground-subtlest);
+}
+
+select [part='selected'] ::slotted(span) {
+  display: contents;
+}
+
+select .status {
+  align-items: center;
+  block-size: 1lh;
+  display: inline-flex;
+  flex-shrink: 0;
+  justify-content: center;
+  margin-inline-start: var(--sl-size-050);
+  pointer-events: none;
+
+  sl-icon {
+    @media (prefers-reduced-motion: no-preference) {
+      transition: rotate 0.2s ease-in-out;
+    }
+  }
+}
+
+/* The dropdown, styled like `sl-listbox` */
+::picker(select) {
+  background: var(--sl-elevation-surface-raised-default);
+  border: var(--sl-size-borderWidth-default) solid var(--sl-color-border-plain);
+  border-radius: var(--sl-size-borderRadius-default);
+  box-shadow: var(--sl-elevation-shadow-overlay);
+  box-sizing: border-box;
+  color: var(--sl-color-foreground-plain);
+  flex-direction: column;
+  gap: var(--sl-size-025);
+  inline-size: anchor-size(width);
+  margin-block: 6px;
+  max-block-size: var(--sl-popover-max-block-size, 100dvh);
+  min-block-size: var(--sl-popover-min-block-size, auto);
+  opacity: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: var(--sl-size-100) 0;
+  scroll-padding-block: var(--sl-size-100);
+  scrollbar-width: thin;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: 0.2s cubic-bezier(0.25, 0, 0.3, 1);
+    transition-behavior: allow-discrete;
+    transition-property: display, opacity, overlay;
+  }
+}
+
+select:open::picker(select) {
+  display: flex;
+  opacity: 1;
+}
+
+@starting-style {
+  select:open::picker(select) {
+    opacity: 0;
+  }
+}
+
+/* The native option only wraps the slotted `sl-option`, which provides the styling */
+option {
+  background: none;
+  display: block;
+  margin: 0;
+  outline: none;
+  padding: 0;
+  white-space: normal;
+
+  &::checkmark {
+    display: none;
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+/* In the fallback, every option follows the button, which gives the first option a top margin */
+button + option {
+  margin-block-start: var(--sl-size-025);
+}
+
+/* Styled like `sl-option-group` */
+optgroup {
+  display: block;
+  font: inherit;
+  margin: 0;
+  padding: 0;
+
+  & ~ optgroup {
+    border-block-start: var(--sl-color-border-plain) solid var(--sl-size-borderWidth-default);
+    margin-block-start: var(--sl-size-050);
+    padding-block-start: var(--sl-size-050);
+  }
+
+  &:has(+ option) {
+    border-block-end: var(--sl-color-border-plain) solid var(--sl-size-borderWidth-default);
+    margin-block-end: var(--sl-size-050);
+    padding-block-end: var(--sl-size-050);
+  }
+
+  option:first-of-type {
+    margin-block-start: var(--sl-size-025);
+  }
+}
+
+/* Styled like `sl-option-group-header` */
+legend {
+  color: var(--sl-color-foreground-subtlest);
+  font-size: calc((12 / 14) * 1em);
+  font-weight: inherit;
+  line-height: calc((16 / 12) * 1em);
+  padding: var(--sl-size-100);
+}
+
+/* Styled like `<hr>` in `sl-listbox` */
+select hr {
+  border: 0;
+  border-block-start: var(--sl-color-border-plain) solid var(--sl-size-borderWidth-default);
+  margin: var(--sl-size-050) 0;
+  padding: 0;
+}

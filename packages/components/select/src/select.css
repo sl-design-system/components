@@ -5,12 +5,12 @@
   vertical-align: middle;
 }
 
-:host([shape='pill']) button,
-:host([shape='pill']) button sl-icon {
+:host([shape='pill']) .clear,
+:host([shape='pill']) .clear sl-icon {
   border-radius: var(--sl-size-borderRadius-full);
 }
 
-button {
+.clear {
   align-items: center;
   appearance: none;
   background: transparent;
@@ -69,7 +69,7 @@ button {
   }
 }
 
-:host([size='lg']) button {
+:host([size='lg']) .clear {
   block-size: calc(1lh + (var(--sl-size-175) - var(--sl-size-borderWidth-default)) * 2);
   inline-size: calc(1lh + (var(--sl-size-175) - var(--sl-size-borderWidth-default)) * 2);
   inset-inline-end: calc(var(--sl-size-200) + var(--sl-size-100) + var(--sl-size-200));

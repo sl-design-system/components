@@ -81,6 +81,16 @@ export default {
             id: 'aria-input-field-name',
             enabled: false,
             selector: 'sl-select >> sl-select-button'
+          },
+          {
+            /**
+             * The button inside the native select is not exposed to assistive technology; the
+             * select itself has the name and value. Without a placeholder or selection the button
+             * has no text, which the a11y checker reports.
+             */
+            id: 'button-name',
+            enabled: false,
+            selector: 'sl-select >> select > button'
           }
         ]
       }
@@ -213,6 +223,7 @@ export const EmbeddedComponents: Story = {
     placeholder: 'Select a student',
     slot: () => html`
       <style>
+        sl-select::part(selected-option),
         sl-select-button::part(selected-option) {
           inline-size: 200px;
           padding-block: 5px;
@@ -249,10 +260,12 @@ export const CustomStyling: Story = {
   render: () => {
     return html`
       <style>
+        sl-select::part(select),
         sl-select-button {
           inline-size: 200px;
         }
 
+        sl-select::part(selected-option),
         sl-select-button::part(selected-option) {
           padding-block: 5px;
         }
@@ -321,6 +334,7 @@ export const OptionsStyling: Story = {
 
     return html`
       <style>
+        sl-select::part(selected-option),
         sl-select-button::part(selected-option) {
           inline-size: 200px;
           padding-block: 7px;
@@ -403,8 +417,9 @@ export const NoVisibleLabel: StoryObj = {
     return html`
       <p style="margin: 0 0 1rem 0">
         This select has no internal or external label. It only has an
-        <code>aria-label</code> attribute. That attribute is automatically applied to the
-        <code>sl-select-button</code> element.
+        <code>aria-label</code> attribute. That attribute is automatically applied to the internal
+        <code>select</code> element (or to the <code>sl-select-button</code> element in browsers
+        without support for customizable selects).
       </p>
       <sl-select aria-label="Select an option">
         <sl-option value="1">Option 1</sl-option>
@@ -460,7 +475,8 @@ export const TextOverflow: Story = {
       sl-select {
         inline-size: 200px;
 
-        &::part(listbox) {
+        &::part(listbox),
+        &::part(select)::picker(select) {
           inline-size: 400px;
         }
       }

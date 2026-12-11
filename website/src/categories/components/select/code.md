@@ -56,6 +56,17 @@ eleventyNavigation:
 <ds-install-info link-in-navigation package="select"></ds-install-info>
 <section>
 
+## Native select
+
+In browsers that support [customizable selects](https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Customizable_select), the select renders a native `<select>` element. The browser then handles the dropdown, keyboard navigation and accessibility. Every `sl-option` is placed inside a native option, so options look and behave the same. Other browsers get a custom button and listbox that look the same.
+
+A select that contains `sl-option-group` elements always uses the custom implementation, because the native select needs the options to be direct children of `sl-select`. Use `sl-select:state(native)` to check which implementation is used.
+
+To style the native select, use `sl-select::part(select)`, and `sl-select::part(select)::picker(select)` for its dropdown. The `selected-option`, `selected` and `placeholder` parts work with both implementations.
+
+</section>
+<section>
+
 ## Listbox
 
 Listbox is a reusable container component for a list of options, used internally by Select component

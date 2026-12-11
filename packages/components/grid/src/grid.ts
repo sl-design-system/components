@@ -38,7 +38,6 @@ import {
   render
 } from 'lit';
 import { property, query, state } from 'lit/decorators.js';
-import { ifDefined } from 'lit/directives/if-defined.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { GridColumnGroup } from './column-group.js';
 import { GridColumn } from './column.js';
@@ -120,6 +119,8 @@ export type SlStateChangeEvent<T = any> = CustomEvent<{ grid: Grid<T> }>;
 /**
  * Data grid component. This component is designed to be highly customizable and can be used to
  * display a wide variety of data. It supports sorting, filtering, grouping, and more.
+ *
+ * Collapsing a sticky group whose original row was virtualized returns its header to view.
  */
 // oxlint-disable-next-line typescript/no-explicit-any
 export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
@@ -178,6 +179,9 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
   /** Timer for debouncing filter updates. */
   #filterDebounceTimer?: ReturnType<typeof setTimeout>;
 
+  /** Reuse each group's controls when moving between its virtualized row and the sticky header. */
+  #groupHeaders = new WeakMap<ListDataSourceGroupItem<T>, GridGroupHeader>();
+
   /** The header rows for the grid. */
   #headerRows: Array<Array<GridColumn<T>>> = [];
 
@@ -198,6 +202,24 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
 
   /** Prevent recursive scroll syncing between the header and body. */
   #scrollSyncing = false;
+
+  /** The group displayed while its row is above the sticky grid header. */
+  @state() private stickyGroup?: ListDataSourceGroupItem<T>;
+
+  /** Animation frame scheduled to update the sticky group. */
+  #stickyUpdateFrame?: number;
+
+  /** Shadow roots with scroll listeners for sticky group updates. */
+  #stickyScrollRoots: ShadowRoot[] = [];
+
+  /** Scroller currently observed for sticky group size changes. */
+  #stickyScroller?: HTMLElement;
+
+  #onStickyScroll = (): void => {
+    this.#scheduleStickyGroupUpdate();
+  };
+
+  #stickyResizeObserver = new ResizeObserver(() => this.#scheduleStickyGroupUpdate());
 
   /** We need to know when the user drags items outside of the grid. */
   #onWindowDragOver = (event: DragEvent) => {
@@ -300,7 +322,7 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
   /** This will ellipsize the text in the `<td>` elements if it overflows. */
   @property({ type: Boolean, reflect: true, attribute: 'ellipsize-text' }) ellipsizeText?: boolean;
 
-  /** Custom renderer for group headers. */
+  /** Custom renderer for group headers. Controls retain their state when the header becomes sticky. */
   @property({ attribute: false }) groupHeaderRenderer?: GridGroupHeaderRenderer;
 
   /** An array of items to be displayed in the grid. */
@@ -379,9 +401,21 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
     super.connectedCallback();
 
     this.#resizeObserver.observe(this);
+    window.addEventListener('scroll', this.#onStickyScroll, true);
+    let root = this.getRootNode();
+    while (root instanceof ShadowRoot) {
+      root.addEventListener('scroll', this.#onStickyScroll, true);
+      this.#stickyScrollRoots.push(root);
+      root = root.host.getRootNode();
+    }
 
     if (this.hasUpdated && !this.#initialColumnWidthsReady) {
       void this.#initializeColumnWidths();
+    }
+
+    if (this.hasUpdated) {
+      this.#stickyResizeObserver.observe(this.thead);
+      this.#scheduleStickyGroupUpdate();
     }
   }
 
@@ -392,6 +426,18 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
 
     this.#bulkActionsObserver.disconnect();
     this.#resizeObserver?.disconnect();
+    this.#stickyResizeObserver.disconnect();
+    window.removeEventListener('scroll', this.#onStickyScroll, true);
+    this.#stickyScrollRoots.forEach(root =>
+      root.removeEventListener('scroll', this.#onStickyScroll, true)
+    );
+    this.#stickyScrollRoots = [];
+    this.#stickyScroller = undefined;
+
+    if (this.#stickyUpdateFrame !== undefined) {
+      cancelAnimationFrame(this.#stickyUpdateFrame);
+      this.#stickyUpdateFrame = undefined;
+    }
     this.#clearDragArm();
     window.removeEventListener('dragover', this.#onWindowDragOver);
 
@@ -417,6 +463,7 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
     this.tbody.addEventListener('scroll', () => this.#onBodyScroll(), { passive: true });
     this.thead.addEventListener('scroll', () => this.#onHeaderScroll(), { passive: true });
     this.tbody.addEventListener('focusin', (event: FocusEvent) => this.#onFocusIn(event));
+    this.#stickyResizeObserver.observe(this.thead);
 
     await this.#initializeColumnWidths();
   }
@@ -490,6 +537,17 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
       <style>
         ${this.renderStyles()}
       </style>
+      <div class="sticky-group-container">
+        ${
+          this.stickyGroup
+            ? html`
+                <div class="sticky-group-scroller">
+                  ${this.renderGroupRow(this.stickyGroup, -1, true)}
+                </div>
+              `
+            : nothing
+        }
+      </div>
       ${
         !this.noSkipLinks
           ? html`
@@ -527,7 +585,10 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
         <tbody
           id="tbody"
           part="tbody"
-          @rangeChanged=${() => this.#scheduleColumnWidthCalculation(true)}>
+          @rangeChanged=${() => {
+            void this.#scheduleColumnWidthCalculation(true);
+            this.#scheduleStickyGroupUpdate();
+          }}>
           ${virtualize({
             layout: { type: GridFlowLayout },
             items: this.#headerRows.length ? (this.dataSource?.items ?? []) : [],
@@ -703,20 +764,15 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
     `;
   }
 
-  renderGroupRow(item: ListDataSourceGroupItem<T>, index: number): TemplateResult {
-    const collapsed = this.dataSource?.isGroupCollapsed(item.id),
-      draggable = !!this.#columnDefinitions.find(
+  renderGroupRow(item: ListDataSourceGroupItem<T>, index: number, sticky = false): TemplateResult {
+    const draggable = !!this.#columnDefinitions.find(
         col => !col.hidden && col instanceof GridDragHandleColumn
       ),
       groupDraggable =
         draggable &&
         !!item.members?.length &&
         (this.draggableRows === 'between' || this.draggableRows === 'between-or-on-top'),
-      groupHeaderClasses = this.#getGroupHeaderClasses(),
-      groupHeaderStyles = this.#getGroupHeaderStyles(),
-      selectable = !!this.#columnDefinitions.find(
-        col => !col.hidden && col instanceof GridSelectionColumn
-      );
+      hidden = !sticky && !!this.stickyGroup && Object.is(this.stickyGroup.id, item.id);
 
     return html`
       <tr
@@ -726,34 +782,64 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
         @dragstart=${(event: DragEvent) => this.#onDragStart(event, item)}
         @dragend=${(event: DragEvent) => this.#onDragEnd(event, item)}
         @drop=${(event: DragEvent) => this.#onGroupDrop(event, item)}
-        aria-rowindex=${index + 1}
+        aria-hidden=${hidden ? 'true' : 'false'}
+        aria-rowindex=${sticky ? nothing : index + 1}
+        class=${sticky ? 'sticky-group-content' : ''}
         .draggable=${groupDraggable}
-        role="row"
+        .inert=${hidden}
+        role=${sticky ? 'presentation' : 'row'}
         part="group"
         index=${index}>
-        <td part="group-header" role="cell">
-          <sl-grid-group-header
-            @sl-select=${(event: SlSelectEvent<boolean>) => this.#onGroupSelect(event, item)}
-            @sl-toggle=${(event: SlToggleEvent<boolean>) => this.#onGroupToggle(event, item)}
-            class=${ifDefined(groupHeaderClasses.join(' ') || undefined)}
-            ?collapsed=${collapsed}
-            ?drag-handle=${draggable}
-            group-label=${ifDefined(item.label)}
-            ?selectable=${selectable}
-            .selected=${item.selected ?? 'none'}
-            style=${ifDefined(groupHeaderStyles)}>
-            ${
-              this.groupHeaderRenderer?.(item) ??
-              html`
-                <span slot="group-heading">
-                  ${item.label} ${typeof item.count === 'number' ? `(${item.count})` : nothing}
-                </span>
-              `
-            }
-          </sl-grid-group-header>
+        <td part="group-header" role=${sticky ? 'presentation' : 'cell'}>
+          ${hidden ? nothing : this.#renderGroupHeader(item)}
         </td>
       </tr>
     `;
+  }
+
+  #renderGroupHeader(item: ListDataSourceGroupItem<T>): GridGroupHeader {
+    const collapsed = this.dataSource?.isGroupCollapsed(item.id),
+      draggable = !!this.#columnDefinitions.find(
+        col => !col.hidden && col instanceof GridDragHandleColumn
+      ),
+      groupHeaderClasses = this.#getGroupHeaderClasses(),
+      groupHeaderStyles = this.#getGroupHeaderStyles(),
+      selectable = !!this.#columnDefinitions.find(
+        col => !col.hidden && col instanceof GridSelectionColumn
+      );
+
+    let header = this.#groupHeaders.get(item);
+
+    if (!header) {
+      header = this.shadowRoot!.createElement('sl-grid-group-header');
+      header.addEventListener('sl-select', event => this.#onGroupSelect(event, item));
+      header.addEventListener('sl-toggle', event => this.#onGroupToggle(event, item));
+      this.#groupHeaders.set(item, header);
+    }
+
+    header.className = groupHeaderClasses.join(' ');
+    header.collapsed = collapsed;
+    header.dragHandle = draggable;
+    header.groupLabel = item.label;
+    header.selectable = selectable;
+    header.selected = item.selected ?? 'none';
+    header.style.cssText = groupHeaderStyles ?? '';
+
+    render(
+      this.groupHeaderRenderer?.(item) ??
+        html`
+          <span slot="group-heading">
+            ${item.label} ${typeof item.count === 'number' ? `(${item.count})` : nothing}
+          </span>
+        `,
+      header,
+      {
+        host: this,
+        creationScope: this.renderOptions.creationScope
+      }
+    );
+
+    return header;
   }
 
   /** Updates the `width` of all columns which have `autoWidth` set to `true`. */
@@ -986,6 +1072,11 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
 
   #onDataSourceUpdate = () => {
     this.requestUpdate();
+    // Do not wait for the directive's deferred config update to invalidate the rendered rows.
+    if (this.#virtualizer) {
+      this.#virtualizer.items = this.dataSource?.items;
+    }
+    this.#scheduleStickyGroupUpdate();
     // A data source can refresh existing rows while retaining its items array.
     // In that case the virtualizer does not emit a rangeChanged event.
     void this.#scheduleColumnWidthCalculation(true);
@@ -1335,13 +1426,254 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
     this.dataSource?.update();
   }
 
-  #onGroupToggle(_event: SlToggleEvent<boolean>, item: ListDataSourceItem<T>): void {
-    this.dataSource?.toggleGroup(item.id);
-    this.dataSource?.update();
+  async #onGroupToggle(_event: SlToggleEvent<boolean>, item: ListDataSourceItem<T>): Promise<void> {
+    const dataSource = this.dataSource,
+      scrollLeft = this.tbody.scrollLeft,
+      restoreRow = this.stickyGroup === item && !this.#findGroupRow(item.id),
+      header = restoreRow
+        ? this.renderRoot.querySelector<GridGroupHeader>(
+            '.sticky-group-content sl-grid-group-header'
+          )
+        : undefined,
+      focusPath = header ? this.#getGroupFocusPath(header) : undefined;
+
+    dataSource?.toggleGroup(item.id);
+    dataSource?.update();
+
+    if (restoreRow && dataSource?.isGroupCollapsed(item.id)) {
+      await this.updateComplete;
+      if (!this.isConnected || this.dataSource !== dataSource) {
+        return;
+      }
+
+      const options: ScrollIntoViewOptions = {
+        behavior: 'instant',
+        block: 'center',
+        inline: 'nearest'
+      };
+      try {
+        await this.#virtualizer?.layoutComplete;
+        if (!this.isConnected || this.dataSource !== dataSource) {
+          return;
+        }
+        if (!this.#findGroupRow(item.id)) {
+          const items = dataSource.items;
+          let index = 0;
+
+          // Skip group members so locating a remote group does not fetch preceding pages.
+          while (index < items.length && items[index] !== item) {
+            const candidate = items[index];
+            index +=
+              candidate.type === 'group' && !dataSource.isGroupCollapsed(candidate.id)
+                ? 1 + (candidate.members?.length ?? 0)
+                : 1;
+          }
+          if (index === items.length) {
+            return;
+          }
+          this.#virtualizer?.element(index)?.scrollIntoView(options);
+          await this.#virtualizer?.layoutComplete;
+        }
+      } catch (error) {
+        // Disconnecting the virtualizer rejects its pending layout promise.
+        if (this.isConnected && this.dataSource === dataSource) throw error;
+        return;
+      }
+      if (
+        !this.isConnected ||
+        this.dataSource !== dataSource ||
+        !dataSource.isGroupCollapsed(item.id)
+      ) {
+        return;
+      }
+
+      // The virtualizer renders the row; native scrolling also reaches outer scroll containers.
+      this.#findGroupRow(item.id)?.scrollIntoView(options);
+      this.tbody.scrollLeft = scrollLeft;
+      this.#onScroll();
+      if (header && focusPath) {
+        await header.updateComplete;
+        this.#restoreGroupFocus(header, focusPath);
+      }
+    }
   }
 
   #onBodyScroll(): void {
     this.#onScroll();
+  }
+
+  #scheduleStickyGroupUpdate(): void {
+    if (this.#stickyUpdateFrame !== undefined || !this.isConnected || !this.hasUpdated) {
+      return;
+    }
+
+    this.#stickyUpdateFrame = requestAnimationFrame(() => {
+      this.#stickyUpdateFrame = undefined;
+      this.#updateStickyGroup();
+    });
+  }
+
+  /**
+   * Tracks the group crossing the bottom of the sticky grid header. The overlay keeps its header
+   * available even when the virtualizer removes the original row.
+   */
+  #updateStickyGroup(): void {
+    const headerRect = this.thead.getBoundingClientRect(),
+      headerInset = parseFloat(getComputedStyle(this.thead).insetBlockStart),
+      boundary = headerRect.bottom,
+      rows = Array.from(this.tbody.querySelectorAll<HTMLTableRowElement>('tr[index]'), row => ({
+        row,
+        rect: row.getBoundingClientRect()
+      })),
+      activeRow = rows.find(({ rect }) => rect.top <= boundary && rect.bottom > boundary),
+      item = activeRow
+        ? this.dataSource?.items[Number(activeRow.row.getAttribute('index'))]
+        : undefined;
+
+    let group = item?.type === 'group' ? item : item?.group;
+
+    // A group header at the boundary is already visible in its original row.
+    // Collapsed groups have no member rows for a sticky header to accompany.
+    if (
+      (item?.type === 'group' && activeRow?.rect.top === boundary) ||
+      (group && this.dataSource?.isGroupCollapsed(group.id))
+    ) {
+      group = undefined;
+    }
+
+    this.style.setProperty(
+      '--_sticky-grid-header-height',
+      `${headerRect.height + (Number.isFinite(headerInset) ? headerInset : 0)}px`
+    );
+
+    this.#setStickyGroup(group);
+
+    const scroller = this.renderRoot.querySelector<HTMLElement>('.sticky-group-scroller'),
+      content = this.renderRoot.querySelector<HTMLElement>('.sticky-group-content'),
+      next = rows.find(({ row, rect }) => row.part.contains('group') && rect.top > boundary);
+
+    if (this.#stickyScroller !== scroller) {
+      if (this.#stickyScroller) {
+        this.#stickyResizeObserver.unobserve(this.#stickyScroller);
+      }
+
+      this.#stickyScroller = scroller ?? undefined;
+
+      if (scroller) {
+        this.#stickyResizeObserver.observe(scroller);
+      }
+    }
+
+    if (!scroller || !content || !group) {
+      return;
+    }
+
+    scroller.scrollLeft = this.tbody.scrollLeft;
+
+    // Move the current header upward only when the next group starts overlapping it.
+    const height = scroller.offsetHeight,
+      offset = next ? Math.min(0, next.rect.top - boundary - height) : 0;
+
+    this.style.setProperty('--_sticky-group-row-height', `${height}px`);
+    content.style.translate = `0 ${offset}px`;
+  }
+
+  #setStickyGroup(group: ListDataSourceGroupItem<T> | undefined): void {
+    if (this.stickyGroup === group) {
+      return;
+    }
+
+    const previous = this.stickyGroup,
+      source = previous
+        ? this.renderRoot.querySelector<GridGroupHeader>(
+            '.sticky-group-content sl-grid-group-header'
+          )
+        : this.#findGroupRow(group?.id)?.querySelector<GridGroupHeader>('sl-grid-group-header'),
+      sameGroup = !!previous && !!group && Object.is(previous.id, group.id),
+      focusPath = !sameGroup && source ? this.#getGroupFocusPath(source) : undefined;
+
+    if (!sameGroup && group) {
+      const row = this.#findGroupRow(group.id);
+
+      if (row) {
+        // Preserve the original row's height before its header moves into the overlay.
+        this.style.setProperty(
+          '--_sticky-group-row-height',
+          `${row.getBoundingClientRect().height}px`
+        );
+      }
+    }
+
+    this.stickyGroup = group;
+
+    // Moving the retained header can lose focus; restore it once the grid and header have rendered.
+    void this.updateComplete.then(async () => {
+      if (focusPath && this.stickyGroup === group) {
+        const target = previous
+          ? this.#findGroupRow(previous.id)?.querySelector<GridGroupHeader>('sl-grid-group-header')
+          : this.renderRoot.querySelector<GridGroupHeader>(
+              '.sticky-group-content sl-grid-group-header'
+            );
+
+        if (target) {
+          await target.updateComplete;
+          this.#restoreGroupFocus(target, focusPath);
+        }
+      }
+
+      this.#scheduleStickyGroupUpdate();
+    });
+  }
+
+  #findGroupRow(id: unknown): HTMLTableRowElement | undefined {
+    return Array.from(this.tbody.querySelectorAll<HTMLTableRowElement>('tr[part~="group"]')).find(
+      row => Object.is(this.dataSource?.items[Number(row.getAttribute('index'))]?.id, id)
+    );
+  }
+
+  #getGroupFocusPath(group: GridGroupHeader): Array<number | 'shadow'> | undefined {
+    let active = this.shadowRoot?.activeElement ?? null;
+
+    while (active?.shadowRoot?.activeElement) {
+      active = active.shadowRoot.activeElement;
+    }
+
+    const path: Array<number | 'shadow'> = [];
+    let node: Node | null = active;
+
+    while (node && node !== group) {
+      const parent: Node | null = node.parentNode;
+
+      if (!parent) {
+        return undefined;
+      }
+      path.unshift(Array.from(parent.childNodes).indexOf(node as ChildNode));
+
+      if (parent instanceof ShadowRoot) {
+        path.unshift('shadow');
+        node = parent.host;
+      } else {
+        node = parent;
+      }
+    }
+    return node === group ? path : undefined;
+  }
+
+  #restoreGroupFocus(group: GridGroupHeader, path: Array<number | 'shadow'>): void {
+    let node: Node | null = group;
+
+    for (const step of path) {
+      node =
+        step === 'shadow'
+          ? node instanceof Element
+            ? node.shadowRoot
+            : null
+          : (node?.childNodes[step] ?? null);
+    }
+
+    if (node instanceof HTMLElement) {
+      node.focus({ preventScroll: true });
+    }
   }
 
   #onHeaderScroll(): void {
@@ -1358,6 +1690,7 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
 
     this.scrollbar = scrollWidth > offsetWidth;
     this.#syncScrollLeft(this.tbody, this.thead);
+    this.#scheduleStickyGroupUpdate();
 
     this.toggleAttribute('scrollable', this.scrollbar);
     this.toggleAttribute('scrollable-start', this.scrollbar && scrollLeft > 0);

@@ -25,6 +25,16 @@ export class GridFlowLayout extends FlowLayout {
   }
 
   protected override _setItems(items: unknown[]): void {
+    // A shrinking list can leave Flow's retained anchor outside the remaining item range.
+    if (
+      items.length < this.items.length &&
+      ((this._anchorIdx !== null && this._anchorIdx >= items.length) ||
+        this._firstVisible >= items.length)
+    ) {
+      this._clearItems();
+      this._resetReflowState();
+    }
+
     if (
       this.#hasContentChanges() ||
       (items !== this.items && !this.#areItemsEquivalent(this.items ?? [], items ?? []))

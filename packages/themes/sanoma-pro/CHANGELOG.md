@@ -1,5 +1,13 @@
 # @sl-design-system/sanoma-pro
 
+## 1.0.2
+
+### Patch Changes
+
+- [#3906](https://github.com/sl-design-system/components/pull/3906) [`af3a438`](https://github.com/sl-design-system/components/commit/af3a438763f6a800dac45b4675c031ba48d3f022) - Changed the internal naming of the default user group from `superuser` to `poweruser` this should not impact your theme usage, unless you use very specific tokens, deeper in our token-structure
+
+  Added `.label-bold` to `typography.css` and changed to font-weight of the `.label` class to regular. This change only affects this typography style, not any labels used in components.
+
 ## 1.0.1
 
 ### Patch Changes

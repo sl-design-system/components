@@ -1,5 +1,11 @@
 # @sl-design-system/avatar
 
+## 1.4.0
+
+### Minor Changes
+
+- [#3945](https://github.com/sl-design-system/components/pull/3945) [`b7d664e`](https://github.com/sl-design-system/components/commit/b7d664e41d2bf9ff2c2dcc415007694572609296) - Declare `lit` as a peer dependency.
+
 ## 1.3.3
 
 ### Patch Changes

@@ -1,6 +1,6 @@
 {
   "name": "@sl-design-system/tree",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "status": "preview",
   "description": "Tree component for the SL Design System",
   "license": "Apache-2.0",
@@ -49,10 +49,10 @@
   },
   "dependencies": {
     "@sl-design-system/button-bar": "^1.6.1",
-    "@sl-design-system/checkbox": "^2.4.1",
+    "@sl-design-system/checkbox": "^2.4.4",
     "@sl-design-system/data-source": "^0.4.4",
     "@sl-design-system/icon": "^1.4.5",
-    "@sl-design-system/menu": "^1.0.1",
+    "@sl-design-system/menu": "^1.1.2",
     "@sl-design-system/shared": "^0.14.1",
     "@sl-design-system/skeleton": "^1.1.2",
     "@sl-design-system/spinner": "^2.0.3",

@@ -1,5 +1,21 @@
 # @sl-design-system/locales
 
+## 0.6.0
+
+### Minor Changes
+
+- [#3829](https://github.com/sl-design-system/components/pull/3829) [`817e64e`](https://github.com/sl-design-system/components/commit/817e64ed4d77c1629b0f7126707214ab9d83a118) - New Dutch, Italian, Spanish and Polish translations for `sl-search-field` suggestions:
+
+  - `sl.searchField.empty`,
+  - `sl.searchField.inlineCompletion`,
+  - `sl.searchField.loading`,
+  - `sl.searchField.suggestions`,
+  - `sl.searchField.unavailable`.
+
+### Patch Changes
+
+- [#3884](https://github.com/sl-design-system/components/pull/3884) [`08444b0`](https://github.com/sl-design-system/components/commit/08444b0dacd1096532cacd5312232a8463108da3) - Include the column name in the accessible label of each grid sorting button. Announce the column name and current sorting state via `sl-announcer` when users change or remove grid sorting. Add translations for Dutch, Italian, Polish, and Spanish.
+
 ## 0.5.1
 
 ### Patch Changes

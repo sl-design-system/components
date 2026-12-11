@@ -7446,19 +7446,19 @@ __metadata:
     "@angular/platform-browser-dynamic": "npm:^22.1.1"
     "@angular/router": "npm:^22.1.1"
     "@open-wc/scoped-elements": "npm:^3.0.10"
-    "@sl-design-system/checkbox": "npm:^2.4.0"
+    "@sl-design-system/checkbox": "npm:^2.4.4"
     "@sl-design-system/combobox": "npm:^0.3.0"
     "@sl-design-system/form": "npm:^1.7.0"
     "@sl-design-system/icon": "npm:^1.4.6"
     "@sl-design-system/link": "npm:*"
-    "@sl-design-system/locales": "npm:^0.5.0"
+    "@sl-design-system/locales": "npm:^0.6.0"
     "@sl-design-system/number-field": "npm:^0.2.1"
-    "@sl-design-system/radio-group": "npm:^1.3.0"
+    "@sl-design-system/radio-group": "npm:^1.3.3"
     "@sl-design-system/select": "npm:^2.4.0"
     "@sl-design-system/switch": "npm:^2.1.0"
     "@sl-design-system/text-area": "npm:^1.2.1"
     "@sl-design-system/text-field": "npm:^1.7.1"
-    "@sl-design-system/time-field": "npm:^0.3.0"
+    "@sl-design-system/time-field": "npm:^0.3.4"
     "@standard-schema/spec": "npm:^1.1.0"
     "@storybook/addon-docs": "npm:^11.0.1"
     "@storybook/angular-vite": "npm:^11.0.1"
@@ -7582,7 +7582,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@sl-design-system/calendar@npm:^0.2.0, @sl-design-system/calendar@workspace:packages/components/calendar":
+"@sl-design-system/calendar@npm:^0.2.1, @sl-design-system/calendar@workspace:packages/components/calendar":
   version: 0.0.0-use.local
   resolution: "@sl-design-system/calendar@workspace:packages/components/calendar"
   dependencies:
@@ -7630,7 +7630,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@sl-design-system/checkbox@npm:^2.4.0, @sl-design-system/checkbox@npm:^2.4.1, @sl-design-system/checkbox@npm:^2.4.3, @sl-design-system/checkbox@workspace:packages/components/checkbox":
+"@sl-design-system/checkbox@npm:^2.4.4, @sl-design-system/checkbox@workspace:packages/components/checkbox":
   version: 0.0.0-use.local
   resolution: "@sl-design-system/checkbox@workspace:packages/components/checkbox"
   dependencies:
@@ -7716,7 +7716,7 @@ __metadata:
     "@sl-design-system/announcer": "npm:^0.1.3"
     "@sl-design-system/button": "npm:^2.3.2"
     "@sl-design-system/button-bar": "npm:^1.6.1"
-    "@sl-design-system/calendar": "npm:^0.2.0"
+    "@sl-design-system/calendar": "npm:^0.2.1"
     "@sl-design-system/form": "npm:^1.7.1"
     "@sl-design-system/icon": "npm:^1.4.6"
     "@sl-design-system/shared": "npm:^0.14.2"
@@ -7817,7 +7817,7 @@ __metadata:
     "@open-wc/scoped-elements": "npm:^3.0.10"
     "@sl-design-system/button": "npm:^2.3.1"
     "@sl-design-system/icon": "npm:^1.4.5"
-    "@sl-design-system/search-field": "npm:^1.0.1"
+    "@sl-design-system/search-field": "npm:^1.1.0"
     "@sl-design-system/shared": "npm:^0.14.1"
     "@sl-design-system/tabs": "npm:^1.2.12"
     emojibase: "npm:^17.0.0"
@@ -7832,7 +7832,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sl-design-system/eslint-config@workspace:tools/eslint-config"
   dependencies:
-    "@sl-design-system/eslint-plugin-slds": "npm:^0.2.0"
+    "@sl-design-system/eslint-plugin-slds": "npm:^0.2.2"
     "@stylistic/eslint-plugin": "npm:^4.4.1"
     eslint: "npm:^9.27.0"
     eslint-plugin-chai-expect: "npm:^3.1.0"
@@ -7857,7 +7857,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@sl-design-system/eslint-plugin-slds@npm:^0.2.0, @sl-design-system/eslint-plugin-slds@workspace:^, @sl-design-system/eslint-plugin-slds@workspace:tools/eslint-plugin-slds":
+"@sl-design-system/eslint-plugin-slds@npm:^0.2.2, @sl-design-system/eslint-plugin-slds@workspace:^, @sl-design-system/eslint-plugin-slds@workspace:tools/eslint-plugin-slds":
   version: 0.0.0-use.local
   resolution: "@sl-design-system/eslint-plugin-slds@workspace:tools/eslint-plugin-slds"
   dependencies:
@@ -7941,7 +7941,7 @@ __metadata:
     "@open-wc/scoped-elements": "npm:^3.0.10"
     "@sl-design-system/announcer": "npm:^0.1.3"
     "@sl-design-system/button": "npm:^2.3.2"
-    "@sl-design-system/checkbox": "npm:^2.4.3"
+    "@sl-design-system/checkbox": "npm:^2.4.4"
     "@sl-design-system/data-source": "npm:^0.4.6"
     "@sl-design-system/ellipsize-text": "npm:^0.1.2"
     "@sl-design-system/example-data": "npm:^1.0.0"
@@ -7949,7 +7949,7 @@ __metadata:
     "@sl-design-system/infotip": "npm:^0.1.0"
     "@sl-design-system/listbox": "npm:^0.2.3"
     "@sl-design-system/scrollbar": "npm:^0.1.4"
-    "@sl-design-system/search-field": "npm:^1.0.2"
+    "@sl-design-system/search-field": "npm:^1.1.0"
     "@sl-design-system/select": "npm:^2.4.2"
     "@sl-design-system/shared": "npm:^0.14.2"
     "@sl-design-system/skeleton": "npm:^1.1.2"
@@ -8065,7 +8065,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@sl-design-system/locales@npm:^0.5.0, @sl-design-system/locales@workspace:packages/locales":
+"@sl-design-system/locales@npm:^0.6.0, @sl-design-system/locales@workspace:packages/locales":
   version: 0.0.0-use.local
   resolution: "@sl-design-system/locales@workspace:packages/locales"
   dependencies:
@@ -8091,7 +8091,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@sl-design-system/menu@npm:^1.0.1, @sl-design-system/menu@npm:^1.1.1, @sl-design-system/menu@workspace:packages/components/menu":
+"@sl-design-system/menu@npm:^1.0.1, @sl-design-system/menu@npm:^1.1.1, @sl-design-system/menu@npm:^1.1.2, @sl-design-system/menu@workspace:packages/components/menu":
   version: 0.0.0-use.local
   resolution: "@sl-design-system/menu@workspace:packages/components/menu"
   dependencies:
@@ -8233,7 +8233,7 @@ __metadata:
     "@sl-design-system/form": "npm:^1.7.1"
     "@sl-design-system/icon": "npm:^1.4.5"
     "@sl-design-system/listbox": "npm:^0.2.3"
-    "@sl-design-system/menu": "npm:^1.1.1"
+    "@sl-design-system/menu": "npm:^1.1.2"
     "@sl-design-system/select": "npm:^2.4.1"
     "@sl-design-system/shared": "npm:^0.14.2"
     lit: "npm:^3.3.3"
@@ -8284,7 +8284,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@sl-design-system/radio-group@npm:^1.3.0, @sl-design-system/radio-group@workspace:packages/components/radio-group":
+"@sl-design-system/radio-group@npm:^1.3.3, @sl-design-system/radio-group@workspace:packages/components/radio-group":
   version: 0.0.0-use.local
   resolution: "@sl-design-system/radio-group@workspace:packages/components/radio-group"
   dependencies:
@@ -8390,7 +8390,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@sl-design-system/search-field@npm:^1.0.1, @sl-design-system/search-field@npm:^1.0.2, @sl-design-system/search-field@workspace:packages/components/search-field":
+"@sl-design-system/search-field@npm:^1.1.0, @sl-design-system/search-field@workspace:packages/components/search-field":
   version: 0.0.0-use.local
   resolution: "@sl-design-system/search-field@workspace:packages/components/search-field"
   dependencies:
@@ -8582,7 +8582,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@sl-design-system/time-field@npm:^0.3.0, @sl-design-system/time-field@workspace:packages/components/time-field":
+"@sl-design-system/time-field@npm:^0.3.4, @sl-design-system/time-field@workspace:packages/components/time-field":
   version: 0.0.0-use.local
   resolution: "@sl-design-system/time-field@workspace:packages/components/time-field"
   dependencies:
@@ -8665,10 +8665,10 @@ __metadata:
     "@lit/localize": "npm:^0.12.2"
     "@open-wc/scoped-elements": "npm:^3.0.10"
     "@sl-design-system/button-bar": "npm:^1.6.1"
-    "@sl-design-system/checkbox": "npm:^2.4.1"
+    "@sl-design-system/checkbox": "npm:^2.4.4"
     "@sl-design-system/data-source": "npm:^0.4.4"
     "@sl-design-system/icon": "npm:^1.4.5"
-    "@sl-design-system/menu": "npm:^1.0.1"
+    "@sl-design-system/menu": "npm:^1.1.2"
     "@sl-design-system/shared": "npm:^0.14.1"
     "@sl-design-system/skeleton": "npm:^1.1.2"
     "@sl-design-system/spinner": "npm:^2.0.3"

@@ -66,8 +66,7 @@ export class MenuItem extends ScopedElementsMixin(LitElement) {
       handler: this.#onKeydown,
       options: { capture: true }
     },
-    pointerenter: this.#onPointerenter,
-    pointerleave: this.#onPointerleave
+    pointerenter: this.#onPointerenter
   });
 
   /** Shortcut controller. */
@@ -274,15 +273,14 @@ export class MenuItem extends ScopedElementsMixin(LitElement) {
   }
 
   #onPointerenter(): void {
+    // Leaving a submenu does not close it; hovering another item in the same menu does.
+    this.menu?.hideSubmenus(this);
+
     if (this.#disabled) {
       return;
     }
 
     this.#showSubMenu();
-  }
-
-  #onPointerleave(): void {
-    this.#hideSubMenu();
   }
 
   #onPointermove(event: PointerEvent): void {
@@ -334,13 +332,6 @@ export class MenuItem extends ScopedElementsMixin(LitElement) {
     if (focus) {
       this.submenu?.focus();
     }
-  }
-
-  #hideSubMenu(): void {
-    if (!this.submenu) {
-      return;
-    }
-    this.submenu?.hidePopover();
   }
 
   /**

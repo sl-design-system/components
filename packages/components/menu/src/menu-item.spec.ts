@@ -536,16 +536,21 @@ describe('sl-menu-item', () => {
       expect(menu.position).to.equal('right-start');
     });
 
-    it('should toggle the submenu when the pointer enters and leaves the menu item', async () => {
+    it('should show the submenu when the pointer enters the menu item', async () => {
       el.dispatchEvent(new PointerEvent('pointerenter'));
       await menu.updateComplete;
 
       expect(menu).to.match(':popover-open');
+    });
+
+    it('should keep the submenu open when the pointer leaves the menu item', async () => {
+      el.dispatchEvent(new PointerEvent('pointerenter'));
+      await menu.updateComplete;
 
       el.dispatchEvent(new PointerEvent('pointerleave'));
       await menu.updateComplete;
 
-      expect(menu).not.to.match(':popover-open');
+      expect(menu).to.match(':popover-open');
     });
 
     it('should show the submenu when the menu item is focused and pressing enter', async () => {
@@ -618,6 +623,109 @@ describe('sl-menu-item', () => {
 
       expect(safeTriangle.style.inlineSize).to.equal('120px');
       expect(safeTriangle.style.clipPath).to.contain('100% 0');
+    });
+  });
+
+  describe('submenu in a menu', () => {
+    let root: Menu, items: MenuItem[], submenus: Menu[];
+
+    beforeEach(async () => {
+      root = await fixture(html`
+        <sl-menu>
+          <sl-menu-item>
+            Item 1
+            <sl-menu slot="submenu">
+              <sl-menu-item>Subitem 1</sl-menu-item>
+              <sl-menu-item>Subitem 2</sl-menu-item>
+              <sl-menu-item>Subitem 3</sl-menu-item>
+              <sl-menu-item>Subitem 4</sl-menu-item>
+              <sl-menu-item>Subitem 5</sl-menu-item>
+              <sl-menu-item>Subitem 6</sl-menu-item>
+            </sl-menu>
+          </sl-menu-item>
+          <sl-menu-item>Item 2</sl-menu-item>
+          <sl-menu-item>Item 3</sl-menu-item>
+          <sl-menu-item>
+            Item 4
+            <sl-menu slot="submenu">
+              <sl-menu-item>Subitem 1</sl-menu-item>
+            </sl-menu>
+          </sl-menu-item>
+        </sl-menu>
+      `);
+
+      root.style.position = 'fixed';
+      root.style.inset = '0 auto auto 0';
+      root.showPopover();
+      await new Promise(resolve => setTimeout(resolve, 50));
+
+      items = Array.from(root.querySelectorAll<MenuItem>(':scope > sl-menu-item'));
+      submenus = items.map(item => item.submenu).filter((submenu): submenu is Menu => !!submenu);
+    });
+
+    it('should keep the submenu open when the pointer moves outside the submenu', async () => {
+      await userEvent.hover(items[0]);
+      await userEvent.hover(submenus[0].querySelector('sl-menu-item')!);
+      await userEvent.unhover(submenus[0]);
+
+      expect(submenus[0]).to.match(':popover-open');
+    });
+
+    it('should hide the submenu when the pointer enters another menu item', async () => {
+      await userEvent.hover(items[0]);
+      expect(submenus[0]).to.match(':popover-open');
+
+      await userEvent.hover(items[1]);
+
+      expect(submenus[0]).not.to.match(':popover-open');
+    });
+
+    it('should switch submenus when the pointer enters another menu item with a submenu', async () => {
+      await userEvent.hover(items[0]);
+      await userEvent.hover(items[3]);
+
+      expect(submenus[0]).not.to.match(':popover-open');
+      expect(submenus[1]).to.match(':popover-open');
+    });
+
+    it('should cover the sibling menu items with the safe triangle when moving diagonally', async () => {
+      await userEvent.hover(items[0]);
+      await new Promise(resolve => setTimeout(resolve, 50));
+
+      const itemRect = items[0].getBoundingClientRect(),
+        submenuRect = submenus[0].getBoundingClientRect(),
+        sibling = items[1].getBoundingClientRect(),
+        start = { x: itemRect.left + itemRect.width / 2, y: itemRect.top + itemRect.height / 2 };
+
+      // Ensure the submenu reaches below the hovered item, so the diagonal crosses the siblings
+      expect(submenuRect.left).to.be.greaterThanOrEqual(itemRect.right - 1);
+      expect(submenuRect.bottom).to.be.greaterThan(sibling.bottom);
+
+      items[0].renderRoot
+        .querySelector('.container')!
+        .dispatchEvent(
+          new PointerEvent('pointermove', { bubbles: true, clientX: start.x, clientY: start.y })
+        );
+
+      // A point on the way from the pointer to the bottom-left corner of the submenu, above Item 2
+      const y = sibling.top + sibling.height / 2,
+        progress = (y - start.y) / (submenuRect.bottom - start.y),
+        x = start.x + (submenuRect.left - start.x) * progress + 4,
+        hit = document.elementFromPoint(x, y);
+
+      expect(hit).to.equal(items[0]);
+      expect((items[0].renderRoot as ShadowRoot).elementFromPoint(x, y)).to.have.class(
+        'safe-triangle'
+      );
+
+      // Moving the pointer there, over Item 2, keeps the submenu open
+      // (`force` skips the actionability checks, the hit test is asserted above.)
+      await userEvent.hover(items[0], {
+        force: true,
+        position: { x: x - itemRect.left, y: y - itemRect.top }
+      });
+
+      expect(submenus[0]).to.match(':popover-open');
     });
   });
 });

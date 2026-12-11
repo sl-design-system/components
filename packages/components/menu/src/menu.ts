@@ -5,6 +5,7 @@ import {
   type PopoverPosition,
   RovingTabindexController,
   event,
+  isPopoverOpen,
   positionPopover
 } from '@sl-design-system/shared';
 import { type SlSelectEvent } from '@sl-design-system/shared/events.js';
@@ -202,6 +203,15 @@ export class Menu extends LitElement {
   /** @internal */
   focusLastItem(): void {
     this.#rovingTabindexController.focusToElement(this.#menuItems.length - 1);
+  }
+
+  /** @internal Hides the open submenus of this menu's items, except the submenu of `except`. */
+  hideSubmenus(except?: MenuItem): void {
+    this.#menuItems.forEach(item => {
+      if (item !== except && item.submenu && isPopoverOpen(item.submenu)) {
+        item.submenu.hidePopover();
+      }
+    });
   }
 
   /** @internal The side on which the menu was placed after CSS position fallbacks. */

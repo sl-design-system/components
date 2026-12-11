@@ -32,6 +32,7 @@ const addStudentGroupHeaderRenderer = (item: ListDataSourceGroupItem): TemplateR
       @click=${() => console.log(`Add student to ${item.label}`)}
       >Add student</sl-button
     >
+    <input type="text" aria-label=${`Group note for ${item.label}`} placeholder="Group note" />
   `;
 };
 
@@ -83,7 +84,10 @@ export const StickyGroupHeaders: Story = {
       });
 
     return html`
-      <p>Scroll vertically and horizontally to see the current group remain available.</p>
+      <p>
+        Scroll vertically and horizontally to see the current group remain available. Add a note to
+        each group; notes stay with their group as you scroll.
+      </p>
       <div style="block-size: 320px; inline-size: 450px; overflow: auto">
         <sl-grid
           .dataSource=${dataSource}

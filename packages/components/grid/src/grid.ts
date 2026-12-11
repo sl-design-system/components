@@ -1513,93 +1513,116 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
     });
   }
 
+  /**
+   * Tracks the group crossing the bottom of the sticky grid header. The overlay keeps its header
+   * available even when the virtualizer removes the original row.
+   */
   #updateStickyGroup(): void {
     const headerRect = this.thead.getBoundingClientRect(),
-      rows = Array.from(this.tbody.querySelectorAll<HTMLTableRowElement>('tr[index]')),
+      headerInset = parseFloat(getComputedStyle(this.thead).insetBlockStart),
       boundary = headerRect.bottom,
-      row = rows.find(candidate => {
-        const rect = candidate.getBoundingClientRect();
-        return rect.top <= boundary && rect.bottom > boundary;
-      }),
-      item = row ? this.dataSource?.items[Number(row.getAttribute('index'))] : undefined,
-      // A group header at the boundary is already visible in its original row.
-      candidateGroup =
-        item?.type === 'group'
-          ? row?.getBoundingClientRect().top === boundary
-            ? undefined
-            : item
-          : item?.group,
-      group =
-        candidateGroup && !this.dataSource?.isGroupCollapsed(candidateGroup.id)
-          ? candidateGroup
-          : undefined;
+      rows = Array.from(this.tbody.querySelectorAll<HTMLTableRowElement>('tr[index]'), row => ({
+        row,
+        rect: row.getBoundingClientRect()
+      })),
+      activeRow = rows.find(({ rect }) => rect.top <= boundary && rect.bottom > boundary),
+      item = activeRow
+        ? this.dataSource?.items[Number(activeRow.row.getAttribute('index'))]
+        : undefined;
 
-    const headerInset = parseFloat(getComputedStyle(this.thead).insetBlockStart);
+    let group = item?.type === 'group' ? item : item?.group;
+
+    // A group header at the boundary is already visible in its original row.
+    // Collapsed groups have no member rows for a sticky header to accompany.
+    if (
+      (item?.type === 'group' && activeRow?.rect.top === boundary) ||
+      (group && this.dataSource?.isGroupCollapsed(group.id))
+    ) {
+      group = undefined;
+    }
+
     this.style.setProperty(
       '--_sticky-grid-header-height',
       `${headerRect.height + (Number.isFinite(headerInset) ? headerInset : 0)}px`
     );
 
-    if (this.stickyGroup !== group) {
-      const previous = this.stickyGroup,
-        source = previous
-          ? this.renderRoot.querySelector<GridGroupHeader>(
-              '.sticky-group-content sl-grid-group-header'
-            )
-          : this.#findGroupRow(group?.id)?.querySelector<GridGroupHeader>('sl-grid-group-header'),
-        sameGroup = !!previous && !!group && Object.is(previous.id, group.id),
-        focusPath = !sameGroup && source ? this.#getGroupFocusPath(source) : undefined;
-
-      if (!sameGroup && group) {
-        const row = this.#findGroupRow(group.id);
-        if (row) {
-          this.style.setProperty(
-            '--_sticky-group-row-height',
-            `${row.getBoundingClientRect().height}px`
-          );
-        }
-      }
-
-      this.stickyGroup = group;
-      void this.updateComplete.then(async () => {
-        if (focusPath && this.stickyGroup === group) {
-          const target = previous
-            ? this.#findGroupRow(previous.id)?.querySelector<GridGroupHeader>(
-                'sl-grid-group-header'
-              )
-            : this.renderRoot.querySelector<GridGroupHeader>(
-                '.sticky-group-content sl-grid-group-header'
-              );
-          if (target) {
-            await target.updateComplete;
-            this.#restoreGroupFocus(target, focusPath);
-          }
-        }
-        this.#scheduleStickyGroupUpdate();
-      });
-    }
+    this.#setStickyGroup(group);
 
     const scroller = this.renderRoot.querySelector<HTMLElement>('.sticky-group-scroller'),
       content = this.renderRoot.querySelector<HTMLElement>('.sticky-group-content'),
-      next = rows.find(candidate => {
-        const rect = candidate.getBoundingClientRect();
-        return candidate.part.contains('group') && rect.top > boundary;
-      });
+      next = rows.find(({ row, rect }) => row.part.contains('group') && rect.top > boundary);
 
     if (this.#stickyScroller !== scroller) {
-      if (this.#stickyScroller) this.#stickyResizeObserver.unobserve(this.#stickyScroller);
+      if (this.#stickyScroller) {
+        this.#stickyResizeObserver.unobserve(this.#stickyScroller);
+      }
+
       this.#stickyScroller = scroller ?? undefined;
-      if (scroller) this.#stickyResizeObserver.observe(scroller);
+
+      if (scroller) {
+        this.#stickyResizeObserver.observe(scroller);
+      }
     }
 
-    if (scroller && content && group) {
-      scroller.scrollLeft = this.tbody.scrollLeft;
-      this.style.setProperty('--_sticky-group-row-height', `${scroller.offsetHeight}px`);
-      const offset = next
-        ? Math.min(0, next.getBoundingClientRect().top - boundary - scroller.offsetHeight)
-        : 0;
-      content.style.translate = `0 ${offset}px`;
+    if (!scroller || !content || !group) {
+      return;
     }
+
+    scroller.scrollLeft = this.tbody.scrollLeft;
+
+    // Move the current header upward only when the next group starts overlapping it.
+    const height = scroller.offsetHeight,
+      offset = next ? Math.min(0, next.rect.top - boundary - height) : 0;
+
+    this.style.setProperty('--_sticky-group-row-height', `${height}px`);
+    content.style.translate = `0 ${offset}px`;
+  }
+
+  #setStickyGroup(group: ListDataSourceGroupItem<T> | undefined): void {
+    if (this.stickyGroup === group) {
+      return;
+    }
+
+    const previous = this.stickyGroup,
+      source = previous
+        ? this.renderRoot.querySelector<GridGroupHeader>(
+            '.sticky-group-content sl-grid-group-header'
+          )
+        : this.#findGroupRow(group?.id)?.querySelector<GridGroupHeader>('sl-grid-group-header'),
+      sameGroup = !!previous && !!group && Object.is(previous.id, group.id),
+      focusPath = !sameGroup && source ? this.#getGroupFocusPath(source) : undefined;
+
+    if (!sameGroup && group) {
+      const row = this.#findGroupRow(group.id);
+
+      if (row) {
+        // Preserve the original row's height before its header moves into the overlay.
+        this.style.setProperty(
+          '--_sticky-group-row-height',
+          `${row.getBoundingClientRect().height}px`
+        );
+      }
+    }
+
+    this.stickyGroup = group;
+
+    // Moving the retained header can lose focus; restore it once the grid and header have rendered.
+    void this.updateComplete.then(async () => {
+      if (focusPath && this.stickyGroup === group) {
+        const target = previous
+          ? this.#findGroupRow(previous.id)?.querySelector<GridGroupHeader>('sl-grid-group-header')
+          : this.renderRoot.querySelector<GridGroupHeader>(
+              '.sticky-group-content sl-grid-group-header'
+            );
+
+        if (target) {
+          await target.updateComplete;
+          this.#restoreGroupFocus(target, focusPath);
+        }
+      }
+
+      this.#scheduleStickyGroupUpdate();
+    });
   }
 
   #findGroupRow(id: unknown): HTMLTableRowElement | undefined {

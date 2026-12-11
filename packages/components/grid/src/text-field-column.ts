@@ -19,8 +19,14 @@ declare global {
 
 // oxlint-disable-next-line typescript/no-explicit-any
 export class GridTextFieldColumn<T = any> extends GridColumn<T> {
+  /** The maximum number of characters the user can enter in the text fields. */
+  @property({ type: Number, attribute: 'maxlength' }) maxLength?: number;
+
   /** Hint shown in an empty field and on its edit button in arrow navigation mode. */
   @property() placeholder?: string;
+
+  /** Whether a value is required in the text fields; an empty value fails validation. */
+  @property({ type: Boolean }) required?: boolean;
 
   /** @internal */
   override get baseScopedElements(): Record<string, typeof HTMLElement> {
@@ -30,7 +36,8 @@ export class GridTextFieldColumn<T = any> extends GridColumn<T> {
   override updated(changes: PropertyValues<this>): void {
     super.updated(changes);
 
-    if (changes.has('placeholder')) {
+    if (changes.has('maxLength') || changes.has('placeholder') || changes.has('required')) {
+      // The cells are rendered by the grid, so it needs to re-render the existing text fields
       this.grid?.requestUpdate();
     }
   }
@@ -73,7 +80,9 @@ export class GridTextFieldColumn<T = any> extends GridColumn<T> {
             data-grid-editor
             ?disabled=${unavailable}
             hidden
+            .maxLength=${this.maxLength}
             placeholder=${ifDefined(hint)}
+            ?required=${this.required}
             .value=${String(value ?? '')}></sl-text-field>
         </td>
       `;
@@ -89,7 +98,9 @@ export class GridTextFieldColumn<T = any> extends GridColumn<T> {
         <sl-text-field
           @sl-change=${(event: SlChangeEvent<string>) => this.#onChange(event, item.data)}
           aria-label=${this.getFormControlLabel(item.data)}
+          .maxLength=${this.maxLength}
           placeholder=${ifDefined(this.placeholder)}
+          ?required=${this.required}
           .value=${value}></sl-text-field>
       </td>
     `;

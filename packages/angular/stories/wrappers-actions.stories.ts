@@ -1,3 +1,5 @@
+import { AvatarComponent } from '@sl-design-system/angular/avatar';
+import { AvatarMenuComponent } from '@sl-design-system/angular/avatar-menu';
 import { ButtonComponent } from '@sl-design-system/angular/button';
 import { ButtonBarComponent } from '@sl-design-system/angular/button-bar';
 import {
@@ -20,6 +22,8 @@ export default {
   decorators: [
     moduleMetadata({
       imports: [
+        AvatarComponent,
+        AvatarMenuComponent,
         ButtonBarComponent,
         ButtonComponent,
         MenuComponent,
@@ -35,6 +39,28 @@ export default {
     })
   ]
 } as Meta;
+
+export const AvatarMenu: StoryObj = {
+  render: () => ({
+    description: 'An avatar menu combines an account identity with configurable actions.',
+    props: { name: 'Name Surname' },
+    template: `
+      <sl-avatar-menu>
+        <sl-avatar slot="avatar" [displayName]="name" href="#profile">name&#64;school.com</sl-avatar>
+        <sl-menu-item href="#settings">Settings</sl-menu-item>
+        <sl-menu-item>
+          Language
+          <sl-menu slot="submenu">
+            <sl-menu-item>English</sl-menu-item>
+            <sl-menu-item>Dutch</sl-menu-item>
+          </sl-menu>
+        </sl-menu-item>
+        <hr />
+        <sl-menu-item>Log out</sl-menu-item>
+      </sl-avatar-menu>
+    `
+  })
+};
 
 export const Button: StoryObj = {
   render: () => ({

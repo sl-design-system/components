@@ -69,6 +69,173 @@ describe('sl-menu-item', () => {
     });
   });
 
+  describe('danger indicator', () => {
+    it.each([
+      ['action', false],
+      ['link', true]
+    ] as const)(
+      'should use the negative color when a danger %s is keyboard-focused',
+      async (_, link) => {
+        el = await fixture(
+          link
+            ? html`<sl-menu-item href="#profile" variant="danger">Profile</sl-menu-item>`
+            : html`<sl-menu-item variant="danger">Action</sl-menu-item>`
+        );
+        el.style.setProperty('--sl-color-background-selected-bold', 'rgb(1, 2, 3)');
+        el.style.setProperty('--sl-color-background-negative-bold', 'rgb(4, 5, 6)');
+
+        await userEvent.keyboard('{Tab}');
+        el.focus();
+
+        const focused = link ? el.renderRoot.querySelector('a')! : el,
+          indicator = link ? el.renderRoot.querySelector('.container')! : el,
+          style = getComputedStyle(indicator, '::before');
+
+        expect(focused).to.match(':focus-visible');
+        expect(style.content).to.equal('""');
+        expect(style.backgroundColor).to.equal('rgb(4, 5, 6)');
+      }
+    );
+
+    it.each([
+      ['action', false],
+      ['link', true]
+    ] as const)('should use the negative color when a danger %s is hovered', async (_, link) => {
+      el = await fixture(
+        link
+          ? html`<sl-menu-item href="#profile" variant="danger">Profile</sl-menu-item>`
+          : html`<sl-menu-item variant="danger">Action</sl-menu-item>`
+      );
+      el.style.setProperty('--sl-color-background-selected-bold', 'rgb(1, 2, 3)');
+      el.style.setProperty('--sl-color-background-negative-bold', 'rgb(4, 5, 6)');
+
+      await userEvent.hover(el);
+
+      const style = getComputedStyle(el, '::before');
+
+      expect(el).to.match(':hover');
+      expect(style.content).to.equal('""');
+      expect(style.backgroundColor).to.equal('rgb(4, 5, 6)');
+    });
+  });
+
+  describe('links', () => {
+    beforeEach(async () => {
+      el = await fixture(html`<sl-menu-item href="#profile">Profile</sl-menu-item>`);
+    });
+
+    it('should focus a native link with menu item semantics', () => {
+      const link = el.renderRoot.querySelector('a');
+
+      expect(link).to.have.attribute('href', '#profile');
+      expect(link).to.have.attribute('role', 'menuitem');
+      el.focus();
+      expect(el.shadowRoot?.activeElement).to.equal(link);
+    });
+
+    it('should activate the link with Enter and Space', async () => {
+      const link = el.renderRoot.querySelector('a')!,
+        onClick = spy((event: Event) => event.preventDefault());
+
+      link.addEventListener('click', onClick);
+      el.focus();
+      await userEvent.keyboard('{Enter}');
+      await userEvent.keyboard('{Space}');
+
+      expect(onClick).to.have.been.calledTwice;
+    });
+
+    it('should preserve keyboard modifiers when activating a link', async () => {
+      const link = el.renderRoot.querySelector('a')!,
+        onClick = spy((event: MouseEvent) => event.preventDefault());
+
+      link.addEventListener('click', onClick);
+      el.focus();
+      await userEvent.keyboard('{Meta>}{Enter}{/Meta}');
+
+      expect(onClick).to.have.been.calledOnce;
+      expect(onClick.firstCall.args[0].metaKey).to.be.true;
+    });
+
+    it('should prevent activation and expose the disabled state on the link', async () => {
+      const link = el.renderRoot.querySelector('a')!,
+        onClick = spy();
+
+      el.setAttribute('aria-disabled', 'true');
+      await expect.poll(() => link.getAttribute('aria-disabled')).toBe('true');
+      link.addEventListener('click', onClick);
+      el.focus();
+      await userEvent.keyboard('{Enter}');
+      await userEvent.keyboard('{Space}');
+
+      expect(el.shadowRoot?.activeElement).to.equal(link);
+      expect(onClick).not.to.have.been.called;
+    });
+
+    it('should forward an accessible label to the native link', async () => {
+      const link = el.renderRoot.querySelector('a')!;
+
+      el.setAttribute('aria-label', 'Open profile');
+      await expect.poll(() => link.getAttribute('aria-label')).toBe('Open profile');
+    });
+
+    it('should preserve link target and relationship attributes', async () => {
+      el.target = '_blank';
+      el.rel = 'noopener noreferrer';
+      await el.updateComplete;
+
+      const link = el.renderRoot.querySelector('a')!;
+
+      expect(link).to.have.attribute('target', '_blank');
+      expect(link).to.have.attribute('rel', 'noopener noreferrer');
+    });
+
+    it('should become an action again when href is removed', async () => {
+      el.focus();
+      el.removeAttribute('href');
+      await el.updateComplete;
+
+      expect(el.renderRoot.querySelector('a')).not.to.exist;
+      expect(el).to.have.attribute('role', 'menuitem');
+      expect(document.activeElement).to.equal(el);
+    });
+
+    it('should retain focus when a focused action becomes a link', async () => {
+      el.removeAttribute('href');
+      await el.updateComplete;
+      el.focus();
+      el.href = '#settings';
+      await el.updateComplete;
+
+      expect(el.shadowRoot?.activeElement).to.equal(el.renderRoot.querySelector('a'));
+    });
+
+    it('should retain link semantics and accessible attributes after reconnecting', () => {
+      const parent = el.parentElement!,
+        link = el.renderRoot.querySelector('a')!;
+
+      el.remove();
+      el.setAttribute('aria-label', 'Open profile');
+      parent.append(el);
+
+      expect(el).to.have.attribute('role', 'none');
+      expect(link).to.have.attribute('aria-label', 'Open profile');
+    });
+
+    it('should forward an accessible label reference to the native link', async () => {
+      const label = document.createElement('span'),
+        link = el.renderRoot.querySelector('a')!;
+
+      label.id = 'profile-label';
+      label.textContent = 'Open profile';
+      el.before(label);
+      el.setAttribute('aria-labelledby', label.id);
+
+      await expect.poll(() => link.ariaLabelledByElements?.[0]).toBe(label);
+      label.remove();
+    });
+  });
+
   describe('selected', () => {
     beforeEach(async () => {
       el = await fixture(html`<sl-menu-item selectable selected>Item 1</sl-menu-item>`);

@@ -65,5 +65,25 @@ eleventyNavigation:
 </div>
 
 </section>
+
 <ds-install-info link-in-navigation package="menu"></ds-install-info>
+
+<section>
+
+## Links
+
+Set `href` on a menu item to use a native link. The optional `target` and `rel` properties are
+forwarded to the link. Links must not be combined with `selectable`, `switch`, or a submenu.
+
+```html
+<sl-menu-button>
+  <span slot="button">Profile</span>
+  <sl-menu-item href="/profile">Profile</sl-menu-item>
+  <sl-menu-item href="/settings">Settings</sl-menu-item>
+  <sl-menu-item>Sign out</sl-menu-item>
+</sl-menu-button>
+```
+
+</section>
+
 {% include "../component-table.njk" %}

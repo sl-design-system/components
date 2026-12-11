@@ -1,0 +1,12 @@
+{
+  "name": "@sl-design-system/scripts-build-packages",
+  "license": "ISC",
+  "description": "Compiles package TypeScript sources with esbuild",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "esbuild": "^0.25.12",
+    "fast-glob": "^3.3.3"
+  }
+}

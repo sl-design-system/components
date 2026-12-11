@@ -1,0 +1,14 @@
+{
+  "name": "@sl-design-system/scripts-figma-export",
+  "license": "ISC",
+  "description": "Exports icons from Figma as SVG files",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@figma-export/cli": "^6.2.3",
+    "@figma-export/output-components-as-svg": "^6.2.3",
+    "@figma-export/transform-svg-with-svgo": "^6.2.3",
+    "change-case": "^5.4.4"
+  }
+}

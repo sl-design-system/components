@@ -45,7 +45,7 @@ const stylePrefixes = {
 };
 
 const cwd = new URL('.', import.meta.url).pathname;
-const iconsFilePath = join(cwd, '../packages/themes/');
+const iconsFilePath = join(cwd, '../../packages/themes/');
 
 const { default: coreIcons } = await import(join(iconsFilePath, 'core/icons.json'), {
   with: { type: 'json' }
@@ -121,7 +121,7 @@ const buildIconTS = async theme => {
 
   console.log(`Building icons for ${theme}, With pack: ${iconPack}, and style: ${iconStyle}...`);
 
-  const themeIconsPath = join(cwd, `../packages/themes/${theme}/theme-icons.json`);
+  const themeIconsPath = join(cwd, `../../packages/themes/${theme}/theme-icons.json`);
   let themeIcons;
 
   if (existsSync(themeIconsPath)) {
@@ -175,7 +175,7 @@ const buildIconTS = async theme => {
     ? await fs.readdir(themeIconsFolderPath)
     : [];
 
-  const coreIconsFolderPath = join(cwd, `./themes/export/icons/core/`);
+  const coreIconsFolderPath = join(cwd, `../themes/export/icons/core/`);
   const coreIconFiles = await fs.readdir(coreIconsFolderPath);
 
   // 3. Convert downloaded icons to appropriate format?
@@ -207,18 +207,18 @@ const buildIconTS = async theme => {
 
   // 4. Write the output to `icons.ts` which exports
   console.log(`Writing icons to ${theme}...`);
-  const filePath = join(cwd, `../packages/themes/${theme}/icons.ts`),
+  const filePath = join(cwd, `../../packages/themes/${theme}/icons.ts`),
     sortedIcons = Object.fromEntries(Object.entries({ ...icons, ...iconsCustom }).sort()),
     source = `// This is a generated file, do not edit. Edit the core.json and theme-icons.json files instead.
 export const icons = ${JSON.stringify(sortedIcons, null, 2)};
 `;
 
   await fs.writeFile(filePath, source);
-  await execAsync(`npx oxfmt ${filePath}`, { cwd: join(cwd, '..') });
+  await execAsync(`npx oxfmt ${filePath}`, { cwd: join(cwd, '../..') });
 };
 
 const buildAllIcons = async () => {
-  const folders = await fg('../packages/themes/*', { cwd, onlyDirectories: true });
+  const folders = await fg('../../packages/themes/*', { cwd, onlyDirectories: true });
 
   const themes = folders
     .map(folder => basename(folder))

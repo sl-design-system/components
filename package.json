@@ -15,9 +15,7 @@
     "packages/components/*",
     "packages/locales",
     "packages/themes/*",
-    "scripts",
-    "scripts/connect-figma-components",
-    "scripts/themes",
+    "scripts/*",
     "tools/eslint-config",
     "tools/eslint-plugin-slds",
     "tools/example-data",
@@ -29,29 +27,29 @@
   ],
   "scripts": {
     "build": "wireit",
-    "check-package-exports": "node scripts/check-package-exports.js",
-    "check-theme-package-types": "node scripts/check-theme-package-types.js",
+    "check-package-exports": "node scripts/check-packages/check-package-exports.js",
+    "check-theme-package-types": "node scripts/check-packages/check-theme-package-types.js",
     "chromatic": "yarn workspace @sl-design-system/chromatic chromatic",
     "chromatic-components": "wireit",
     "chromatic-themes": "yarn workspace @sl-design-system/chromatic themes",
     "extract-i18n": "lit-localize extract",
     "dist": "wireit",
     "import-icons": "wireit",
-    "import-tokens": "yarn workspace @sl-design-system/scripts import-tokens",
+    "import-tokens": "yarn workspace @sl-design-system/scripts-themes import-tokens",
     "lint": "wireit",
     "postinstall": "husky || true",
     "release": "wireit",
     "release:canary": "wireit",
     "start": "wireit",
     "storybook": "wireit",
-    "studio-auth": "yarn workspace @sl-design-system/scripts studio-auth",
+    "studio-auth": "yarn workspace @sl-design-system/scripts-themes studio-auth",
     "test": "wireit",
-    "test:canary": "node --test scripts/publish-canary.test.js",
+    "test:canary": "yarn workspace @sl-design-system/scripts-publish-canary test",
     "version": "wireit",
     "version:canary": "yarn changeset version --snapshot canary",
     "website": "wireit",
     "website:a11y:test": "wireit",
-    "website:a11y:test:urls": "node scripts/run-website-a11y-test.js"
+    "website:a11y:test:urls": "node scripts/website-a11y/run-website-a11y-test.js"
   },
   "wireit": {
     "build": {
@@ -78,12 +76,12 @@
       ]
     },
     "build:locales:code": {
-      "command": "lit-localize build && node scripts/strip-locale-eslint-directives.js && oxlint --fix packages/locales/src && oxfmt packages/locales/src",
+      "command": "lit-localize build && node scripts/build-locales/strip-locale-eslint-directives.js && oxlint --fix packages/locales/src && oxfmt packages/locales/src",
       "clean": false,
       "files": [
         "lit-localize.json",
         "packages/locales/src/*.xlf",
-        "scripts/strip-locale-eslint-directives.js"
+        "scripts/build-locales/strip-locale-eslint-directives.js"
       ],
       "output": [
         "packages/locales/src/*.ts"
@@ -98,10 +96,10 @@
       ]
     },
     "build:themes:code": {
-      "command": "node scripts/build-packages.js themes",
+      "command": "node scripts/build-packages/build-packages.js themes",
       "clean": "if-file-deleted",
       "files": [
-        "scripts/build-packages.js",
+        "scripts/build-packages/build-packages.js",
         "packages/themes/**/*.ts",
         "!packages/themes/**/*.d.ts"
       ],
@@ -177,7 +175,7 @@
       ]
     },
     "dist:components": {
-      "command": "node scripts/build-metadata.js",
+      "command": "node scripts/cem/build-metadata.js",
       "clean": "if-file-deleted",
       "files": [
         "packages/components/**/*.ts",
@@ -200,10 +198,10 @@
       ]
     },
     "import-icons": {
-      "command": "node scripts/build-icons.js",
+      "command": "node scripts/build-icons/build-icons.js",
       "clean": false,
       "files": [
-        "scripts/build-icons.js",
+        "scripts/build-icons/build-icons.js",
         "scripts/themes/export/slds-legacy/core.json",
         "scripts/themes/export/slds-legacy/*/base.json"
       ],
@@ -241,7 +239,7 @@
       ]
     },
     "release:canary": {
-      "command": "node scripts/publish-canary.js",
+      "command": "node scripts/publish-canary/publish-canary.js",
       "dependencies": [
         "dist",
         "./packages/angular:release"
@@ -326,7 +324,7 @@
       ]
     },
     "website:a11y:test": {
-      "command": "node scripts/get-changed-urls.js && yarn exec playwright test --project=website",
+      "command": "node scripts/website-a11y/get-changed-urls.js && yarn exec playwright test --project=website",
       "dependencies": [
         "test:setup"
       ]

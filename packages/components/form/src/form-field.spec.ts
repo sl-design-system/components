@@ -115,6 +115,33 @@ describe('sl-form-field', () => {
       expect(el.querySelector('sl-error')).not.to.exist;
     });
 
+    it('should render exactly one error for a control that starts invalid', async () => {
+      const field = await fixture<FormField>(html`
+          <sl-form-field>
+            <sl-text-field custom-validity="Custom error" show-validity="invalid"></sl-text-field>
+          </sl-form-field>
+        `),
+        control = field.querySelector('sl-text-field')!;
+
+      expect(field.querySelectorAll('sl-error')).to.have.lengthOf(1);
+      expect(field.querySelector('sl-error')).to.have.text('Custom error');
+
+      control.customValidity = undefined;
+      control.removeAttribute('show-validity');
+      await control.updateComplete;
+      await field.updateComplete;
+
+      expect(field.querySelector('sl-error')).not.to.exist;
+
+      control.customValidity = 'Another error';
+      control.setAttribute('show-validity', 'invalid');
+      await control.updateComplete;
+      await field.updateComplete;
+
+      expect(field.querySelectorAll('sl-error')).to.have.lengthOf(1);
+      expect(field.querySelector('sl-error')).to.have.text('Another error');
+    });
+
     it('should show validation after calling reportValidity', async () => {
       el.querySelector('sl-text-field')?.reportValidity();
       await el.updateComplete;

@@ -1,4 +1,4 @@
-import { localized, msg, str } from '@lit/localize';
+import { localized, msg } from '@lit/localize';
 import {
   type ScopedElementsMap,
   ScopedElementsMixin
@@ -11,35 +11,19 @@ import { FormControlMixin } from '@sl-design-system/form';
 import { Icon } from '@sl-design-system/icon';
 import { type EventEmitter, EventsController, event } from '@sl-design-system/shared';
 import { dateConverter } from '@sl-design-system/shared/converters.js';
-import { isSameDate, normalizeDateTime } from '@sl-design-system/shared/date.js';
-import { cssState } from '@sl-design-system/shared/decorators/css-state.js';
+import { isSameDate } from '@sl-design-system/shared/date.js';
 import {
   type SlBlurEvent,
   type SlChangeEvent,
   type SlFocusEvent
 } from '@sl-design-system/shared/events.js';
-import { ElementInternalsMixin } from '@sl-design-system/shared/mixins/element-internals.js';
-import { LocaleMixin } from '@sl-design-system/shared/mixins/locale.js';
 import { FieldButton } from '@sl-design-system/text-field';
-import {
-  type CSSResultGroup,
-  LitElement,
-  type PropertyValues,
-  type TemplateResult,
-  html,
-  nothing
-} from 'lit';
+import { type CSSResultGroup, type PropertyValues, type TemplateResult, html, nothing } from 'lit';
 import { property, query, state } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import styles from './date-field.css' with { type: 'css' };
-import {
-  type DateFormatPart,
-  getDateFormat,
-  getDateUnitLetter,
-  getDateUnitName,
-  getMonthName,
-  parseDateString
-} from './utils.js';
+import { DateInput } from './date-input.js';
+import { parseDateString } from './utils.js';
 
 declare global {
   interface HTMLElementTagNameMap {
@@ -50,8 +34,6 @@ declare global {
 export type DateFieldShape = 'rect' | 'pill';
 
 export type DateFieldSize = 'md' | 'lg';
-
-type DatePartType = 'day' | 'month' | 'year';
 
 /**
  * A form component that allows the user to pick a date from a calendar. Uses individual spinbutton
@@ -65,9 +47,7 @@ type DatePartType = 'day' | 'month' | 'year';
  * @cssState placeholder-shown - Set when the date field is empty and has a placeholder.
  */
 @localized()
-export class DateField extends LocaleMixin(
-  FormControlMixin(ScopedElementsMixin(ElementInternalsMixin(LitElement)))
-) {
+export class DateField extends FormControlMixin(ScopedElementsMixin(DateInput)) {
   /** @internal */
   static formAssociated = true;
 
@@ -84,7 +64,7 @@ export class DateField extends LocaleMixin(
   }
 
   /** @internal */
-  static override styles: CSSResultGroup = styles;
+  static override styles: CSSResultGroup = [DateInput.styles, styles];
 
   /** Events controller. */
   // oxlint-disable-next-line no-unused-private-class-members
@@ -95,26 +75,8 @@ export class DateField extends LocaleMixin(
   /** Tracks calendar view transitions while the dialog is open. */
   #calendarView: 'day' | 'month' | 'year' = 'day';
 
-  /** Tracks how many digits have been entered for the current part. */
-  #enteredDigits = 0;
-
-  /** Formatter for displaying the value and validation messages. */
-  #formatter?: Intl.DateTimeFormat;
-
-  /** The selected date value. */
-  #value?: Date;
-
   /** Watches light DOM changes so action controls can be rendered only when needed. */
   #slotObserver = new MutationObserver(() => this.#updateHasActionSlotContent());
-
-  /**
-   * Flag to prevent willUpdate from clearing dateParts when the value is set to undefined
-   * internally (e.g. when the user enters an invalid date).
-   */
-  #preserveDateParts = false;
-
-  /** The index of the active date part for roving tabindex. */
-  #rovingIndex = 0;
 
   /** Guard to prevent concurrent #openDialog() calls. */
   #opening = false;
@@ -142,25 +104,8 @@ export class DateField extends LocaleMixin(
   /** @internal Whether the default slot contains action controls. */
   @state() hasActionSlotContent?: boolean;
 
-  /** @internal Whether the date field currently has focus. */
-  @state() @cssState() hasFocus?: boolean;
-
-  /** @internal Emits when the value changes. */
-  @event({ name: 'sl-change' }) changeEvent!: EventEmitter<SlChangeEvent<Date | undefined>>;
-
-  /**
-   * Stores the individual date parts when the user is editing. These are stored separately from
-   * `value` to support partial dates.
-   *
-   * @internal
-   */
-  @state() dateParts: { day?: number; month?: number; year?: number } = {};
-
   /** @internal The dialog element. */
   @query('dialog') dialog?: HTMLDialogElement;
-
-  /** Whether the date field is disabled; when set no interaction is possible. */
-  @property({ type: Boolean, reflect: true }) override disabled?: boolean;
 
   /**
    * The first day of the week; 0 for Sunday, 1 for Monday.
@@ -194,39 +139,8 @@ export class DateField extends LocaleMixin(
     }
   }
 
-  /**
-   * The maximum date selectable in the calendar.
-   *
-   * @default undefined
-   */
-  @property({ converter: dateConverter }) max?: Date;
-
-  /**
-   * The minimum date selectable in the calendar.
-   *
-   * @default undefined
-   */
-  @property({ converter: dateConverter }) min?: Date;
-
   /** The current month to display. */
   @property({ converter: dateConverter }) month?: Date;
-
-  /**
-   * Placeholder text shown when there is no value and the field is not focused.
-   *
-   * @default undefined
-   */
-  @property() placeholder?: string;
-
-  /** @internal Whether the placeholder is currently shown. */
-  @state() @cssState() placeholderShown?: boolean;
-
-  /**
-   * Whether the date field is readonly.
-   *
-   * @default false
-   */
-  @property({ type: Boolean, reflect: true }) readonly?: boolean;
 
   /**
    * When set, a "Confirm" button will be shown in the dialog, and the user will need to click it to
@@ -243,17 +157,6 @@ export class DateField extends LocaleMixin(
    */
   @property({ type: Boolean, reflect: true }) override required?: boolean;
 
-  /** @internal Whether the component is in "select all" mode, showing a single text input. */
-  @state() selectAll?: boolean;
-
-  /**
-   * Whether the component is select only. This means you cannot type in the inputs, but you can
-   * still pick a date via the dialog.
-   *
-   * @default false
-   */
-  @property({ type: Boolean, reflect: true, attribute: 'select-only' }) selectOnly?: boolean;
-
   /**
    * The shape of the date field.
    *
@@ -262,46 +165,15 @@ export class DateField extends LocaleMixin(
   @property({ reflect: true }) shape?: DateFieldShape;
 
   /**
-   * The size of the date field.
-   *
-   * @default 'md'
-   */
-  @property({ reflect: true }) size?: DateFieldSize;
-
-  /**
    * Shows the week numbers.
    *
    * @default false
    */
   @property({ type: Boolean, attribute: 'show-week-numbers' }) showWeekNumbers?: boolean;
 
-  override get value(): Date | undefined {
-    return this.#value;
-  }
-
-  /** The selected date in the calendar. */
-  @property({ converter: dateConverter })
-  @cssState('has-value')
-  override set value(value: Date | undefined) {
-    const oldValue = this.#value;
-
-    this.#value = value;
-
-    if (value === undefined && oldValue === undefined && this.#hasPartialDate()) {
-      if (this.#preserveDateParts) {
-        this.#preserveDateParts = false;
-      } else {
-        this.dateParts = {};
-        this.#enteredDigits = 0;
-        this.updateValidity();
-      }
-    }
-  }
-
   override connectedCallback(): void {
     super.connectedCallback();
 
-    this.elementInternals.role = 'group';
     this.setFormControlElement(this);
 
     this.addEventListener('focusin', this.#onFocusIn);
@@ -327,40 +199,6 @@ export class DateField extends LocaleMixin(
   override willUpdate(changes: PropertyValues<this>): void {
     super.willUpdate(changes);
 
-    if (changes.has('locale')) {
-      this.#formatter = new Intl.DateTimeFormat(this.locale, {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric'
-      });
-    }
-
-    if (changes.has('locale') || changes.has('value')) {
-      if (this.value) {
-        this.dateParts = {
-          day: this.value.getDate(),
-          month: this.value.getMonth() + 1,
-          year: this.value.getFullYear()
-        };
-      } else if (changes.get('value') !== undefined && !this.#preserveDateParts) {
-        // Only clear parts if value was explicitly set to undefined (not on first render)
-        this.dateParts = {};
-        this.#enteredDigits = 0;
-      }
-
-      this.#preserveDateParts = false;
-    }
-
-    if (changes.has('dateParts') || changes.has('placeholder') || changes.has('value')) {
-      if (this.value || this.#hasPartialDate()) {
-        this.placeholderShown = false;
-      } else if (this.placeholder) {
-        this.placeholderShown = true;
-      } else {
-        this.placeholderShown = false;
-      }
-    }
-
     if (changes.has('value')) {
       if (this.calendar && !isSameDate(this.value, this.calendar?.selected)) {
         this.calendar.selected = this.value;
@@ -379,48 +217,12 @@ export class DateField extends LocaleMixin(
     }
   }
 
-  /** @internal */
-  override focus(): void {
-    this.renderRoot.querySelector<HTMLElement>('span[role="spinbutton"]')?.focus();
-    this.hasFocus = true;
-  }
-
   override render(): TemplateResult {
-    const locale = this.locale ?? 'default',
-      parts = getDateFormat(locale),
-      hasExtraControls = this.requireConfirmation || this.hasActionSlotContent;
+    const hasExtraControls = this.requireConfirmation || this.hasActionSlotContent;
 
     return html`
       <div class="field">
-        <div class="wrapper">
-          ${
-            this.selectAll
-              ? html`
-                  <span
-                    @blur=${this.#onSelectAllBlur}
-                    @keydown=${this.#onSelectAllKeydown}
-                    @mousedown=${this.#onSelectAllMouseDown}
-                    class="select-all"
-                    contenteditable="true">
-                    ${this.#getFormattedValue()}
-                  </span>
-                `
-              : html`
-                  <div class="parts">${parts.map(part => this.renderPart(part, locale))}</div>
-                  ${
-                    this.placeholder
-                      ? html`
-                          <div
-                            aria-hidden=${ifDefined(this.placeholderShown ? undefined : 'true')}
-                            class="placeholder">
-                            ${this.placeholder}
-                          </div>
-                        `
-                      : nothing
-                  }
-                `
-          }
-        </div>
+        ${this.renderDateInput()}
 
         <sl-field-button
           @click=${this.#onButtonClick}
@@ -487,111 +289,27 @@ export class DateField extends LocaleMixin(
   }
 
   /** @internal */
-  renderPart(part: DateFormatPart, locale: string): TemplateResult {
-    if (part.type === 'literal') {
-      return html`
-        <span @pointerdown=${this.#onSeparatorPointerDown} class="separator">${part.value}</span>
-      `;
-    }
+  override updateInternalValidity(): void {
+    const message = this.getDateValidationMessage();
 
-    const partType = part.type as DatePartType,
-      formatParts = getDateFormat(locale),
-      datePartTypes = formatParts.filter(p => p.type !== 'literal').map(p => p.type),
-      datePartIndex = datePartTypes.indexOf(partType),
-      placeholder = getDateUnitLetter(locale, partType).repeat(part.value.length),
-      currentValue = this.dateParts[partType],
-      hasValue = currentValue !== undefined,
-      displayValue = hasValue ? String(currentValue).padStart(part.value.length, '0') : placeholder,
-      isMonth = partType === 'month',
-      isValidMonth =
-        isMonth && typeof currentValue === 'number' && currentValue >= 1 && currentValue <= 12,
-      valueText = hasValue
-        ? isMonth
-          ? isValidMonth
-            ? getMonthName(locale, currentValue)
-            : String(currentValue).padStart(part.value.length, '0')
-          : String(currentValue)
-        : msg('Empty', { id: 'sl.dateField.empty' });
-
-    return html`
-      <span
-        @beforeinput=${(e: Event) => e.preventDefault()}
-        @blur=${this.#onPartBlur}
-        @focus=${this.#onPartFocus}
-        @keydown=${(e: KeyboardEvent) => this.#onPartKeydown(e, partType)}
-        @paste=${this.#onPaste}
-        @drop=${(e: Event) => e.preventDefault()}
-        aria-disabled=${this.disabled ? 'true' : 'false'}
-        aria-label=${getDateUnitName(locale, partType)}
-        aria-readonly=${this.readonly || this.selectOnly ? 'true' : 'false'}
-        aria-valuemax=${this.#getMaxForType(partType)}
-        aria-valuemin=${this.#getMinForType(partType)}
-        aria-valuenow=${ifDefined(currentValue)}
-        aria-valuetext=${valueText}
-        contenteditable=${this.disabled || this.readonly || this.selectOnly ? 'false' : 'true'}
-        inputmode="numeric"
-        role="spinbutton"
-        tabindex=${ifDefined(
-          this.disabled ? undefined : datePartIndex === this.#rovingIndex ? '0' : '-1'
-        )}
-        >${displayValue}</span
-      >
-    `;
+    this.setCustomValidity(
+      message ||
+        (this.required && !this.value
+          ? msg('Please enter a date.', { id: 'sl.dateField.valueMissing' })
+          : '')
+    );
   }
 
-  /** @internal */
-  override updateInternalValidity(): void {
-    const { day, month, year } = this.dateParts,
-      hasCompleteDate = day !== undefined && month !== undefined && year !== undefined,
-      min = this.min ? normalizeDateTime(this.min) : undefined,
-      max = this.max ? normalizeDateTime(this.max) : undefined,
-      value = this.value ? normalizeDateTime(this.value) : undefined;
-
-    if (hasCompleteDate && !value) {
-      const date = new Date(year, month - 1, day);
-
-      if (min && date < min) {
-        const formattedMin = this.#formatter?.format(min) ?? min.toLocaleDateString();
-
-        this.setCustomValidity(
-          msg(str`Please select a date that is no earlier than ${formattedMin}.`, {
-            id: 'sl.dateField.rangeUnderflow'
-          })
-        );
-      } else if (max && date > max) {
-        const formattedMax = this.#formatter?.format(max) ?? max.toLocaleDateString();
-
-        this.setCustomValidity(
-          msg(str`Please select a date that is no later than ${formattedMax}.`, {
-            id: 'sl.dateField.rangeOverflow'
-          })
-        );
-      } else {
-        this.setCustomValidity(
-          msg('Please enter a valid date.', { id: 'sl.dateField.typeMismatch' })
-        );
-      }
-    } else if (this.required && !value) {
-      this.setCustomValidity(msg('Please enter a date.', { id: 'sl.dateField.valueMissing' }));
-    } else if (value && min && value < min) {
-      const formattedMin = this.#formatter?.format(min) ?? min.toLocaleDateString();
-
-      this.setCustomValidity(
-        msg(str`Please select a date that is no earlier than ${formattedMin}.`, {
-          id: 'sl.dateField.rangeUnderflow'
-        })
-      );
-    } else if (value && max && value > max) {
-      const formattedMax = this.#formatter?.format(max) ?? max.toLocaleDateString();
-
-      this.setCustomValidity(
-        msg(str`Please select a date that is no later than ${formattedMax}.`, {
-          id: 'sl.dateField.rangeOverflow'
-        })
-      );
-    } else {
-      this.setCustomValidity('');
+  protected override dateInputUpdated(dirty: boolean): void {
+    if (dirty) {
+      this.updateState({ dirty: true });
     }
+
+    this.updateValidity();
+  }
+
+  protected override get selectAllTabTarget(): HTMLElement | null {
+    return this.renderRoot.querySelector<FieldButton>('sl-field-button');
   }
 
   /** Show the date picker. */
@@ -720,8 +438,6 @@ export class DateField extends LocaleMixin(
     ) {
       this.focusEvent.emit();
     }
-
-    this.placeholderShown = false;
   };
 
   #onFocusOut = (event: FocusEvent): void => {
@@ -732,8 +448,6 @@ export class DateField extends LocaleMixin(
       !relatedTarget ||
       (!this.contains(relatedTarget) && !this.renderRoot.contains(relatedTarget))
     ) {
-      this.placeholderShown = !this.value && !!this.placeholder;
-
       this.blurEvent.emit();
       this.updateState({ touched: true });
       this.updateValidity();
@@ -751,216 +465,6 @@ export class DateField extends LocaleMixin(
         this.renderRoot.querySelector<FieldButton>('sl-field-button')?.focus();
       });
     }
-  }
-
-  #onPartBlur(event: FocusEvent): void {
-    const relatedTarget = event.relatedTarget as HTMLElement | null,
-      isSpinbutton =
-        relatedTarget?.getAttribute('role') === 'spinbutton' &&
-        this.renderRoot.contains(relatedTarget);
-
-    if (!isSpinbutton) {
-      this.renderRoot.ownerDocument.getSelection()?.removeAllRanges();
-    }
-
-    if (!this.selectAll && !isSpinbutton) {
-      this.hasFocus = false;
-    }
-  }
-
-  #onPartFocus(event: FocusEvent): void {
-    const span = event.composedPath().at(0) as HTMLElement,
-      spans = Array.from(this.renderRoot.querySelectorAll<HTMLElement>('span[role="spinbutton"]')),
-      index = spans.indexOf(span);
-
-    if (index >= 0 && index !== this.#rovingIndex) {
-      this.#rovingIndex = index;
-      this.requestUpdate();
-    }
-
-    this.#enteredDigits = 0;
-    this.hasFocus = true;
-
-    // Workaround for WebKit changing the selection on focus.
-    requestAnimationFrame(() => this.#selectContent(span));
-  }
-
-  #onPartKeydown(event: KeyboardEvent, partType: DatePartType): void {
-    const span = event.target as HTMLElement;
-
-    // Check if the pressed key is a separator character
-    const locale = this.locale ?? 'default',
-      parts = getDateFormat(locale),
-      separators = parts.filter(p => p.type === 'literal').map(p => p.value);
-
-    if (separators.includes(event.key)) {
-      event.preventDefault();
-      this.#moveFocus(span, 1);
-      return;
-    }
-
-    if ((event.ctrlKey || event.metaKey) && event.key === 'a') {
-      event.preventDefault();
-
-      this.selectAll = true;
-
-      requestAnimationFrame(() => {
-        const selectAll = this.renderRoot.querySelector<HTMLElement>('.select-all')!;
-        selectAll.focus();
-        this.#selectContent(selectAll);
-      });
-
-      return;
-    }
-
-    if (event.key >= '0' && event.key <= '9') {
-      event.preventDefault();
-
-      if (this.readonly || this.selectOnly) {
-        return;
-      }
-
-      const digit = parseInt(event.key, 10);
-      this.#applyDigitToDatePart(partType, digit);
-
-      // Auto-advance when max digits reached
-      const maxDigits = partType === 'year' ? 4 : 2;
-      if (this.#enteredDigits >= maxDigits) {
-        this.#enteredDigits = 0;
-        this.#moveFocus(span, 1);
-      } else {
-        requestAnimationFrame(() => this.#selectContent(span));
-      }
-
-      this.#trySetValue();
-      return;
-    }
-
-    switch (event.key) {
-      case 'ArrowUp':
-        event.preventDefault();
-        if (!this.readonly && !this.selectOnly) {
-          this.#adjustDatePart(partType, 1);
-          this.#selectContent(span);
-          this.#trySetValue();
-        }
-        break;
-
-      case 'ArrowDown':
-        event.preventDefault();
-        if (!this.readonly && !this.selectOnly) {
-          this.#adjustDatePart(partType, -1);
-          this.#selectContent(span);
-          this.#trySetValue();
-        }
-        break;
-
-      case 'ArrowLeft':
-        event.preventDefault();
-        this.#moveFocus(span, -1);
-        break;
-
-      case 'ArrowRight':
-        event.preventDefault();
-        this.#moveFocus(span, 1);
-        break;
-
-      case 'Backspace':
-      case 'Delete':
-        event.preventDefault();
-        if (!this.readonly && !this.selectOnly) {
-          this.dateParts = { ...this.dateParts, [partType]: undefined };
-          this.#enteredDigits = 0;
-          this.#selectContent(span);
-          this.#trySetValue();
-        }
-        break;
-    }
-
-    // Prevent any other character input (letters, symbols, etc.)
-    if (event.key.length === 1 && !event.ctrlKey && !event.metaKey) {
-      event.preventDefault();
-    }
-  }
-
-  #onPaste(event: ClipboardEvent): void {
-    event.preventDefault();
-
-    if (this.readonly || this.selectOnly) {
-      return;
-    }
-
-    const text = event.clipboardData?.getData('text/plain')?.trim();
-    if (!text) {
-      return;
-    }
-
-    const date = parseDateString(text, this.locale ?? 'default');
-    if (date) {
-      this.value = date;
-      this.changeEvent.emit(this.value);
-      this.updateState({ dirty: true });
-      this.updateValidity();
-    }
-  }
-
-  #onSelectAllBlur(): void {
-    this.#exitSelectAll();
-  }
-
-  #onSelectAllKeydown(event: KeyboardEvent): void {
-    // Allow modifier keys on their own (Ctrl, Meta, Shift, Alt) so copy shortcut works
-    if (['Control', 'Meta', 'Shift', 'Alt'].includes(event.key)) {
-      return;
-    }
-
-    // Allow copy shortcut
-    if ((event.ctrlKey || event.metaKey) && (event.key === 'c' || event.key === 'C')) {
-      return;
-    }
-
-    // Tab focuses the field-button; Shift-Tab lets the browser move focus outside
-    if (event.key === 'Tab') {
-      event.preventDefault();
-      this.#exitSelectAll();
-
-      if (!event.shiftKey) {
-        requestAnimationFrame(() => {
-          this.renderRoot.querySelector<FieldButton>('sl-field-button')?.focus();
-        });
-      }
-
-      return;
-    }
-
-    // Backspace/Delete clears the value and date parts
-    if (event.key === 'Backspace' || event.key === 'Delete') {
-      event.preventDefault();
-      this.dateParts = {};
-      this.#enteredDigits = 0;
-      this.value = undefined;
-      this.changeEvent.emit(this.value);
-      this.updateState({ dirty: true });
-      this.updateValidity();
-      this.#exitSelectAll(true);
-
-      return;
-    }
-
-    event.preventDefault();
-    this.#exitSelectAll(true);
-  }
-
-  #onSelectAllMouseDown(event: MouseEvent): void {
-    event.preventDefault();
-    this.#exitSelectAll(true);
-  }
-
-  #onSeparatorPointerDown(event: Event & { target: HTMLElement }): void {
-    event.preventDefault();
-    event.stopImmediatePropagation();
-
-    (event.target.previousElementSibling as HTMLElement)?.focus();
   }
 
   #onSlotChange(): void {
@@ -1011,72 +515,6 @@ export class DateField extends LocaleMixin(
       event.clientY > rect.bottom
     ) {
       this.hidePicker();
-    }
-  }
-
-  /**
-   * Adjusts a date part by the given delta, with wrapping.
-   *
-   * @param partType The type of part to adjust
-   * @param delta The amount to adjust by (1 or -1)
-   */
-  #adjustDatePart(partType: DatePartType, delta: number): void {
-    const currentValue = this.dateParts[partType];
-    let newValue: number;
-
-    if (currentValue === undefined) {
-      if (partType === 'day') {
-        newValue = delta > 0 ? 1 : 31;
-      } else if (partType === 'month') {
-        newValue = delta > 0 ? 1 : 12;
-      } else {
-        newValue = new Date().getFullYear();
-      }
-    } else {
-      if (partType === 'day') {
-        newValue = currentValue + delta;
-        if (newValue > 31) newValue = 1;
-        if (newValue < 1) newValue = 31;
-      } else if (partType === 'month') {
-        newValue = currentValue + delta;
-        if (newValue > 12) newValue = 1;
-        if (newValue < 1) newValue = 12;
-      } else {
-        newValue = Math.max(1, Math.min(9999, currentValue + delta));
-      }
-    }
-
-    this.dateParts = { ...this.dateParts, [partType]: newValue };
-  }
-
-  /**
-   * Applies a new digit to the specified date part, combining with existing digits if continuing to
-   * type.
-   */
-  #applyDigitToDatePart(partType: DatePartType, newDigit: number): void {
-    const maxDigits = partType === 'year' ? 4 : 2,
-      currentValue = this.dateParts[partType];
-
-    let newValue: number;
-    if (this.#enteredDigits > 0 && this.#enteredDigits < maxDigits && currentValue !== undefined) {
-      newValue = currentValue * 10 + newDigit;
-    } else {
-      newValue = newDigit;
-      this.#enteredDigits = 0;
-    }
-
-    this.#enteredDigits++;
-    this.dateParts = { ...this.dateParts, [partType]: newValue };
-  }
-
-  #exitSelectAll(refocus = false): void {
-    this.selectAll = false;
-    this.hasFocus = false;
-
-    if (refocus) {
-      requestAnimationFrame(() => {
-        this.renderRoot.querySelector<HTMLElement>('span[role="spinbutton"]')?.focus();
-      });
     }
   }
 
@@ -1133,81 +571,6 @@ export class DateField extends LocaleMixin(
     return view === 'month' || view === 'year' ? view : 'day';
   }
 
-  /** Returns the formatted date string for the select-all input. */
-  #getFormattedValue(): string {
-    const locale = this.locale ?? 'default',
-      parts = getDateFormat(locale);
-
-    return parts
-      .map(part => {
-        if (part.type === 'literal') {
-          return part.value;
-        }
-
-        const partType = part.type as DatePartType,
-          currentValue = this.dateParts[partType];
-
-        if (currentValue !== undefined) {
-          return String(currentValue).padStart(part.value.length, '0');
-        }
-
-        return getDateUnitLetter(locale, partType).repeat(part.value.length);
-      })
-      .join('');
-  }
-
-  #getMaxForType(partType: DatePartType): number {
-    switch (partType) {
-      case 'day':
-        return 31;
-      case 'month':
-        return 12;
-      case 'year':
-        return 9999;
-    }
-  }
-
-  #getMinForType(partType: DatePartType): number {
-    switch (partType) {
-      case 'day':
-      case 'month':
-        return 1;
-      case 'year':
-        return 1;
-    }
-  }
-
-  #hasPartialDate(): boolean {
-    return (
-      this.dateParts.day !== undefined ||
-      this.dateParts.month !== undefined ||
-      this.dateParts.year !== undefined
-    );
-  }
-
-  /** Selects all text content in a contenteditable element. */
-  #selectContent(element: HTMLElement): void {
-    const selection = element.ownerDocument.getSelection();
-
-    if (selection) {
-      selection.setBaseAndExtent(element, 0, element, element.childNodes.length);
-    }
-  }
-
-  /** Moves focus to the next or previous spinbutton input. */
-  #moveFocus(current: HTMLElement, direction: 1 | -1): void {
-    const spans = Array.from(
-        this.renderRoot.querySelectorAll<HTMLElement>('span[role="spinbutton"]')
-      ),
-      index = spans.indexOf(current),
-      target = spans[index + direction];
-
-    if (target) {
-      target.focus();
-      this.#selectContent(target);
-    }
-  }
-
   #setValueAndCloseDialog(date: Date | undefined): void {
     this.value = date;
     this.value?.setHours(0, 0, 0, 0);
@@ -1248,68 +611,5 @@ export class DateField extends LocaleMixin(
     requestAnimationFrame(() => {
       this.#focusFirstSelectableDayOfDisplayedMonth();
     });
-  }
-
-  /** Tries to set the value if all date parts are defined, or clears it. */
-  #trySetValue(): void {
-    const { day, month, year } = this.dateParts,
-      hadValue = this.value !== undefined;
-
-    if (day !== undefined && month !== undefined && year !== undefined) {
-      const date = new Date(year, month - 1, day),
-        min = this.min ? normalizeDateTime(this.min) : undefined,
-        max = this.max ? normalizeDateTime(this.max) : undefined;
-
-      if (date.getDate() === day && date.getMonth() === month - 1 && date.getFullYear() === year) {
-        if ((min && date < min) || (max && date > max)) {
-          this.#preserveDateParts = true;
-          this.value = undefined;
-
-          if (hadValue) {
-            this.changeEvent.emit(this.value);
-          }
-
-          // The user entered a complete date value, so this is an interaction that should
-          // mark the field dirty even when no previous valid value existed.
-          this.updateState({ dirty: true });
-
-          this.updateValidity();
-        } else {
-          this.value = date;
-          this.changeEvent.emit(this.value);
-          this.updateState({ dirty: true });
-          this.updateValidity();
-        }
-      } else {
-        this.#preserveDateParts = true;
-        this.value = undefined;
-
-        if (hadValue) {
-          this.changeEvent.emit(this.value);
-        }
-
-        // The user completed all date parts, but the resulting date is impossible.
-        // Treat this as user interaction and mark the field dirty.
-        this.updateState({ dirty: true });
-
-        this.updateValidity();
-      }
-    } else {
-      this.#preserveDateParts = true;
-      this.value = undefined;
-
-      if (hadValue) {
-        this.changeEvent.emit(this.value);
-      }
-
-      // Mark dirty when the user has entered any partial date data, not only when a complete
-      // value existed before; this ensures validate-on-blur skips the error only when the user
-      // has truly not interacted with the field at all.
-      if (hadValue || day !== undefined || month !== undefined || year !== undefined) {
-        this.updateState({ dirty: true });
-      }
-
-      this.updateValidity();
-    }
   }
 }

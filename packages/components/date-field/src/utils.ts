@@ -14,9 +14,6 @@ interface DurationFormatConstructor {
   new (locale: string, options?: { style?: 'long' | 'short' | 'narrow' }): DurationFormat;
 }
 
-// oxlint-disable-next-line typescript/no-explicit-any, typescript/no-unsafe-member-access
-const DurationFormat = (Intl as any).DurationFormat as DurationFormatConstructor;
-
 export interface DateFormatPart extends Intl.DateTimeFormatPart {
   start: number;
   end: number;
@@ -60,7 +57,8 @@ export function getDateFormat(locale: string, date?: Date): DateFormatPart[] {
 
 /** Returns the full localized unit name (e.g. "Day", "Month", "Year") for a given date unit. */
 export function getDateUnitName(locale: string, unit: 'day' | 'month' | 'year'): string {
-  let name: string = unit;
+  const { DurationFormat } = Intl as typeof Intl & { DurationFormat?: DurationFormatConstructor };
+  let name: string | undefined;
 
   try {
     if (typeof DurationFormat === 'function') {
@@ -68,14 +66,21 @@ export function getDateUnitName(locale: string, unit: 'day' | 'month' | 'year'):
         df = new DurationFormat(locale, { style: 'long' }),
         part = df.formatToParts({ [pluralUnit]: 1 }).find(p => p.type === 'unit');
 
-      name = part?.value ?? unit;
+      name = part?.value;
     }
   } catch {
-    // Fallback to the non-localized unit name when Intl.DurationFormat is not available
-    name = unit;
+    // Try Intl.DisplayNames when Intl.DurationFormat cannot format the unit.
   }
 
-  // Capitalize the first letter
+  if (!name) {
+    try {
+      name = new Intl.DisplayNames(locale, { fallback: 'none', type: 'dateTimeField' }).of(unit);
+    } catch {
+      // Use the default unit name if neither API can localize it.
+    }
+  }
+
+  name ??= unit;
   return name.charAt(0).toUpperCase() + name.slice(1);
 }
 

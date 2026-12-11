@@ -4,5 +4,6 @@
     "composite": true,
     "rootDir": "."
   },
+  "exclude": ["**/dist", "**/node_modules"],
   "include": ["../../vite-env.d.ts", "**/*.ts"]
 }

@@ -24,6 +24,18 @@ export interface FetchListDataSourceCallbackOptions<T = any> {
 
 export interface FetchListDataSourceCallbackResult<T> {
   items: T[];
+
+  /**
+   * Optional raw totals for the grand totals row of a grid, for all the items matching the active
+   * filters (not just the fetched page). Use the same shape as `GridGrandTotals` in the grid
+   * package: `{ [path]: { evaluated, sum, nonEmpty, trueCount, totalRecords } }`. Provide raw
+   * values, not formatted strings, so the format can be changed without fetching again.
+   *
+   * Return the totals with every response. A response without `grandTotals` clears the totals, so
+   * the grid shows a dash instead of totals for a previous query.
+   */
+  grandTotals?: Record<string, unknown>;
+
   totalItems?: number;
 }
 
@@ -152,6 +164,12 @@ export class FetchListDataSource<T = any> extends ListDataSource<T> {
   /** The total number of items in the data source. */
   #totalSize: number;
 
+  /** The raw totals for the grand totals row, as returned by the latest fetch. */
+  #grandTotals?: Record<string, unknown>;
+
+  /** The key of the fetch callback and dataset options for the current `#grandTotals`. */
+  #grandTotalsKey?: readonly unknown[];
+
   /** The callback for retrieving data. */
   fetchPage: FetchListDataSourceCallback<T>;
 
@@ -164,6 +182,10 @@ export class FetchListDataSource<T = any> extends ListDataSource<T> {
 
   get size(): number {
     return Array.from(this.#groups.values()).reduce((acc, group) => acc + (group.size ?? 0), 0);
+  }
+
+  override get grandTotals(): Record<string, unknown> | undefined {
+    return this.#grandTotals;
   }
 
   get totalSize(): number {
@@ -185,7 +207,9 @@ export class FetchListDataSource<T = any> extends ListDataSource<T> {
             ...group,
             id: group.id ?? group,
             type: 'group',
-            members: Array.from({ length: group.size ?? FetchListDataSource.defaultSize }),
+            members: Array.from({
+              length: group.size ?? FetchListDataSource.defaultSize
+            }),
             pages: {}
           }
         ])
@@ -205,7 +229,9 @@ export class FetchListDataSource<T = any> extends ListDataSource<T> {
           {
             id: FetchListDataSourceDummyGroup,
             type: 'group',
-            members: Array.from({ length: options.size ?? FetchListDataSource.defaultSize }),
+            members: Array.from({
+              length: options.size ?? FetchListDataSource.defaultSize
+            }),
             pages: {},
             size: options.size ?? FetchListDataSource.defaultSize
           }
@@ -308,6 +334,22 @@ export class FetchListDataSource<T = any> extends ListDataSource<T> {
   }
 
   update(emitEvent = true): void {
+    // Drop totals when the fetch callback or dataset options change, so they are not shown next to
+    // rows from a different query (or after a failed fetch). Page options do not affect totals.
+    if (this.#grandTotals) {
+      const key = this.#getGrandTotalsKey(),
+        previous = this.#grandTotalsKey;
+
+      if (
+        !previous ||
+        previous.length !== key.length ||
+        !previous.every((value, index) => Object.is(value, key[index]))
+      ) {
+        this.#grandTotals = undefined;
+        this.#grandTotalsKey = undefined;
+      }
+    }
+
     // Reset the cached items
     this.#groups.forEach(group => {
       group.members = undefined;
@@ -559,6 +601,11 @@ export class FetchListDataSource<T = any> extends ListDataSource<T> {
           // it also needs to be recreated when a group refetches pages it already had a size for.
           let recreateProxy = this.pagination || !this.#groups.has(FetchListDataSourceDummyGroup);
 
+          // The totals do not depend on the page; the latest response wins. A response without
+          // totals clears them, so stale totals are never shown for a different query.
+          this.#grandTotals = res.grandTotals;
+          this.#grandTotalsKey = res.grandTotals ? this.#getGrandTotalsKey() : undefined;
+
           if (res.totalItems !== undefined) {
             group.size = Number(res.totalItems);
           } else if (res.items.length > 0) {
@@ -701,12 +748,27 @@ export class FetchListDataSource<T = any> extends ListDataSource<T> {
     return selectionChanged;
   }
 
+  /** Returns a comparable key for the fetch callback and its non-pagination options. */
+  #getGrandTotalsKey(): readonly unknown[] {
+    const group = this.#groups.values().next().value!,
+      options = this.getFetchOptions(group, 0, this.pageSize),
+      datasetOptions: Record<string, unknown> = {};
+
+    for (const key of Object.keys(options)) {
+      if (key !== 'page' && key !== 'pageSize') {
+        datasetOptions[key] = options[key];
+      }
+    }
+
+    return [this.fetchPage, ...this.#getFetchOptionsKey(datasetOptions)];
+  }
+
   /**
    * Capture array and plain-object contents without retaining mutable references. Functions and
    * symbols keep their identity. Unsupported objects and accessors conservatively prevent request
    * reuse rather than risk accepting stale data.
    */
-  #getFetchOptionsKey(options: FetchListDataSourceCallbackOptions<T>): readonly unknown[] {
+  #getFetchOptionsKey(options: unknown): readonly unknown[] {
     const key: unknown[] = [],
       seen = new Map<object, number>();
 

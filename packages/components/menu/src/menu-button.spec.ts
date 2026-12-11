@@ -279,6 +279,28 @@ describe('sl-menu-button', () => {
           expect(menu).not.to.match(':popover-open');
         });
 
+        it('should restore focus when Escape moves focus before the menu closes', async () => {
+          const menuItem = el.querySelector('sl-menu-item')!,
+            outsideButton = document.createElement('button');
+
+          el.after(outsideButton);
+          try {
+            menuItem.focus();
+            menuItem.dispatchEvent(
+              new KeyboardEvent('keydown', { bubbles: true, composed: true, key: 'Escape' })
+            );
+            outsideButton.focus();
+            expect(menu).not.to.match(':focus-within');
+
+            menu.hidePopover();
+            await new Promise(resolve => setTimeout(resolve, 50));
+
+            expect(el.shadowRoot?.activeElement).to.equal(button);
+          } finally {
+            outsideButton.remove();
+          }
+        });
+
         it('should hide the menu when a menu item is clicked', () => {
           expect(menu).to.match(':popover-open');
 

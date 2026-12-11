@@ -38,7 +38,6 @@ import {
   render
 } from 'lit';
 import { property, query, state } from 'lit/decorators.js';
-import { ifDefined } from 'lit/directives/if-defined.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { GridColumnGroup } from './column-group.js';
 import { GridColumn } from './column.js';
@@ -120,6 +119,8 @@ export type SlStateChangeEvent<T = any> = CustomEvent<{ grid: Grid<T> }>;
 /**
  * Data grid component. This component is designed to be highly customizable and can be used to
  * display a wide variety of data. It supports sorting, filtering, grouping, and more.
+ *
+ * Collapsing a sticky group whose original row was virtualized returns its header to view.
  */
 // oxlint-disable-next-line typescript/no-explicit-any
 export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
@@ -178,6 +179,9 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
   /** Timer for debouncing filter updates. */
   #filterDebounceTimer?: ReturnType<typeof setTimeout>;
 
+  /** Reuse each group's controls when moving between its virtualized row and the sticky header. */
+  #groupHeaders = new WeakMap<ListDataSourceGroupItem<T>, GridGroupHeader>();
+
   /** The header rows for the grid. */
   #headerRows: Array<Array<GridColumn<T>>> = [];
 
@@ -202,10 +206,13 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
   /** The group displayed while its row is above the sticky grid header. */
   @state() private stickyGroup?: ListDataSourceGroupItem<T>;
 
+  /** Animation frame scheduled to update the sticky group. */
   #stickyUpdateFrame?: number;
 
+  /** Shadow roots with scroll listeners for sticky group updates. */
   #stickyScrollRoots: ShadowRoot[] = [];
 
+  /** Scroller currently observed for sticky group size changes. */
   #stickyScroller?: HTMLElement;
 
   #onStickyScroll = (): void => {
@@ -315,7 +322,7 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
   /** This will ellipsize the text in the `<td>` elements if it overflows. */
   @property({ type: Boolean, reflect: true, attribute: 'ellipsize-text' }) ellipsizeText?: boolean;
 
-  /** Custom renderer for group headers. */
+  /** Custom renderer for group headers. Controls retain their state when the header becomes sticky. */
   @property({ attribute: false }) groupHeaderRenderer?: GridGroupHeaderRenderer;
 
   /** An array of items to be displayed in the grid. */
@@ -405,6 +412,7 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
     if (this.hasUpdated && !this.#initialColumnWidthsReady) {
       void this.#initializeColumnWidths();
     }
+
     if (this.hasUpdated) {
       this.#stickyResizeObserver.observe(this.thead);
       this.#scheduleStickyGroupUpdate();
@@ -425,6 +433,7 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
     );
     this.#stickyScrollRoots = [];
     this.#stickyScroller = undefined;
+
     if (this.#stickyUpdateFrame !== undefined) {
       cancelAnimationFrame(this.#stickyUpdateFrame);
       this.#stickyUpdateFrame = undefined;
@@ -788,7 +797,7 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
     `;
   }
 
-  #renderGroupHeader(item: ListDataSourceGroupItem<T>): TemplateResult {
+  #renderGroupHeader(item: ListDataSourceGroupItem<T>): GridGroupHeader {
     const collapsed = this.dataSource?.isGroupCollapsed(item.id),
       draggable = !!this.#columnDefinitions.find(
         col => !col.hidden && col instanceof GridDragHandleColumn
@@ -799,27 +808,38 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
         col => !col.hidden && col instanceof GridSelectionColumn
       );
 
-    return html`
-      <sl-grid-group-header
-        @sl-select=${(event: SlSelectEvent<boolean>) => this.#onGroupSelect(event, item)}
-        @sl-toggle=${(event: SlToggleEvent<boolean>) => this.#onGroupToggle(event, item)}
-        class=${ifDefined(groupHeaderClasses.join(' ') || undefined)}
-        ?collapsed=${collapsed}
-        ?drag-handle=${draggable}
-        group-label=${ifDefined(item.label)}
-        ?selectable=${selectable}
-        .selected=${item.selected ?? 'none'}
-        style=${ifDefined(groupHeaderStyles)}>
-        ${
-          this.groupHeaderRenderer?.(item) ??
-          html`
-            <span slot="group-heading">
-              ${item.label} ${typeof item.count === 'number' ? `(${item.count})` : nothing}
-            </span>
-          `
-        }
-      </sl-grid-group-header>
-    `;
+    let header = this.#groupHeaders.get(item);
+
+    if (!header) {
+      header = this.shadowRoot!.createElement('sl-grid-group-header');
+      header.addEventListener('sl-select', event => this.#onGroupSelect(event, item));
+      header.addEventListener('sl-toggle', event => this.#onGroupToggle(event, item));
+      this.#groupHeaders.set(item, header);
+    }
+
+    header.className = groupHeaderClasses.join(' ');
+    header.collapsed = collapsed;
+    header.dragHandle = draggable;
+    header.groupLabel = item.label;
+    header.selectable = selectable;
+    header.selected = item.selected ?? 'none';
+    header.style.cssText = groupHeaderStyles ?? '';
+
+    render(
+      this.groupHeaderRenderer?.(item) ??
+        html`
+          <span slot="group-heading">
+            ${item.label} ${typeof item.count === 'number' ? `(${item.count})` : nothing}
+          </span>
+        `,
+      header,
+      {
+        host: this,
+        creationScope: this.renderOptions.creationScope
+      }
+    );
+
+    return header;
   }
 
   /** Updates the `width` of all columns which have `autoWidth` set to `true`. */
@@ -1052,6 +1072,10 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
 
   #onDataSourceUpdate = () => {
     this.requestUpdate();
+    // Do not wait for the directive's deferred config update to invalidate the rendered rows.
+    if (this.#virtualizer) {
+      this.#virtualizer.items = this.dataSource?.items;
+    }
     this.#scheduleStickyGroupUpdate();
     // A data source can refresh existing rows while retaining its items array.
     // In that case the virtualizer does not emit a rangeChanged event.
@@ -1402,9 +1426,76 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
     this.dataSource?.update();
   }
 
-  #onGroupToggle(_event: SlToggleEvent<boolean>, item: ListDataSourceItem<T>): void {
-    this.dataSource?.toggleGroup(item.id);
-    this.dataSource?.update();
+  async #onGroupToggle(_event: SlToggleEvent<boolean>, item: ListDataSourceItem<T>): Promise<void> {
+    const dataSource = this.dataSource,
+      scrollLeft = this.tbody.scrollLeft,
+      restoreRow = this.stickyGroup === item && !this.#findGroupRow(item.id),
+      header = restoreRow
+        ? this.renderRoot.querySelector<GridGroupHeader>(
+            '.sticky-group-content sl-grid-group-header'
+          )
+        : undefined,
+      focusPath = header ? this.#getGroupFocusPath(header) : undefined;
+
+    dataSource?.toggleGroup(item.id);
+    dataSource?.update();
+
+    if (restoreRow && dataSource?.isGroupCollapsed(item.id)) {
+      await this.updateComplete;
+      if (!this.isConnected || this.dataSource !== dataSource) {
+        return;
+      }
+
+      const options: ScrollIntoViewOptions = {
+        behavior: 'instant',
+        block: 'center',
+        inline: 'nearest'
+      };
+      try {
+        await this.#virtualizer?.layoutComplete;
+        if (!this.isConnected || this.dataSource !== dataSource) {
+          return;
+        }
+        if (!this.#findGroupRow(item.id)) {
+          const items = dataSource.items;
+          let index = 0;
+
+          // Skip group members so locating a remote group does not fetch preceding pages.
+          while (index < items.length && items[index] !== item) {
+            const candidate = items[index];
+            index +=
+              candidate.type === 'group' && !dataSource.isGroupCollapsed(candidate.id)
+                ? 1 + (candidate.members?.length ?? 0)
+                : 1;
+          }
+          if (index === items.length) {
+            return;
+          }
+          this.#virtualizer?.element(index)?.scrollIntoView(options);
+          await this.#virtualizer?.layoutComplete;
+        }
+      } catch (error) {
+        // Disconnecting the virtualizer rejects its pending layout promise.
+        if (this.isConnected && this.dataSource === dataSource) throw error;
+        return;
+      }
+      if (
+        !this.isConnected ||
+        this.dataSource !== dataSource ||
+        !dataSource.isGroupCollapsed(item.id)
+      ) {
+        return;
+      }
+
+      // The virtualizer renders the row; native scrolling also reaches outer scroll containers.
+      this.#findGroupRow(item.id)?.scrollIntoView(options);
+      this.tbody.scrollLeft = scrollLeft;
+      this.#onScroll();
+      if (header && focusPath) {
+        await header.updateComplete;
+        this.#restoreGroupFocus(header, focusPath);
+      }
+    }
   }
 
   #onBodyScroll(): void {
@@ -1519,16 +1610,22 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
 
   #getGroupFocusPath(group: GridGroupHeader): Array<number | 'shadow'> | undefined {
     let active = this.shadowRoot?.activeElement ?? null;
+
     while (active?.shadowRoot?.activeElement) {
       active = active.shadowRoot.activeElement;
     }
 
     const path: Array<number | 'shadow'> = [];
     let node: Node | null = active;
+
     while (node && node !== group) {
       const parent: Node | null = node.parentNode;
-      if (!parent) return undefined;
+
+      if (!parent) {
+        return undefined;
+      }
       path.unshift(Array.from(parent.childNodes).indexOf(node as ChildNode));
+
       if (parent instanceof ShadowRoot) {
         path.unshift('shadow');
         node = parent.host;
@@ -1541,6 +1638,7 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
 
   #restoreGroupFocus(group: GridGroupHeader, path: Array<number | 'shadow'>): void {
     let node: Node | null = group;
+
     for (const step of path) {
       node =
         step === 'shadow'
@@ -1549,6 +1647,7 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
             : null
           : (node?.childNodes[step] ?? null);
     }
+
     if (node instanceof HTMLElement) {
       node.focus({ preventScroll: true });
     }

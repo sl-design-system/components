@@ -31,6 +31,7 @@ declare global {
   interface GlobalEventHandlersEventMap {
     command: Event; // Workaround for older TypeScript versions
     'sl-close': SlCloseEvent;
+    'sl-dialog-toggle': SlDialogToggleEvent;
   }
 
   interface HTMLElementTagNameMap {
@@ -39,6 +40,13 @@ declare global {
 }
 
 export type SlCloseEvent = CustomEvent<void>;
+
+/**
+ * Emitted when the dialog opens or closes. The event is composed, so it reaches the document from
+ * inside a shadow root; `detail.dialog` is the native dialog element, which is in the top layer
+ * while the dialog is open.
+ */
+export type SlDialogToggleEvent = CustomEvent<{ dialog: HTMLDialogElement; open: boolean }>;
 
 /**
  * A dialog component for displaying modal UI.
@@ -114,6 +122,9 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
    * @default 'dialog'
    */
   @property({ attribute: 'dialog-role' }) dialogRole: 'dialog' | 'alertdialog' = 'dialog';
+
+  /** Emits when the dialog opens or closes. */
+  @event({ name: 'sl-dialog-toggle' }) dialogToggleEvent!: EventEmitter<SlDialogToggleEvent>;
 
   /**
    * Disables the body scale and translate animation on mobile. The dialog itself still animates and
@@ -318,6 +329,10 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
     this.inert = false;
     this.dialog?.showModal();
 
+    if (this.dialog) {
+      this.dialogToggleEvent.emit({ dialog: this.dialog, open: true });
+    }
+
     // Workaround for broken focus behavior when using <slot> inside <dialog>
     // See https://github.com/whatwg/html/issues/9245
     requestAnimationFrame(() => {
@@ -420,6 +435,11 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
   }
 
   async #onClose(): Promise<void> {
+    // The native close event is queued; if the dialog has been reopened since, it is stale
+    if (this.dialog?.open) {
+      return;
+    }
+
     // Only needed if the dialog was closed externally (e.g. via dialog.close() directly)
     if (document.documentElement.classList.contains('sl-dialog-enter')) {
       this.#updateDocumentElement(false);
@@ -429,6 +449,11 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
     document.documentElement.style.overflow = '';
 
     this.inert = true;
+
+    // Emit after the cleanup above, so a listener can reopen the dialog without it being undone
+    if (this.dialog) {
+      this.dialogToggleEvent.emit({ dialog: this.dialog, open: false });
+    }
 
     // Wait until all animations have finished before emitting the close event
     await Promise.allSettled(

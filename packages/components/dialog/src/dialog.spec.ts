@@ -115,6 +115,21 @@ describe('sl-dialog', () => {
       expect(document.documentElement.style.overflow).to.equal('hidden');
     });
 
+    it('should emit a composed sl-dialog-toggle event when shown', async () => {
+      el.close();
+      await oneEvent(el, 'sl-close');
+
+      const onToggle = spy();
+      el.addEventListener('sl-dialog-toggle', onToggle);
+      el.showModal();
+
+      expect(onToggle).to.have.been.calledOnce;
+
+      const event = onToggle.lastCall.firstArg as CustomEvent;
+      expect(event.composed).to.be.true;
+      expect(event.detail).to.deep.equal({ dialog, open: true });
+    });
+
     it('should not call showModal on the dialog if already open', () => {
       spy(dialog, 'showModal');
 
@@ -212,6 +227,58 @@ describe('sl-dialog', () => {
       await new Promise(resolve => setTimeout(resolve));
 
       expect(onCancel).not.to.have.been.called;
+    });
+
+    it('should emit an sl-dialog-toggle event when calling close()', async () => {
+      const onToggle = spy();
+
+      el.addEventListener('sl-dialog-toggle', onToggle);
+      el.close();
+      await oneEvent(el, 'sl-close');
+
+      expect(onToggle).to.have.been.calledOnce;
+      expect((onToggle.lastCall.firstArg as CustomEvent).detail).to.deep.equal({
+        dialog,
+        open: false
+      });
+    });
+
+    it('should ignore a queued close event after the dialog has reopened', async () => {
+      const onToggle = spy();
+
+      el.addEventListener('sl-dialog-toggle', onToggle);
+
+      // Close the native dialog directly; its close event is queued
+      dialog.close();
+      el.showModal();
+      await new Promise(resolve => setTimeout(resolve));
+
+      expect(onToggle).to.have.been.calledOnce;
+      expect((onToggle.lastCall.firstArg as CustomEvent).detail).to.deep.equal({
+        dialog,
+        open: true
+      });
+      expect(dialog).to.have.attribute('open');
+      expect(el.inert).to.be.false;
+    });
+
+    it('should stay open when an sl-dialog-toggle listener reopens it', async () => {
+      el.addEventListener(
+        'sl-dialog-toggle',
+        (event: Event) => {
+          if (!(event as CustomEvent<{ open: boolean }>).detail.open) {
+            el.showModal();
+          }
+        },
+        { once: true }
+      );
+
+      el.close();
+      await oneEvent(el, 'sl-close');
+
+      expect(dialog).to.have.attribute('open');
+      expect(el.inert).to.be.false;
+      expect(document.documentElement.style.overflow).to.equal('hidden');
     });
 
     it('should emit an sl-close event when calling close()', async () => {

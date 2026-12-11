@@ -980,6 +980,60 @@ describe('ArrayListDataSource', () => {
       expect(ids).to.deep.equal([211, 201, 32, 3, 1]);
     });
 
+    it('should sort dates', () => {
+      const dates = [
+        new Date(2024, 0, 3), // Wednesday
+        new Date(2024, 0, 1), // Monday
+        new Date(2024, 0, 6) // Saturday
+      ];
+
+      // Use a loose item type, since `PathKeys` recurses infinitely into the members of `Date`
+      const dateDs = new ArrayListDataSource<Record<string, unknown>>(
+        dates.map(date => ({ date })),
+        { sortBy: 'date', sortDirection: 'asc' }
+      );
+
+      const sorted = dateDs.items
+        .filter(item => isListDataSourceDataItem(item))
+        .map(({ data: { date } }) => (date as Date).getDate());
+
+      expect(sorted).to.deep.equal([1, 3, 6]);
+    });
+
+    it('should sort invalid dates before valid dates', () => {
+      const dateDs = new ArrayListDataSource<Record<string, unknown>>(
+        [
+          { id: 'jan-3', date: new Date(2024, 0, 3) },
+          { id: 'invalid', date: new Date('invalid') },
+          { id: 'jan-1', date: new Date(2024, 0, 1) }
+        ],
+        { sortBy: 'date', sortDirection: 'asc' }
+      );
+
+      const ids = dateDs.items
+        .filter(item => isListDataSourceDataItem(item))
+        .map(({ data: { id } }) => id);
+
+      expect(ids).to.deep.equal(['invalid', 'jan-1', 'jan-3']);
+    });
+
+    it('should sort ISO date strings with different offsets by time', () => {
+      const dateDs = new ArrayListDataSource<Record<string, unknown>>(
+        [
+          { id: 'utc', date: '2024-01-01T23:00:00Z' },
+          { id: 'offset', date: '2024-01-02T00:00:00+02:00' },
+          { id: 'date-only', date: '2023-12-31' }
+        ],
+        { sortBy: 'date', sortDirection: 'asc' }
+      );
+
+      const ids = dateDs.items
+        .filter(item => isListDataSourceDataItem(item))
+        .map(({ data: { id } }) => id);
+
+      expect(ids).to.deep.equal(['date-only', 'offset', 'utc']);
+    });
+
     it('should reset the original order when removing a sort', () => {
       ds.setSort('profession', 'asc');
       ds.update();

@@ -10,7 +10,16 @@ import {
   getNameByPath,
   getValueByPath
 } from '@sl-design-system/shared';
-import { type CSSResult, LitElement, type TemplateResult, html, nothing } from 'lit';
+import { parseISODate } from '@sl-design-system/shared/date.js';
+import { LocaleMixin } from '@sl-design-system/shared/mixins/locale.js';
+import {
+  type CSSResult,
+  LitElement,
+  type PropertyValues,
+  type TemplateResult,
+  html,
+  nothing
+} from 'lit';
 import { property, state } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { type Grid } from './grid.js';
@@ -27,6 +36,19 @@ declare global {
 
 /** Custom for aligning the content in the cells. */
 export type GridColumnAlignment = 'start' | 'center' | 'end';
+
+/**
+ * The type of the values in a column. The type determines the default alignment and how values are
+ * formatted. Values in a `string` column, or a column without a type, are rendered as is and
+ * aligned to the start of the cell. Values in a `number` column are formatted using
+ * `Intl.NumberFormat` and aligned to the end of the cell. Values in a `date` column are formatted
+ * using `Intl.DateTimeFormat` and aligned to the start of the cell. Both `number` and `date`
+ * columns use tabular numbers so the digits line up.
+ */
+export type GridColumnType = 'string' | 'number' | 'date';
+
+/** Options for formatting the values in a column; which ones apply depends on the column type. */
+export type GridColumnFormatOptions = Intl.NumberFormatOptions | Intl.DateTimeFormatOptions;
 
 /** Custom renderer type for column headers. */
 // oxlint-disable-next-line typescript/no-explicit-any
@@ -54,13 +76,37 @@ export type SlColumnUpdateEvent<T = any> = CustomEvent<{ grid: Grid; column: Gri
 
 let nextHeaderCellId = 0;
 
+/**
+ * Converts a `Date`, timestamp or date string to a valid `Date`, or returns `undefined`. ISO 8601
+ * date-only strings are parsed as local dates, so their calendar day is preserved.
+ */
+const toDate = (value: unknown): Date | undefined => {
+  let date: Date | undefined;
+
+  if (value instanceof Date) {
+    date = value;
+  } else if (typeof value === 'number') {
+    date = new Date(value);
+  } else if (typeof value === 'string' && value.trim()) {
+    date = parseISODate(value) ?? new Date(value);
+  }
+
+  return date && !Number.isNaN(date.getTime()) ? date : undefined;
+};
+
 // oxlint-disable-next-line typescript/no-explicit-any
-export class GridColumn<T = any> extends LitElement {
+export class GridColumn<T = any> extends LocaleMixin(LitElement) {
+  /** Cached date formatter; reset when the locale or format options change. */
+  #dateTimeFormat?: Intl.DateTimeFormat;
+
   /** The parent grid. */
   #grid?: Grid<T>;
 
   /** Stable id for the rendered header cell. */
   #headerCellId = `sl-grid-column-header-${nextHeaderCellId++}`;
+
+  /** Cached number formatter; reset when the locale or format options change. */
+  #numberFormat?: Intl.NumberFormat;
 
   /** The state changed event callback. */
   #onStateChanged = () => this.stateChanged();
@@ -71,7 +117,10 @@ export class GridColumn<T = any> extends LitElement {
   /** Actual width of the column. */
   #width?: number;
 
-  /** The alignment of the content within the column. */
+  /**
+   * The alignment of the content within the column. When not set, this defaults to `end` for
+   * columns with `type="number"` and to `start` otherwise.
+   */
   @property() align?: GridColumnAlignment;
 
   /** @internal The 1-based column index used for accessibility metadata. */
@@ -112,6 +161,17 @@ export class GridColumn<T = any> extends LitElement {
 
   /** This will ellipsize the text in the `<td>` elements when it overflows. */
   @property({ type: Boolean, attribute: 'ellipsize-text' }) ellipsizeText?: boolean;
+
+  /**
+   * Options for formatting the values. For `number` columns these are passed to
+   * `Intl.NumberFormat`, for currencies, percentages, units, fraction digits, etc. For `date`
+   * columns these are passed to `Intl.DateTimeFormat`, for date and time styles, time zones, etc.
+   * Options that do not apply to the formatter are ignored. Not used for `string` columns.
+   *
+   * @see {@link https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/NumberFormat/NumberFormat#options}
+   * @see {@link https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/DateTimeFormat/DateTimeFormat#options}
+   */
+  @property({ type: Object, attribute: 'format-options' }) formatOptions?: GridColumnFormatOptions;
 
   /** Optional column label for form controls rendered inside a cell. */
   @property({ attribute: 'form-control-column-label' }) formControlColumnLabel?: string;
@@ -186,6 +246,17 @@ export class GridColumn<T = any> extends LitElement {
   /** The position where the column should be sticky: at the start of the grid, or at the end. */
   @state() stickyPosition?: 'start' | 'end';
 
+  /**
+   * The type of the values in this column. This sets the default alignment and formatting of the
+   * values. When not set, the column behaves as a `string` column. A custom `renderer` replaces the
+   * formatting, but keeps the alignment and tabular numbers.
+   *
+   * This applies to columns that render the value, such as `sl-grid-column`, `sl-grid-sort-column`
+   * and `sl-grid-filter-column`. It has no effect on columns that render their own content: the
+   * text field, select, selection and drag handle columns, and column groups.
+   */
+  @property() type?: GridColumnType;
+
   set width(value: number | undefined) {
     this.#width = value;
   }
@@ -211,6 +282,23 @@ export class GridColumn<T = any> extends LitElement {
     }
   }
 
+  override willUpdate(changes: PropertyValues<this>): void {
+    super.willUpdate(changes);
+
+    if (changes.has('formatOptions') || changes.has('locale')) {
+      this.#dateTimeFormat = undefined;
+      this.#numberFormat = undefined;
+    }
+
+    // The cells are rendered by the grid, so it needs to rerender when the formatting changes
+    if (
+      this.hasUpdated &&
+      (changes.has('type') || changes.has('formatOptions') || changes.has('locale'))
+    ) {
+      this.grid?.requestUpdate();
+    }
+  }
+
   override disconnectedCallback(): void {
     this.#grid?.removeEventListener('sl-grid-state-change', this.#onStateChanged);
     this.#grid = undefined;
@@ -229,6 +317,20 @@ export class GridColumn<T = any> extends LitElement {
    * filter or sorting changes.
    */
   stateChanged(): void {}
+
+  /** @internal The alignment used for rendering; falls back to the default for the column type. */
+  get computedAlign(): GridColumnAlignment {
+    return this.align ?? (this.computedType === 'number' ? 'end' : 'start');
+  }
+
+  /**
+   * @internal The type used for rendering. Columns that render their own content instead of the
+   * value, such as form controls or a checkbox, override this to return `undefined`, so `type` has
+   * no effect on their alignment, formatting or font settings.
+   */
+  get computedType(): GridColumnType | undefined {
+    return this.type;
+  }
 
   /** @internal */
   get headerCellId(): string {
@@ -403,10 +505,33 @@ export class GridColumn<T = any> extends LitElement {
         <sl-skeleton style="inline-size: ${Math.max(Math.random() * 100, 30)}%"></sl-skeleton>
       `;
     } else if (this.path) {
-      return getValueByPath(item, this.path);
+      return this.formatValue(getValueByPath(item, this.path));
     } else {
       return 'No path set';
     }
+  }
+
+  /**
+   * Formats a value based on the `type` of the column. A `date` column accepts `Date` objects,
+   * timestamps and date strings. Values that cannot be formatted for the type, such as `null`, a
+   * string in a number column or an invalid date, are returned as is.
+   */
+  formatValue(value: unknown): unknown {
+    if (this.computedType === 'number' && typeof value === 'number' && !Number.isNaN(value)) {
+      this.#numberFormat ??= new Intl.NumberFormat(this.locale, this.formatOptions);
+
+      return this.#numberFormat.format(value);
+    } else if (this.computedType === 'date') {
+      const date = toDate(value);
+
+      if (date) {
+        this.#dateTimeFormat ??= new Intl.DateTimeFormat(this.locale, this.formatOptions);
+
+        return this.#dateTimeFormat.format(date);
+      }
+    }
+
+    return value;
   }
 
   /** Returns a label for form controls rendered inside this column. */

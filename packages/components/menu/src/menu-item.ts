@@ -273,9 +273,6 @@ export class MenuItem extends ScopedElementsMixin(LitElement) {
   }
 
   #onPointerenter(): void {
-    // Leaving a submenu does not close it; hovering another item in the same menu does.
-    this.menu?.hideSubmenus(this);
-
     if (this.#disabled) {
       return;
     }

@@ -12,6 +12,7 @@ import { html } from 'lit';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { type MenuButton } from './menu-button.js';
+import { type MenuItem } from './menu-item.js';
 import { type Menu } from './menu.js';
 import './register.js';
 
@@ -459,6 +460,59 @@ describe('sl-menu-button', () => {
       expect(level2Menu).to.match(':popover-open');
       expect(level3Menu).to.match(':popover-open');
       expect(document.activeElement).to.equal(level3Menu.querySelector('sl-menu-item'));
+    });
+  });
+
+  describe('grouped nested submenus', () => {
+    let treeItem: MenuItem, level2Menu: Menu, coniferousItem: MenuItem, level3Menu: Menu;
+
+    beforeEach(async () => {
+      el = await fixture(html`
+        <sl-menu-button>
+          <span slot="button">Button</span>
+
+          <sl-menu-item-group heading="Group">
+            <sl-menu-item>
+              Tree
+              <sl-menu slot="submenu">
+                <sl-menu-item>
+                  Coniferous
+                  <sl-menu slot="submenu">
+                    <sl-menu-item>Scots pine</sl-menu-item>
+                  </sl-menu>
+                </sl-menu-item>
+              </sl-menu>
+            </sl-menu-item>
+          </sl-menu-item-group>
+        </sl-menu-button>
+      `);
+
+      button = el.renderRoot.querySelector('sl-button') as Button;
+      menu = el.renderRoot.querySelector('sl-menu') as Menu;
+      treeItem = el.querySelector('sl-menu-item')!;
+      level2Menu = treeItem.querySelector('sl-menu')!;
+      coniferousItem = level2Menu.querySelector('sl-menu-item')!;
+      level3Menu = coniferousItem.querySelector('sl-menu')!;
+
+      await new Promise(resolve => setTimeout(resolve, 50));
+    });
+
+    it('should only treat the menu items of the group as items of the menu', () => {
+      expect(treeItem.menu).to.equal(menu);
+      expect(coniferousItem.menu).to.equal(level2Menu);
+    });
+
+    it('should keep the nested submenus open when the pointer returns to the same menu item', async () => {
+      button.click();
+      await new Promise(resolve => setTimeout(resolve, 50));
+
+      level2Menu.showPopover();
+      level3Menu.showPopover();
+
+      treeItem.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, composed: true }));
+
+      expect(level2Menu).to.match(':popover-open');
+      expect(level3Menu).to.match(':popover-open');
     });
   });
 });

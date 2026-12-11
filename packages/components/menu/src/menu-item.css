@@ -100,7 +100,7 @@ sl-switch::part(input) {
   visibility: hidden;
 }
 
-.container:hover .safe-triangle {
+:host([aria-expanded='true']) .container:hover .safe-triangle {
   display: block;
 }
 

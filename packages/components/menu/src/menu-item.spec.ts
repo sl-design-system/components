@@ -644,7 +644,7 @@ describe('sl-menu-item', () => {
             </sl-menu>
           </sl-menu-item>
           <sl-menu-item>Item 2</sl-menu-item>
-          <sl-menu-item>Item 3</sl-menu-item>
+          <sl-menu-item aria-disabled="true">Item 3</sl-menu-item>
           <sl-menu-item>
             Item 4
             <sl-menu slot="submenu">
@@ -678,6 +678,28 @@ describe('sl-menu-item', () => {
       await userEvent.hover(items[1]);
 
       expect(submenus[0]).not.to.match(':popover-open');
+    });
+
+    it('should hide the submenu when the pointer moves over a disabled menu item', async () => {
+      await userEvent.hover(items[0]);
+      expect(submenus[0]).to.match(':popover-open');
+
+      // Disabled menu items have `pointer-events: none`, so this hovers the menu beneath it
+      await userEvent.hover(items[2], { force: true });
+
+      expect(submenus[0]).not.to.match(':popover-open');
+    });
+
+    it('should hide the safe triangle when the submenu is closed while hovering', async () => {
+      await userEvent.hover(items[0]);
+
+      const safeTriangle = items[0].renderRoot.querySelector<HTMLElement>('.safe-triangle')!;
+      expect(getComputedStyle(safeTriangle).display).to.equal('block');
+
+      submenus[0].hidePopover();
+      await items[0].updateComplete;
+
+      expect(getComputedStyle(safeTriangle).display).to.equal('none');
     });
 
     it('should switch submenus when the pointer enters another menu item with a submenu', async () => {

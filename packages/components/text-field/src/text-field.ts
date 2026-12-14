@@ -386,8 +386,9 @@ export class TextField
    * when the Enter key is pressed.
    */
   protected onKeydown(event: KeyboardEvent): void {
-    // Simulate native behavior where pressing Enter in a text field will submit the form
-    if (!this.disabled && !this.readonly && event.key === 'Enter') {
+    // Simulate native behavior where pressing Enter in a text field will submit the form, unless
+    // the keydown was default-prevented (just like a native input)
+    if (!event.defaultPrevented && !this.disabled && !this.readonly && event.key === 'Enter') {
       if (this.form) {
         this.form.requestSubmit();
       } else {

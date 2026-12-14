@@ -323,6 +323,7 @@ export class Combobox<T = any, U = T> extends ObserveAttributesMixin(
 
     this.#events.listen(this.input, 'click', this.#onInputClick);
     this.#events.listen(this.input, 'focus', this.#onFocus);
+    this.#events.listen(this.input, 'keydown', this.#onInputKeydown);
     this.#events.listen(this.input, 'pointerdown', this.#onPointerDown);
     this.#events.listen(this.input, 'pointerup', this.#onPointerUp);
 
@@ -749,6 +750,17 @@ export class Combobox<T = any, U = T> extends ObserveAttributesMixin(
           this.input.setAttribute('aria-activedescendant', selectedOption.id);
         }
       }
+    }
+  }
+
+  /**
+   * Runs on the input itself, before the text field's listener that submits the form on Enter.
+   * While the listbox is open with a current option, Enter (de)selects that option (or does nothing
+   * when it is disabled), so it must not submit the form as well.
+   */
+  #onInputKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Enter' && this.currentItem && this.wrapper?.matches(':popover-open')) {
+      event.preventDefault();
     }
   }
 

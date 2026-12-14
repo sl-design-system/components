@@ -3,7 +3,7 @@ import '@sl-design-system/form/register.js';
 import { type SlChangeEvent } from '@sl-design-system/shared/events.js';
 import { fixture, oneEvent } from '@sl-design-system/vitest-browser-lit';
 import { LitElement, type TemplateResult, html } from 'lit';
-import { spy } from 'sinon';
+import { type SinonSpy, spy } from 'sinon';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { type Combobox } from './combobox.js';
@@ -1169,6 +1169,62 @@ describe('sl-combobox', () => {
         expect(input.value).to.equal('');
         expect(el.querySelectorAll('sl-option')[1].selected).not.to.be.true;
         expect(el.wrapper).to.match(':popover-open');
+      });
+    });
+    describe('form submission', () => {
+      let form: HTMLFormElement, onSubmit: SinonSpy<[SubmitEvent], void>;
+
+      beforeEach(async () => {
+        form = await fixture(html`
+          <form>
+            <sl-combobox name="emoji">
+              <sl-listbox>
+                <sl-option>Lorem</sl-option>
+                <sl-option disabled>Ipsum</sl-option>
+              </sl-listbox>
+            </sl-combobox>
+          </form>
+        `);
+
+        onSubmit = spy((event: SubmitEvent) => event.preventDefault());
+        form.addEventListener('submit', onSubmit);
+
+        el = form.querySelector<Combobox>('sl-combobox')!;
+        input = el.querySelector<HTMLInputElement>('input[slot="input"]')!;
+
+        await el.renderRoot.querySelector('sl-text-field')!.updateComplete;
+      });
+
+      it('should not submit the form when pressing Enter on a disabled option', async () => {
+        input.focus();
+        await userEvent.keyboard('{ArrowDown}');
+        await userEvent.keyboard('{ArrowDown}');
+        await userEvent.keyboard('{ArrowDown}');
+        await userEvent.keyboard('{Enter}');
+        await el.updateComplete;
+
+        expect(el.querySelectorAll('sl-option')[1]).to.have.attribute('current');
+        expect(el.value).to.be.undefined;
+        expect(onSubmit).not.to.have.been.called;
+      });
+
+      it('should not submit the form when pressing Enter to select an option', async () => {
+        input.focus();
+        await userEvent.keyboard('{ArrowDown}');
+        await userEvent.keyboard('{ArrowDown}');
+        await userEvent.keyboard('{Enter}');
+        await el.updateComplete;
+
+        expect(el.value).to.equal('Lorem');
+        expect(onSubmit).not.to.have.been.called;
+      });
+
+      it('should submit the form when pressing Enter without a current option', async () => {
+        input.focus();
+        await userEvent.keyboard('{Enter}');
+        await el.updateComplete;
+
+        expect(onSubmit).to.have.been.called;
       });
     });
   });

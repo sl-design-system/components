@@ -335,7 +335,7 @@ export class FetchListDataSource<T = any> extends ListDataSource<T> {
 
   update(emitEvent = true): void {
     // Drop totals when the fetch callback or dataset options change, so they are not shown next to
-    // rows from a different query (or after a failed fetch). Page options do not affect totals.
+    // rows from a different query (or after a failed fetch). Pagination and sorting do not affect totals.
     if (this.#grandTotals) {
       const key = this.#getGrandTotalsKey(),
         previous = this.#grandTotalsKey;
@@ -748,14 +748,14 @@ export class FetchListDataSource<T = any> extends ListDataSource<T> {
     return selectionChanged;
   }
 
-  /** Returns a comparable key for the fetch callback and its non-pagination options. */
+  /** Returns a comparable key for the fetch callback and its dataset options. */
   #getGrandTotalsKey(): readonly unknown[] {
     const group = this.#groups.values().next().value!,
       options = this.getFetchOptions(group, 0, this.pageSize),
       datasetOptions: Record<string, unknown> = {};
 
     for (const key of Object.keys(options)) {
-      if (key !== 'page' && key !== 'pageSize') {
+      if (key !== 'page' && key !== 'pageSize' && key !== 'sort') {
         datasetOptions[key] = options[key];
       }
     }

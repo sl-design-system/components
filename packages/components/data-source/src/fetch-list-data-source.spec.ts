@@ -233,6 +233,44 @@ describe('FetchListDataSource', () => {
     expect(ds.grandTotals).toEqual({ membership: { nonEmpty: 1 } });
   });
 
+  it('should keep grand totals while sorted rows load, but clear them when filters also change', async () => {
+    const request = Promise.withResolvers<FetchListDataSourceCallbackResult<Person>>(),
+      totals = { membership: { nonEmpty: 2 } },
+      fetchPage = spy((options: FetchListDataSourceCallbackOptions<Person>) =>
+        options.sort
+          ? request.promise
+          : Promise.resolve({ items: people.slice(0, 2), grandTotals: totals, totalItems: 2 })
+      );
+    ds = new FetchListDataSource<Person>({ fetchPage, pageSize: 2 });
+
+    void ds.items[0];
+    await expect.poll(() => ds.grandTotals).toEqual(totals);
+
+    ds.setSort('firstName', 'desc');
+    ds.update();
+    void ds.items[0];
+
+    expect(ds.grandTotals).toEqual(totals);
+    expect(fetchPage).to.have.been.calledTwice;
+    expect(fetchPage.secondCall.args[0].sort).toEqual({ by: 'firstName', direction: 'desc' });
+
+    request.resolve({ items: [people[1], people[0]], grandTotals: totals, totalItems: 2 });
+    await expect
+      .poll(() => (ds.items[0] as ListDataSourceDataItem<Person>).data)
+      .toEqual(people[1]);
+
+    ds.removeSort();
+    ds.update();
+
+    expect(ds.grandTotals).toEqual(totals);
+
+    ds.setSort('firstName', 'asc');
+    ds.addFilter('firstName', 'firstName', 'Ann');
+    ds.update();
+
+    expect(ds.grandTotals).toBeUndefined();
+  });
+
   it('should invalidate a pending request after mutating an array filter in place', async () => {
     const previous = Promise.withResolvers<FetchListDataSourceCallbackResult<Person>>();
     const current = Promise.withResolvers<FetchListDataSourceCallbackResult<Person>>();

@@ -131,6 +131,32 @@ export const GroupNotes: Story = {
   }
 };
 
+export const ArrowNavigation: Story = {
+  loaders: [async () => ({ students: (await getStudents()).students })],
+  render: (_, { loaded: { students } }) => {
+    const dataSource = new ArrayListDataSource(students as Student[], {
+      groupBy: 'school.id',
+      groupLabelPath: 'school.name',
+      sortBy: 'fullName'
+    });
+
+    return html`
+      <p>
+        Tab into the grid and use the arrow keys to move between headers, group headings and student
+        cells. Press Enter or Space on a group toggle to collapse or expand the group. Tab and
+        Shift+Tab leave the grid.
+      </p>
+      <p><button type="button">Before the grid</button></p>
+      <sl-grid aria-label="Students grouped by school" arrow-navigation .dataSource=${dataSource}>
+        <sl-grid-column header="Student" path="fullName" width="240"></sl-grid-column>
+        <sl-grid-column header="Email" path="email" width="280"></sl-grid-column>
+        <sl-grid-column header="School" path="school.name" width="240"></sl-grid-column>
+      </sl-grid>
+      <p><button type="button">After the grid</button></p>
+    `;
+  }
+};
+
 export const Collapsed: Story = {
   loaders: [
     async () => {

@@ -13,13 +13,14 @@ import '@sl-design-system/popover/register.js';
 import '@sl-design-system/select/register.js';
 import '@sl-design-system/text-area/register.js';
 import '@sl-design-system/text-field/register.js';
+import '@sl-design-system/time-field/register.js';
 import { type Meta, type StoryObj } from '@storybook/web-components-vite';
 import { type TemplateResult, html, nothing } from 'lit';
 import { userEvent, within } from 'storybook/test';
 import { type Dialog } from './dialog.js';
 import './register.js';
 
-type Props = Pick<Dialog, 'closeButton' | 'disableBodyAnimation' | 'disableCancel'> & {
+type Props = Pick<Dialog, 'closeButton' | 'disableCancel'> & {
   body?(): string | TemplateResult;
   footerButtons?(props: Props): TemplateResult;
   headerButtons?(props: Props): TemplateResult;
@@ -37,7 +38,6 @@ export default {
   title: 'Overlay/Dialog',
   args: {
     closeButton: false,
-    disableBodyAnimation: false,
     disableCancel: false,
     title: 'Title'
   },
@@ -45,7 +45,6 @@ export default {
     const {
       body,
       closeButton,
-      disableBodyAnimation,
       disableCancel,
       footerButtons,
       headerButtons,
@@ -73,10 +72,7 @@ export default {
           : nothing
       }
       <sl-button @click=${onClick}>Show Dialog</sl-button>
-      <sl-dialog
-        ?close-button=${closeButton}
-        ?disable-body-animation=${disableBodyAnimation}
-        ?disable-cancel=${disableCancel}>
+      <sl-dialog ?close-button=${closeButton} ?disable-cancel=${disableCancel}>
         <h1 slot="title">${title}</h1>
         ${subtitle ? html`<span slot="subtitle">${subtitle}</span>` : nothing} ${body?.()}
         ${headerButtons ? headerButtons(args) : nothing}
@@ -197,17 +193,7 @@ export const Mobile: Story = {
   args: {
     ...Basic.args,
     body: () =>
-      'The dialog behaves differently on mobile. It will animate in from the bottom of the screen. The contents behind the dialog will scale down to give the appearance if the dialog being on top.'
-  }
-};
-
-export const MobileWithoutBodyAnimation: Story = {
-  ...Mobile,
-  args: {
-    ...Mobile.args,
-    disableBodyAnimation: true,
-    body: () =>
-      'The dialog animates in from the bottom of the screen while the contents behind it remain unchanged. Use disable-body-animation in hybrid mobile apps to avoid scaling the web UI independently of the native UI.'
+      'The dialog behaves differently on mobile. It will animate in from the bottom of the screen, and the primary actions move to the header.'
   }
 };
 
@@ -255,6 +241,100 @@ export const MobileScrolling: Story = {
     `,
     title: 'Edit account'
   }
+};
+
+/**
+ * A task dialog, where labels change with the viewport. On mobile the primary actions move to the
+ * header, so Cancel becomes an ✕ icon and "Report absence" is shortened to "Report".
+ *
+ * Each button contains every label it can show, and a media query hides the ones that do not apply
+ * with `display: none`. That also removes them from the accessibility tree, so a screen reader only
+ * reads the visible label. The button ignores hidden content, so on mobile Cancel is drawn as an
+ * icon-only button; its `aria-label` is the same as its text label, so the icon has a name.
+ */
+export const ResponsiveLabels: Story = {
+  args: {
+    body: () => html`
+      <style>
+        /* Only hide labels: showing them again with \`display: revert\` would undo the icon's own display */
+        @media (width > 600px) {
+          .label-icon,
+          .label-short {
+            display: none;
+          }
+        }
+
+        @media (width <= 600px) {
+          .label-text,
+          .label-long {
+            display: none;
+          }
+        }
+
+        .report-absence-dates {
+          display: grid;
+          gap: var(--sl-size-200);
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+
+          sl-date-field,
+          sl-time-field {
+            inline-size: 100%;
+          }
+        }
+      </style>
+      <sl-form>
+        <sl-form-field label="Reason">
+          <sl-select autofocus name="reason" value="sick">
+            <sl-option value="sick">Sick</sl-option>
+            <sl-option value="doctor">Doctor's appointment</sl-option>
+            <sl-option value="leave">Leave</sl-option>
+          </sl-select>
+        </sl-form-field>
+
+        <div class="report-absence-dates">
+          <sl-form-field label="Start date">
+            <sl-date-field name="startDate" value="2025-12-12"></sl-date-field>
+          </sl-form-field>
+          <sl-form-field label="Start time">
+            <sl-time-field name="startTime" placeholder="HH:MM"></sl-time-field>
+          </sl-form-field>
+          <sl-form-field label="End date">
+            <sl-date-field name="endDate" value="2025-12-12"></sl-date-field>
+          </sl-form-field>
+          <sl-form-field label="End time">
+            <sl-time-field name="endTime" placeholder="HH:MM"></sl-time-field>
+          </sl-form-field>
+        </div>
+
+        <sl-form-field
+          hint="Do not share privacy-sensitive information here. This note is visible to parents and students."
+          label="Note">
+          <sl-text-area name="note"></sl-text-area>
+        </sl-form-field>
+
+        <sl-form-field hint="Only visible to staff." label="Internal note">
+          <sl-text-area name="internalNote"></sl-text-area>
+        </sl-form-field>
+      </sl-form>
+    `,
+    maxWidth: '560px',
+    primaryActions: () => html`
+      <sl-button aria-label="Cancel" slot="primary-actions" sl-dialog-close>
+        <span class="label-text">Cancel</span>
+        <sl-icon class="label-icon" name="xmark"></sl-icon>
+      </sl-button>
+      <sl-button slot="primary-actions" variant="primary" sl-dialog-close>
+        <span class="label-long">Report absence</span>
+        <span class="label-short">Report</span>
+      </sl-button>
+    `,
+    title: 'Report absence for Cecilia'
+  }
+};
+
+export const ResponsiveLabelsMobile: Story = {
+  ...ResponsiveLabels,
+  globals: Mobile.globals
 };
 
 export const DialogWithOverlayComponents: Story = {

@@ -10,7 +10,6 @@ import { Icon } from '@sl-design-system/icon';
 import {
   type EventEmitter,
   EventsController,
-  type MediaChangeEvent,
   MediaController,
   event
 } from '@sl-design-system/shared';
@@ -77,14 +76,14 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
     keydown: this.#onKeydown
   });
 
-  /** Abort controller for the leave animation listener. */
-  #leaveAnimationAbort?: AbortController;
-
   /** Responsive behavior utility. */
-  #media = new MediaController(this, { onChange: event => this.#onMediaChange(event) });
+  #media = new MediaController(this);
 
   /** Observe size changes to the dialog. */
   #observer = new ResizeObserver(() => this.#onScroll());
+
+  /** Stops following the visual viewport when the dialog closes. */
+  #visualViewportAbort?: AbortController;
 
   /** @internal */
   @query('[part="body"]') body?: HTMLElement;
@@ -116,10 +115,8 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
   @property({ attribute: 'dialog-role' }) dialogRole: 'dialog' | 'alertdialog' = 'dialog';
 
   /**
-   * Disables the body scale and translate animation on mobile. The dialog itself still animates and
-   * scrolling remains disabled while it is open.
-   *
-   * @default false
+   * @deprecated The body no longer animates when the dialog opens, so this has no effect. It will be
+   *   removed in the next major version.
    */
   @property({ type: Boolean, attribute: 'disable-body-animation' }) disableBodyAnimation = false;
 
@@ -140,11 +137,10 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
 
   override disconnectedCallback(): void {
     this.#observer.disconnect();
-    this.#leaveAnimationAbort?.abort();
+    this.#visualViewportAbort?.abort();
 
     if (this.dialog?.open) {
-      // Remove dialog classes and restore scrolling only when this dialog is currently open
-      document.documentElement.classList.remove('sl-dialog-enter', 'sl-dialog-leave');
+      // Restore scrolling only when this dialog is currently open
       document.documentElement.style.overflow = '';
     }
 
@@ -153,16 +149,6 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
 
   override updated(changes: PropertyValues<this>): void {
     super.updated(changes);
-
-    if (
-      changes.has('disableBodyAnimation') &&
-      this.dialog?.open &&
-      !this.dialog.classList.contains('closing')
-    ) {
-      this.#leaveAnimationAbort?.abort();
-      document.documentElement.classList.remove('sl-dialog-leave');
-      document.documentElement.classList.toggle('sl-dialog-enter', !this.disableBodyAnimation);
-    }
 
     this.#updatePrimaryButtons();
   }
@@ -309,7 +295,10 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
       return;
     }
 
-    this.#updateDocumentElement(true);
+    // Disable scrolling while the dialog is open
+    document.documentElement.style.overflow = 'hidden';
+
+    this.#followVisualViewport();
 
     // Observe size changes to the dialog and body
     this.#observer.observe(this.dialog!);
@@ -342,14 +331,12 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
     }
 
     this.#observer.disconnect();
-    this.#updateDocumentElement(false);
 
     if (CSS.supports('overlay', 'auto')) {
       this.dialog.close(returnValue);
     } else {
       // Without overlay support (Safari/Firefox), trigger the exit transition
       // while the dialog is still in the top layer.
-      // Start the body animation at the same time so both run in parallel.
 
       this.dialog.classList.add('closing');
 
@@ -420,13 +407,10 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
   }
 
   async #onClose(): Promise<void> {
-    // Only needed if the dialog was closed externally (e.g. via dialog.close() directly)
-    if (document.documentElement.classList.contains('sl-dialog-enter')) {
-      this.#updateDocumentElement(false);
-    }
-
     // Re-enable scrolling now that the dialog is actually closed
     document.documentElement.style.overflow = '';
+
+    this.#visualViewportAbort?.abort();
 
     this.inert = true;
 
@@ -449,24 +433,6 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
     this.close();
   }
 
-  #onMediaChange = ({ previous, current }: MediaChangeEvent): void => {
-    if (!this.dialog?.open || this.disableBodyAnimation) {
-      return;
-    }
-
-    if (previous === 'mobile') {
-      // Leaving mobile while dialog is open
-      document.documentElement.classList.remove('sl-dialog-enter');
-      document.documentElement.classList.add('sl-dialog-leave');
-
-      this.#listenForLeaveAnimationEnd();
-    } else if (current === 'mobile') {
-      // Entering mobile while dialog is open
-      document.documentElement.classList.remove('sl-dialog-leave');
-      document.documentElement.classList.add('sl-dialog-enter');
-    }
-  };
-
   #onKeydown(event: KeyboardEvent): void {
     if (event.key === 'Escape') {
       event.preventDefault();
@@ -480,6 +446,53 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
     }
   }
 
+  /**
+   * On iOS the on-screen keyboard does not make the page smaller: it covers the bottom of the page,
+   * and iOS scrolls the view up to show the focused field. That takes the dialog header off screen.
+   * Following the visual viewport keeps the dialog within the part of the page you can see, so its
+   * body scrolls beneath the header instead.
+   */
+  #followVisualViewport(): void {
+    const viewport = window.visualViewport;
+
+    if (!viewport) {
+      return;
+    }
+
+    this.#visualViewportAbort?.abort();
+    this.#visualViewportAbort = new AbortController();
+
+    const { signal } = this.#visualViewportAbort;
+
+    viewport.addEventListener('resize', this.#onVisualViewportChange, { signal });
+    viewport.addEventListener('scroll', this.#onVisualViewportChange, { signal });
+
+    this.#onVisualViewportChange();
+  }
+
+  #onVisualViewportChange = (): void => {
+    const viewport = window.visualViewport,
+      style = this.dialog?.style;
+
+    if (!viewport || !style) {
+      return;
+    }
+
+    // Follow the keyboard, not pinch zoom
+    if (viewport.scale !== 1) {
+      style.removeProperty('--_visual-viewport-block-end');
+      style.removeProperty('--_visual-viewport-block-start');
+
+      return;
+    }
+
+    const { clientHeight } = document.documentElement,
+      blockEnd = Math.max(0, clientHeight - viewport.offsetTop - viewport.height);
+
+    style.setProperty('--_visual-viewport-block-end', `${blockEnd}px`);
+    style.setProperty('--_visual-viewport-block-start', `${viewport.offsetTop}px`);
+  };
+
   #onScroll(): void {
     const { clientHeight, scrollTop, scrollHeight } = this.body!;
 
@@ -492,56 +505,6 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
       ?.toggleAttribute('sticky', scrollTop + clientHeight < scrollHeight);
   }
 
-  #listenForLeaveAnimationEnd(): void {
-    this.#leaveAnimationAbort?.abort();
-
-    // The leave animation only plays when prefers-reduced-motion is not set;
-    // if reduced motion is preferred, remove the class immediately.
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      document.documentElement.classList.remove('sl-dialog-leave');
-      return;
-    }
-
-    const controller = new AbortController();
-
-    this.#leaveAnimationAbort = controller;
-
-    const onLeaveAnimation = (event: AnimationEvent): void => {
-      if (event.animationName === 'sl-dialog-leave') {
-        document.documentElement.classList.remove('sl-dialog-leave');
-        controller.abort();
-      }
-    };
-
-    document.body.addEventListener('animationend', onLeaveAnimation, { signal: controller.signal });
-    document.body.addEventListener('animationcancel', onLeaveAnimation, {
-      signal: controller.signal
-    });
-  }
-
-  #updateDocumentElement(opening?: boolean): void {
-    if (opening) {
-      // Add class to `<html>` for styling purposes
-      document.documentElement.classList.remove('sl-dialog-leave');
-      document.documentElement.classList.toggle('sl-dialog-enter', !this.disableBodyAnimation);
-
-      // Disable scrolling while the dialog is open
-      document.documentElement.style.overflow = 'hidden';
-    } else {
-      const wasAnimated = document.documentElement.classList.contains('sl-dialog-enter');
-
-      // Remove dialog classes
-      document.documentElement.classList.remove('sl-dialog-enter', 'sl-dialog-leave');
-
-      // Only play the leave animation on mobile, where the body was scaled
-      if (wasAnimated && this.#media.mobile && !this.disableBodyAnimation) {
-        document.documentElement.classList.add('sl-dialog-leave');
-
-        this.#listenForLeaveAnimationEnd();
-      }
-    }
-  }
-
   #updatePrimaryButtons(): void {
     const buttons =
       this.renderRoot
@@ -551,8 +514,10 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
         }) ?? [];
 
     if (buttons.length > 1) {
-      buttons.at(0)?.setAttribute('fill', this.#media.mobile ? 'link' : 'outline');
-      buttons.at(-1)?.setAttribute('fill', this.#media.mobile ? 'link' : 'solid');
+      // On mobile, the first button dismisses from the leading edge of the header and the last
+      // button commits from the trailing edge, as a filled button.
+      buttons.at(0)?.setAttribute('fill', this.#media.mobile ? 'ghost' : 'outline');
+      buttons.at(-1)?.setAttribute('fill', 'solid');
     } else {
       buttons.at(0)?.setAttribute('fill', this.#media.mobile ? 'link' : 'solid');
     }

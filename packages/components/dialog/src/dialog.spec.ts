@@ -1,6 +1,7 @@
 import { type Announcer, announce } from '@sl-design-system/announcer';
 import { type Button } from '@sl-design-system/button';
 import '@sl-design-system/button/register.js';
+import '@sl-design-system/icon/register.js';
 import { getForwardedAccessibleName } from '@sl-design-system/shared/helpers/forward-aria.js';
 import { fixture, oneEvent } from '@sl-design-system/vitest-browser-lit';
 import { type LitElement, type TemplateResult, html } from 'lit';
@@ -27,10 +28,6 @@ describe('sl-dialog', () => {
 
     it('should be inert', () => {
       expect(el.inert).to.be.true;
-    });
-
-    it('should enable body animation by default', () => {
-      expect(el.disableBodyAnimation).to.be.false;
     });
 
     it('should have a closed dialog', () => {
@@ -555,147 +552,262 @@ describe('sl-dialog', () => {
       }
     });
 
-    it('should add sl-dialog-enter when opening the dialog', () => {
+    it('should lock scrolling without animating the body when opening the dialog', async () => {
       el.showModal();
+      await new Promise(resolve => setTimeout(resolve, 50));
 
-      expect(document.documentElement).to.have.class('sl-dialog-enter');
+      expect(dialog.matches(':modal')).to.be.true;
+      expect(el.inert).to.be.false;
+      expect(document.documentElement.style.overflow).to.equal('hidden');
+      expect(document.documentElement).not.to.have.class('sl-dialog-enter');
     });
 
-    it('should remove sl-dialog-enter when closing the dialog', async () => {
+    it('should restore scrolling when closing the dialog', async () => {
       el.showModal();
-      await new Promise(resolve => setTimeout(resolve));
 
+      const closed = oneEvent(el, 'sl-close');
       el.close();
-      await new Promise(resolve => setTimeout(resolve, 200));
+      await closed;
 
-      expect(document.documentElement).not.to.have.class('sl-dialog-enter');
-      expect(document.documentElement).not.to.have.class('sl-dialog-leave');
+      expect(dialog.open).to.be.false;
+      expect(el.inert).to.be.true;
+      expect(document.documentElement.style.overflow).to.equal('');
     });
 
-    it('should remove sl-dialog-enter when resizing to desktop while open', async () => {
-      el.showModal();
+    it('should restore scrolling after the fallback close transition', async () => {
+      // Cast to the two-argument overload of `CSS.supports`
+      const supports = stub(CSS, 'supports').callThrough() as SinonStub<[string, string?], boolean>;
+      supports.withArgs('overlay', 'auto').returns(false);
 
-      expect(document.documentElement).to.have.class('sl-dialog-enter');
-
-      await page.viewport(1024, 768);
-      await new Promise(resolve => setTimeout(resolve, 200));
-
-      expect(document.documentElement).not.to.have.class('sl-dialog-enter');
-      expect(document.documentElement).not.to.have.class('sl-dialog-leave');
-    });
-
-    it('should not toggle classes when resizing while dialog is closed', async () => {
-      await page.viewport(1024, 768);
-      await new Promise(resolve => setTimeout(resolve, 200));
-
-      expect(document.documentElement).not.to.have.class('sl-dialog-enter');
-      expect(document.documentElement).not.to.have.class('sl-dialog-leave');
-    });
-
-    describe('with body animation disabled', () => {
-      beforeEach(async () => {
-        el.setAttribute('disable-body-animation', '');
-        await el.updateComplete;
-      });
-
-      it('should open a modal and lock scrolling without animating the body', () => {
-        el.showModal();
-
-        expect(el.disableBodyAnimation).to.be.true;
-        expect(dialog.matches(':modal')).to.be.true;
-        expect(el.inert).to.be.false;
-        expect(document.documentElement.style.overflow).to.equal('hidden');
-        expect(document.documentElement).not.to.have.class('sl-dialog-enter');
-        expect(document.documentElement).not.to.have.class('sl-dialog-leave');
-      });
-
-      it('should close and restore scrolling without a body leave animation', async () => {
+      try {
         el.showModal();
 
         const closed = oneEvent(el, 'sl-close');
         el.close();
 
-        expect(document.documentElement).not.to.have.class('sl-dialog-leave');
+        expect(dialog.open).to.be.true;
+        expect(dialog).to.have.class('closing');
+
         await closed;
 
         expect(dialog.open).to.be.false;
-        expect(el.inert).to.be.true;
         expect(document.documentElement.style.overflow).to.equal('');
-        expect(document.documentElement).not.to.have.class('sl-dialog-enter');
-      });
+      } finally {
+        supports.restore();
+      }
+    });
 
-      it('should keep body animation disabled across viewport changes', async () => {
+    it('should keep scrolling locked across viewport changes while open', async () => {
+      el.showModal();
+
+      await page.viewport(1024, 768);
+      await el.updateComplete;
+
+      expect(document.documentElement.style.overflow).to.equal('hidden');
+
+      await page.viewport(393, 852);
+      await el.updateComplete;
+
+      expect(document.documentElement.style.overflow).to.equal('hidden');
+    });
+
+    it('should fit above a bottom inset set from outside, such as for the keyboard in a native app', async () => {
+      const style = document.createElement('style');
+      style.textContent = 'sl-dialog::part(dialog) { inset-block-end: 300px; }';
+      document.head.append(style);
+
+      try {
+        el.innerHTML = '<h1 slot="title">Dialog title</h1><div style="block-size: 2000px"></div>';
+        await el.updateComplete;
+
         el.showModal();
 
-        await page.viewport(1024, 768);
-        await el.updateComplete;
+        const { clientHeight } = document.documentElement,
+          { bottom, top } = dialog.getBoundingClientRect();
 
-        expect(document.documentElement).not.to.have.class('sl-dialog-enter');
-        expect(document.documentElement).not.to.have.class('sl-dialog-leave');
+        expect(bottom).to.equal(clientHeight - 300);
+        expect(top).to.equal(32);
+      } finally {
+        style.remove();
+      }
+    });
 
-        await page.viewport(393, 852);
-        await el.updateComplete;
+    describe('with the on-screen keyboard open', () => {
+      let viewport: EventTarget & { height: number; offsetTop: number; scale: number };
 
-        expect(document.documentElement).not.to.have.class('sl-dialog-enter');
-        expect(document.documentElement).not.to.have.class('sl-dialog-leave');
-        expect(document.documentElement.style.overflow).to.equal('hidden');
+      beforeEach(() => {
+        // The keyboard is 300px high, and iOS scrolled the view up by 200px to show the focused field,
+        // so the keyboard covers the bottom 100px of the page
+        viewport = Object.assign(new EventTarget(), {
+          height: document.documentElement.clientHeight - 300,
+          offsetTop: 200,
+          scale: 1
+        });
+
+        Object.defineProperty(window, 'visualViewport', { configurable: true, value: viewport });
       });
 
-      it('should support toggling body animation while open', async () => {
+      afterEach(() => {
+        // Remove the own property, so the real visualViewport is used again
+        delete (window as { visualViewport?: unknown }).visualViewport;
+      });
+
+      it('should keep the dialog within the visible part of the page', () => {
         el.showModal();
 
-        el.disableBodyAnimation = false;
-        await el.updateComplete;
+        const { bottom, top } = dialog.getBoundingClientRect();
 
-        expect(document.documentElement).to.have.class('sl-dialog-enter');
-
-        el.disableBodyAnimation = true;
-        await el.updateComplete;
-
-        expect(document.documentElement).not.to.have.class('sl-dialog-enter');
-        expect(document.documentElement).not.to.have.class('sl-dialog-leave');
-        expect(document.documentElement.style.overflow).to.equal('hidden');
+        expect(bottom).to.equal(viewport.offsetTop + viewport.height);
+        expect(top).to.be.at.least(viewport.offsetTop);
       });
 
-      it('should ignore pending body animation updates during fallback closing', async () => {
-        // Cast to the two-argument overload of `CSS.supports`
-        const supports = stub(CSS, 'supports').callThrough() as SinonStub<
-          [string, string?],
-          boolean
-        >;
-        supports.withArgs('overlay', 'auto').returns(false);
+      it('should limit the height of the dialog to the visible part of the page', async () => {
+        el.innerHTML = '<h1 slot="title">Dialog title</h1><div style="block-size: 2000px"></div>';
+        await el.updateComplete;
 
-        try {
-          el.showModal();
-
-          const closed = oneEvent(el, 'sl-close');
-          el.disableBodyAnimation = false;
-          el.close();
-          await el.updateComplete;
-
-          expect(dialog.open).to.be.true;
-          expect(dialog).to.have.class('closing');
-          expect(document.documentElement).not.to.have.class('sl-dialog-enter');
-          expect(document.documentElement).not.to.have.class('sl-dialog-leave');
-
-          await closed;
-
-          expect(dialog.open).to.be.false;
-          expect(document.documentElement.style.overflow).to.equal('');
-          expect(document.documentElement).not.to.have.class('sl-dialog-enter');
-          expect(document.documentElement).not.to.have.class('sl-dialog-leave');
-        } finally {
-          supports.restore();
-        }
-      });
-
-      it('should restore scrolling when an open dialog is disconnected', () => {
         el.showModal();
-        el.remove();
 
-        expect(document.documentElement.style.overflow).to.equal('');
-        expect(document.documentElement).not.to.have.class('sl-dialog-enter');
-        expect(document.documentElement).not.to.have.class('sl-dialog-leave');
+        const { height, top } = dialog.getBoundingClientRect();
+
+        expect(height).to.equal(viewport.height - 32);
+        expect(top).to.equal(viewport.offsetTop + 32);
+      });
+
+      it('should follow the visual viewport when the keyboard closes', () => {
+        el.showModal();
+
+        viewport.height = document.documentElement.clientHeight;
+        viewport.offsetTop = 0;
+        viewport.dispatchEvent(new Event('resize'));
+
+        expect(dialog.getBoundingClientRect().bottom).to.equal(
+          document.documentElement.clientHeight
+        );
+      });
+
+      it('should ignore pinch zoom', () => {
+        viewport.scale = 2;
+
+        el.showModal();
+
+        expect(dialog.getBoundingClientRect().bottom).to.equal(
+          document.documentElement.clientHeight
+        );
+      });
+
+      it('should stop following the visual viewport when closed', async () => {
+        el.showModal();
+
+        const closed = oneEvent(el, 'sl-close');
+        el.close();
+        await closed;
+
+        expect(dialog.style.getPropertyValue('--_visual-viewport-block-end')).to.equal('100px');
+
+        viewport.offsetTop = 0;
+        viewport.dispatchEvent(new Event('resize'));
+
+        expect(dialog.style.getPropertyValue('--_visual-viewport-block-end')).to.equal('100px');
+      });
+    });
+
+    it('should restore scrolling when an open dialog is disconnected', () => {
+      el.showModal();
+      el.remove();
+
+      expect(document.documentElement.style.overflow).to.equal('');
+    });
+
+    describe('with primary actions', () => {
+      beforeEach(async () => {
+        el = await fixture(html`
+          <sl-dialog>
+            <h1 slot="title">Dialog title</h1>
+            <p>The dialog content</p>
+            <sl-button slot="primary-actions">Cancel</sl-button>
+            <sl-button slot="primary-actions" variant="primary">Save</sl-button>
+          </sl-dialog>
+        `);
+
+        dialog = el.renderRoot.querySelector('dialog')!;
+      });
+
+      it('should show the first primary action as a ghost button', () => {
+        const button = el.querySelector('sl-button');
+
+        expect(button).to.have.attribute('fill', 'ghost');
+      });
+
+      it('should show the last primary action as a solid button', () => {
+        const button = el.querySelector('sl-button:last-of-type');
+
+        expect(button).to.have.attribute('fill', 'solid');
+      });
+
+      it('should show the primary actions in the header', () => {
+        const slot = el.renderRoot.querySelector('[part="header"] slot[name="primary-actions"]');
+
+        expect(slot).to.exist;
+      });
+
+      it('should align the content of the first primary action with the body', async () => {
+        el.showModal();
+        await new Promise(resolve => setTimeout(resolve, 250));
+
+        const range = document.createRange();
+        range.selectNodeContents(el.querySelector('sl-button')!);
+
+        const body = el.renderRoot.querySelector<HTMLElement>('[part="body"]')!,
+          bodyStart =
+            body.getBoundingClientRect().left + parseFloat(getComputedStyle(body).paddingLeft);
+
+        expect(range.getBoundingClientRect().left).to.be.closeTo(bodyStart, 0.5);
+      });
+
+      it('should align an icon-only first primary action with the body', async () => {
+        el.querySelector('sl-button')!.innerHTML = '<sl-icon name="xmark"></sl-icon>';
+
+        el.showModal();
+        await new Promise(resolve => setTimeout(resolve, 250));
+
+        const icon = el.querySelector('sl-icon')!,
+          body = el.renderRoot.querySelector<HTMLElement>('[part="body"]')!,
+          bodyStart =
+            body.getBoundingClientRect().left + parseFloat(getComputedStyle(body).paddingLeft);
+
+        expect(el.querySelector('sl-button')!.matches(':state(icon-only)')).to.be.true;
+        expect(icon.getBoundingClientRect().left).to.be.closeTo(bodyStart, 0.5);
+      });
+
+      it('should keep the last primary action within the header padding', async () => {
+        el.showModal();
+        await new Promise(resolve => setTimeout(resolve, 250));
+
+        const body = el.renderRoot.querySelector<HTMLElement>('[part="body"]')!,
+          bodyEnd =
+            body.getBoundingClientRect().right - parseFloat(getComputedStyle(body).paddingRight);
+
+        expect(
+          el.querySelector('sl-button:last-of-type')!.getBoundingClientRect().right
+        ).to.be.closeTo(bodyEnd, 0.5);
+      });
+
+      it('should place the title directly after the first primary action', async () => {
+        el.showModal();
+        await new Promise(resolve => setTimeout(resolve, 250));
+
+        const [cancel, save] = Array.from(el.querySelectorAll('sl-button')),
+          title = el.querySelector('h1')!.getBoundingClientRect();
+
+        expect(getComputedStyle(el.querySelector('h1')!).textAlign).to.equal('start');
+        expect(title.left).to.be.closeTo(cancel.getBoundingClientRect().right + 4, 0.5);
+        expect(title.right).to.be.closeTo(save.getBoundingClientRect().left - 12, 0.5);
+      });
+
+      it('should show a border below the header', () => {
+        const header = el.renderRoot.querySelector('[part="header"]')!;
+
+        expect(getComputedStyle(header).borderBlockEndWidth).not.to.equal('0px');
       });
     });
   });
@@ -722,27 +834,6 @@ describe('sl-dialog', () => {
       }
     });
 
-    it('should not add sl-dialog-leave when closing the dialog', async () => {
-      el.showModal();
-      await new Promise(resolve => setTimeout(resolve));
-
-      el.close();
-      await new Promise(resolve => setTimeout(resolve, 200));
-
-      expect(document.documentElement).not.to.have.class('sl-dialog-enter');
-      expect(document.documentElement).not.to.have.class('sl-dialog-leave');
-    });
-
-    it('should add sl-dialog-enter when resizing to mobile while open', async () => {
-      el.showModal();
-
-      await page.viewport(393, 852);
-      await new Promise(resolve => setTimeout(resolve, 50));
-
-      expect(document.documentElement).to.have.class('sl-dialog-enter');
-      expect(document.documentElement).not.to.have.class('sl-dialog-leave');
-    });
-
     it('should maintain overflow hidden during viewport transitions while open', async () => {
       el.showModal();
 
@@ -752,6 +843,39 @@ describe('sl-dialog', () => {
       await new Promise(resolve => setTimeout(resolve, 50));
 
       expect(document.documentElement.style.overflow).to.equal('hidden');
+    });
+
+    describe('with primary actions', () => {
+      beforeEach(async () => {
+        el = await fixture(html`
+          <sl-dialog>
+            <h1 slot="title">Dialog title</h1>
+            <p>The dialog content</p>
+            <sl-button slot="primary-actions">Cancel</sl-button>
+            <sl-button slot="primary-actions" variant="primary">Save</sl-button>
+          </sl-dialog>
+        `);
+
+        dialog = el.renderRoot.querySelector('dialog')!;
+      });
+
+      it('should show the first primary action as an outline button', () => {
+        const button = el.querySelector('sl-button');
+
+        expect(button).to.have.attribute('fill', 'outline');
+      });
+
+      it('should show the last primary action as a solid button', () => {
+        const button = el.querySelector('sl-button:last-of-type');
+
+        expect(button).to.have.attribute('fill', 'solid');
+      });
+
+      it('should show the primary actions in the footer', () => {
+        const slot = el.renderRoot.querySelector('[part="footer"] slot[name="primary-actions"]');
+
+        expect(slot).to.exist;
+      });
     });
   });
 });

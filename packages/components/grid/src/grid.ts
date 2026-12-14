@@ -203,9 +203,6 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
   /** Prevent recursive scroll syncing between the header and body. */
   #scrollSyncing = false;
 
-  /** The group displayed while its row is above the sticky grid header. */
-  @state() private stickyGroup?: ListDataSourceGroupItem<T>;
-
   /** Animation frame scheduled to update the sticky group. */
   #stickyUpdateFrame?: number;
 
@@ -262,6 +259,9 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
 
   /** The current active row. */
   @property({ attribute: false }) activeRow?: T;
+
+  /** @internal The group displayed while its row is above the sticky grid header. */
+  @state() stickyGroup?: ListDataSourceGroupItem<T>;
 
   /** @internal Emits when the active row has changed. */
   @event({ name: 'sl-grid-active-row-change' }) activeRowChangeEvent!: EventEmitter<

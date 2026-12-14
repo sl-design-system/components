@@ -297,11 +297,11 @@ thead {
   border-start-start-radius: var(--sl-size-borderRadius-default);
   inset-block-start: 0;
   max-inline-size: var(--sl-grid-width);
-  overflow-x: hidden;
   /* We can't use clip because we scroll programmatically */
+  overflow-x: hidden;
   position: sticky;
-  z-index: 1;
   /* Ensure thead is above tbody and caption (because of DOM order) */
+  z-index: 1;
 
   tr + tr {
     th {

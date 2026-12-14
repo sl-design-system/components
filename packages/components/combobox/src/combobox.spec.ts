@@ -1127,6 +1127,50 @@ describe('sl-combobox', () => {
         expect(input).to.have.attribute('aria-activedescendant', options[1].id);
       });
     });
+
+    describe('disabled options', () => {
+      beforeEach(async () => {
+        el = await fixture(html`
+          <sl-combobox>
+            <sl-listbox>
+              <sl-option>Lorem</sl-option>
+              <sl-option disabled>Ipsum</sl-option>
+              <sl-option>Dolor</sl-option>
+            </sl-listbox>
+          </sl-combobox>
+        `);
+
+        input = el.querySelector<HTMLInputElement>('input[slot="input"]')!;
+      });
+
+      it('should navigate to a disabled option with the arrow keys', async () => {
+        input.focus();
+        await userEvent.keyboard('{ArrowDown}');
+        await userEvent.keyboard('{ArrowDown}');
+        await userEvent.keyboard('{ArrowDown}');
+        await el.updateComplete;
+
+        const disabledOption = el.querySelectorAll('sl-option')[1];
+
+        expect(disabledOption).to.have.attribute('current');
+        expect(disabledOption).to.have.attribute('aria-disabled', 'true');
+        expect(input).to.have.attribute('aria-activedescendant', disabledOption.id);
+      });
+
+      it('should not select a disabled option when pressing Enter', async () => {
+        input.focus();
+        await userEvent.keyboard('{ArrowDown}');
+        await userEvent.keyboard('{ArrowDown}');
+        await userEvent.keyboard('{ArrowDown}');
+        await userEvent.keyboard('{Enter}');
+        await el.updateComplete;
+
+        expect(el.value).to.be.undefined;
+        expect(input.value).to.equal('');
+        expect(el.querySelectorAll('sl-option')[1].selected).not.to.be.true;
+        expect(el.wrapper).to.match(':popover-open');
+      });
+    });
   });
 
   describe('multiple select', () => {
@@ -2568,7 +2612,7 @@ describe('sl-combobox', () => {
       expect(combobox.value).to.be.undefined;
     });
 
-    it('should skip options disabled via option-disabled-path during keyboard selection', async () => {
+    it('should not select options disabled via option-disabled-path during keyboard selection', async () => {
       const combobox = await fixture<Combobox>(html`
         <sl-combobox
           .options=${[
@@ -2584,6 +2628,13 @@ describe('sl-combobox', () => {
 
       input.focus();
       await userEvent.keyboard('{ArrowDown}');
+      await userEvent.keyboard('{ArrowDown}');
+      await userEvent.keyboard('{Enter}');
+      await combobox.updateComplete;
+
+      expect(combobox.value).to.be.undefined;
+      expect(input.value).to.equal('');
+
       await userEvent.keyboard('{ArrowDown}');
       await userEvent.keyboard('{Enter}');
       await combobox.updateComplete;

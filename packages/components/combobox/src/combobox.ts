@@ -768,7 +768,7 @@ export class Combobox<T = any, U = T> extends ObserveAttributesMixin(
         this.#addCustomOption(this.input.value);
       } else if (this.currentItem?.custom && this.currentItem?.option) {
         this.#removeCustomOption(this.currentItem);
-      } else if (this.currentItem) {
+      } else if (this.currentItem && !this.currentItem.disabled) {
         this.#toggleSelectedOption(this.currentItem);
         this.#updateFilteredOptions();
         this.#updateCreateCustomOption();
@@ -787,8 +787,9 @@ export class Combobox<T = any, U = T> extends ObserveAttributesMixin(
       event.preventDefault();
       event.stopPropagation();
 
-      // Limit navigation to the visible options
-      const items = this.items.filter(i => i.type === 'option' && i.visible && !i.disabled);
+      // Limit navigation to the visible options; disabled options stay reachable so assistive
+      // technology users can discover them, but they cannot be selected.
+      const items = this.items.filter(i => i.type === 'option' && i.visible);
 
       if (items.length === 0) {
         return;

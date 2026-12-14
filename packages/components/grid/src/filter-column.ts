@@ -178,7 +178,7 @@ export class GridFilterColumn<T = any> extends GridSortColumn<T> {
     if (this.renderer || item === FetchListDataSourcePlaceholder || !this.labelPath) {
       return super.getDisplayValue(item);
     } else {
-      return getValueByPath(item, this.labelPath);
+      return this.formatValue(getValueByPath(item, this.labelPath));
     }
   }
 }

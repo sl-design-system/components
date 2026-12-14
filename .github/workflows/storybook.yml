@@ -56,7 +56,7 @@ jobs:
         id: branch
         run: |
           if [ "${{ github.event_name }}" == "pull_request" ]; then
-            echo "name=storybook-${{ github.event.pull_request.number }}" >> "$GITHUB_OUTPUT"
+            echo "name=${{ github.event.pull_request.number }}" >> "$GITHUB_OUTPUT"
           else
             echo "name=main" >> "$GITHUB_OUTPUT"
           fi
@@ -65,12 +65,12 @@ jobs:
         if: github.event_name == 'pull_request'
         run: |
           if aws amplify get-branch \
-            --app-id "${{ secrets.AWS_AMPLIFY_APP_ID }}" \
+            --app-id "${{ secrets.AWS_AMPLIFY_APP_ID_STORYBOOK }}" \
             --branch-name "${{ steps.branch.outputs.name }}" >/dev/null 2>&1; then
             echo "Amplify branch '${{ steps.branch.outputs.name }}' already exists."
           else
             aws amplify create-branch \
-              --app-id "${{ secrets.AWS_AMPLIFY_APP_ID }}" \
+              --app-id "${{ secrets.AWS_AMPLIFY_APP_ID_STORYBOOK }}" \
               --branch-name "${{ steps.branch.outputs.name }}"
           fi
 
@@ -78,7 +78,7 @@ jobs:
         id: deploy
         run: |
           DEPLOYMENT=$(aws amplify create-deployment \
-            --app-id "${{ secrets.AWS_AMPLIFY_APP_ID }}" \
+            --app-id "${{ secrets.AWS_AMPLIFY_APP_ID_STORYBOOK }}" \
             --branch-name "${{ steps.branch.outputs.name }}" \
             --output json)
 
@@ -89,12 +89,12 @@ jobs:
           curl -sSf -T deployment.zip "$ZIP_URL"
 
           aws amplify start-deployment \
-            --app-id "${{ secrets.AWS_AMPLIFY_APP_ID }}" \
+            --app-id "${{ secrets.AWS_AMPLIFY_APP_ID_STORYBOOK }}" \
             --branch-name "${{ steps.branch.outputs.name }}" \
             --job-id "$JOB_ID"
 
           DEFAULT_DOMAIN=$(aws amplify get-app \
-            --app-id "${{ secrets.AWS_AMPLIFY_APP_ID }}" \
+            --app-id "${{ secrets.AWS_AMPLIFY_APP_ID_STORYBOOK }}" \
             --query 'app.defaultDomain' \
             --output text)
           echo "preview_url=https://${{ steps.branch.outputs.name }}.${DEFAULT_DOMAIN}" >> "$GITHUB_OUTPUT"

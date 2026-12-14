@@ -64,6 +64,37 @@ export const Basic: Story = {
   }
 };
 
+export const ArrowNavigation: Story = {
+  render: (_, { loaded: { students } }) => html`
+    <p>
+      Tab into the grid and use the arrow keys to move between cells and headers. Press Enter or
+      Space on an actions cell to access its controls. Press Escape to return to cell navigation.
+    </p>
+    <p><button type="button">Before the grid</button></p>
+    <sl-grid aria-label="Students" arrow-navigation .items=${students}>
+      <sl-grid-column header="Student number" path="studentNumber" width="140"></sl-grid-column>
+      <sl-grid-column header="Student" path="fullName" width="200"></sl-grid-column>
+      <sl-grid-column header="School" path="school.name" width="200"></sl-grid-column>
+      <sl-grid-column
+        header="Actions"
+        width="200"
+        .renderer=${({ fullName, email }: Student) => html`
+          <span data-grid-actions-label=${fullName}>
+            <sl-menu-button size="sm">
+              <span slot="button">Options</span>
+              <sl-menu-item>View student profile</sl-menu-item>
+              <sl-menu-item>View assignments</sl-menu-item>
+            </sl-menu-button>
+            <a href="mailto:${email}">Contact</a>
+          </span>
+        `}
+        .scopedElements=${{ 'sl-menu-button': MenuButtonComponent, 'sl-menu-item': MenuItem }}>
+      </sl-grid-column>
+    </sl-grid>
+    <p><button type="button">After the grid</button></p>
+  `
+};
+
 export const ColumnGroups: Story = {
   render: (_, { loaded: { students } }) => html`
     <p>

@@ -1,0 +1,8 @@
+{
+  "name": "@sl-design-system/scripts-website-a11y",
+  "license": "ISC",
+  "description": "Runs the website accessibility tests on changed pages",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module"
+}

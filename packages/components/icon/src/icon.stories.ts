@@ -144,7 +144,7 @@ export const SizeInheritance: Story = {
   render: ({ headingSize }) => {
     return html`
       <style>
-        sl-button::part(button) {
+        .large-font::part(button) {
           font-size: ${headingSize}px;
         }
       </style>
@@ -154,7 +154,9 @@ export const SizeInheritance: Story = {
         the current font-size.
       </p>
       <h1 style="font-size:${headingSize}px"><sl-icon name="info"> </sl-icon> Inheritance</h1>
-      <sl-button variant="primary"> <sl-icon name="info"></sl-icon> Agree </sl-button>
+      <sl-button class="large-font" variant="primary">
+        <sl-icon name="info"></sl-icon> Agree
+      </sl-button>
       <p>
         The icons above have no explicit size set, so they will default to the height of the
         <code>md</code> size icon. When the font-size (or zoom) is increased to the point where the

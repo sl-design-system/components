@@ -9,5 +9,6 @@
     "../../.storybook/preview.ts",
     "../../.storybook/themes.ts",
     "**/*.ts"
-  ]
+  ],
+  "exclude": ["**/dist"]
 }

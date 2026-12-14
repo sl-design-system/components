@@ -86,6 +86,56 @@ describe('sl-sort-column', () => {
     });
   });
 
+  describe('number type', () => {
+    let sorters: GridSorter[];
+
+    // The slot has `display: contents`, so measure the slotted label instead
+    const getLabelRect = (sorter: GridSorter): DOMRect => {
+      const range = document.createRange();
+      range.selectNodeContents(sorter);
+
+      return range.getBoundingClientRect();
+    };
+
+    beforeEach(async () => {
+      el = await fixture(html`
+        <sl-grid .items=${ITEMS}>
+          <sl-grid-sort-column path="firstName"></sl-grid-sort-column>
+          <sl-grid-sort-column path="age" type="number"></sl-grid-sort-column>
+        </sl-grid>
+      `);
+
+      await waitForGridToRenderData(el);
+
+      sorters = Array.from(el.renderRoot.querySelectorAll('sl-grid-sorter'));
+      await Promise.all(sorters.map(sorter => sorter.updateComplete));
+    });
+
+    it('should pass the alignment to the sorter', () => {
+      expect(sorters[0]).to.have.attribute('align', 'start');
+      expect(sorters[1]).to.have.attribute('align', 'end');
+    });
+
+    it('should place the label at the end and the button before it', () => {
+      const sorter = sorters[1],
+        label = getLabelRect(sorter),
+        button = sorter.renderRoot.querySelector('sl-button')!.getBoundingClientRect(),
+        paddingInlineEnd = parseFloat(getComputedStyle(sorter).paddingInlineEnd),
+        contentEnd = sorter.getBoundingClientRect().right - paddingInlineEnd;
+
+      expect(label.right).to.be.closeTo(contentEnd, 1);
+      expect(button.right).to.be.at.most(label.left);
+    });
+
+    it('should keep the button at the end for start-aligned columns', () => {
+      const sorter = sorters[0],
+        label = getLabelRect(sorter),
+        button = sorter.renderRoot.querySelector('sl-button')!.getBoundingClientRect();
+
+      expect(button.left).to.be.at.least(label.right);
+    });
+  });
+
   describe('sorted', () => {
     beforeEach(async () => {
       el = await fixture(html`

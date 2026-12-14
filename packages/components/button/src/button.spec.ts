@@ -176,65 +176,6 @@ describe('sl-button', () => {
       });
     });
 
-    describe('icon combined with a label that is hidden with CSS', () => {
-      let label: HTMLElement;
-
-      beforeEach(async () => {
-        el = await fixture(html`
-          <sl-button aria-label="Favorite">
-            <span>Favorite</span>
-            <sl-icon name="star"></sl-icon>
-          </sl-button>
-        `);
-
-        label = el.querySelector('span')!;
-
-        // Wait for the MutationObserver to detect the sl-icon and update the icon-only state.
-        await new Promise(resolve => setTimeout(resolve, 50));
-      });
-
-      it('should not have the icon-only state while the label is displayed', () => {
-        expect(el).not.to.match(':state(icon-only)');
-      });
-
-      it('should have the icon-only state when the label is not displayed', async () => {
-        label.style.display = 'none';
-
-        // Let the ResizeObserver detect the new size, which schedules the update that adds the state.
-        await new Promise(resolve => setTimeout(resolve, 50));
-        await el.updateComplete;
-
-        expect(el).to.match(':state(icon-only)');
-      });
-
-      it('should not have the icon-only state when the label is displayed again', async () => {
-        label.style.display = 'none';
-        await new Promise(resolve => setTimeout(resolve, 50));
-
-        label.style.display = '';
-        await new Promise(resolve => setTimeout(resolve, 50));
-        await el.updateComplete;
-
-        expect(el).not.to.match(':state(icon-only)');
-      });
-
-      it('should not have the icon-only state when the icon is not displayed', async () => {
-        el.querySelector('sl-icon')!.style.display = 'none';
-
-        await new Promise(resolve => setTimeout(resolve, 50));
-        await el.updateComplete;
-
-        expect(el).not.to.match(':state(icon-only)');
-      });
-
-      it('should keep the aria-label as the accessible name when it is icon-only', async () => {
-        label.style.display = 'none';
-        await new Promise(resolve => setTimeout(resolve, 50));
-
-        expect(getForwardedAccessibleName(el)).to.equal('Favorite');
-      });
-    });
-
     describe('icon combined with text', () => {
       beforeEach(async () => {
         el = await fixture(

@@ -186,62 +186,6 @@ export const Pill: Story = {
   }
 };
 
-export const ResponsiveLabel: Story = {
-  render: ({ fill, shape, size, variant }) => {
-    return html`
-      <style>
-        .responsive-label {
-          align-items: center;
-          border: 1px dashed var(--sl-color-border-plain);
-          box-sizing: border-box;
-          container-type: inline-size;
-          display: flex;
-          gap: 1rem;
-          inline-size: min(400px, 100%);
-          min-inline-size: 160px;
-          overflow: hidden;
-          padding: 1rem;
-          resize: horizontal;
-        }
-
-        /* Hiding the label with display: none also removes it from the accessibility tree */
-        @container (width <= 300px) {
-          .button-label {
-            display: none;
-          }
-        }
-
-        .state::after {
-          content: 'Not icon-only';
-        }
-
-        sl-button:state(icon-only) + .state::after {
-          content: 'Icon-only';
-        }
-      </style>
-      <p>
-        The button below has an icon and a label. When the box is 300px wide or less, a container
-        query hides the label with <code>display: none</code>. The button then becomes icon-only: it
-        gets the <code>icon-only</code> state and is styled as a square. Drag the bottom-right
-        corner of the box to resize it. The <code>aria-label</code> matches the label, so the button
-        keeps the same accessible name when its label is hidden.
-      </p>
-      <div class="responsive-label">
-        <sl-button
-          aria-label="Add student"
-          fill=${ifDefined(fill)}
-          shape=${ifDefined(shape)}
-          size=${ifDefined(size)}
-          variant=${ifDefined(variant)}>
-          <sl-icon name="far-plus"></sl-icon>
-          <span class="button-label">Add student</span>
-        </sl-button>
-        <span class="state"></span>
-      </div>
-    `;
-  }
-};
-
 export const All: Story = {
   render: () => {
     return html`

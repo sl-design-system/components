@@ -25,26 +25,6 @@ const display = {
   ]
 };
 
-// Add keyboard shortcuts for expand/collapse all
-document.addEventListener('keydown', event => {
-  // Don't trigger shortcuts when typing in input fields
-  const target = event.target as HTMLElement;
-  if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable) {
-    return;
-  }
-
-  // Ctrl/Cmd + Shift + E: Expand All
-  if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.code === 'KeyE') {
-    event.preventDefault();
-    (window as any).storybookExpandAll?.();
-  }
-  // Ctrl/Cmd + Shift + C: Collapse All
-  if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.code === 'KeyC') {
-    event.preventDefault();
-    (window as any).storybookCollapseAll?.();
-  }
-});
-
 const SubthemeTool = () => {
   const [globals, updateGlobals] = useGlobals(),
     // Extra data on the subtheme global type, set in preview.ts (not part of Storybook's GlobalTypes)
@@ -93,9 +73,23 @@ addons.register('sl/subtheme', () => {
   });
 });
 
+/**
+ * Storybook only checks `collapsedRoots.includes(rootId)`, so an array that matches every id starts
+ * all roots collapsed, including roots added later. Folders below the roots already start
+ * collapsed; the selected story's folders still open.
+ */
+class AllRoots extends Array<string> {
+  override includes(): boolean {
+    return true;
+  }
+}
+
 addons.setConfig({
   ui: {
     enableShortcuts: false
+  },
+  sidebar: {
+    collapsedRoots: new AllRoots()
   },
   theme,
   tagBadges: [

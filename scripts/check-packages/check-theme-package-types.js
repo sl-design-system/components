@@ -37,10 +37,13 @@ try {
       ),
       packedFiles = pack.files.map(({ path }) => path);
 
-    assert.ok(packedFiles.includes('index.js'), `${manifest.name}: index.js missing from tarball`);
     assert.ok(
-      packedFiles.includes('index.d.ts'),
-      `${manifest.name}: index.d.ts missing from tarball`
+      packedFiles.includes('dist/index.js'),
+      `${manifest.name}: dist/index.js missing from tarball`
+    );
+    assert.ok(
+      packedFiles.includes('dist/index.d.ts'),
+      `${manifest.name}: dist/index.d.ts missing from tarball`
     );
 
     const destination = join(temporary, 'node_modules', manifest.name);
@@ -53,7 +56,7 @@ try {
       destination
     ]);
 
-    themes.push([manifest.name, join(destination, 'index.d.ts')]);
+    themes.push([manifest.name, join(destination, 'dist/index.d.ts')]);
   }
 
   assert.ok(themes.length > 0, 'No theme packages found');
@@ -97,7 +100,7 @@ try {
     assert.equal(
       resolved?.resolvedFileName,
       declaration,
-      `${name}: TypeScript must resolve the packed index.d.ts`
+      `${name}: TypeScript must resolve the packed dist/index.d.ts`
     );
 
     const symbol = checker

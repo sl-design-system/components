@@ -9,7 +9,7 @@ import { TextField } from '@sl-design-system/text-field';
 import { type PropertyValues, type TemplateResult, html } from 'lit';
 import { property } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
-import { GridColumn } from './column.js';
+import { GridColumn, type GridColumnType } from './column.js';
 
 declare global {
   interface HTMLElementTagNameMap {
@@ -33,6 +33,11 @@ export class GridTextFieldColumn<T = any> extends GridColumn<T> {
     if (changes.has('placeholder')) {
       this.grid?.requestUpdate();
     }
+  }
+
+  /** @internal This column renders a text field, so `type` does not apply. */
+  override get computedType(): GridColumnType | undefined {
+    return undefined;
   }
 
   override renderData(item: ListDataSourceDataItem<T>): TemplateResult {

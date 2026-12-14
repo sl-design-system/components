@@ -6,7 +6,7 @@ import { type SlChangeEvent } from '@sl-design-system/shared/events.js';
 import { type TemplateResult, html, nothing } from 'lit';
 import { property } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
-import { GridColumn } from './column.js';
+import { GridColumn, type GridColumnType } from './column.js';
 
 declare global {
   interface HTMLElementTagNameMap {
@@ -22,6 +22,11 @@ export class GridSelectColumn<T = any> extends GridColumn<T> {
       'sl-option': Option,
       'sl-select': Select
     };
+  }
+
+  /** @internal This column renders a select, so `type` does not apply. */
+  override get computedType(): GridColumnType | undefined {
+    return undefined;
   }
 
   /** The options for the select. */

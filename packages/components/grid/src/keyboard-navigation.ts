@@ -4,6 +4,7 @@ import { type ListDataSourceItem, ListDataSourcePlaceholder } from '@sl-design-s
 import { type Select } from '@sl-design-system/select';
 import { type ForwardAriaMixinInterface } from '@sl-design-system/shared/mixins/forward-aria.js';
 import { type Grid } from './grid.js';
+import { type GridGroupHeader } from './group-header.js';
 
 declare global {
   interface ShadowRoot {
@@ -903,7 +904,7 @@ export class GridKeyboardNavigation {
     const context =
       cell.querySelector('[data-grid-actions-label]')?.getAttribute('data-grid-actions-label') ||
       // Group rows span all columns, so the group label describes them better than a header.
-      cell.querySelector('sl-grid-group-header')?.getAttribute('group-label');
+      cell.querySelector<GridGroupHeader>('sl-grid-group-header')?.groupLabel;
 
     if (context) {
       return context;

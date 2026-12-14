@@ -32,9 +32,13 @@ const addStudentGroupHeaderRenderer = (item: ListDataSourceGroupItem): TemplateR
       @click=${() => console.log(`Add student to ${item.label}`)}
       >Add student</sl-button
     >
-    <input type="text" aria-label=${`Group note for ${item.label}`} placeholder="Group note" />
   `;
 };
+
+const groupNoteHeaderRenderer = (item: ListDataSourceGroupItem): TemplateResult => html`
+  <span slot="group-heading">${item.label}</span>
+  <input type="text" aria-label=${`Group note for ${item.label}`} placeholder="Group note" />
+`;
 
 export default {
   title: 'Grid/Grouping',
@@ -84,15 +88,40 @@ export const StickyGroupHeaders: Story = {
       });
 
     return html`
-      <p>
-        Scroll vertically and horizontally to see the current group remain available. Add a note to
-        each group; notes stay with their group as you scroll.
-      </p>
+      <p>Scroll vertically and horizontally to see the current group remain available.</p>
       <div style="block-size: 320px; inline-size: 450px; overflow: auto">
         <sl-grid
           .dataSource=${dataSource}
           .groupHeaderRenderer=${addStudentGroupHeaderRenderer}
           .scopedElements=${{ 'sl-button': Button }}>
+          <sl-grid-selection-column sticky></sl-grid-selection-column>
+          <sl-grid-column header="Student" path="name" sticky width="200"></sl-grid-column>
+          <sl-grid-column header="Email" path="email" width="300"></sl-grid-column>
+        </sl-grid>
+      </div>
+    `;
+  }
+};
+
+export const GroupNotes: Story = {
+  render: () => {
+    const students = Array.from({ length: 120 }, (_, index) => ({
+        name: `Student ${index + 1}`,
+        email: `student${index + 1}@example.com`,
+        group: index < 60 ? 'Class A' : 'Class B'
+      })),
+      dataSource = new ArrayListDataSource(students, {
+        groupBy: 'group',
+        selects: 'multiple'
+      });
+
+    return html`
+      <p>
+        Add a note to each group, then scroll vertically and horizontally. Notes stay with their
+        group when headers become sticky or their original rows are virtualized.
+      </p>
+      <div style="block-size: 320px; inline-size: 450px; overflow: auto">
+        <sl-grid .dataSource=${dataSource} .groupHeaderRenderer=${groupNoteHeaderRenderer}>
           <sl-grid-selection-column sticky></sl-grid-selection-column>
           <sl-grid-column header="Student" path="name" sticky width="200"></sl-grid-column>
           <sl-grid-column header="Email" path="email" width="300"></sl-grid-column>

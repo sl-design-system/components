@@ -235,6 +235,77 @@ describe('sl-button', () => {
       });
     });
 
+    describe('icon that is hidden with CSS', () => {
+      beforeEach(async () => {
+        el = await fixture(html`
+          <sl-button aria-label="Favorite">
+            <sl-icon
+              name="star"
+              style="block-size: 16px; display: none; inline-size: 16px"></sl-icon>
+          </sl-button>
+        `);
+
+        await new Promise(resolve => setTimeout(resolve, 50));
+      });
+
+      it('should not have the icon-only state while the icon is not displayed', () => {
+        expect(el).not.to.match(':state(icon-only)');
+      });
+
+      it('should have the icon-only state when the icon is displayed', async () => {
+        // sl-icon is not registered here, so it needs a size to be like a real icon
+        el.querySelector('sl-icon')!.style.display = 'inline-block';
+
+        await new Promise(resolve => setTimeout(resolve, 50));
+        await el.updateComplete;
+
+        expect(el).to.match(':state(icon-only)');
+      });
+    });
+
+    describe('reinserted button with a label that is hidden with CSS', () => {
+      let label: HTMLElement;
+
+      beforeEach(async () => {
+        const container = await fixture<HTMLDivElement>(html`
+          <div>
+            <sl-button aria-label="Favorite">
+              <span>Favorite</span>
+              <sl-icon name="star"></sl-icon>
+            </sl-button>
+          </div>
+        `);
+
+        el = container.querySelector('sl-button')!;
+        label = el.querySelector('span')!;
+        await new Promise(resolve => setTimeout(resolve, 50));
+
+        el.remove();
+        container.appendChild(el);
+        await new Promise(resolve => setTimeout(resolve, 50));
+      });
+
+      it('should have the icon-only state when the label is not displayed', async () => {
+        label.style.display = 'none';
+
+        await new Promise(resolve => setTimeout(resolve, 50));
+        await el.updateComplete;
+
+        expect(el).to.match(':state(icon-only)');
+      });
+
+      it('should not have the icon-only state when the label is displayed again', async () => {
+        label.style.display = 'none';
+        await new Promise(resolve => setTimeout(resolve, 50));
+
+        label.style.display = '';
+        await new Promise(resolve => setTimeout(resolve, 50));
+        await el.updateComplete;
+
+        expect(el).not.to.match(':state(icon-only)');
+      });
+    });
+
     describe('icon combined with text', () => {
       beforeEach(async () => {
         el = await fixture(

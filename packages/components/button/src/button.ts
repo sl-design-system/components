@@ -177,6 +177,11 @@ export class Button extends ForwardAriaMixin(
     super.connectedCallback();
 
     this.#observer.observe(this, { characterData: true, childList: true, subtree: true });
+
+    // When an already rendered button is moved or reinserted, observe its slotted elements again
+    if (this.hasUpdated) {
+      requestAnimationFrame(() => this.#onUpdate());
+    }
   }
 
   override disconnectedCallback(): void {
@@ -264,7 +269,7 @@ export class Button extends ForwardAriaMixin(
     const assignedNodes = this.renderRoot.querySelector('slot')?.assignedNodes({ flatten: true }),
       elements = assignedNodes?.filter(node => node.nodeType === Node.ELEMENT_NODE) ?? [];
 
-    this.#observeElements(elements.length > 1 ? (elements as Element[]) : []);
+    this.#observeElements(elements as Element[]);
 
     // Ignore elements that are not displayed, such as a label that is hidden on mobile
     const filteredNodes = assignedNodes?.filter(node => {

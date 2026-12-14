@@ -1,4 +1,3 @@
-import { type Announcer } from '@sl-design-system/announcer';
 import { type Calendar } from '@sl-design-system/calendar';
 import '@sl-design-system/calendar/register.js';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
@@ -541,7 +540,7 @@ describe('sl-date-field', () => {
       expect(dialog).to.contain('sl-calendar');
     });
 
-    it('should announce the previous month and year inside the modal with a default calendar', async () => {
+    it('should announce the previous month and year with a default calendar', async () => {
       el = await fixture(html`
         <sl-date-field aria-label="Date" locale="en-US" month="2026-01-01"></sl-date-field>
       `);
@@ -549,25 +548,21 @@ describe('sl-date-field', () => {
       el.showPicker();
       await vi.waitFor(() => expect(el.dialog?.matches(':modal')).to.be.true);
 
-      const announcer = el.dialog!.querySelector<Announcer>('sl-announcer');
-
-      expect(announcer).to.exist;
-
-      await announcer!.updateComplete;
       await el.calendar!.updateComplete;
 
       const selectDay = el.calendar!.renderRoot.querySelector<RenderRootElement>('sl-select-day')!;
       await selectDay.updateComplete;
+      const ariaNotify = spy(Element.prototype, 'ariaNotify');
       selectDay.renderRoot.querySelector<HTMLElement>('sl-button.previous-month')!.click();
 
-      await vi.waitFor(() =>
-        expect(announcer!.renderRoot.querySelector('[aria-live="polite"]')).to.have.text(
-          'December 2025'
-        )
-      );
+      try {
+        await vi.waitFor(() => expect(ariaNotify).to.have.been.calledWith('December 2025'));
+      } finally {
+        ariaNotify.restore();
+      }
     });
 
-    it('should announce the next month and year inside the modal with a default calendar', async () => {
+    it('should announce the next month and year with a default calendar', async () => {
       el = await fixture(html`
         <sl-date-field aria-label="Date" locale="en-US" month="2026-01-01"></sl-date-field>
       `);
@@ -575,25 +570,21 @@ describe('sl-date-field', () => {
       el.showPicker();
       await vi.waitFor(() => expect(el.dialog?.matches(':modal')).to.be.true);
 
-      const announcer = el.dialog!.querySelector<Announcer>('sl-announcer');
-
-      expect(announcer).to.exist;
-
-      await announcer!.updateComplete;
       await el.calendar!.updateComplete;
 
       const selectDay = el.calendar!.renderRoot.querySelector<RenderRootElement>('sl-select-day')!;
       await selectDay.updateComplete;
+      const ariaNotify = spy(Element.prototype, 'ariaNotify');
       selectDay.renderRoot.querySelector<HTMLElement>('sl-button.next-month')!.click();
 
-      await vi.waitFor(() =>
-        expect(announcer!.renderRoot.querySelector('[aria-live="polite"]')).to.have.text(
-          'February 2026'
-        )
-      );
+      try {
+        await vi.waitFor(() => expect(ariaNotify).to.have.been.calledWith('February 2026'));
+      } finally {
+        ariaNotify.restore();
+      }
     });
 
-    it('should announce the previous month and year inside the modal with a custom calendar', async () => {
+    it('should announce the previous month and year with a custom calendar', async () => {
       el = await fixture(html`
         <sl-date-field aria-label="Date" locale="en-US" month="2026-01-01">
           <sl-calendar slot="calendar" locale="en-US" month="2026-01-01"></sl-calendar>
@@ -603,25 +594,21 @@ describe('sl-date-field', () => {
       el.showPicker();
       await vi.waitFor(() => expect(el.dialog?.matches(':modal')).to.be.true);
 
-      const announcer = el.dialog!.querySelector<Announcer>('sl-announcer');
-
-      expect(announcer).to.exist;
-
-      await announcer!.updateComplete;
       await el.calendar!.updateComplete;
 
       const selectDay = el.calendar!.renderRoot.querySelector<RenderRootElement>('sl-select-day')!;
       await selectDay.updateComplete;
+      const ariaNotify = spy(Element.prototype, 'ariaNotify');
       selectDay.renderRoot.querySelector<HTMLElement>('sl-button.previous-month')!.click();
 
-      await vi.waitFor(() =>
-        expect(announcer!.renderRoot.querySelector('[aria-live="polite"]')).to.have.text(
-          'December 2025'
-        )
-      );
+      try {
+        await vi.waitFor(() => expect(ariaNotify).to.have.been.calledWith('December 2025'));
+      } finally {
+        ariaNotify.restore();
+      }
     });
 
-    it('should announce the next month and year inside the modal with a custom calendar', async () => {
+    it('should announce the next month and year with a custom calendar', async () => {
       el = await fixture(html`
         <sl-date-field aria-label="Date" locale="en-US" month="2026-01-01">
           <sl-calendar slot="calendar" locale="en-US" month="2026-01-01"></sl-calendar>
@@ -631,22 +618,18 @@ describe('sl-date-field', () => {
       el.showPicker();
       await vi.waitFor(() => expect(el.dialog?.matches(':modal')).to.be.true);
 
-      const announcer = el.dialog!.querySelector<Announcer>('sl-announcer');
-
-      expect(announcer).to.exist;
-
-      await announcer!.updateComplete;
       await el.calendar!.updateComplete;
 
       const selectDay = el.calendar!.renderRoot.querySelector<RenderRootElement>('sl-select-day')!;
       await selectDay.updateComplete;
+      const ariaNotify = spy(Element.prototype, 'ariaNotify');
       selectDay.renderRoot.querySelector<HTMLElement>('sl-button.next-month')!.click();
 
-      await vi.waitFor(() =>
-        expect(announcer!.renderRoot.querySelector('[aria-live="polite"]')).to.have.text(
-          'February 2026'
-        )
-      );
+      try {
+        await vi.waitFor(() => expect(ariaNotify).to.have.been.calledWith('February 2026'));
+      } finally {
+        ariaNotify.restore();
+      }
     });
 
     it('should cancel a pending open when hidePicker is called before updateComplete resolves', async () => {

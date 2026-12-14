@@ -9,7 +9,6 @@ import {
   type ScopedElementsMap,
   ScopedElementsMixin
 } from '@open-wc/scoped-elements/lit-element.js';
-import { announce } from '@sl-design-system/announcer';
 import { Button } from '@sl-design-system/button';
 import {
   ArrayListDataSource,
@@ -948,11 +947,10 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
     const headerRowCount = this.thead?.querySelectorAll('tr').length ?? 0,
       rowNumber = index + headerRowCount;
 
-    announce(
+    this.ariaNotify?.(
       isSelected
         ? msg(str`Row ${rowNumber} activated`, { id: 'sl.grid.rowActivated' })
-        : msg(str`Row ${rowNumber} deactivated`, { id: 'sl.grid.rowDeactivated' }),
-      'polite'
+        : msg(str`Row ${rowNumber} deactivated`, { id: 'sl.grid.rowDeactivated' })
     );
   }
 
@@ -975,12 +973,10 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
       const headerRowCount = this.thead?.querySelectorAll('tr').length ?? 0,
         rowNumber = Number(index) + headerRowCount;
 
-      // Use 'assertive' so the user knows right away which row they are in
-      announce(
-        msg(str`In activated row ${rowNumber}`, { id: 'sl.grid.inActivatedRow' }),
-        'assertive',
-        true
-      );
+      // Use 'high' priority so the user knows right away which row they are in
+      this.ariaNotify?.(msg(str`In activated row ${rowNumber}`, { id: 'sl.grid.inActivatedRow' }), {
+        priority: 'high'
+      });
     }
   }
 

@@ -25,7 +25,6 @@ import {
   faUniversalAccess as fasUniversalAccess
 } from '@fortawesome/pro-solid-svg-icons';
 import { msg } from '@lit/localize';
-import { announce } from '@sl-design-system/announcer';
 import { type Button } from '@sl-design-system/button';
 import '@sl-design-system/button/register.js';
 import { Icon } from '@sl-design-system/icon';
@@ -357,7 +356,7 @@ export const ClickEvents: Story = {
           const logEntry = document.createElement('div');
           logEntry.textContent = `${actionName} clicked`;
           logging.prepend(logEntry);
-          announce(`${actionName} clicked`); // for screen readers
+          document.ariaNotify?.(`${actionName} clicked`); // for screen readers
         }
       };
 
@@ -437,7 +436,7 @@ export const State: Story = {
           button.ariaDisabled = event.detail ? 'true' : null;
         });
 
-        announce(event.detail ? 'Actions disabled' : 'Actions enabled');
+        document.ariaNotify?.(event.detail ? 'Actions disabled' : 'Actions enabled');
       };
 
       return html`

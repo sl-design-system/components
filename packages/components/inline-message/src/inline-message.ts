@@ -3,7 +3,6 @@ import {
   type ScopedElementsMap,
   ScopedElementsMixin
 } from '@open-wc/scoped-elements/lit-element.js';
-import { announce } from '@sl-design-system/announcer';
 import { Button } from '@sl-design-system/button';
 import { Icon } from '@sl-design-system/icon';
 import { type EventEmitter, event } from '@sl-design-system/shared';
@@ -290,10 +289,9 @@ export class InlineMessage extends ScopedElementsMixin(LitElement) {
         this.#lastAnnouncedContent = this.#content;
         this.#lastAnnouncedTitle = this.#title;
 
-        announce(
-          `${this.#title ?? ''} ${this.#content ?? ''}`,
-          this.variant === 'danger' ? 'assertive' : 'polite'
-        );
+        this.ariaNotify?.(`${this.#title ?? ''} ${this.#content ?? ''}`, {
+          priority: this.variant === 'danger' ? 'high' : 'normal'
+        });
       }
 
       this.#announceTimeoutId = undefined;

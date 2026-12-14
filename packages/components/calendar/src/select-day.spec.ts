@@ -1,8 +1,7 @@
-import { type SlAnnounceEvent } from '@sl-design-system/announcer';
 import { Button } from '@sl-design-system/button';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { type LitElement, html } from 'lit';
-import sinon, { type SinonSpy, spy } from 'sinon';
+import sinon, { type SinonStub, spy, stub } from 'sinon';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { type MonthView } from './month-view.js';
@@ -1985,11 +1984,12 @@ describe('sl-select-day', () => {
   });
 
   describe('navigation', () => {
-    let announce: SinonSpy, focusedArrowLabel: string | null | undefined;
+    let ariaNotify: SinonStub<Parameters<Element['ariaNotify']>>,
+      focusedArrowLabel: string | null | undefined;
 
     beforeEach(async () => {
       focusedArrowLabel = undefined;
-      announce = spy(() => {
+      ariaNotify = stub(Element.prototype, 'ariaNotify').callsFake(() => {
         const root = el.renderRoot;
         const focusedButton = root instanceof ShadowRoot ? root.activeElement : null;
         const buttonRoot = focusedButton instanceof Button ? focusedButton.renderRoot : null;
@@ -1999,7 +1999,6 @@ describe('sl-select-day', () => {
             ? buttonRoot.activeElement?.getAttribute('aria-label')
             : undefined;
       });
-      document.body.addEventListener('sl-announce', announce);
 
       el = await fixture(html`<sl-select-day></sl-select-day>`);
 
@@ -2007,7 +2006,7 @@ describe('sl-select-day', () => {
       await new Promise(resolve => setTimeout(resolve, 50));
     });
 
-    afterEach(() => document.body.removeEventListener('sl-announce', announce));
+    afterEach(() => ariaNotify.restore());
 
     it('should announce after the previous button label updates without moving focus', async () => {
       const button = el.renderRoot.querySelector<HTMLElement>('sl-button.previous-month')!;
@@ -2021,17 +2020,16 @@ describe('sl-select-day', () => {
       });
       observer.observe(nativeButton, { attributes: true, attributeFilter: ['aria-label'] });
 
-      const onAnnounce = () => {
+      ariaNotify.callsFake(() => {
         announcedAt = performance.now();
         labelAtAnnouncement = nativeButton.getAttribute('aria-label');
-      };
-      document.body.addEventListener('sl-announce', onAnnounce);
+      });
 
       try {
         button.focus();
         await userEvent.keyboard('{Enter}');
 
-        await vi.waitFor(() => expect(announce).to.have.been.calledOnce);
+        await vi.waitFor(() => expect(ariaNotify).to.have.been.calledOnce);
 
         expect(labelChangedAt).to.be.greaterThan(0);
         expect(labelAtAnnouncement).to.equal('Previous month, January 2023');
@@ -2039,7 +2037,6 @@ describe('sl-select-day', () => {
         expect(button.matches(':focus-within')).to.be.true;
       } finally {
         observer.disconnect();
-        document.body.removeEventListener('sl-announce', onAnnounce);
       }
     });
 
@@ -2055,17 +2052,16 @@ describe('sl-select-day', () => {
       });
       observer.observe(nativeButton, { attributes: true, attributeFilter: ['aria-label'] });
 
-      const onAnnounce = () => {
+      ariaNotify.callsFake(() => {
         announcedAt = performance.now();
         labelAtAnnouncement = nativeButton.getAttribute('aria-label');
-      };
-      document.body.addEventListener('sl-announce', onAnnounce);
+      });
 
       try {
         button.focus();
         await userEvent.keyboard('{Enter}');
 
-        await vi.waitFor(() => expect(announce).to.have.been.calledOnce);
+        await vi.waitFor(() => expect(ariaNotify).to.have.been.calledOnce);
 
         expect(labelChangedAt).to.be.greaterThan(0);
         expect(labelAtAnnouncement).to.equal('Next month, May 2023');
@@ -2073,7 +2069,6 @@ describe('sl-select-day', () => {
         expect(button.matches(':focus-within')).to.be.true;
       } finally {
         observer.disconnect();
-        document.body.removeEventListener('sl-announce', onAnnounce);
       }
     });
 
@@ -2082,12 +2077,9 @@ describe('sl-select-day', () => {
       await vi.waitFor(() => expect(el.month).to.equalDate(new Date(2023, 3, 1)));
 
       el.renderRoot.querySelector<HTMLElement>('sl-button.previous-month')!.click();
-      await vi.waitFor(() => expect(announce).to.have.been.calledOnce);
+      await vi.waitFor(() => expect(ariaNotify).to.have.been.calledOnce);
 
-      expect((announce.lastCall.firstArg as SlAnnounceEvent).detail).to.deep.equal({
-        message: 'March 2023',
-        urgency: 'polite'
-      });
+      expect(ariaNotify.lastCall.args).to.deep.equal(['March 2023']);
     });
 
     it('should skip a pending announcement when the day view becomes inert', async () => {
@@ -2098,7 +2090,7 @@ describe('sl-select-day', () => {
       await new Promise(resolve => setTimeout(resolve, 350));
 
       expect(el.isConnected).to.be.true;
-      expect(announce).not.to.have.been.called;
+      expect(ariaNotify).not.to.have.been.called;
     });
 
     it('should skip a pending announcement when the month changes without a navigation button', async () => {
@@ -2109,7 +2101,7 @@ describe('sl-select-day', () => {
       await el.updateComplete;
       await new Promise(resolve => setTimeout(resolve, 350));
 
-      expect(announce).not.to.have.been.called;
+      expect(ariaNotify).not.to.have.been.called;
     });
 
     it('should skip a pending announcement when only the year changes', async () => {
@@ -2120,7 +2112,7 @@ describe('sl-select-day', () => {
       await el.updateComplete;
       await new Promise(resolve => setTimeout(resolve, 350));
 
-      expect(announce).not.to.have.been.called;
+      expect(ariaNotify).not.to.have.been.called;
     });
 
     it('should still announce when only the day changes within the displayed month', async () => {
@@ -2129,12 +2121,9 @@ describe('sl-select-day', () => {
 
       el.month = new Date(2023, 3, 15);
       await el.updateComplete;
-      await vi.waitFor(() => expect(announce).to.have.been.calledOnce);
+      await vi.waitFor(() => expect(ariaNotify).to.have.been.calledOnce);
 
-      expect((announce.lastCall.firstArg as SlAnnounceEvent).detail).to.deep.equal({
-        message: 'April 2023',
-        urgency: 'polite'
-      });
+      expect(ariaNotify.lastCall.args).to.deep.equal(['April 2023']);
     });
 
     describe('back', () => {
@@ -2182,16 +2171,11 @@ describe('sl-select-day', () => {
         button.focus();
         button.click();
 
-        await vi.waitFor(() => expect(announce).to.have.been.calledOnce);
+        await vi.waitFor(() => expect(ariaNotify).to.have.been.calledOnce);
 
         expect(focusedArrowLabel).to.equal('Previous month, January 2023');
 
-        const announcement = announce.lastCall.firstArg as SlAnnounceEvent;
-
-        expect(announcement.detail).to.deep.equal({
-          message: 'February 2023',
-          urgency: 'polite'
-        });
+        expect(ariaNotify.lastCall.args).to.deep.equal(['February 2023']);
       });
     });
 
@@ -2243,15 +2227,10 @@ describe('sl-select-day', () => {
         button.focus();
         button.click();
 
-        await vi.waitFor(() => expect(announce).to.have.been.calledOnce);
+        await vi.waitFor(() => expect(ariaNotify).to.have.been.calledOnce);
         expect(focusedArrowLabel).to.equal('Next month, May 2023');
 
-        const announcement = announce.lastCall.firstArg as SlAnnounceEvent;
-
-        expect(announcement.detail).to.deep.equal({
-          message: 'April 2023',
-          urgency: 'polite'
-        });
+        expect(ariaNotify.lastCall.args).to.deep.equal(['April 2023']);
       });
     });
   });

@@ -2,7 +2,6 @@ import {
   type ScopedElementsMap,
   ScopedElementsMixin
 } from '@open-wc/scoped-elements/lit-element.js';
-import { announce } from '@sl-design-system/announcer';
 import { type EventEmitter, event } from '@sl-design-system/shared';
 import {
   type CSSResultGroup,
@@ -443,7 +442,7 @@ export class FormField extends ScopedElementsMixin(LitElement) {
           this.contains(control) &&
           this.errors[control.id] === nextError
         ) {
-          announce(this.#getValidationAnnouncement(control, nextError), 'polite', true);
+          this.ariaNotify?.(this.#getValidationAnnouncement(control, nextError));
         }
       }, 250);
 

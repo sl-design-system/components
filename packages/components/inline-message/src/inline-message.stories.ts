@@ -1,4 +1,3 @@
-import { announce } from '@sl-design-system/announcer';
 import '@sl-design-system/button/register.js';
 import '@sl-design-system/button-bar/register.js';
 import { type Meta, type StoryObj } from '@storybook/web-components-vite';
@@ -105,20 +104,15 @@ export const Dynamic: Story = {
       msg.innerHTML = `<h2 slot="title">${title} ${count + 1}</h2>${body as string}`;
       msg.variant = variant;
 
+      // The inline message announces its title and content itself once it is added.
       buttonBar?.after(msg);
-
-      // Send an announcement with the text from the inline message.
-      announce(
-        `${title} ${count + 1} ${body.toString()}`,
-        variant === 'danger' ? 'assertive' : 'polite'
-      );
     };
 
     const onRemove = (event: Event & { target: HTMLElement }): void => {
       event.target.closest('sl-button-bar')?.nextElementSibling?.remove();
 
-      // Give user feedback the message is closed, either via the announcer or by setting the focus on another element.
-      announce('Message closed');
+      // Give user feedback the message is closed, either via ariaNotify() or by setting the focus on another element.
+      document.ariaNotify?.('Message closed');
     };
 
     return html`
@@ -141,14 +135,14 @@ export const Dynamic: Story = {
       </sl-button-bar>
       <h1>Announce changes</h1>
       <p>
-        In this example app the functions adding and removing the inline message we use the
-        <code>announce</code> function to announce the message and the fact that the message has
-        been closed to users using a screenreader.
+        When an inline message is added to the page, it announces its title and content to screen
+        reader users itself.
       </p>
       <p>
-        When the message is closed using the close button in it (x) the announcement is done by the
-        component itself. The component itself can't announce the showing of the message because it
-        doesn't know if it is present on page load or added dynamically.
+        The component does not announce that it has been closed. In this example the
+        <em>Remove message</em> button uses <code>ariaNotify()</code> for that. When the message is
+        closed using its close button (x), listen to the <code>sl-dismiss</code> event to announce
+        it or move the focus to a logical place.
       </p>
     `;
   }

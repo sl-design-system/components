@@ -1,6 +1,5 @@
 import '@webcomponents/scoped-custom-element-registry/scoped-custom-element-registry.min.js';
 import { configureLocalization } from '@lit/localize';
-import '@sl-design-system/announcer/register.js';
 import { sourceLocale, targetLocales } from '@sl-design-system/locales';
 import { type Preview } from '@storybook/web-components-vite';
 import MockDate from 'mockdate';
@@ -32,6 +31,11 @@ if (!('command' in HTMLButtonElement.prototype)) {
 // Load the polyfill for the scrollend event if needed
 if (!('onscrollend' in window)) {
   await import('@af-utils/scrollend-polyfill' as any);
+}
+
+// Load the polyfill for ariaNotify() if needed (e.g. Safari < 27)
+if (!('ariaNotify' in Element.prototype)) {
+  await import('@github/arianotify-polyfill');
 }
 
 // Set a fixed date in non-development environments for consistent Storybook snapshots

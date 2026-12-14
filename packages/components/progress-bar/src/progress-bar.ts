@@ -3,7 +3,6 @@ import {
   type ScopedElementsMap,
   ScopedElementsMixin
 } from '@open-wc/scoped-elements/lit-element.js';
-import { announce } from '@sl-design-system/announcer';
 import { Icon } from '@sl-design-system/icon';
 import { ForwardAriaMixin } from '@sl-design-system/shared/mixins/forward-aria.js';
 import {
@@ -96,10 +95,10 @@ export class ProgressBar extends ForwardAriaMixin(ScopedElementsMixin(LitElement
 
     if (changes.has('value')) {
       if (this.value === 100) {
-        announce(`100%, ${this.#getLocalizedVariant().strings[0]}`);
+        this.ariaNotify?.(`100%, ${this.#getLocalizedVariant().strings[0]}`);
       }
       if (this.shouldAnnounce) {
-        announce(`${this.value}%`, 'assertive');
+        this.ariaNotify?.(`${this.value}%`, { priority: 'high' });
         this.shouldAnnounce = false;
         setTimeout(() => {
           this.shouldAnnounce = true;

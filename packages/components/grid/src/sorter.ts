@@ -3,7 +3,6 @@ import {
   type ScopedElementsMap,
   ScopedElementsMixin
 } from '@open-wc/scoped-elements/lit-element.js';
-import { announce } from '@sl-design-system/announcer';
 import { Button } from '@sl-design-system/button';
 import {
   type DataSourceSortDirection,
@@ -163,7 +162,7 @@ export class GridSorter<T = any> extends ScopedElementsMixin(LitElement) {
           ? msg(str`${columnName} sorting descending`, { id: 'sl.grid.sortingDescending' })
           : msg(str`${columnName} sorting removed`, { id: 'sl.grid.sortingRemoved' });
 
-    announce(message, 'polite');
+    this.ariaNotify?.(message);
   }
 
   #getColumnName(): string {

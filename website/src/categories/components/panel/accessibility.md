@@ -32,9 +32,9 @@ Sometimes, when e.g. we open or close panel items externally, we need to announc
 When we expand it externally, it is not automatically read by the screen reader by default. We need to use `aria-live` to announce this to the user.
 
 
-We recommend using the `Announcer` utility (`announce` function) to inform users about the changes.
+We recommend using [`ariaNotify()`](https://developer.mozilla.org/en-US/docs/Web/API/Element/ariaNotify) to inform users about the changes.
 
-Here you can find [an example of how to use the Announcer utility with the panel component](https://storybook.sanomalearning.design/?path=/story/layout-panel--toggle-externally).
+Here you can find [an example of how to use `ariaNotify()` with the panel component](https://storybook.sanomalearning.design/?path=/story/layout-panel--toggle-externally).
 </section>
 
 <section> 

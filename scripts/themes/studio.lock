@@ -3,7 +3,7 @@
 # Commit this file to version control.
 
 version = 2
-generated_at = "2026-12-08T14:03:27Z"
+generated_at = "2026-12-07T07:51:50Z"
 cli_version = "dev"
 dependencies = []
 
@@ -231,7 +231,7 @@ dependencies = []
   source_ref_name = "main"
   preset_hash = "sha256:0b7e0f0526862a68031328e8005301a230b2cc96643e7e967f13209f31f7db4f"
   output_hash = "sha256:df5ad7e5230c40d40423a191ad3a34ae3d6e6b3cb14ff78c243a044164eeda91"
-  updated_at = "2026-12-08T14:03:27Z"
+  updated_at = "2026-12-07T07:51:50Z"
 
   [[exports.files]]
     path = "brand/bingel-dc.css"
@@ -438,5 +438,5 @@ dependencies = []
     tokens = 0
 
 [integrity]
-  lockfile_hash = "sha256:5ed9e94ea0236c2e1d3a6c54d5033f59df63d3dfee3cde7756570867568ec68e"
+  lockfile_hash = "sha256:9cf223a8927f918c074595ee5c42bf64a10c384561630e1f609866e5fe41954a"
   algorithm = "sha256"

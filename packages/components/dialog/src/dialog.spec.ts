@@ -633,9 +633,13 @@ describe('sl-dialog', () => {
     });
 
     describe('with the on-screen keyboard open', () => {
-      let viewport: EventTarget & { height: number; offsetTop: number; scale: number };
+      let original: PropertyDescriptor | undefined,
+        viewport: EventTarget & { height: number; offsetTop: number; scale: number };
 
       beforeEach(() => {
+        // visualViewport is an own property of window, so keep it to put it back afterwards
+        original = Object.getOwnPropertyDescriptor(window, 'visualViewport');
+
         // The keyboard is 300px high, and iOS scrolled the view up by 200px to show the focused field,
         // so the keyboard covers the bottom 100px of the page
         viewport = Object.assign(new EventTarget(), {
@@ -648,8 +652,11 @@ describe('sl-dialog', () => {
       });
 
       afterEach(() => {
-        // Remove the own property, so the real visualViewport is used again
-        delete (window as { visualViewport?: unknown }).visualViewport;
+        if (original) {
+          Object.defineProperty(window, 'visualViewport', original);
+        } else {
+          delete (window as { visualViewport?: unknown }).visualViewport;
+        }
       });
 
       it('should keep the dialog within the visible part of the page', () => {
@@ -808,6 +815,119 @@ describe('sl-dialog', () => {
         const header = el.renderRoot.querySelector('[part="header"]')!;
 
         expect(getComputedStyle(header).borderBlockEndWidth).not.to.equal('0px');
+      });
+    });
+
+    describe('with primary actions from renderPrimaryActions()', () => {
+      beforeEach(async () => {
+        if (!customElements.get('dialog-with-rendered-primary-actions')) {
+          customElements.define(
+            'dialog-with-rendered-primary-actions',
+            class extends Dialog {
+              override renderPrimaryActions(): TemplateResult {
+                return html`
+                  <sl-button>Cancel</sl-button>
+                  <sl-button variant="primary">Save</sl-button>
+                `;
+              }
+            }
+          );
+        }
+
+        el = await fixture(html`
+          <dialog-with-rendered-primary-actions>
+            <h1 slot="title">Dialog title</h1>
+            <p>The dialog content</p>
+          </dialog-with-rendered-primary-actions>
+        `);
+
+        dialog = el.renderRoot.querySelector('dialog')!;
+      });
+
+      it('should lay out the primary actions like slotted ones', async () => {
+        el.showModal();
+        await new Promise(resolve => setTimeout(resolve, 250));
+
+        const [cancel, save] = Array.from(
+            el.renderRoot.querySelectorAll<HTMLElement>('slot[name="primary-actions"] > sl-button')
+          ),
+          body = el.renderRoot.querySelector<HTMLElement>('[part="body"]')!,
+          bodyStart =
+            body.getBoundingClientRect().left + parseFloat(getComputedStyle(body).paddingLeft),
+          title = el.querySelector('h1')!.getBoundingClientRect(),
+          range = document.createRange();
+
+        range.selectNodeContents(cancel);
+
+        expect(cancel).to.have.attribute('fill', 'ghost');
+        expect(range.getBoundingClientRect().left).to.be.closeTo(bodyStart, 0.5);
+        expect(title.left).to.be.closeTo(cancel.getBoundingClientRect().right + 4, 0.5);
+        expect(title.right).to.be.closeTo(save.getBoundingClientRect().left - 12, 0.5);
+      });
+    });
+
+    describe('with a single primary action', () => {
+      beforeEach(async () => {
+        el = await fixture(html`
+          <sl-dialog>
+            <h1 slot="title">Dialog title</h1>
+            <p>The dialog content</p>
+            <sl-button slot="primary-actions">Close</sl-button>
+          </sl-dialog>
+        `);
+
+        dialog = el.renderRoot.querySelector('dialog')!;
+      });
+
+      it('should align the content of the link button with the body', async () => {
+        el.showModal();
+        await new Promise(resolve => setTimeout(resolve, 250));
+
+        const button = el.querySelector('sl-button')!,
+          body = el.renderRoot.querySelector<HTMLElement>('[part="body"]')!,
+          bodyStart =
+            body.getBoundingClientRect().left + parseFloat(getComputedStyle(body).paddingLeft),
+          range = document.createRange();
+
+        range.selectNodeContents(button);
+
+        expect(button).to.have.attribute('fill', 'link');
+        expect(range.getBoundingClientRect().left).to.be.closeTo(bodyStart, 0.5);
+      });
+    });
+
+    describe('with a close button', () => {
+      beforeEach(async () => {
+        el = await fixture(html`
+          <sl-dialog close-button>
+            <h1 slot="title">A dialog title that is long enough to wrap onto a second line</h1>
+            <p>The dialog content</p>
+          </sl-dialog>
+        `);
+
+        dialog = el.renderRoot.querySelector('dialog')!;
+      });
+
+      it('should wrap the title before the close button', async () => {
+        el.showModal();
+        await new Promise(resolve => setTimeout(resolve, 250));
+
+        const close = el.renderRoot.querySelector('sl-button.sl-close')!.getBoundingClientRect(),
+          title = el.querySelector('h1')!.getBoundingClientRect();
+
+        expect(title.right).to.be.at.most(close.left);
+      });
+
+      it('should align the close icon with the body', async () => {
+        el.showModal();
+        await new Promise(resolve => setTimeout(resolve, 250));
+
+        const icon = el.renderRoot.querySelector('sl-button.sl-close sl-icon')!,
+          body = el.renderRoot.querySelector<HTMLElement>('[part="body"]')!,
+          bodyEnd =
+            body.getBoundingClientRect().right - parseFloat(getComputedStyle(body).paddingRight);
+
+        expect(icon.getBoundingClientRect().right).to.be.closeTo(bodyEnd, 0.5);
       });
     });
   });

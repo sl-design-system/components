@@ -222,24 +222,45 @@ slot[name='secondary-actions'] {
   }
 }
 
-::slotted(sl-button:nth-child(1 of [slot='primary-actions'])) {
+/*
+ * The primary actions are either slotted, or fallback content of the slot when they come from
+ * `renderPrimaryActions()`; `::slotted()` only matches the former, so both selectors are needed.
+ */
+::slotted(sl-button:nth-child(1 of [slot='primary-actions'])),
+slot[name='primary-actions'] > sl-button:nth-child(1 of sl-button) {
   @media (width <= 600px) {
     grid-area: 1 / 1;
     inline-size: fit-content;
-
-    /* Align the content of the ghost button with the body; the padding bleeds into the header padding */
-    margin-inline: calc(var(--sl-size-200) * -1) var(--sl-size-050);
+    margin-inline-end: var(--sl-size-050);
   }
 }
 
-::slotted(sl-button:nth-child(1 of [slot='primary-actions']):state(icon-only)) {
+::slotted(sl-button:nth-child(1 of [slot='primary-actions'])[fill='ghost']),
+slot[name='primary-actions'] > sl-button:nth-child(1 of sl-button)[fill='ghost'] {
+  @media (width <= 600px) {
+    /* Align the content of the ghost button with the body; the padding bleeds into the header padding */
+    margin-inline-start: calc(var(--sl-size-200) * -1);
+  }
+}
+
+::slotted(sl-button:nth-child(1 of [slot='primary-actions'])[fill='link']),
+slot[name='primary-actions'] > sl-button:nth-child(1 of sl-button)[fill='link'] {
+  @media (width <= 600px) {
+    /* A link button has no padding, only its transparent border */
+    margin-inline-start: calc(var(--sl-size-borderWidth-action) * -1);
+  }
+}
+
+::slotted(sl-button:nth-child(1 of [slot='primary-actions'])[fill='ghost']:state(icon-only)),
+slot[name='primary-actions'] > sl-button:nth-child(1 of sl-button)[fill='ghost']:state(icon-only) {
   @media (width <= 600px) {
     /* An icon-only button is 1lh wider than its icon, so the icon is inset by half of that */
     margin-inline-start: -0.5lh;
   }
 }
 
-::slotted(sl-button:nth-child(2 of [slot='primary-actions'])) {
+::slotted(sl-button:nth-child(2 of [slot='primary-actions'])),
+slot[name='primary-actions'] > sl-button:nth-child(2 of sl-button) {
   @media (width <= 600px) {
     grid-area: 1 / 3;
     inline-size: fit-content;
@@ -261,6 +282,13 @@ slot[name='secondary-actions'] {
 sl-button.sl-close {
   inset: var(--sl-size-100) var(--sl-size-100) auto auto;
   position: absolute;
+
+  @media (width <= 600px) {
+    /* Take part in the header layout, so a long title wraps before the close button */
+    flex-shrink: 0;
+    margin-inline: var(--sl-size-150) -0.5lh;
+    position: static;
+  }
 }
 
 [part='body'] {

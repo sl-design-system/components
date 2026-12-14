@@ -14,7 +14,7 @@ import '@sl-design-system/menu/register.js';
 import { type ToolBar } from '@sl-design-system/tool-bar';
 import '@sl-design-system/tooltip/register.js';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
-import { html } from 'lit';
+import { LitElement, type TemplateResult, html, render } from 'lit';
 import { type SinonSpy, spy, stub } from 'sinon';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
@@ -102,7 +102,9 @@ describe('sl-grid', () => {
           .to.equal(
             mode === 'activate' ? String(selected) : `row even${selected ? ' selected' : ''}`
           );
+
         expect(control.isConnected).to.be.true;
+
         expect(el.shadowRoot!.activeElement).to.equal(control);
       }
 
@@ -162,8 +164,11 @@ describe('sl-grid', () => {
       dataSource.update();
 
       await expect.poll(() => control.textContent?.trim()).to.equal('Jane updated');
+
       expect(el.tbody.querySelectorAll('tr')[1].querySelector('sl-button')).to.equal(control);
+
       expect(control.isConnected).to.be.true;
+
       expect(el.shadowRoot!.activeElement).to.equal(control);
 
       await userEvent.tab();
@@ -204,6 +209,7 @@ describe('sl-grid', () => {
       await grid.updateComplete;
 
       expect(wrapper.scrollTop).to.equal(scrollAfterFocus);
+
       expect(grid.shadowRoot!.activeElement).to.equal(button);
     });
   });
@@ -226,6 +232,7 @@ describe('sl-grid', () => {
 
     it('should not have the row-action property set', () => {
       expect(el).not.to.have.attribute('row-action');
+
       expect(el.rowAction).to.be.undefined;
     });
 
@@ -233,8 +240,11 @@ describe('sl-grid', () => {
       const table = el.renderRoot.querySelector('table');
 
       expect(table).to.exist;
+
       expect(table).to.have.attribute('role', 'table');
+
       expect(table).to.contain('thead');
+
       expect(table).to.contain('tbody');
     });
 
@@ -299,7 +309,6 @@ describe('sl-grid', () => {
           return rows.slice(1).every((row, index) => Math.abs(row.top - rows[index].bottom) <= 1);
         })
         .toBe(true);
-
       await expect
         .poll(() => {
           const body = el.tbody.getBoundingClientRect(),
@@ -387,6 +396,7 @@ describe('sl-grid', () => {
       await waitForGridToRenderData(el);
 
       await expect.poll(() => el.tbody.querySelectorAll('td[part~="placeholder"]').length).toBe(6);
+
       await expect.poll(() => typeof resolvers[1]).toBe('function');
 
       el.requestUpdate();
@@ -408,6 +418,7 @@ describe('sl-grid', () => {
           )
         )
         .to.deep.equal(people.map(person => person.firstName));
+
       expect(el.tbody.querySelectorAll('td[part~="placeholder"]')).to.have.length(0);
     });
 
@@ -448,7 +459,9 @@ describe('sl-grid', () => {
       resolveFetch({ items, totalItems: items.length });
 
       await expect.poll(() => el.tbody.querySelectorAll('td[part~="placeholder"]').length).toBe(0);
+
       await expect.poll(() => dataSource.size).toBe(2);
+
       expect(dataSource.items).not.to.equal(initialItems);
 
       await expectRowsToFit(2);
@@ -456,7 +469,9 @@ describe('sl-grid', () => {
       const rows = el.tbody.querySelectorAll('tr');
 
       expect(rows[0].textContent).to.contain(items[0].firstName);
+
       expect(rows[1].textContent).to.contain(items[1].firstName);
+
       expect(rows[0].getBoundingClientRect().height).to.be.greaterThan(
         rows[1].getBoundingClientRect().height
       );
@@ -484,7 +499,9 @@ describe('sl-grid', () => {
         await waitForGridToRenderData(el);
 
         // Wait for sizing to request fonts; the initial layout may already be complete.
+
         await expect.poll(() => fontsRequested).toBe(true);
+
         expect(getComputedStyle(el.table).visibility).to.equal('hidden');
 
         const parent = el.parentElement!;
@@ -497,7 +514,9 @@ describe('sl-grid', () => {
           parent.append(el);
 
           await expect.poll(() => getComputedStyle(el.table).visibility).toBe('visible');
+
           expect(measure).to.have.been.called;
+
           expect(el.querySelector<GridColumn>('sl-grid-column')!.width).to.be.greaterThan(100);
         } finally {
           measure.restore();
@@ -526,6 +545,7 @@ describe('sl-grid', () => {
         });
       try {
         await expect.poll(() => layoutRequested).toBe(true);
+
         expect(getComputedStyle(el.table).visibility).to.equal('hidden');
 
         const parent = el.parentElement!;
@@ -536,6 +556,7 @@ describe('sl-grid', () => {
         rejectLayout(new Error('Virtualizer disconnected'));
 
         await expect.poll(() => getComputedStyle(el.table).visibility).toBe('visible');
+
         expect(el.querySelector<GridColumn>('sl-grid-column')!.width).to.be.greaterThan(100);
       } finally {
         layoutComplete.restore();
@@ -594,6 +615,7 @@ describe('sl-grid', () => {
       `);
 
       await expect.poll(() => el.thead.querySelector('th')?.textContent?.trim()).toBe('First name');
+
       await expect.poll(() => getComputedStyle(el.table).visibility).toBe('visible');
     });
 
@@ -662,13 +684,16 @@ describe('sl-grid', () => {
         sizing = el.recalculateColumnWidths();
 
         // Wait until the sizing pass reaches the controlled font-readiness promise.
+
         await expect.poll(() => fontsRequested).toBe(true);
+
         expect(measurement).not.to.have.been.called;
 
         resolveFonts(document.fonts);
         await sizing;
 
         expect(measurement).to.have.been.called;
+
         expect(el.querySelector<GridColumn>('sl-grid-column')!.width).to.be.greaterThan(0);
       } finally {
         resolveFonts(document.fonts);
@@ -735,6 +760,7 @@ describe('sl-grid', () => {
 
       // Initial sizing also uses the scheduler. Finish it before injecting a
       // failure into the separate, explicitly requested measurement below.
+
       await expect.poll(() => getComputedStyle(el.table).visibility).toBe('visible');
 
       const cells = Array.from(el.renderRoot.querySelectorAll<HTMLElement>('th, tbody td')),
@@ -743,6 +769,7 @@ describe('sl-grid', () => {
         getFirstRect = firstCell.getBoundingClientRect.bind(firstCell),
         firstMeasurement = stub(firstCell, 'getBoundingClientRect').callsFake(() => {
           expect(cells.every(cell => cell.style.inlineSize === 'max-content')).to.be.true;
+
           expect(cells.every(cell => cell.style.flexGrow === '0')).to.be.true;
 
           return getFirstRect();
@@ -753,9 +780,13 @@ describe('sl-grid', () => {
 
       try {
         await expect(el.recalculateColumnWidths()).rejects.toThrow('Measurement failed');
+
         expect(firstMeasurement).to.have.been.calledOnce;
+
         expect(firstCell.style.inlineSize).to.equal('150px');
+
         expect(firstCell.style.flexGrow).to.equal('2');
+
         expect(
           cells.slice(1).every(cell => cell.style.inlineSize === '' && cell.style.flexGrow === '')
         ).to.be.true;
@@ -768,6 +799,7 @@ describe('sl-grid', () => {
       await el.recalculateColumnWidths();
 
       expect(firstCell.style.inlineSize).to.equal('150px');
+
       expect(firstCell.style.flexGrow).to.equal('2');
     });
 
@@ -800,9 +832,11 @@ describe('sl-grid', () => {
         await el.recalculateColumnWidths();
 
         expect(el.style.getPropertyValue('--sl-grid-row-width')).to.equal('640px');
+
         expect(el.style.getPropertyValue('--sl-grid-scrollbar-margin-inline')).to.equal(
           '240px 0px'
         );
+
         expect(el.style.getPropertyValue('--sl-grid-scrollbar-inline-size')).to.equal(
           'calc(var(--sl-grid-width) - 240px)'
         );
@@ -851,6 +885,7 @@ describe('sl-grid', () => {
             );
           })
           .toBe(true);
+
         expect(rangeChanges).not.to.have.been.called;
       } finally {
         el.tbody.removeEventListener('rangeChanged', rangeChanges);
@@ -884,6 +919,7 @@ describe('sl-grid', () => {
       scroller.scrollTop = scroller.scrollHeight;
 
       await expect.poll(() => el.renderRoot.textContent).toContain(items[199].firstName);
+
       await expect.poll(() => column.width).toBeGreaterThan(initialWidth);
 
       const grownWidth = column.width;
@@ -901,6 +937,7 @@ describe('sl-grid', () => {
       scroller.scrollTop = 0;
 
       await expect.poll(() => el.renderRoot.textContent).not.toContain(items[199].firstName);
+
       expect(column.width).to.equal(grownWidth);
     });
 
@@ -940,6 +977,7 @@ describe('sl-grid', () => {
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
       expect(auto.width).to.equal(grownWidth);
+
       expect(fixed.width).to.equal(80);
     });
   });
@@ -974,8 +1012,11 @@ describe('sl-grid', () => {
       const headers = Array.from(el.renderRoot.querySelectorAll('th'));
 
       expect(headers[0]).to.have.attribute('role', 'cell');
+
       expect(headers[0]).not.to.have.attribute('aria-hidden');
+
       expect(headers[1]).to.have.attribute('role', 'cell');
+
       expect(headers[1]).not.to.have.attribute('aria-hidden');
 
       headers.slice(2).forEach(header => {
@@ -990,37 +1031,57 @@ describe('sl-grid', () => {
         cells = Array.from(el.renderRoot.querySelectorAll('tbody td'));
 
       expect(headers[0]).not.to.have.attribute('aria-hidden');
+
       expect(headers[1]).not.to.have.attribute('aria-hidden');
 
       expect(headers[2]).to.have.attribute('aria-colindex', '1');
+
       expect(headers[2]).not.to.have.attribute('headers');
+
       expect(headers[2]).not.to.have.attribute('abbr');
+
       expect(headers[2]).not.to.have.attribute('aria-label');
 
       expect(headers[3]).to.have.attribute('aria-colindex', '2');
+
       expect(headers[3]).not.to.have.attribute('headers');
+
       expect(headers[3]).not.to.have.attribute('abbr');
+
       expect(headers[3]).not.to.have.attribute('aria-label');
 
       expect(headers[4]).to.have.attribute('aria-colindex', '3');
+
       expect(headers[4]).not.to.have.attribute('headers');
+
       expect(headers[4]).not.to.have.attribute('abbr');
+
       expect(headers[4]).not.to.have.attribute('aria-label');
 
       expect(headers[5]).to.have.attribute('aria-colindex', '4');
+
       expect(headers[5]).not.to.have.attribute('headers');
+
       expect(headers[5]).not.to.have.attribute('abbr');
+
       expect(headers[5]).not.to.have.attribute('aria-label');
 
       expect(headers[6]).to.have.attribute('aria-colindex', '5');
+
       expect(headers[6]).not.to.have.attribute('headers');
+
       expect(headers[6]).not.to.have.attribute('abbr');
+
       expect(headers[6]).not.to.have.attribute('aria-label');
 
       expect(cells[0]).to.have.attribute('headers', `${firstNameHeaderId}`);
+
       expect(cells[1]).to.have.attribute('headers', `${lastNameHeaderId}`);
+
       expect(cells[2]).to.have.attribute('headers', `${schoolNameHeaderId}`);
+
       expect(cells[3]).to.have.attribute('headers', `${cityHeaderId}`);
+
       expect(cells[4]).to.have.attribute('headers', `${countryHeaderId}`);
 
       const nameGroupHeaderId = headers[0].id,
@@ -1030,18 +1091,22 @@ describe('sl-grid', () => {
         'aria-labelledby',
         `${nameGroupHeaderId} ${firstNameHeaderId}`
       );
+
       expect(cells[1]).to.have.attribute(
         'aria-labelledby',
         `${nameGroupHeaderId} ${lastNameHeaderId}`
       );
+
       expect(cells[2]).to.have.attribute(
         'aria-labelledby',
         `${schoolGroupHeaderId} ${schoolNameHeaderId}`
       );
+
       expect(cells[3]).to.have.attribute(
         'aria-labelledby',
         `${schoolGroupHeaderId} ${cityHeaderId}`
       );
+
       expect(cells[4]).to.have.attribute(
         'aria-labelledby',
         `${schoolGroupHeaderId} ${countryHeaderId}`
@@ -1231,6 +1296,7 @@ describe('sl-grid', () => {
         ?.click();
 
       expect(toggleSpy).to.have.been.calledOnce;
+
       expect(toggleSpy.firstCall.args[0]).to.have.property('data', el.items?.at(0));
     });
 
@@ -1260,11 +1326,13 @@ describe('sl-grid', () => {
       await userEvent.click(el.renderRoot.querySelector<HTMLElement>('thead sl-checkbox')!);
 
       await expect.poll(() => el.dataSource?.selected).to.equal(2);
+
       expect(el.renderRoot.textContent).to.contain('2 of 48 selected');
 
       searchField.clear();
 
       await expect.poll(() => el.dataSource?.size).to.equal(48);
+
       expect(el.dataSource?.selected).to.equal(2);
     });
 
@@ -1284,6 +1352,7 @@ describe('sl-grid', () => {
 
       await userEvent.click(searchField.input);
       await userEvent.type(searchField.input, 'Jane');
+
       await expect.poll(() => el.dataSource?.size).to.equal(1);
 
       const getCheckbox = (): Checkbox =>
@@ -1292,11 +1361,15 @@ describe('sl-grid', () => {
       // Keep the mouse pressed while the input's native change event refreshes the data source.
       // Replacing the row between mousedown and mouseup would swallow the checkbox click.
       await userEvent.click(getCheckbox(), { delay: 100 });
+
       await expect.poll(() => el.dataSource?.selected).to.equal(1);
+
       expect(getCheckbox().checked).to.be.true;
 
       await userEvent.click(getCheckbox(), { delay: 100 });
+
       await expect.poll(() => el.dataSource?.selected).to.equal(0);
+
       expect(getCheckbox().checked).to.be.false;
     });
 
@@ -1329,12 +1402,15 @@ describe('sl-grid', () => {
       // Keep the mouse pressed while the input's native change event refreshes the data source.
       // Replacing the row between mousedown and mouseup would swallow the checkbox click.
       await userEvent.click(getCheckbox(), { delay: 100 });
+
       await expect.poll(() => el.dataSource?.selected).to.equal(1);
+
       expect(getCheckbox().checked).to.be.true;
 
       await userEvent.click(getCheckbox(), { delay: 100 });
 
       await expect.poll(() => el.dataSource?.selected).to.equal(0);
+
       expect(getCheckbox().checked).to.be.false;
     });
 
@@ -1352,6 +1428,7 @@ describe('sl-grid', () => {
       await el.updateComplete;
 
       expect(checkbox.checked).not.to.be.true;
+
       expect(dataSource.selected).to.equal(0);
 
       dataSource.removeFilter('name');
@@ -1359,6 +1436,7 @@ describe('sl-grid', () => {
       await el.updateComplete;
 
       expect(checkbox).not.to.have.attribute('disabled');
+
       expect(checkbox.checked).not.to.be.true;
     });
 
@@ -1373,8 +1451,11 @@ describe('sl-grid', () => {
       await el.updateComplete;
 
       expect(dataSource.getSelectedItems()).to.deep.equal([multipleSelectItems[0]]);
+
       expect(dataSource.selected).to.equal(1);
+
       expect(el.renderRoot.querySelector('thead sl-checkbox')).to.have.property('checked', true);
+
       expect(el.renderRoot.querySelector('thead sl-checkbox')).not.to.have.attribute(
         'indeterminate'
       );
@@ -1384,7 +1465,9 @@ describe('sl-grid', () => {
       await el.updateComplete;
 
       expect(dataSource.getSelectedItems()).to.deep.equal([multipleSelectItems[0]]);
+
       expect(el.renderRoot.querySelector('thead sl-checkbox')).not.to.have.attribute('checked');
+
       expect(el.renderRoot.querySelector('thead sl-checkbox')).to.have.property(
         'indeterminate',
         true
@@ -1405,9 +1488,13 @@ describe('sl-grid', () => {
       await el.updateComplete;
 
       expect(dataSource.getSelectedItems()).to.deep.equal([multipleSelectItems[1]]);
+
       expect(dataSource.selected).to.equal(1);
+
       expect(onSelectionChange).to.have.been.calledOnce;
+
       expect(el.renderRoot.querySelector('thead sl-checkbox')).not.to.have.attribute('checked');
+
       expect(el.renderRoot.querySelector('thead sl-checkbox')).not.to.have.attribute(
         'indeterminate'
       );
@@ -1422,6 +1509,7 @@ describe('sl-grid', () => {
       await el.updateComplete;
 
       expect(el.renderRoot.querySelector('thead sl-checkbox')).not.to.have.attribute('checked');
+
       expect(el.renderRoot.querySelector('thead sl-checkbox')).not.to.have.attribute(
         'indeterminate'
       );
@@ -1430,6 +1518,7 @@ describe('sl-grid', () => {
       await el.updateComplete;
 
       expect(dataSource.getSelectedItems()).to.deep.equal(multipleSelectItems);
+
       expect(el.renderRoot.querySelector('thead sl-checkbox')).to.have.attribute('checked');
     });
 
@@ -1454,7 +1543,9 @@ describe('sl-grid', () => {
       await el.updateComplete;
 
       expect(dataSource.getSelectedItems()).to.deep.equal([people[0], people[2]]);
+
       expect(dataSource.selected).to.equal(2);
+
       expect(el.renderRoot.querySelector('thead sl-checkbox')).to.have.attribute('checked');
 
       dataSource.removeFilter('name');
@@ -1462,6 +1553,7 @@ describe('sl-grid', () => {
       await el.updateComplete;
 
       expect(dataSource.getSelectedItems()).to.deep.equal([people[0], people[2]]);
+
       expect(el.renderRoot.querySelector('thead sl-checkbox')).to.have.attribute('indeterminate');
     });
 
@@ -1488,7 +1580,9 @@ describe('sl-grid', () => {
       await el.updateComplete;
 
       expect(dataSource.getSelectedItems()).to.deep.equal([people[0], people[2]]);
+
       expect(dataSource.selected).to.equal(2);
+
       expect(el.renderRoot.querySelector('thead sl-checkbox')).to.have.attribute('checked');
 
       dataSource.removeFilter('name');
@@ -1496,6 +1590,7 @@ describe('sl-grid', () => {
       await el.updateComplete;
 
       expect(dataSource.getSelectedItems()).to.deep.equal([people[0], people[2]]);
+
       expect(el.renderRoot.querySelector('thead sl-checkbox')).to.have.attribute('indeterminate');
     });
 
@@ -1520,6 +1615,7 @@ describe('sl-grid', () => {
       const group = dataSource.items.find(item => item.type === 'group')!;
 
       expect(dataSource.isSelected(group)).to.be.true;
+
       expect(onSelectionChange).to.have.been.calledOnce;
 
       dataSource.toggle(group);
@@ -1552,6 +1648,7 @@ describe('sl-grid', () => {
       const group = dataSource.items.find(item => item.type === 'group')!;
 
       expect(dataSource.isSelected(group)).to.be.true;
+
       expect(onSelectionChange).to.have.been.calledOnce;
 
       dataSource.toggle(group);
@@ -1628,8 +1725,11 @@ describe('sl-grid', () => {
         await expect.poll(readOrder).to.deep.equal(expectedOrder);
 
         // Replacing this element interrupts the browser's native drag-and-drop gesture.
+
         expect(sourceRow.isConnected).to.be.true;
+
         expect(sourceRow.part.contains('dragging')).to.be.true;
+
         expect(onDrop).not.to.have.been.called;
 
         dispatch(targetRow, 'drop');
@@ -1637,6 +1737,7 @@ describe('sl-grid', () => {
         await el.updateComplete;
 
         expect(onDrop).to.have.been.calledOnce;
+
         expect(sourceRow.part.contains('dragging')).to.be.false;
 
         onDrop.resetHistory();
@@ -1663,6 +1764,7 @@ describe('sl-grid', () => {
       const groupRow = el.renderRoot.querySelector<HTMLTableRowElement>('tbody tr[part~="group"]')!;
 
       expect(groupRow).to.have.attribute('draggable', 'false');
+
       expect(getComputedStyle(groupRow).cursor).to.equal('auto');
     });
 
@@ -1717,9 +1819,13 @@ describe('sl-grid', () => {
       );
 
       expect(el.draggableRows).to.be.undefined;
+
       expect(firstRow).not.to.have.attribute('draggable');
+
       expect(dragStartSpy).not.to.have.been.called;
+
       expect(reorderSpy).not.to.have.been.called;
+
       expect(
         dataSource.items.filter(isListDataSourceDataItem<Person>).map(item => item.data.firstName)
       ).to.deep.equal(['John', 'Jane']);
@@ -1761,6 +1867,7 @@ describe('sl-grid', () => {
       );
 
       expect(firstRow).not.to.have.attribute('draggable');
+
       expect(dragStartSpy).not.to.have.been.called;
     });
 
@@ -1806,6 +1913,7 @@ describe('sl-grid', () => {
       );
 
       expect(groupRow).to.have.attribute('draggable', 'true');
+
       expect(dragStartSpy).not.to.have.been.called;
     });
 
@@ -1931,7 +2039,9 @@ describe('sl-grid', () => {
         [label, heading] = checkbox?.getProxyTarget()?.ariaLabelledByElements ?? [];
 
       expect(checkbox).to.exist;
+
       expect(label?.textContent?.trim()).to.equal('Select group');
+
       expect(heading).to.have.attribute('part', 'group-heading');
     });
 
@@ -1988,6 +2098,7 @@ describe('sl-grid', () => {
           type: 'data'
         } as never)
       ).not.to.throw();
+
       expect(label).not.to.have.been.called;
     });
 
@@ -2049,7 +2160,9 @@ describe('sl-grid', () => {
       ).filter(row => row.part.contains('selected'));
 
       expect(selectedRows).to.have.length(0);
+
       expect(el.dataSource?.selected).to.equal(0);
+
       expect(el.dataSource?.isSelected(selectedItem)).to.be.false;
     });
 
@@ -2088,6 +2201,7 @@ describe('sl-grid', () => {
         taylorRow = filteredRows.find(row => row.textContent?.includes('Taylor'));
 
       expect(filteredRows).to.have.length(1);
+
       expect(taylorRow).to.exist;
 
       taylorRow!.querySelector<HTMLTableCellElement>('td[part~="selection"]')?.click();
@@ -2106,6 +2220,7 @@ describe('sl-grid', () => {
         );
 
       expect(selectedRows).to.have.length(1);
+
       expect(selectedNames).to.deep.equal(['Taylor']);
     });
 
@@ -2181,7 +2296,9 @@ describe('sl-grid', () => {
       );
 
       expect(reorderSpy).to.have.been.calledOnce;
+
       expect(reorderSpy.firstCall.args[1]).to.have.nested.property('data.school.name', 'School B');
+
       expect(reorderSpy.firstCall.args[2]).to.equal('after');
     });
 
@@ -2333,8 +2450,11 @@ describe('sl-grid', () => {
         await waitForGridToRenderData(el);
 
         expect(dragStartSpy.callCount).to.equal(attempt + 1);
+
         expect(reorderSpy.callCount).to.equal(attempt + 1);
+
         expect(reorderSpy.lastCall.args[0]).to.have.property('type', 'group');
+
         expect(reorderSpy.lastCall.args[2]).to.equal(position);
         await expect
           .poll(() =>
@@ -2435,8 +2555,11 @@ describe('sl-grid', () => {
         await waitForGridToRenderData(el);
 
         expect(dragStartSpy.callCount).to.equal(attempt + 1);
+
         expect(reorderSpy.callCount).to.equal(attempt + 1);
+
         expect(reorderSpy.lastCall.args[0]).to.have.property('type', 'group');
+
         expect(reorderSpy.lastCall.args[2]).to.equal(position);
         await expect
           .poll(() =>
@@ -2631,6 +2754,7 @@ describe('sl-grid', () => {
 
     it('should have the selects property set to "single"', () => {
       expect(el.selects).to.equal('single');
+
       expect(el.dataSource?.selects).to.equal('single');
     });
 
@@ -2644,6 +2768,7 @@ describe('sl-grid', () => {
         otherRow = el.renderRoot.querySelector<HTMLTableRowElement>('tbody tr:nth-of-type(2)');
 
       expect(row).to.have.attribute('aria-selected', 'true');
+
       expect(otherRow).to.have.attribute('aria-selected', 'false');
     });
 
@@ -2733,6 +2858,7 @@ describe('sl-grid', () => {
         ?.click();
 
       expect(toggleSpy).to.have.been.calledOnce;
+
       expect(toggleSpy.firstCall.args[0]).to.have.property('data', el.items?.at(0));
     });
 
@@ -2838,6 +2964,7 @@ describe('sl-grid', () => {
       await el.updateComplete;
       await waitForGridToRenderData(el);
       row = el.renderRoot.querySelector<HTMLTableRowElement>('tbody tr')!;
+
       expect(row.part.contains(rowAction === 'activate' ? 'active' : 'selected')).to.be.true;
       await userEvent.unhover(row);
       expectOverlay(row, 'rgb(0 80 160)', 0.1);
@@ -2871,6 +2998,7 @@ describe('sl-grid', () => {
       const activeRow = el.renderRoot.querySelector('[part~="active"]');
 
       expect(activeRow).to.be.null;
+
       expect(el.activeRow).to.be.undefined;
     });
 
@@ -2892,6 +3020,7 @@ describe('sl-grid', () => {
       expect(tbody.querySelector<HTMLTableRowElement>('tr:last-of-type')).to.match(
         '[part~="active"]'
       );
+
       expect(el.activeRow).to.deep.equal(el.items!.at(1));
 
       tbody.querySelector<HTMLTableRowElement>('tr:last-of-type')?.click();
@@ -2900,6 +3029,7 @@ describe('sl-grid', () => {
       expect(tbody.querySelector<HTMLTableRowElement>('tr:last-of-type')).to.not.match(
         '[part~="active"]'
       );
+
       expect(el.activeRow).to.be.undefined;
     });
 
@@ -2911,6 +3041,7 @@ describe('sl-grid', () => {
       await new Promise(resolve => setTimeout(resolve));
 
       expect(onActiveRowChange).to.have.been.calledOnce;
+
       expect(onActiveRowChange.firstCall.args[0].detail).to.deep.equal(el.items!.at(1));
     });
 
@@ -2922,6 +3053,7 @@ describe('sl-grid', () => {
         otherRow = el.renderRoot.querySelector<HTMLTableRowElement>('tbody tr:first-of-type');
 
       expect(row).to.have.attribute('aria-selected', 'true');
+
       expect(otherRow).to.have.attribute('aria-selected', 'false');
     });
 
@@ -2956,6 +3088,7 @@ describe('sl-grid', () => {
       }>;
 
       expect(event.detail.message).to.equal('Row 3 activated');
+
       expect(event.detail.urgency).to.equal('polite');
 
       document.body.removeEventListener('sl-announce', announceSpy);
@@ -2978,6 +3111,7 @@ describe('sl-grid', () => {
       }>;
 
       expect(event.detail.message).to.equal('Row 3 deactivated');
+
       expect(event.detail.urgency).to.equal('polite');
 
       document.body.removeEventListener('sl-announce', announceSpy);
@@ -3007,7 +3141,9 @@ describe('sl-grid', () => {
       }>;
 
       expect(event.detail.message).to.equal('In activated row 2');
+
       expect(event.detail.urgency).to.equal('assertive');
+
       expect(event.detail.force).to.be.true;
 
       document.body.removeEventListener('sl-announce', announceSpy);
@@ -3054,7 +3190,9 @@ describe('sl-grid', () => {
         const style = getComputedStyle(cell);
 
         expect(style.backgroundColor).to.equal(expected);
+
         expect(style.backgroundImage).to.contain('linear-gradient');
+
         expect(
           style.getPropertyValue('--_body-cell-background-interactive-opacity').trim()
         ).to.equal('0');
@@ -3076,12 +3214,16 @@ describe('sl-grid', () => {
       el.activeRow = el.items![0];
       await el.updateComplete;
       const activeBackground = getBackground(getRows()[0]);
+
       expect(activeBackground).to.not.equal(idleBackground);
+
       expect(getBackground(getRows()[1])).to.equal(idleBackground);
 
       el.activeRow = el.items![1];
       await el.updateComplete;
+
       expect(getBackground(getRows()[0])).to.equal(idleBackground);
+
       expect(getBackground(getRows()[1])).to.equal(activeBackground);
 
       el.activeRow = undefined;
@@ -3189,6 +3331,7 @@ describe('sl-grid', () => {
         ?.click();
 
       expect(toggleSpy).to.have.been.calledOnce;
+
       expect(toggleSpy.firstCall.args[0]).to.have.property('data', el.items?.at(0));
     });
 
@@ -3209,6 +3352,7 @@ describe('sl-grid', () => {
       }>;
 
       expect(event.detail.message).to.equal('Row 2 activated');
+
       expect(event.detail.urgency).to.equal('polite');
 
       document.body.removeEventListener('sl-announce', announceSpy);
@@ -3236,6 +3380,7 @@ describe('sl-grid', () => {
       }>;
 
       expect(event.detail.message).to.equal('Row 2 deactivated');
+
       expect(event.detail.urgency).to.equal('polite');
 
       document.body.removeEventListener('sl-announce', announceSpy);
@@ -3296,7 +3441,9 @@ describe('sl-grid', () => {
       const toolBar = el.renderRoot.querySelector<ToolBar>('sl-tool-bar');
 
       expect(toolBar).to.exist;
+
       expect(toolBar!.menuItems.length).to.equal(0);
+
       expect(toolBar!.items.filter(item => item.visible).length).to.equal(5);
     });
 
@@ -3312,6 +3459,7 @@ describe('sl-grid', () => {
       const toolBar = el.renderRoot.querySelector<ToolBar>('sl-tool-bar');
 
       expect(toolBar).to.exist;
+
       expect(toolBar!.menuItems.length).to.equal(5);
     });
 
@@ -3327,12 +3475,14 @@ describe('sl-grid', () => {
       const toolBar = el.renderRoot.querySelector<ToolBar>('sl-tool-bar');
 
       expect(toolBar).to.exist;
+
       expect(toolBar!.menuItems.length).to.equal(5);
 
       el.style.inlineSize = '1200px';
       await new Promise(resolve => setTimeout(resolve, 500));
 
       expect(toolBar!.menuItems.length).to.equal(0);
+
       expect(toolBar!.items.filter(item => item.visible).length).to.equal(5);
     });
 
@@ -3346,17 +3496,795 @@ describe('sl-grid', () => {
       await cancelButton?.updateComplete;
 
       expect(cancelButton).to.exist;
+
       expect(cancelButton).to.have.attribute('tooltip', 'Cancel selection');
 
       const tooltip = cancelButton!.renderRoot.querySelector('sl-tooltip');
       await tooltip?.updateComplete;
 
       expect(tooltip).to.exist;
+
       expect(tooltip).to.have.trimmed.text('Cancel selection');
     });
   });
 
   describe('group headers with sticky columns', () => {
+    it('should remove Class B members when collapsing at Student 66 in the sticky grouping example', async () => {
+      const dataSource = new ArrayListDataSource(
+          Array.from({ length: 120 }, (_, index) => ({
+            name: `Student ${index + 1}`,
+            email: `student${index + 1}@example.com`,
+            group: index < 60 ? 'Class A' : 'Class B'
+          })),
+          { groupBy: 'group', selects: 'multiple' }
+        ),
+        wrapper = await fixture<HTMLDivElement>(html`
+          <div style="height: 320px; width: 450px; overflow: auto">
+            <sl-grid
+              .dataSource=${dataSource}
+              .scopedElements=${{ 'sl-button': Button }}
+              .groupHeaderRenderer=${(item: ListDataSourceGroupItem) => html`
+                <span slot="group-heading">${item.label} (${item.count})</span>
+                <sl-button size="sm">Add student</sl-button>
+              `}>
+              <sl-grid-selection-column sticky></sl-grid-selection-column>
+              <sl-grid-column header="Student" path="name" sticky width="200"></sl-grid-column>
+              <sl-grid-column header="Email" path="email" width="300"></sl-grid-column>
+            </sl-grid>
+          </div>
+        `),
+        grid = wrapper.querySelector<Grid>('sl-grid')!;
+
+      await waitForGridToRenderData(grid);
+      wrapper.scrollTop = 2400;
+      await expect.poll(() => grid.tbody.querySelector('tr[index="67"]')).toBeTruthy();
+      const row = grid.tbody.querySelector<HTMLTableRowElement>('tr[index="67"]')!,
+        groupHeight = grid.renderRoot
+          .querySelector<HTMLElement>('.sticky-group-content')!
+          .getBoundingClientRect().height;
+      wrapper.scrollTop +=
+        row.getBoundingClientRect().top - grid.thead.getBoundingClientRect().bottom - groupHeight;
+      await expect
+        .poll(() => grid.renderRoot.querySelector('.sticky-group-content')?.textContent)
+        .toContain('Class B');
+      const sticky = grid.renderRoot.querySelector<HTMLElement>('.sticky-group-content')!,
+        originalRow = grid.tbody.querySelector<HTMLTableRowElement>('tr[index="61"]')!,
+        header = sticky.querySelector<GridGroupHeader>('sl-grid-group-header')!;
+      wrapper.scrollTop += row.getBoundingClientRect().top - sticky.getBoundingClientRect().bottom;
+      await expect
+        .poll(() =>
+          Math.abs(row.getBoundingClientRect().top - sticky.getBoundingClientRect().bottom)
+        )
+        .toBeLessThan(1);
+      expect(originalRow.isConnected).to.be.true;
+
+      await userEvent.click(header.renderRoot.querySelector<HTMLElement>('sl-button')!);
+      await grid.updateComplete;
+      expect(dataSource.isGroupCollapsed('Class B')).to.be.true;
+      expect(grid.tbody.textContent).not.to.contain('Student 66');
+      expect(
+        Array.from(grid.tbody.querySelectorAll('tr[index]')).every(
+          row => Number(row.getAttribute('index')) < dataSource.items.length
+        )
+      ).to.be.true;
+      await expect.poll(() => originalRow.querySelector('sl-grid-group-header')).toBe(header);
+    });
+
+    it.each([2, 5, 60])(
+      'should remove group members at a small sticky offset while the original header remains mounted (size: %s)',
+      async size => {
+        const dataSource = new ArrayListDataSource(
+            Array.from({ length: size * 2 }, (_, index) => ({
+              firstName: `${index < size ? 'Group A' : 'Group B'} person ${index}`,
+              lastName: 'Example',
+              group: index < size ? 'Group A' : 'Group B'
+            })),
+            { groupBy: 'group', selects: 'multiple' }
+          ),
+          wrapper = await fixture<HTMLDivElement>(html`
+            <div style="height: 150px; width: 300px; overflow: auto">
+              <sl-grid
+                .dataSource=${dataSource}
+                .scopedElements=${{ 'sl-button': Button }}
+                .groupHeaderRenderer=${(item: ListDataSourceGroupItem<Person>) => html`
+                  <span slot="group-heading">${item.label}</span>
+                  <sl-button size="sm">Action</sl-button>
+                `}
+                .itemParts=${(person: Person) => (person.group === 'Group A' ? 'group-a' : 'group-b')}>
+                <sl-grid-selection-column sticky></sl-grid-selection-column>
+                <sl-grid-column path="firstName" sticky width="200"></sl-grid-column>
+                <sl-grid-column path="lastName" width="300"></sl-grid-column>
+              </sl-grid>
+            </div>
+          `),
+          grid = wrapper.querySelector<Grid<Person>>('sl-grid')!;
+
+        await waitForGridToRenderData(grid);
+        wrapper.scrollTop = 40;
+        await expect
+          .poll(() => grid.renderRoot.querySelector('.sticky-group-content')?.textContent)
+          .toContain('Group A');
+        const originalRow = grid.tbody.querySelector<HTMLTableRowElement>('tr[index="0"]')!,
+          header = grid.renderRoot.querySelector<GridGroupHeader>(
+            '.sticky-group-content sl-grid-group-header'
+          )!;
+        expect(originalRow.isConnected).to.be.true;
+        expect(grid.tbody.querySelectorAll('tr[part~="group-a"]').length).to.be.greaterThan(0);
+
+        await userEvent.click(header.renderRoot.querySelector<HTMLElement>('sl-button')!);
+        await grid.updateComplete;
+        expect(dataSource.isGroupCollapsed('Group A')).to.be.true;
+        expect(grid.tbody.querySelectorAll('tr[part~="group-a"]').length).to.equal(0);
+        expect(grid.tbody.textContent).not.to.contain('Group A person');
+        await expect
+          .poll(() => grid.tbody.querySelectorAll('tr[part~="group-b"]').length)
+          .toBeGreaterThan(0);
+        await expect.poll(() => originalRow.querySelector('sl-grid-group-header')).toBe(header);
+      }
+    );
+
+    it.each([100, 2000])(
+      'should remove collapsed group rows without another scroll at scrollTop %s',
+      async scrollTop => {
+        const dataSource = new ArrayListDataSource(
+            Array.from({ length: 300 }, (_, index) => ({
+              firstName: `Person ${index}`,
+              lastName: 'Example',
+              group: index < 100 ? 'Group A' : index < 200 ? 'Group B' : 'Group C'
+            })),
+            { groupBy: 'group' }
+          ),
+          wrapper = await fixture<HTMLDivElement>(html`
+            <div style="height: 250px; overflow: auto">
+              <sl-grid
+                .dataSource=${dataSource}
+                .itemParts=${(person: Person) =>
+                  person.group === 'Group A' ? 'group-a' : 'other-group'}>
+                <sl-grid-column path="firstName" width="200"></sl-grid-column>
+              </sl-grid>
+            </div>
+          `),
+          grid = wrapper.querySelector<Grid<Person>>('sl-grid')!;
+
+        await waitForGridToRenderData(grid);
+        wrapper.scrollTop = scrollTop;
+        await expect
+          .poll(() => grid.renderRoot.querySelector('.sticky-group-content')?.textContent)
+          .toContain('Group A');
+        expect(grid.tbody.querySelectorAll('tr[part~="group-a"]').length).to.be.greaterThan(0);
+        expect(!!grid.tbody.querySelector('tr[index="0"]')).to.equal(scrollTop === 100);
+
+        const header = grid.renderRoot.querySelector<GridGroupHeader>(
+          '.sticky-group-content sl-grid-group-header'
+        )!;
+        header.renderRoot.querySelector<HTMLElement>('sl-button')!.click();
+        await grid.updateComplete;
+        expect(dataSource.isGroupCollapsed('Group A')).to.be.true;
+        expect(grid.tbody.querySelectorAll('tr[part~="group-a"]').length).to.equal(0);
+      }
+    );
+
+    it.each([
+      ['Group A', 2000],
+      ['Group B', 6000],
+      ['Group C', 10000]
+    ] as const)(
+      'should restore collapsed %s after its original row was virtualized',
+      async (group, scrollTop) => {
+        const dataSource = new ArrayListDataSource(
+            Array.from({ length: 300 }, (_, index) => ({
+              firstName: `Person ${index}`,
+              lastName: 'Example',
+              group: index < 100 ? 'Group A' : index < 200 ? 'Group B' : 'Group C'
+            })),
+            { groupBy: 'group' }
+          ),
+          wrapper = await fixture<HTMLDivElement>(html`
+            <div style="height: 250px; width: 300px; overflow: auto">
+              <sl-grid .dataSource=${dataSource}>
+                <sl-grid-column path="firstName" sticky width="160"></sl-grid-column>
+                <sl-grid-column path="lastName" width="300"></sl-grid-column>
+              </sl-grid>
+            </div>
+          `),
+          grid = wrapper.querySelector<Grid<Person>>('sl-grid')!;
+
+        await waitForGridToRenderData(grid);
+        grid.tbody.scrollLeft = 100;
+        await expect.poll(() => grid.thead.scrollLeft).toBe(100);
+        wrapper.scrollTop = scrollTop;
+        await expect
+          .poll(() => grid.renderRoot.querySelector('.sticky-group-content')?.textContent)
+          .toContain(group);
+        const index = dataSource.items.findIndex(
+            item => item.type === 'group' && item.id === group
+          ),
+          header = grid.renderRoot.querySelector<GridGroupHeader>(
+            '.sticky-group-content sl-grid-group-header'
+          )!;
+        await expect.poll(() => grid.tbody.querySelector(`tr[index="${index}"]`)).toBeNull();
+        expect(grid.tbody.scrollLeft).to.equal(100);
+        await userEvent.click(header.renderRoot.querySelector<HTMLElement>('sl-button')!);
+        await expect.poll(() => dataSource.isGroupCollapsed(group)).toBe(true);
+
+        await expect
+          .poll(() => grid.tbody.querySelector(`tr[index="${index}"] sl-grid-group-header`))
+          .toBe(header);
+        expect(header.collapsed).to.be.true;
+        expect(header.closest('tr')!.inert).to.be.false;
+        await expect
+          .poll(
+            () => header.getBoundingClientRect().top - grid.thead.getBoundingClientRect().bottom
+          )
+          .toBeGreaterThanOrEqual(-1);
+        await expect.poll(() => grid.shadowRoot!.activeElement).toBe(header);
+        await expect
+          .poll(
+            () => header.getBoundingClientRect().bottom - wrapper.getBoundingClientRect().bottom
+          )
+          .toBeLessThanOrEqual(0);
+        await expect.poll(() => grid.tbody.scrollLeft).toBe(100);
+        await expect.poll(() => grid.thead.scrollLeft).toBe(100);
+
+        await userEvent.click(header.renderRoot.querySelector<HTMLElement>('sl-button')!);
+        await expect.poll(() => dataSource.isGroupCollapsed(group)).toBe(false);
+        await expect
+          .poll(() => grid.tbody.querySelector(`tr[index="${index + 1}"]`)?.textContent)
+          .toContain('Person');
+      }
+    );
+
+    it("should preserve each group's custom control state between its row and the sticky header", async () => {
+      class GroupCounter extends LitElement {
+        count = 0;
+
+        override render(): TemplateResult {
+          return html`<button
+            @click=${() => {
+              this.count++;
+              this.requestUpdate();
+            }}>
+            ${this.count}
+          </button>`;
+        }
+      }
+
+      const dataSource = new ArrayListDataSource(
+          Array.from({ length: 120 }, (_, index) => ({
+            firstName: `Person ${index}`,
+            lastName: 'Example',
+            group: index < 60 ? 'Group A' : 'Group B'
+          })),
+          { groupBy: 'group' }
+        ),
+        wrapper = await fixture<HTMLDivElement>(html`
+          <div style="height: 250px; overflow: auto">
+            <sl-grid
+              .dataSource=${dataSource}
+              .scopedElements=${{ 'test-group-counter': GroupCounter }}
+              .groupHeaderRenderer=${(item: ListDataSourceGroupItem<Person>) => html`
+                <span slot="group-heading">${item.label}</span>
+                <input aria-label="Group notes" />
+                <test-group-counter></test-group-counter>
+              `}>
+              <sl-grid-column path="firstName" width="200"></sl-grid-column>
+            </sl-grid>
+          </div>
+        `),
+        grid = wrapper.querySelector<Grid<Person>>('sl-grid')!;
+
+      await waitForGridToRenderData(grid);
+      const original = grid.tbody.querySelector<GridGroupHeader>('sl-grid-group-header')!,
+        input = original.querySelector('input')!,
+        counter = original.querySelector<GroupCounter>('test-group-counter')!;
+      input.value = 'Notes for A';
+      await counter.updateComplete;
+      counter.renderRoot.querySelector('button')!.click();
+      await counter.updateComplete;
+
+      wrapper.scrollTop = 100;
+      await expect
+        .poll(() =>
+          grid.renderRoot.querySelector('.sticky-group-content input')?.getAttribute('aria-label')
+        )
+        .toBe('Group notes');
+      expect(grid.renderRoot.querySelector('.sticky-group-content sl-grid-group-header')).to.equal(
+        original
+      );
+      expect(grid.renderRoot.querySelector('.sticky-group-content input')).to.equal(input);
+      expect(input.value).to.equal('Notes for A');
+      expect(counter.count).to.equal(1);
+
+      input.value = 'Updated notes for A';
+      wrapper.scrollTop = wrapper.scrollHeight - wrapper.clientHeight;
+      await expect
+        .poll(() => grid.renderRoot.querySelector('.sticky-group-content')?.textContent)
+        .toContain('Group B');
+      const groupB = grid.renderRoot.querySelector<GridGroupHeader>(
+          '.sticky-group-content sl-grid-group-header'
+        )!,
+        inputB = groupB.querySelector('input')!,
+        counterB = groupB.querySelector<GroupCounter>('test-group-counter')!;
+      expect(groupB).not.to.equal(original);
+      expect(inputB.value).to.equal('');
+      expect(counterB.count).to.equal(0);
+      inputB.value = 'Notes for B';
+
+      wrapper.scrollTop = 100;
+      await expect
+        .poll(() => grid.renderRoot.querySelector('.sticky-group-content')?.textContent)
+        .toContain('Group A');
+      expect(grid.renderRoot.querySelector('.sticky-group-content input')).to.equal(input);
+      expect(input.value).to.equal('Updated notes for A');
+      expect(counter.count).to.equal(1);
+
+      wrapper.scrollTop = 0;
+      await expect.poll(() => grid.renderRoot.querySelector('.sticky-group-content')).toBeNull();
+      await expect.poll(() => grid.tbody.querySelector('sl-grid-group-header input')).toBe(input);
+      expect(input.value).to.equal('Updated notes for A');
+      expect(original.querySelector('test-group-counter')).to.equal(counter);
+      expect(counter.renderRoot.querySelector('button')!.textContent?.trim()).to.equal('1');
+
+      wrapper.scrollTop = wrapper.scrollHeight - wrapper.clientHeight;
+      await expect
+        .poll(() => grid.renderRoot.querySelector('.sticky-group-content input'))
+        .toBe(inputB);
+      expect(inputB.value).to.equal('Notes for B');
+    });
+
+    it('should align the sticky group header with a borderless grid body', async () => {
+      const dataSource = new ArrayListDataSource(
+          Array.from({ length: 60 }, (_, index) => ({
+            firstName: `Person ${index}`,
+            lastName: 'Example',
+            group: 'Group A'
+          })),
+          { groupBy: 'group' }
+        ),
+        wrapper = await fixture<HTMLDivElement>(html`
+          <div style="height: 250px; width: 300px; overflow: auto">
+            <sl-grid no-border .dataSource=${dataSource}>
+              <sl-grid-column path="firstName" sticky width="160"></sl-grid-column>
+              <sl-grid-column path="lastName" width="300"></sl-grid-column>
+            </sl-grid>
+          </div>
+        `),
+        grid = wrapper.querySelector<Grid<Person>>('sl-grid')!;
+
+      grid.style.setProperty('--sl-size-borderWidth-default', '2px');
+      grid.style.setProperty('--sl-color-border-plain', 'black');
+      await waitForGridToRenderData(grid);
+      wrapper.scrollTop = 500;
+
+      await expect.poll(() => grid.renderRoot.querySelector('.sticky-group-scroller')).toBeTruthy();
+
+      const scroller = grid.renderRoot.querySelector<HTMLElement>('.sticky-group-scroller')!,
+        content = scroller.querySelector<HTMLElement>('.sticky-group-content')!;
+
+      expect(getComputedStyle(scroller).borderInlineStartWidth).to.equal('0px');
+
+      expect(getComputedStyle(scroller).borderInlineEndWidth).to.equal('0px');
+
+      expect(content.getBoundingClientRect().left).to.be.closeTo(
+        grid.tbody.getBoundingClientRect().left,
+        0.1
+      );
+    });
+
+    it('should keep the current group below the sticky grid header after its row is virtualized', async () => {
+      const dataSource = new ArrayListDataSource(
+          Array.from({ length: 200 }, (_, index) => ({
+            firstName: `Person ${index}`,
+            lastName: 'Example',
+            group: index < 100 ? 'Group A' : 'Group B'
+          })),
+          { groupBy: 'group' }
+        ),
+        wrapper = await fixture<HTMLDivElement>(html`
+          <div style="height: 250px; width: 300px; overflow: auto">
+            <sl-grid .dataSource=${dataSource}>
+              <sl-grid-column-group header="Person">
+                <sl-grid-column path="firstName" sticky width="160"></sl-grid-column>
+                <sl-grid-column path="lastName" width="300"></sl-grid-column>
+              </sl-grid-column-group>
+            </sl-grid>
+          </div>
+        `),
+        grid = wrapper.querySelector<Grid<Person>>('sl-grid')!;
+
+      await waitForGridToRenderData(grid);
+      grid.thead.style.insetBlockStart = '20px';
+      wrapper.scrollTop = 2000;
+
+      await expect
+        .poll(() => {
+          const bottom = grid.thead.getBoundingClientRect().bottom;
+          return Array.from(grid.renderRoot.querySelectorAll('sl-grid-group-header')).some(
+            header => {
+              const rect = header.getBoundingClientRect();
+              return !!header.textContent?.includes('Group A') && Math.abs(rect.top - bottom) < 2;
+            }
+          );
+        })
+        .toBe(true);
+
+      expect(grid.thead.getBoundingClientRect().top).to.be.closeTo(
+        wrapper.getBoundingClientRect().top + 20,
+        1
+      );
+    });
+
+    it('should push the current group out when the next group reaches it', async () => {
+      const dataSource = new ArrayListDataSource(
+          Array.from({ length: 200 }, (_, index) => ({
+            firstName: `Person ${index}`,
+            lastName: 'Example',
+            group: index < 100 ? 'Group A' : 'Group B'
+          })),
+          { groupBy: 'group' }
+        ),
+        wrapper = await fixture<HTMLDivElement>(html`
+          <div style="height: 250px; overflow: auto">
+            <sl-grid .dataSource=${dataSource}>
+              <sl-grid-column path="firstName" width="200"></sl-grid-column>
+            </sl-grid>
+          </div>
+        `),
+        grid = wrapper.querySelector<Grid<Person>>('sl-grid')!;
+
+      await waitForGridToRenderData(grid);
+      grid.style.setProperty('--sl-elevation-surface-raised-sunken', 'rgb(210, 220, 230)');
+      wrapper.scrollTop = 3200;
+      await expect
+        .poll(() => {
+          return Array.from(grid.tbody.querySelectorAll('tr[part~="group"]')).some(row =>
+            row.textContent?.includes('Group B')
+          );
+        })
+        .toBe(true);
+
+      const next = Array.from(grid.tbody.querySelectorAll('tr[part~="group"]')).find(row =>
+        row.textContent?.includes('Group B')
+      )!;
+
+      await expect.poll(() => grid.renderRoot.querySelector('.sticky-group-content')).toBeTruthy();
+
+      const sticky = grid.renderRoot.querySelector<HTMLElement>('.sticky-group-content')!,
+        height = sticky.getBoundingClientRect().height,
+        boundary = grid.thead.getBoundingClientRect().bottom;
+      wrapper.scrollTop += next.getBoundingClientRect().top - boundary - height / 2;
+
+      await expect
+        .poll(() => {
+          return Math.abs(sticky.getBoundingClientRect().bottom - next.getBoundingClientRect().top);
+        })
+        .toBeLessThan(2);
+
+      expect(sticky.getBoundingClientRect().top).to.be.lessThan(
+        grid.thead.getBoundingClientRect().bottom
+      );
+
+      const scroller = grid.renderRoot.querySelector<HTMLElement>('.sticky-group-scroller')!,
+        nextRect = next.getBoundingClientRect(),
+        hit = grid.shadowRoot!.elementFromPoint(nextRect.left + 20, nextRect.top + 2);
+
+      expect(getComputedStyle(scroller).backgroundColor).to.equal('rgba(0, 0, 0, 0)');
+
+      expect(getComputedStyle(sticky).backgroundColor).to.equal('rgb(210, 220, 230)');
+
+      expect(next.contains(hit)).to.be.true;
+
+      wrapper.scrollTop +=
+        next.getBoundingClientRect().top - grid.thead.getBoundingClientRect().bottom;
+      grid.thead.style.insetBlockStart = `${
+        next.getBoundingClientRect().top - grid.thead.getBoundingClientRect().bottom
+      }px`;
+      wrapper.dispatchEvent(new Event('scroll'));
+
+      expect(next.getBoundingClientRect().top).to.be.closeTo(
+        grid.thead.getBoundingClientRect().bottom,
+        0.1
+      );
+
+      await expect.poll(() => grid.renderRoot.querySelector('.sticky-group-content')).toBeNull();
+
+      expect(next.textContent).to.contain('Group B');
+
+      expect(
+        next.contains(
+          grid.shadowRoot!.elementFromPoint(
+            next.getBoundingClientRect().left + 20,
+            next.getBoundingClientRect().top + 2
+          )
+        )
+      ).to.be.true;
+
+      wrapper.scrollTop += 1;
+      await expect
+        .poll(() => {
+          const current = grid.renderRoot.querySelector<HTMLElement>('.sticky-group-content');
+          return (
+            current?.textContent?.includes('Group B') &&
+            Math.abs(
+              current.getBoundingClientRect().top - grid.thead.getBoundingClientRect().bottom
+            ) < 1
+          );
+        })
+        .toBe(true);
+    });
+
+    it('should not stick a collapsed group and should respond when it is expanded or collapsed', async () => {
+      const dataSource = new ArrayListDataSource(
+        Array.from({ length: 161 }, (_, index) => ({
+          firstName: `Person ${index}`,
+          lastName: 'Example',
+          group: index < 80 ? 'Group A' : index === 80 ? 'Group B' : 'Group C'
+        })),
+        { groupBy: 'group' }
+      );
+      dataSource.collapseGroup('Group B');
+      dataSource.update();
+
+      const wrapper = await fixture<HTMLDivElement>(html`
+          <div style="height: 250px; overflow: auto">
+            <sl-grid .dataSource=${dataSource}>
+              <sl-grid-column path="firstName" width="200"></sl-grid-column>
+            </sl-grid>
+          </div>
+        `),
+        grid = wrapper.querySelector<Grid<Person>>('sl-grid')!;
+
+      await waitForGridToRenderData(grid);
+      wrapper.scrollTop = 2600;
+      await expect
+        .poll(() =>
+          Array.from(grid.tbody.querySelectorAll('tr[part~="group"]')).some(row =>
+            row.textContent?.includes('Group B')
+          )
+        )
+        .toBe(true);
+      await expect
+        .poll(() => grid.renderRoot.querySelector('.sticky-group-content')?.textContent)
+        .toContain('Group A');
+
+      const collapsedRow = Array.from(
+        grid.tbody.querySelectorAll<HTMLTableRowElement>('tr[part~="group"]')
+      ).find(row => row.textContent?.includes('Group B'))!;
+      wrapper.scrollTop +=
+        collapsedRow.getBoundingClientRect().top -
+        grid.thead.getBoundingClientRect().bottom +
+        collapsedRow.getBoundingClientRect().height / 2;
+
+      await expect.poll(() => grid.renderRoot.querySelector('.sticky-group-content')).toBeNull();
+
+      expect(collapsedRow.inert).to.be.false;
+
+      expect(collapsedRow.querySelector('sl-grid-group-header')).to.exist;
+
+      dataSource.expandGroup('Group B');
+      dataSource.update();
+      await expect
+        .poll(() => grid.renderRoot.querySelector('.sticky-group-content')?.textContent)
+        .toContain('Group B');
+
+      const stickyHeader = grid.renderRoot.querySelector<GridGroupHeader>(
+        '.sticky-group-content sl-grid-group-header'
+      )!;
+      await userEvent.click(stickyHeader.renderRoot.querySelector<HTMLElement>('sl-button')!);
+
+      await expect.poll(() => dataSource.isGroupCollapsed('Group B')).toBe(true);
+
+      await expect.poll(() => grid.renderRoot.querySelector('.sticky-group-content')).toBeNull();
+      await expect
+        .poll(() => {
+          const header = collapsedRow.querySelector('sl-grid-group-header');
+          return !!header && grid.shadowRoot!.activeElement === header;
+        })
+        .toBe(true);
+
+      wrapper.scrollTop += collapsedRow.getBoundingClientRect().height;
+      await expect
+        .poll(() => grid.renderRoot.querySelector('.sticky-group-content')?.textContent)
+        .toContain('Group C');
+    });
+
+    it.each(['toggle', 'action'] as const)(
+      'should preserve %s focus when a group header becomes sticky and returns to its row',
+      async control => {
+        const dataSource = new ArrayListDataSource(
+            Array.from({ length: 60 }, (_, index) => ({
+              firstName: `Person ${index}`,
+              lastName: 'Example',
+              group: 'Group A'
+            })),
+            { groupBy: 'group' }
+          ),
+          wrapper = await fixture<HTMLDivElement>(html`
+            <div style="height: 250px; overflow: auto">
+              <sl-grid
+                .dataSource=${dataSource}
+                .groupHeaderRenderer=${(item: ListDataSourceGroupItem<Person>) => html`
+                  <span slot="group-heading">${item.label}</span>
+                  <button>Action</button>
+                `}>
+                <sl-grid-column path="firstName" width="200"></sl-grid-column>
+              </sl-grid>
+            </div>
+          `),
+          grid = wrapper.querySelector<Grid<Person>>('sl-grid')!;
+
+        await waitForGridToRenderData(grid);
+        const original = grid.tbody.querySelector<GridGroupHeader>('sl-grid-group-header')!,
+          originalHeight = original.closest('tr')!.getBoundingClientRect().height;
+        await original.updateComplete;
+        (control === 'toggle'
+          ? original.renderRoot.querySelector<HTMLElement>('sl-button')!
+          : original.querySelector<HTMLButtonElement>('button')!
+        ).focus();
+
+        expect(grid.shadowRoot!.activeElement).to.equal(
+          control === 'toggle' ? original : original.querySelector('button')
+        );
+
+        wrapper.scrollTop = 100;
+        await expect
+          .poll(() => {
+            const sticky = grid.renderRoot.querySelector<GridGroupHeader>(
+              '.sticky-group-content sl-grid-group-header'
+            );
+            return (
+              sticky &&
+              grid.shadowRoot!.activeElement ===
+                (control === 'toggle' ? sticky : sticky.querySelector('button'))
+            );
+          })
+          .toBe(true);
+        const originalRow = grid.tbody.querySelector<HTMLTableRowElement>('tr[part~="group"]')!;
+
+        expect(originalRow.inert).to.be.true;
+
+        expect(originalRow).to.have.attribute('aria-hidden', 'true');
+
+        expect(originalRow.querySelector('sl-grid-group-header')).not.to.exist;
+
+        expect(originalRow.getBoundingClientRect().height).to.be.closeTo(originalHeight, 1);
+
+        wrapper.scrollTop = 0;
+        await expect
+          .poll(() => {
+            const restored = originalRow.querySelector('sl-grid-group-header');
+            return (
+              restored &&
+              grid.shadowRoot!.activeElement ===
+                (control === 'toggle' ? restored : restored.querySelector('button'))
+            );
+          })
+          .toBe(true);
+
+        expect(originalRow.inert).to.be.false;
+      }
+    );
+
+    it('should keep the group visible while its rows are loading', async () => {
+      const request = Promise.withResolvers<{ items: Person[]; totalItems: number }>(),
+        dataSource = new FetchListDataSource<Person>({
+          groups: [{ id: 'A', label: 'Group A', size: 100, collapsed: false }],
+          pageSize: 20,
+          fetchPage: () => request.promise
+        }),
+        wrapper = await fixture<HTMLDivElement>(html`
+          <div style="height: 250px; overflow: auto">
+            <sl-grid .dataSource=${dataSource}>
+              <sl-grid-column path="firstName" width="200"></sl-grid-column>
+            </sl-grid>
+          </div>
+        `),
+        grid = wrapper.querySelector<Grid<Person>>('sl-grid')!;
+
+      await waitForGridToRenderData(grid);
+      wrapper.scrollTop = 1500;
+      await expect
+        .poll(() => {
+          return grid.renderRoot
+            .querySelector('.sticky-group-content')
+            ?.textContent?.includes('Group A');
+        })
+        .toBe(true);
+    });
+
+    it('should respond to a scroll container inside a shadow root', async () => {
+      const host = await fixture<HTMLDivElement>(html`<div></div>`),
+        root = host.attachShadow({ mode: 'open' }),
+        dataSource = new ArrayListDataSource(
+          Array.from({ length: 60 }, (_, index) => ({
+            firstName: `Person ${index}`,
+            lastName: 'Example',
+            group: 'Group A'
+          })),
+          { groupBy: 'group' }
+        );
+      render(
+        html`
+          <div style="height: 250px; overflow: auto">
+            <sl-grid .dataSource=${dataSource}>
+              <sl-grid-column path="firstName" width="200"></sl-grid-column>
+            </sl-grid>
+          </div>
+        `,
+        root
+      );
+      const wrapper = root.querySelector('div')!,
+        grid = root.querySelector<Grid<Person>>('sl-grid')!;
+      await waitForGridToRenderData(grid);
+      wrapper.scrollTop = 1000;
+      await expect
+        .poll(() => {
+          return grid.renderRoot
+            .querySelector('.sticky-group-content')
+            ?.textContent?.includes('Group A');
+        })
+        .toBe(true);
+    });
+
+    it('should keep sticky group controls usable while scrolling horizontally', async () => {
+      const dataSource = new ArrayListDataSource(
+          Array.from({ length: 100 }, (_, index) => ({
+            firstName: `Person ${index}`,
+            lastName: 'Example',
+            group: 'Group A'
+          })),
+          { groupBy: 'group', selects: 'multiple' }
+        ),
+        action = spy(),
+        wrapper = await fixture<HTMLDivElement>(html`
+          <div style="height: 250px; width: 300px; overflow: auto">
+            <sl-grid
+              .dataSource=${dataSource}
+              .groupHeaderRenderer=${(item: ListDataSourceGroupItem<Person>) => html`
+                <span slot="group-heading">${item.label}</span>
+                <button @click=${action}>Action</button>
+              `}>
+              <sl-grid-selection-column sticky></sl-grid-selection-column>
+              <sl-grid-column path="firstName" sticky width="160"></sl-grid-column>
+              <sl-grid-column path="lastName" width="300"></sl-grid-column>
+            </sl-grid>
+          </div>
+        `),
+        grid = wrapper.querySelector<Grid<Person>>('sl-grid')!;
+
+      await waitForGridToRenderData(grid);
+      wrapper.scrollTop = 1500;
+
+      await expect.poll(() => grid.renderRoot.querySelector('.sticky-group-content')).toBeTruthy();
+      grid.tbody.scrollLeft = 100;
+
+      const header = grid.renderRoot.querySelector<GridGroupHeader>(
+          '.sticky-group-content sl-grid-group-header'
+        )!,
+        heading = header.renderRoot.querySelector<HTMLElement>('[part="group-heading-wrapper"]')!,
+        actionButton = header.querySelector<HTMLButtonElement>('button')!;
+      await expect
+        .poll(() => {
+          return Math.abs(
+            heading.getBoundingClientRect().left - grid.tbody.getBoundingClientRect().left
+          );
+        })
+        .toBeLessThan(2);
+      await userEvent.click(actionButton);
+
+      expect(action).to.have.been.calledOnce;
+
+      const checkbox = header.renderRoot.querySelector<Checkbox>('sl-checkbox')!;
+      await userEvent.click(checkbox);
+
+      await expect.poll(() => dataSource.selected).toBe(100);
+
+      const toggle = header.renderRoot.querySelector<HTMLElement>('sl-button')!;
+      await userEvent.click(toggle);
+
+      await expect.poll(() => dataSource.isGroupCollapsed('Group A')).toBe(true);
+    });
+
     it('should make the group header follow the sticky start columns', async () => {
       const dataSource = new ArrayListDataSource(
           [
@@ -3405,30 +4333,44 @@ describe('sl-grid', () => {
         tbody = el.renderRoot.querySelector<HTMLTableSectionElement>('tbody')!;
 
       expect(actionButton).to.exist;
+
       expect(groupHeader).to.exist;
+
       expect(groupCell).to.exist;
+
       expect(headingWrapper).to.exist;
+
       expect(actions).to.exist;
+
       expect(stickyCell).to.exist;
+
       expect(groupHeader).to.have.class('group-sticky-start-last');
+
       expect(
         groupHeader?.style.getPropertyValue('--sl-grid-group-header-sticky-inline-size')
       ).to.equal('340px');
+
       expect(getComputedStyle(headingWrapper!).position).to.equal('sticky');
+
       expect(getComputedStyle(headingWrapper!, '::after').content).to.equal('none');
+
       expect(getComputedStyle(actions!).position).to.equal('sticky');
 
       tbody.scrollLeft = 150;
       tbody.dispatchEvent(new Event('scroll'));
 
       expect(getComputedStyle(headingWrapper!, '::after').content).to.equal('""');
+
       expect(Math.round(groupCell!.getBoundingClientRect().width)).to.equal(640);
+
       expect(Math.round(groupHeader!.getBoundingClientRect().left)).to.equal(
         Math.round(groupCell!.getBoundingClientRect().left)
       );
+
       expect(Math.round(headingWrapper!.getBoundingClientRect().left)).to.equal(
         Math.round(stickyCell!.getBoundingClientRect().left)
       );
+
       expect(Math.round(actionButton!.getBoundingClientRect().right)).to.be.closeTo(
         Math.round(tbody.getBoundingClientRect().right - 12),
         1
@@ -3449,6 +4391,7 @@ describe('sl-grid', () => {
       const cells = Array.from(el.renderRoot.querySelectorAll('tbody tr td'));
 
       expect(el.renderRoot.querySelector('table')).to.have.attribute('aria-colcount', '3');
+
       expect(cells.map(cell => cell.getAttribute('aria-colindex'))).to.deep.equal(['1', '2', '3']);
     });
 
@@ -3477,7 +4420,9 @@ describe('sl-grid', () => {
         );
 
       expect(stickyCell).to.exist;
+
       expect(groupHeader).to.have.class('group-sticky-start-last');
+
       expect(groupHeader).not.to.have.class('sticky-start-last');
     });
 
@@ -3509,11 +4454,15 @@ describe('sl-grid', () => {
         );
 
       expect(stickyCell).to.exist;
+
       expect(stickyBoundaryCell).to.exist;
+
       expect(
         groupHeader?.style.getPropertyValue('--sl-grid-group-header-sticky-inline-size')
       ).to.equal('200px');
+
       expect(Math.round(stickyCell!.getBoundingClientRect().width)).to.equal(100);
+
       expect(getComputedStyle(stickyBoundaryCell!).insetInlineStart).to.equal('100px');
     });
 
@@ -3540,6 +4489,7 @@ describe('sl-grid', () => {
       );
 
       expect(groupHeader).to.have.class('group-sticky-start-last');
+
       expect(groupHeader).not.to.have.class('sticky-start-last');
     });
 
@@ -3571,11 +4521,13 @@ describe('sl-grid', () => {
       );
 
       expect(groupRows).to.have.lengthOf(2);
+
       expect(
         getComputedStyle(groupRows[1].querySelector('td')!).getPropertyValue(
           'border-block-end-color'
         )
       ).to.equal('rgba(0, 0, 0, 0)');
+
       expect(groupRows.map(row => row.getBoundingClientRect().height)).to.deep.equal([
         groupRows[0].getBoundingClientRect().height,
         groupRows[0].getBoundingClientRect().height
@@ -3603,10 +4555,13 @@ describe('sl-grid', () => {
         row = el.renderRoot.querySelector<HTMLTableRowElement>('tbody tr[part~="group"]');
 
       expect(tfoot).to.exist;
+
       expect(row).to.exist;
+
       expect(
         getComputedStyle(row!.querySelector('td')!).getPropertyValue('border-block-end-color')
       ).not.to.equal('rgba(0, 0, 0, 0)');
+
       expect(Math.ceil(tfoot!.getBoundingClientRect().top)).to.be.at.least(
         Math.floor(row!.getBoundingClientRect().bottom)
       );

@@ -314,6 +314,26 @@
   <source>Step up</source>
   <target>Stap omhoog</target>
 </trans-unit>
+<trans-unit id="sl.searchField.suggestions">
+  <source>Suggested searches</source>
+  <target>Zoeksuggesties</target>
+</trans-unit>
+<trans-unit id="sl.searchField.loading">
+  <source>Finding suggestions…</source>
+  <target>Suggesties zoeken…</target>
+</trans-unit>
+<trans-unit id="sl.searchField.unavailable">
+  <source>Suggestions unavailable</source>
+  <target>Suggesties niet beschikbaar</target>
+</trans-unit>
+<trans-unit id="sl.searchField.empty">
+  <source>No suggested searches</source>
+  <target>Geen zoeksuggesties</target>
+</trans-unit>
+<trans-unit id="sl.searchField.inlineCompletion">
+  <source>Suggested completion: <x id="0" equiv-text="${this.inlineValue}"/>. Press Right Arrow or End to accept.</source>
+  <target>Voorgestelde aanvulling: <x id="0" equiv-text="${this.inlineValue}"/>. Druk op de pijl naar rechts of End om te accepteren.</target>
+</trans-unit>
 <trans-unit id="sl.searchField.clearText">
   <source>Clear text</source>
   <target>Wis tekst</target>
@@ -553,6 +573,46 @@
 <trans-unit id="sl.grid.selectGroupLabel">
   <source>Select group</source>
   <target>Selecteer groep</target>
+</trans-unit>
+<trans-unit id="sl.grid.accessInstructions">
+  <source>Press Enter or Space to access controls. Use Tab to move between controls. Press Escape to return to grid navigation.</source>
+  <target>Druk op Enter of de spatiebalk om de navigatie binnen een cel met interacties te activeren. Gebruik de Tab-toets om tussen de elementen te navigeren. Druk op Escape om terug te keren naar de tabelnavigatie.</target>
+</trans-unit>
+<trans-unit id="sl.grid.editInstructions">
+  <source>Press Enter or Space to edit. Press Escape to return to grid navigation.</source>
+  <target>Druk op Enter of de spatiebalk om te bewerken. Druk op Escape om terug te keren naar de tabelnavigatie.</target>
+</trans-unit>
+<trans-unit id="sl.grid.editCell">
+  <source>Edit <x id="0" equiv-text="${context}"/></source>
+  <target><x id="0" equiv-text="${context}"/> bewerken</target>
+</trans-unit>
+<trans-unit id="sl.grid.editCellFallback">
+  <source>Edit cell</source>
+  <target>Cel bewerken</target>
+</trans-unit>
+<trans-unit id="sl.grid.actionsForCell">
+  <source>Actions for <x id="0" equiv-text="${context}"/></source>
+  <target>Acties voor <x id="0" equiv-text="${context}"/></target>
+</trans-unit>
+<trans-unit id="sl.grid.cellActions">
+  <source>Cell actions</source>
+  <target>Celacties</target>
+</trans-unit>
+<trans-unit id="sl.grid.edit">
+  <source>Edit</source>
+  <target>Bewerken</target>
+</trans-unit>
+<trans-unit id="sl.grid.actionCellContext">
+  <source><x id="0" equiv-text="${label || msg('Cell', { id: 'sl.grid.cell' })}"/>, row <x id="1" equiv-text="${row}"/></source>
+  <target><x id="0" equiv-text="${label || msg('Cell', { id: 'sl.grid.cell' })}"/>, rij <x id="1" equiv-text="${row}"/></target>
+</trans-unit>
+<trans-unit id="sl.grid.cell">
+  <source>Cell</source>
+  <target>Cel</target>
+</trans-unit>
+<trans-unit id="sl.grid.editEmptyCell">
+  <source>Edit empty cell</source>
+  <target>Lege cel bewerken</target>
 </trans-unit>
 <trans-unit id="sl.grid.sortingAscending">
   <source><x id="0" equiv-text="${columnName}"/> sorting ascending</source>

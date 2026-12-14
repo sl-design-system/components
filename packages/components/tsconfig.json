@@ -5,5 +5,5 @@
     "rootDir": "."
   },
   "include": ["../../vite-env.d.ts", "**/*.ts"],
-  "exclude": ["**/dist/**"]
+  "exclude": ["**/dist"]
 }

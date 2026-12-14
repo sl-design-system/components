@@ -92,6 +92,30 @@ describe('grand totals', () => {
       expect(formatGrandTotals(totals, 'number', 'average', 'en')).to.equal('6.3');
     });
 
+    it('should preserve two decimal places in sums by default', () => {
+      const totals = calculateGrandTotals([12.34, 5.67]);
+
+      expect(formatGrandTotals(totals, 'number', 'sum', 'en')).to.equal('18.01');
+      expect(formatGrandTotals(totals, 'number', 'sum', 'nl')).to.equal('18,01');
+      expect(formatGrandTotals(totals, 'number', 'average', 'en')).to.equal('9');
+    });
+
+    it('should allow separate precision for sums and averages', () => {
+      const totals = calculateGrandTotals([1.234, 2]);
+
+      expect(formatGrandTotals(totals, 'number', 'sum', 'en', 3)).to.equal('3.234');
+      expect(formatGrandTotals(totals, 'number', 'sum', 'en', 0)).to.equal('3');
+      expect(formatGrandTotals(totals, 'number', 'average', 'en', 3)).to.equal('1.617');
+    });
+
+    it('should reject invalid fraction digits for numeric totals', () => {
+      const totals = calculateGrandTotals([1]);
+
+      expect(() => formatGrandTotals(totals, 'number', 'sum', 'en', -1)).to.throw(RangeError);
+      expect(() => formatGrandTotals(totals, 'number', 'average', 'en', 1.5)).to.throw(RangeError);
+      expect(() => formatGrandTotals(totals, 'number', 'sum', 'en', 101)).to.throw(RangeError);
+    });
+
     it('should use the locale for numbers', () => {
       const totals = calculateGrandTotals([6, 6.2]);
 

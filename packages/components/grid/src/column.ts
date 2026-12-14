@@ -251,6 +251,13 @@ export class GridColumn<T = any> extends LitElement {
   @property({ attribute: false }) grandTotals?: string | GridColumnGrandTotalsRenderer<T>;
 
   /**
+   * Maximum fraction digits for an average total, from 0 to 100. Defaults to 1. Set this to match
+   * the precision used by the column's cell renderer.
+   */
+  @property({ type: Number, attribute: 'grand-totals-average-fraction-digits' })
+  grandTotalsAverageFractionDigits?: number;
+
+  /**
    * The format in which the total is displayed. Setting this fixes the format for this column; the
    * format menu does not change it. When not set, the default for the `grandTotalsType` is used.
    * For boolean columns, the format follows the `grandTotalsFormat` of the grid.
@@ -269,6 +276,10 @@ export class GridColumn<T = any> extends LitElement {
    */
   @property({ type: Boolean, attribute: 'grand-totals-menu' })
   grandTotalsMenu?: boolean;
+
+  /** Maximum fraction digits for a sum total, from 0 to 100. Defaults to 2. */
+  @property({ type: Number, attribute: 'grand-totals-sum-fraction-digits' })
+  grandTotalsSumFractionDigits?: number;
 
   /**
    * The kind of data in this column, which determines what the total shows and which formats are
@@ -325,9 +336,11 @@ export class GridColumn<T = any> extends LitElement {
     // asynchronously.
     if (
       changes.has('grandTotals') ||
+      changes.has('grandTotalsAverageFractionDigits') ||
       changes.has('grandTotalsFormat') ||
       changes.has('grandTotalsLabel') ||
       changes.has('grandTotalsMenu') ||
+      changes.has('grandTotalsSumFractionDigits') ||
       changes.has('grandTotalsType')
     ) {
       this.#grid?.requestUpdate();
@@ -544,7 +557,13 @@ export class GridColumn<T = any> extends LitElement {
     }
 
     const format = this.getGrandTotalsFormat(),
-      value = formatGrandTotals(totals, this.grandTotalsType, format, this.grid?.locale);
+      digits =
+        format === 'sum'
+          ? this.grandTotalsSumFractionDigits
+          : format === 'average'
+            ? this.grandTotalsAverageFractionDigits
+            : undefined,
+      value = formatGrandTotals(totals, this.grandTotalsType, format, this.grid?.locale, digits);
 
     if (value === '-') {
       return this.#renderUnavailableGrandTotals();

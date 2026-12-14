@@ -123,14 +123,28 @@ export function formatGrandTotals(
   totals: GridGrandTotals | undefined,
   type: GridGrandTotalsType,
   format?: GridGrandTotalsFormat,
-  locale?: string
+  locale?: string,
+  maximumFractionDigits?: number
 ): string {
   if (!totals) {
     return '-';
   }
 
   const resolved = resolveGrandTotalsFormat(type, format),
-    number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+    digits = maximumFractionDigits ?? (resolved === 'sum' ? 2 : 1);
+
+  if (
+    (resolved === 'sum' || resolved === 'average') &&
+    (!Number.isInteger(digits) || digits < 0 || digits > 100)
+  ) {
+    throw new RangeError(
+      'Grand totals maximum fraction digits must be an integer between 0 and 100.'
+    );
+  }
+
+  const number = new Intl.NumberFormat(locale, {
+    maximumFractionDigits: resolved === 'sum' || resolved === 'average' ? digits : 1
+  });
 
   switch (resolved) {
     case 'sum':

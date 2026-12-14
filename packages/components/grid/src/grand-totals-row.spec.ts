@@ -573,6 +573,36 @@ describe('sl-grid grand totals row', () => {
       expect(getCells()[0]).to.equal('-');
       expect(getCells()[1]).to.match(/^(average|avg\.)\s*6/);
     });
+
+    it('should update sum and average precision independently', async () => {
+      el.items = [
+        { name: 'Ann', grade: 12.34, present: true },
+        { name: 'Ben', grade: 5.67, present: false }
+      ];
+      const column = el.querySelectorAll('sl-grid-column')[1];
+      await wait(el);
+
+      expect(getCells()[1]).to.equal('18.01');
+
+      column.grandTotalsSumFractionDigits = 0;
+      await wait(el);
+
+      expect(getCells()[1]).to.equal('18');
+
+      el.items = [
+        { name: 'Ann', grade: 12.35, present: true },
+        { name: 'Ben', grade: 5.67, present: false }
+      ];
+      column.grandTotalsFormat = 'average';
+      await wait(el);
+
+      expect(getCells()[1]).to.match(/^(average|avg\.)\s*9$/);
+
+      column.grandTotalsAverageFractionDigits = 2;
+      await wait(el);
+
+      expect(getCells()[1]).to.match(/^(average|avg\.)\s*9\.01$/);
+    });
   });
 
   describe('number formatting locale', () => {

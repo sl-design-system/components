@@ -39,7 +39,11 @@ export const Basic: Story = {
     </p>
     <p>
       Numbers use the document language (or the browser language if none is set), unless the grid's
-      <code>locale</code> property is set. Totals update when the language or locale changes.
+      <code>locale</code> property is set. Totals update when the language or locale changes. Sums
+      show up to two fraction digits and averages up to one by default. Set
+      <code>grand-totals-sum-fraction-digits</code> and
+      <code>grand-totals-average-fraction-digits</code> on a column to change these limits (0–100).
+      Match the average setting to the column renderer's precision when needed.
     </p>
     <p>
       There is no <code>grand-totals-type</code> for every kind of total. For example, the "Class"

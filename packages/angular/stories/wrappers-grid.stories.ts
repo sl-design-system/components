@@ -530,6 +530,7 @@ export const GrandTotalsRow: StoryObj = {
             align="end"
             header="Grade"
             path="grade"
+            [grandTotalsAverageFractionDigits]="2"
             grand-totals-format="average"
             grand-totals-type="number"></sl-grid-column>
           <sl-grid-column

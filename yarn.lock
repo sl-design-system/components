@@ -3624,15 +3624,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@fortawesome/free-brands-svg-icons@npm:^7.2.0":
-  version: 7.2.0
-  resolution: "@fortawesome/free-brands-svg-icons@npm:7.2.0"
-  dependencies:
-    "@fortawesome/fontawesome-common-types": "npm:7.2.0"
-  checksum: 10c0/cfb883006dd0f918dde3d6ed81197552f094823e2032c284f05cb8788df65ccee7aa71c54b8042b393a843bb134fbcff492fc5b1ba57bb690cf9a9de17b30df3
-  languageName: node
-  linkType: hard
-
 "@fortawesome/free-brands-svg-icons@npm:^7.3.0":
   version: 7.3.1
   resolution: "@fortawesome/free-brands-svg-icons@npm:7.3.1"
@@ -8331,35 +8322,13 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@sl-design-system/scripts-themes@workspace:scripts/themes":
+"@sl-design-system/scripts-build-icons@workspace:scripts/build-icons":
   version: 0.0.0-use.local
-  resolution: "@sl-design-system/scripts-themes@workspace:scripts/themes"
+  resolution: "@sl-design-system/scripts-build-icons@workspace:scripts/build-icons"
   dependencies:
-    "@figma-export/cli": "npm:^6.2.3"
-    "@figma-export/output-components-as-svg": "npm:^6.2.3"
-    "@figma-export/transform-svg-with-svgo": "npm:^6.2.3"
-    "@tokens-studio/sd-transforms": "npm:^2.0.1"
-    "@tokens-studio/sdk": "npm:^3.0.1"
-    "@tokens-studio/studio-cli": "npm:0.3.2"
-    cssnano: "npm:^7.1.9"
-    fast-glob: "npm:^3.3.3"
-    oxfmt: "npm:^0.62.0"
-    postcss: "npm:^8.5.15"
-    sass: "npm:^1.101.0"
-    style-dictionary: "npm:^5.1.1"
-    stylelint: "npm:^17.14.1"
-  languageName: unknown
-  linkType: soft
-
-"@sl-design-system/scripts@workspace:scripts":
-  version: 0.0.0-use.local
-  resolution: "@sl-design-system/scripts@workspace:scripts"
-  dependencies:
-    "@custom-elements-manifest/analyzer": "npm:^0.11.0"
     "@fortawesome/duotone-light-svg-icons": "npm:^7.2.0"
     "@fortawesome/duotone-regular-svg-icons": "npm:^7.2.0"
     "@fortawesome/fontawesome-svg-core": "npm:^7.2.0"
-    "@fortawesome/free-brands-svg-icons": "npm:^7.2.0"
     "@fortawesome/pro-duotone-svg-icons": "npm:^7.2.0"
     "@fortawesome/pro-light-svg-icons": "npm:^7.2.0"
     "@fortawesome/pro-regular-svg-icons": "npm:^7.2.0"
@@ -8370,13 +8339,87 @@ __metadata:
     "@fortawesome/sharp-light-svg-icons": "npm:^7.2.0"
     "@fortawesome/sharp-regular-svg-icons": "npm:^7.2.0"
     "@fortawesome/sharp-solid-svg-icons": "npm:^7.2.0"
-    "@lit/localize-tools": "npm:^0.8.2"
+    fast-glob: "npm:^3.3.3"
+  languageName: unknown
+  linkType: soft
+
+"@sl-design-system/scripts-build-locales@workspace:scripts/build-locales":
+  version: 0.0.0-use.local
+  resolution: "@sl-design-system/scripts-build-locales@workspace:scripts/build-locales"
+  languageName: unknown
+  linkType: soft
+
+"@sl-design-system/scripts-build-packages@workspace:scripts/build-packages":
+  version: 0.0.0-use.local
+  resolution: "@sl-design-system/scripts-build-packages@workspace:scripts/build-packages"
+  dependencies:
     esbuild: "npm:^0.25.12"
     fast-glob: "npm:^3.3.3"
-    graphql: "npm:^16.13.1"
-    postcss: "npm:^8.5.26"
-    sass: "npm:^1.102.0"
+  languageName: unknown
+  linkType: soft
+
+"@sl-design-system/scripts-cem@workspace:scripts/cem":
+  version: 0.0.0-use.local
+  resolution: "@sl-design-system/scripts-cem@workspace:scripts/cem"
+  dependencies:
+    "@custom-elements-manifest/analyzer": "npm:^0.11.0"
+    fast-glob: "npm:^3.3.3"
+    typescript: "npm:^6.0.3"
+  languageName: unknown
+  linkType: soft
+
+"@sl-design-system/scripts-check-packages@workspace:scripts/check-packages":
+  version: 0.0.0-use.local
+  resolution: "@sl-design-system/scripts-check-packages@workspace:scripts/check-packages"
+  dependencies:
+    typescript: "npm:^6.0.3"
+  languageName: unknown
+  linkType: soft
+
+"@sl-design-system/scripts-extract-story-templates@workspace:scripts/extract-story-templates":
+  version: 0.0.0-use.local
+  resolution: "@sl-design-system/scripts-extract-story-templates@workspace:scripts/extract-story-templates"
+  languageName: unknown
+  linkType: soft
+
+"@sl-design-system/scripts-figma-export@workspace:scripts/figma-export":
+  version: 0.0.0-use.local
+  resolution: "@sl-design-system/scripts-figma-export@workspace:scripts/figma-export"
+  dependencies:
+    "@figma-export/cli": "npm:^6.2.3"
+    "@figma-export/output-components-as-svg": "npm:^6.2.3"
+    "@figma-export/transform-svg-with-svgo": "npm:^6.2.3"
+    change-case: "npm:^5.4.4"
+  languageName: unknown
+  linkType: soft
+
+"@sl-design-system/scripts-publish-canary@workspace:scripts/publish-canary":
+  version: 0.0.0-use.local
+  resolution: "@sl-design-system/scripts-publish-canary@workspace:scripts/publish-canary"
+  languageName: unknown
+  linkType: soft
+
+"@sl-design-system/scripts-themes@workspace:scripts/themes":
+  version: 0.0.0-use.local
+  resolution: "@sl-design-system/scripts-themes@workspace:scripts/themes"
+  dependencies:
+    "@tokens-studio/sd-transforms": "npm:^2.0.1"
+    "@tokens-studio/sdk": "npm:^3.0.1"
+    "@tokens-studio/studio-cli": "npm:0.3.2"
+    change-case: "npm:^5.4.4"
+    cssnano: "npm:^7.1.9"
+    fast-glob: "npm:^3.3.3"
+    oxfmt: "npm:^0.62.0"
+    postcss: "npm:^8.5.15"
+    sass: "npm:^1.101.0"
     style-dictionary: "npm:^5.1.1"
+    stylelint: "npm:^17.14.1"
+  languageName: unknown
+  linkType: soft
+
+"@sl-design-system/scripts-website-a11y@workspace:scripts/website-a11y":
+  version: 0.0.0-use.local
+  resolution: "@sl-design-system/scripts-website-a11y@workspace:scripts/website-a11y"
   languageName: unknown
   linkType: soft
 
@@ -12285,7 +12328,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"change-case@npm:^5.3.0":
+"change-case@npm:^5.3.0, change-case@npm:^5.4.4":
   version: 5.4.4
   resolution: "change-case@npm:5.4.4"
   checksum: 10c0/2a9c2b9c9ad6ab2491105aaf506db1a9acaf543a18967798dcce20926c6a173aa63266cb6189f3086e3c14bf7ae1f8ea4f96ecc466fcd582310efa00372f3734
@@ -16416,13 +16459,6 @@ __metadata:
   peerDependencies:
     graphql: ">=0.11 <=16"
   checksum: 10c0/ba373df11ea8c6349c9f67335a0dfb09050a09ecc6b724b64730d242675c41d9f4b4a114b190b8711d014f8491c2bb8249e0df8308d51c4b27c921f87c4f6c58
-  languageName: node
-  linkType: hard
-
-"graphql@npm:^16.13.1":
-  version: 16.13.1
-  resolution: "graphql@npm:16.13.1"
-  checksum: 10c0/0c7a9aea59504fbf3e0674f13ddb82935780f2a388e1db0ef41c3711c0ff8cb0a871c50d30d2d5288f32b946af3570d6f9ba8d13b03a330336f27121f9ac7a6b
   languageName: node
   linkType: hard
 

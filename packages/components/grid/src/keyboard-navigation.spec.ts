@@ -1,3 +1,4 @@
+import { type VirtualizerHostElement, virtualizerRef } from '@lit-labs/virtualizer/virtualize.js';
 import { type Button } from '@sl-design-system/button';
 import { ArrayListDataSource } from '@sl-design-system/data-source';
 import { MenuButton, MenuItem } from '@sl-design-system/menu';
@@ -5,7 +6,7 @@ import { Select } from '@sl-design-system/select';
 import { type TextField } from '@sl-design-system/text-field';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html, nothing } from 'lit';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
 import { type Grid } from './grid.js';
 import './register.js';
@@ -272,6 +273,31 @@ describe('sl-grid arrow navigation', () => {
     expect(items[0].note).toBe('Original saved');
     expect(grid.shadowRoot!.activeElement).toBe(button);
     expect(button?.textContent?.trim()).toBe('Original saved');
+  });
+
+  it('should save pending edits when scrolling unmounts the edited row', async () => {
+    const { grid, items } = await mount(200),
+      row = grid.tbody.rows[0],
+      edit = row.querySelector<Button>('[data-grid-edit]')!;
+
+    edit.focus();
+
+    await userEvent.keyboard('{Enter}{End} saved');
+
+    expect(items[0].note).toBe('Original');
+
+    grid.parentElement!.scrollTop = grid.parentElement!.scrollHeight;
+
+    await expect.poll(() => row.isConnected).toBe(false);
+    await expect.poll(() => items[0].note).toBe('Original saved');
+
+    const virtualizer = (grid.tbody as VirtualizerHostElement)[virtualizerRef]!;
+
+    virtualizer.element(0)?.scrollIntoView({ block: 'start' });
+
+    await expect
+      .poll(() => grid.tbody.querySelector('tr[index="0"] [data-grid-edit]')?.textContent?.trim())
+      .toBe('Original saved');
   });
 
   it('should enter on the first enabled action and reach disabled actions without wrapping', async () => {
@@ -577,6 +603,34 @@ describe('sl-grid arrow navigation', () => {
     await expect.poll(focusedRow).toBe('199');
   });
 
+  it('should keep newer header focus while an offscreen move waits for layout', async () => {
+    const { grid } = await mount(200),
+      virtualizer = (grid.tbody as VirtualizerHostElement)[virtualizerRef]!,
+      pending = Promise.withResolvers<void>(),
+      layout = vi.spyOn(virtualizer, 'layoutComplete', 'get').mockReturnValueOnce(pending.promise),
+      header = grid.thead.rows[0].cells[0];
+
+    try {
+      grid.tbody.rows[0].cells[0].focus();
+
+      await userEvent.keyboard('{Control>}{End}{/Control}');
+
+      expect(layout).toHaveBeenCalled();
+
+      header.focus();
+
+      await expect.poll(() => grid.tbody.querySelector('tr[index="199"]')).not.toBeNull();
+
+      pending.resolve();
+      await pending.promise;
+
+      expect(grid.shadowRoot!.activeElement).toBe(header);
+    } finally {
+      pending.resolve();
+      layout.mockRestore();
+    }
+  });
+
   it('should activate a control clicked directly with the mouse inside a multi-control cell', async () => {
     const { grid } = await mount();
 
@@ -626,7 +680,7 @@ describe('sl-grid arrow navigation', () => {
     const access = grid.tbody.rows[0].querySelector<Button>('[data-grid-access]')!;
 
     expect(grid.shadowRoot!.activeElement).toBe(access);
-    expect(access.button.getAttribute('aria-label')).toBe('Edit Status, row 1');
+    expect(access.button.getAttribute('aria-label')).toBe('Open');
 
     await tab();
 
@@ -926,5 +980,148 @@ describe('sl-grid arrow navigation', () => {
 
     expect(items[0].note).toBe('Original changed');
     expect(grid.tbody.querySelector<TextField>('[data-grid-editor]')?.hidden).toBe(true);
+  });
+
+  it('should keep filter interaction active when its clear button appears and disappears', async () => {
+    const grid = await fixture<Grid>(html`
+      <sl-grid arrow-navigation .items=${[{ name: 'Sophie' }, { name: 'Noah' }]}>
+        <sl-grid-filter-column header="Student" path="name" width="240"></sl-grid-filter-column>
+      </sl-grid>
+    `);
+
+    await waitForGridToRenderData(grid);
+    grid.thead.rows[0].cells[0].focus();
+
+    await userEvent.keyboard('{ArrowDown}');
+
+    const cell = grid.thead.rows[1].cells[0],
+      search = grid
+        .querySelector('sl-grid-filter-column')!
+        .filterElement!.shadowRoot!.querySelector('sl-search-field')!;
+
+    expect(grid.shadowRoot!.activeElement).toBe(cell);
+    expect(cell.querySelector('[data-grid-access]')).toBeNull();
+
+    await userEvent.keyboard('{Enter}Sop');
+
+    await expect.poll(() => grid.dataSource!.size).toBe(1);
+
+    expect(search.input.matches(':focus')).toBe(true);
+
+    await userEvent.keyboard('{Escape}');
+
+    expect(grid.shadowRoot!.activeElement).toBe(cell);
+
+    await userEvent.keyboard('{Enter}');
+
+    expect(search.input.matches(':focus')).toBe(true);
+
+    await userEvent.clear(search.input);
+
+    await expect.poll(() => grid.dataSource!.size).toBe(2);
+
+    expect(search.input.matches(':focus')).toBe(true);
+
+    await userEvent.keyboard('{Escape}');
+
+    expect(search.input.matches(':focus')).toBe(false);
+    expect(grid.shadowRoot!.activeElement).toBe(cell);
+    expect(cell.querySelector('[data-grid-access]')).toBeNull();
+  });
+
+  it('should enter a select filter from its header cell without an edit button', async () => {
+    const grid = await fixture<Grid>(html`
+      <sl-grid arrow-navigation .items=${[{ name: 'Sophie' }, { name: 'Noah' }]}>
+        <sl-grid-filter-column
+          header="Student"
+          mode="select"
+          path="name"
+          width="240"></sl-grid-filter-column>
+      </sl-grid>
+    `);
+
+    await waitForGridToRenderData(grid);
+    grid.thead.rows[0].cells[0].focus();
+
+    await userEvent.keyboard('{ArrowDown}');
+
+    const cell = grid.thead.rows[1].cells[0],
+      select = grid
+        .querySelector('sl-grid-filter-column')!
+        .filterElement!.shadowRoot!.querySelector('sl-select')!;
+
+    expect(grid.shadowRoot!.activeElement).toBe(cell);
+    expect(cell.querySelector('[data-grid-access]')).toBeNull();
+    expect(select.button.checkVisibility({ visibilityProperty: true })).toBe(true);
+
+    await userEvent.keyboard('{Enter}');
+
+    expect(select.button.matches(':focus')).toBe(true);
+
+    await userEvent.keyboard('{ArrowDown}');
+
+    await expect.poll(() => select.listbox?.matches(':popover-open')).toBe(true);
+
+    await userEvent.keyboard('{Escape}');
+
+    await expect.poll(() => select.button.matches(':focus')).toBe(true);
+
+    await userEvent.keyboard('{Escape}');
+
+    expect(grid.shadowRoot!.activeElement).toBe(cell);
+  });
+
+  it('should include a sticky group header in arrow navigation without an extra tab stop', async () => {
+    const dataSource = new ArrayListDataSource(
+        Array.from({ length: 60 }, (_, index) => ({
+          name: `Item ${index + 1}`,
+          group: index < 30 ? 'Group A' : 'Group B'
+        })),
+        { groupBy: 'group' }
+      ),
+      wrapper = await fixture<HTMLDivElement>(html`
+        <div>
+          <button id="before">Before</button>
+          <div style="max-block-size: 260px; overflow: auto">
+            <sl-grid arrow-navigation .dataSource=${dataSource}>
+              <sl-grid-column header="Student" path="name" width="240"></sl-grid-column>
+            </sl-grid>
+          </div>
+          <button id="after">After</button>
+        </div>
+      `),
+      grid = wrapper.querySelector('sl-grid')!;
+
+    await waitForGridToRenderData(grid);
+    grid.thead.rows[0].cells[0].focus();
+    grid.parentElement!.scrollTop = 350;
+
+    await expect.poll(() => grid.stickyGroup).toBeDefined();
+
+    const row = grid.shadowRoot!.querySelector<HTMLTableRowElement>('#grid-sticky-group')!,
+      group = row.querySelector('sl-grid-group-header')!;
+
+    await group.updateComplete;
+
+    const button = group.shadowRoot!.querySelector('sl-button')!;
+
+    await button.updateComplete;
+    await expect.poll(() => button.button.tabIndex).toBe(-1);
+
+    expect(grid.table.getAttribute('aria-owns')).toBe(row.id);
+    expect(row.getAttribute('role')).toBe('row');
+    expect(row.cells[0].getAttribute('role')).toBe('gridcell');
+
+    button.focus();
+
+    await userEvent.keyboard('{ArrowDown}');
+
+    await expect
+      .poll(() => grid.shadowRoot!.activeElement?.closest('tr')?.getAttribute('index'))
+      .toBe('1');
+
+    await tab();
+
+    expect(document.activeElement?.id).toBe('after');
   });
 });

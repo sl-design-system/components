@@ -70,7 +70,7 @@ export const templates = {
   'sl.grid.editCellFallback': 'Cel bewerken',
   'sl.grid.editEmptyCell': 'Lege cel bewerken',
   'sl.grid.editInstructions':
-    'Druk op Enter of Spatie om te bewerken. Druk op Escape om terug te keren naar de rasternavigatie.',
+    'Druk op Enter of de spatiebalk om te bewerken. Druk op Escape om terug te keren naar de tabelnavigatie.',
   'sl.grid.filterByValue': str`Filter op ${0}`,
   'sl.grid.inActivatedRow': str`In geactiveerde rij ${0}`,
   'sl.grid.removeSort': 'Verwijder sortering',

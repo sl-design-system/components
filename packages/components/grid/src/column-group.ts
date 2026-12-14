@@ -1,7 +1,7 @@
 import { type PropertyValues, type TemplateResult, html, nothing } from 'lit';
 import { state } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
-import { GridColumn } from './column.js';
+import { GridColumn, type GridColumnType } from './column.js';
 
 declare global {
   interface HTMLElementTagNameMap {
@@ -15,6 +15,11 @@ export class GridColumnGroup<T = any> extends GridColumn<T> {
 
   /** The nested columns in the group. */
   @state() columns: Array<GridColumn<T>> = [];
+
+  /** @internal A group renders the headers of its columns, so `type` does not apply. */
+  override get computedType(): GridColumnType | undefined {
+    return undefined;
+  }
 
   override set width(value: number) {
     this.#width = value;

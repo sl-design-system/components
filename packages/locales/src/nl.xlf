@@ -580,7 +580,7 @@
 </trans-unit>
 <trans-unit id="sl.grid.editInstructions">
   <source>Press Enter or Space to edit. Press Escape to return to grid navigation.</source>
-  <target>Druk op Enter of Spatie om te bewerken. Druk op Escape om terug te keren naar de rasternavigatie.</target>
+  <target>Druk op Enter of de spatiebalk om te bewerken. Druk op Escape om terug te keren naar de tabelnavigatie.</target>
 </trans-unit>
 <trans-unit id="sl.grid.editCell">
   <source>Edit <x id="0" equiv-text="${context}"/></source>

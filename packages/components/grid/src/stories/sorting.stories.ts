@@ -1,11 +1,12 @@
 import { Avatar } from '@sl-design-system/avatar';
-import { ArrayListDataSource } from '@sl-design-system/data-source';
+import { ArrayListDataSource, FetchListDataSource } from '@sl-design-system/data-source';
 import { type Student, getStudents } from '@sl-design-system/example-data';
 import { Infotip } from '@sl-design-system/infotip';
 import { type Meta, type StoryObj } from '@storybook/web-components-vite';
 import { html } from 'lit';
 import '.././register.js';
-import { avatarRenderer } from './story-utils.js';
+import { calculateGrandTotals } from '../grand-totals.js';
+import { type Pupil, avatarRenderer, classesGrandTotals, pupils } from './story-utils.js';
 
 type Story = StoryObj;
 
@@ -90,6 +91,67 @@ export const DataSource: Story = {
           .renderer=${avatarRenderer}
           .scopedElements=${{ 'sl-avatar': Avatar }}></sl-grid-sort-column>
         <sl-grid-column path="email"></sl-grid-column>
+      </sl-grid>
+    `;
+  }
+};
+
+export const FetchWithGrandTotals: Story = {
+  render: () => {
+    const dataSource = new FetchListDataSource<Pupil>({
+      pageSize: 10,
+      fetchPage: ({ page, pageSize, sort }) => {
+        const sorted = [...pupils],
+          grandTotals = {
+            name: calculateGrandTotals(pupils.map(pupil => pupil.name)),
+            grade: calculateGrandTotals(pupils.map(pupil => pupil.grade))
+          };
+
+        if (sort?.by === 'name' || sort?.by === 'grade') {
+          const by = sort.by,
+            direction = sort.direction === 'asc' ? 1 : -1;
+
+          sorted.sort(
+            (a, b) => direction * (by === 'name' ? a.name.localeCompare(b.name) : a.grade - b.grade)
+          );
+        }
+
+        return new Promise(resolve =>
+          setTimeout(
+            () =>
+              resolve({
+                items: sorted.slice(page * pageSize, page * pageSize + pageSize),
+                grandTotals,
+                totalItems: pupils.length
+              }),
+            500
+          )
+        );
+      }
+    });
+
+    return html`
+      <p>
+        This example simulates sorting on a server with a <code>FetchListDataSource</code>. The
+        response includes grand totals for all students, not just the current page. Sort a column to
+        see that the totals remain visible while the sorted rows load.
+      </p>
+      <sl-grid .dataSource=${dataSource}>
+        <sl-grid-sort-column
+          header="Student"
+          path="name"
+          grand-totals-label="students"
+          grand-totals-type="text"></sl-grid-sort-column>
+        <sl-grid-column
+          header="Class"
+          path="class"
+          .grandTotals=${classesGrandTotals(pupils)}></sl-grid-column>
+        <sl-grid-sort-column
+          align="end"
+          header="Grade"
+          path="grade"
+          grand-totals-format="average"
+          grand-totals-type="number"></sl-grid-sort-column>
       </sl-grid>
     `;
   }

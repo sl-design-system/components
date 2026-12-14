@@ -257,12 +257,13 @@ describe('sl-grid', () => {
       ]);
     });
 
-    it('should render aria-rowindex values starting at 1', () => {
+    it('should number body rows after the header and count all table rows', () => {
       const rowIndices = Array.from(el.renderRoot.querySelectorAll('tbody tr')).map(row =>
         row.getAttribute('aria-rowindex')
       );
 
-      expect(rowIndices).to.deep.equal(['1', '2']);
+      expect(el.table.getAttribute('aria-rowcount')).to.equal('3');
+      expect(rowIndices).to.deep.equal(['2', '3']);
     });
 
     it('should not have aria-selected when no row action or selection is configured', () => {
@@ -1894,7 +1895,21 @@ describe('sl-grid', () => {
         row.getAttribute('aria-rowindex')
       );
 
-      expect(rowIndices).to.deep.equal(['1', '2', '3', '4']);
+      expect(el.table.getAttribute('aria-rowcount')).to.equal('5');
+      expect(rowIndices).to.deep.equal(['2', '3', '4', '5']);
+    });
+
+    it('should update row numbers when a group is collapsed', async () => {
+      el.dataSource!.collapseGroup(1);
+      el.dataSource!.update();
+      await waitForGridToRenderData(el);
+
+      expect(el.table.getAttribute('aria-rowcount')).to.equal('4');
+      await expect
+        .poll(() =>
+          Array.from(el.tbody.querySelectorAll('tr'), row => row.getAttribute('aria-rowindex'))
+        )
+        .toEqual(['2', '3', '4']);
     });
 
     it('should name the grouped selection checkbox using aria-labelledby', async () => {
@@ -2959,6 +2974,39 @@ describe('sl-grid', () => {
       expect(event.detail.urgency).to.equal('polite');
 
       document.body.removeEventListener('sl-announce', announceSpy);
+    });
+
+    it('should announce the table row number when totals are above the body', async () => {
+      el = await fixture(html`
+        <sl-grid
+          .items=${[{ firstName: 'John' }]}
+          grand-totals-position="top"
+          row-action="activate">
+          <sl-grid-column path="firstName" grand-totals-type="text"></sl-grid-column>
+        </sl-grid>
+      `);
+      await waitForGridToRenderData(el);
+
+      const announceSpy = spy(),
+        row = el.tbody.querySelector<HTMLTableRowElement>('tr')!;
+
+      document.body.addEventListener('sl-announce', announceSpy);
+      try {
+        row.click();
+        await new Promise(resolve => setTimeout(resolve));
+        expect(
+          (announceSpy.firstCall.args[0] as CustomEvent<{ message: string }>).detail.message
+        ).to.equal('Row 3 activated');
+
+        el.tbody.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+        row.querySelector('td')!.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+        await new Promise(resolve => setTimeout(resolve));
+        expect(
+          (announceSpy.lastCall.args[0] as CustomEvent<{ message: string }>).detail.message
+        ).to.equal('In activated row 3');
+      } finally {
+        document.body.removeEventListener('sl-announce', announceSpy);
+      }
     });
 
     it('should dispatch sl-announce event when deactivating a row', async () => {

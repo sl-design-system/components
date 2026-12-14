@@ -564,7 +564,15 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
 
   override render(): TemplateResult {
     const arrows = this.arrowNavigation,
-      headerCount = this.#headerRowCount;
+      headerCount = this.#headerRowCount,
+      items = this.dataSource?.items ?? [],
+      stickyIndex = this.stickyGroup
+        ? Number(
+            Object.keys(items).find(
+              key => Object.getOwnPropertyDescriptor(items, key)?.value === this.stickyGroup
+            ) ?? -1
+          )
+        : -1;
     let headerOffset = 0;
     return html`
       <slot
@@ -574,12 +582,17 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
       <style>
         ${this.renderStyles()}
       </style>
-      <div class="sticky-group-container">
+      <div
+        class="sticky-group-container"
+        @click=${{ handleEvent: this.#keyboard.onClick, capture: true }}
+        @focusin=${this.#keyboard.onFocusIn}
+        @focusout=${this.#keyboard.onFocusOut}
+        @pointerdown=${{ handleEvent: this.#keyboard.onPointerDown, capture: true }}>
         ${
           this.stickyGroup
             ? html`
                 <div class="sticky-group-scroller">
-                  ${this.renderGroupRow(this.stickyGroup, -1, true)}
+                  ${this.renderGroupRow(this.stickyGroup, stickyIndex, true)}
                 </div>
               `
             : nothing
@@ -632,6 +645,7 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
             ? 'visibility: hidden'
             : nothing
         }
+        aria-owns=${ifDefined(arrows && this.stickyGroup ? 'grid-sticky-group' : undefined)}
         role=${arrows ? 'grid' : 'table'}>
         <caption></caption>
         <thead
@@ -848,17 +862,18 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
         @dragend=${(event: DragEvent) => this.#onDragEnd(event, item)}
         @drop=${(event: DragEvent) => this.#onGroupDrop(event, item)}
         aria-hidden=${hidden ? 'true' : 'false'}
-        aria-rowindex=${sticky ? nothing : index + 1 + (this.arrowNavigation ? this.#headerRowCount : 0)}
+        id=${ifDefined(sticky ? 'grid-sticky-group' : undefined)}
+        aria-rowindex=${sticky && !this.arrowNavigation ? nothing : index + 1 + (this.arrowNavigation ? this.#headerRowCount : 0)}
         class=${sticky ? 'sticky-group-content' : ''}
         .draggable=${groupDraggable}
         .inert=${hidden}
-        role=${sticky ? 'presentation' : 'row'}
+        role=${sticky && !this.arrowNavigation ? 'presentation' : 'row'}
         part="group"
         index=${index}>
         <td
-          aria-colindex=${ifDefined(this.arrowNavigation && !sticky ? '1' : undefined)}
+          aria-colindex=${ifDefined(this.arrowNavigation ? '1' : undefined)}
           part="group-header"
-          role=${sticky ? 'presentation' : this.arrowNavigation ? 'gridcell' : 'cell'}>
+          role=${this.arrowNavigation ? 'gridcell' : sticky ? 'presentation' : 'cell'}>
           ${hidden ? nothing : this.#renderGroupHeader(item)}
         </td>
       </tr>

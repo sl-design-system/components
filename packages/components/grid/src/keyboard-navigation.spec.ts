@@ -981,4 +981,147 @@ describe('sl-grid arrow navigation', () => {
     expect(items[0].note).toBe('Original changed');
     expect(grid.tbody.querySelector<TextField>('[data-grid-editor]')?.hidden).toBe(true);
   });
+
+  it('should keep filter interaction active when its clear button appears and disappears', async () => {
+    const grid = await fixture<Grid>(html`
+      <sl-grid arrow-navigation .items=${[{ name: 'Sophie' }, { name: 'Noah' }]}>
+        <sl-grid-filter-column header="Student" path="name" width="240"></sl-grid-filter-column>
+      </sl-grid>
+    `);
+
+    await waitForGridToRenderData(grid);
+    grid.thead.rows[0].cells[0].focus();
+
+    await userEvent.keyboard('{ArrowDown}');
+
+    const cell = grid.thead.rows[1].cells[0],
+      search = grid
+        .querySelector('sl-grid-filter-column')!
+        .filterElement!.shadowRoot!.querySelector('sl-search-field')!;
+
+    expect(grid.shadowRoot!.activeElement).toBe(cell);
+    expect(cell.querySelector('[data-grid-access]')).toBeNull();
+
+    await userEvent.keyboard('{Enter}Sop');
+
+    await expect.poll(() => grid.dataSource!.size).toBe(1);
+
+    expect(search.input.matches(':focus')).toBe(true);
+
+    await userEvent.keyboard('{Escape}');
+
+    expect(grid.shadowRoot!.activeElement).toBe(cell);
+
+    await userEvent.keyboard('{Enter}');
+
+    expect(search.input.matches(':focus')).toBe(true);
+
+    await userEvent.clear(search.input);
+
+    await expect.poll(() => grid.dataSource!.size).toBe(2);
+
+    expect(search.input.matches(':focus')).toBe(true);
+
+    await userEvent.keyboard('{Escape}');
+
+    expect(search.input.matches(':focus')).toBe(false);
+    expect(grid.shadowRoot!.activeElement).toBe(cell);
+    expect(cell.querySelector('[data-grid-access]')).toBeNull();
+  });
+
+  it('should enter a select filter from its header cell without an edit button', async () => {
+    const grid = await fixture<Grid>(html`
+      <sl-grid arrow-navigation .items=${[{ name: 'Sophie' }, { name: 'Noah' }]}>
+        <sl-grid-filter-column
+          header="Student"
+          mode="select"
+          path="name"
+          width="240"></sl-grid-filter-column>
+      </sl-grid>
+    `);
+
+    await waitForGridToRenderData(grid);
+    grid.thead.rows[0].cells[0].focus();
+
+    await userEvent.keyboard('{ArrowDown}');
+
+    const cell = grid.thead.rows[1].cells[0],
+      select = grid
+        .querySelector('sl-grid-filter-column')!
+        .filterElement!.shadowRoot!.querySelector('sl-select')!;
+
+    expect(grid.shadowRoot!.activeElement).toBe(cell);
+    expect(cell.querySelector('[data-grid-access]')).toBeNull();
+    expect(select.button.checkVisibility({ visibilityProperty: true })).toBe(true);
+
+    await userEvent.keyboard('{Enter}');
+
+    expect(select.button.matches(':focus')).toBe(true);
+
+    await userEvent.keyboard('{ArrowDown}');
+
+    await expect.poll(() => select.listbox?.matches(':popover-open')).toBe(true);
+
+    await userEvent.keyboard('{Escape}');
+
+    await expect.poll(() => select.button.matches(':focus')).toBe(true);
+
+    await userEvent.keyboard('{Escape}');
+
+    expect(grid.shadowRoot!.activeElement).toBe(cell);
+  });
+
+  it('should include a sticky group header in arrow navigation without an extra tab stop', async () => {
+    const dataSource = new ArrayListDataSource(
+        Array.from({ length: 60 }, (_, index) => ({
+          name: `Item ${index + 1}`,
+          group: index < 30 ? 'Group A' : 'Group B'
+        })),
+        { groupBy: 'group' }
+      ),
+      wrapper = await fixture<HTMLDivElement>(html`
+        <div>
+          <button id="before">Before</button>
+          <div style="max-block-size: 260px; overflow: auto">
+            <sl-grid arrow-navigation .dataSource=${dataSource}>
+              <sl-grid-column header="Student" path="name" width="240"></sl-grid-column>
+            </sl-grid>
+          </div>
+          <button id="after">After</button>
+        </div>
+      `),
+      grid = wrapper.querySelector('sl-grid')!;
+
+    await waitForGridToRenderData(grid);
+    grid.thead.rows[0].cells[0].focus();
+    grid.parentElement!.scrollTop = 350;
+
+    await expect.poll(() => grid.stickyGroup).toBeDefined();
+
+    const row = grid.shadowRoot!.querySelector<HTMLTableRowElement>('#grid-sticky-group')!,
+      group = row.querySelector('sl-grid-group-header')!;
+
+    await group.updateComplete;
+
+    const button = group.shadowRoot!.querySelector('sl-button')!;
+
+    await button.updateComplete;
+    await expect.poll(() => button.button.tabIndex).toBe(-1);
+
+    expect(grid.table.getAttribute('aria-owns')).toBe(row.id);
+    expect(row.getAttribute('role')).toBe('row');
+    expect(row.cells[0].getAttribute('role')).toBe('gridcell');
+
+    button.focus();
+
+    await userEvent.keyboard('{ArrowDown}');
+
+    await expect
+      .poll(() => grid.shadowRoot!.activeElement?.closest('tr')?.getAttribute('index'))
+      .toBe('1');
+
+    await tab();
+
+    expect(document.activeElement?.id).toBe('after');
+  });
 });

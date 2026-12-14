@@ -688,7 +688,8 @@ tfoot {
   position-anchor: initial;
 }
 
-table[role='grid'] {
+table[role='grid'],
+:host([arrow-navigation]) .sticky-group-container {
   :is(th, td):focus-visible {
     outline: var(--sl-size-borderWidth-focusRing) solid var(--sl-color-border-focused);
     outline-offset: calc(-1 * var(--sl-size-borderWidth-focusRing));

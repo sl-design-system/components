@@ -148,6 +148,12 @@ export class GridKeyboardNavigation {
         this.#addRow(row, Number(row.getAttribute('index')), elements);
       }
     });
+    const sticky = this.grid.renderRoot.querySelector<HTMLTableRowElement>('#grid-sticky-group');
+
+    if (sticky) {
+      roots.add(sticky);
+      this.#addRow(sticky, Number(sticky.getAttribute('index')), elements);
+    }
 
     this.#actionCells.forEach((original, cell) => {
       if (this.#cells.get(cell)?.access !== cell) {
@@ -171,10 +177,22 @@ export class GridKeyboardNavigation {
     const session = this.#session;
 
     if (session) {
-      const current = this.#cells.get(session.cell.element);
+      const control = session.control,
+        current =
+          this.#cells.get(session.cell.element) ??
+          (control &&
+            Array.from(this.#cells.values()).find(cell => cell.controls.includes(control)));
 
-      if (current?.target === session.cell.target) {
+      if (
+        current &&
+        (current.target === session.cell.target ||
+          ((current.access || current.editor) && control && current.controls.includes(control)))
+      ) {
         session.cell = current;
+
+        if (current.target !== current.element && !current.target.hidden) {
+          current.target.hidden = true;
+        }
       } else {
         this.#finish(!!session.cell.editor, false, false);
       }
@@ -246,7 +264,7 @@ export class GridKeyboardNavigation {
     this.#focusListeners = listeners;
 
     const release = (event: Event): void => {
-      if (event.composedPath().includes(this.grid.table)) {
+      if (event.composedPath().some(node => this.#isGridSurface(node))) {
         return;
       }
 
@@ -328,6 +346,7 @@ export class GridKeyboardNavigation {
         ? Number(table.getAttribute('aria-colcount')) || 1
         : element.colSpan,
       controls = this.#getControls(element, roots),
+      filterCell = element.localName === 'th' && !!element.querySelector('sl-grid-filter'),
       editButton = element.querySelector<HTMLElement>('[data-grid-edit]'),
       editable = (control: HTMLElement): boolean =>
         control.isContentEditable ||
@@ -357,7 +376,7 @@ export class GridKeyboardNavigation {
       needsAccess = !editButton && (controls.length > 1 || singleEditable);
     let access: HTMLElement | undefined;
 
-    if (needsAccess && !singleEditable) {
+    if (needsAccess && (!singleEditable || filterCell)) {
       access = element;
       this.#configureActionCell(element, start);
     } else if (needsAccess) {
@@ -367,7 +386,8 @@ export class GridKeyboardNavigation {
     controls.forEach(control => {
       control.toggleAttribute(
         'data-grid-inactive-input',
-        (control === nativeEditor || control === selectControl) &&
+        !filterCell &&
+          (control === nativeEditor || control === selectControl) &&
           this.#session?.cell.element !== element
       );
 
@@ -580,18 +600,20 @@ export class GridKeyboardNavigation {
     const session = this.#session;
 
     if (!session) {
-      if (event.relatedTarget && !this.grid.table.contains(event.relatedTarget as Node)) {
+      if (
+        event.relatedTarget &&
+        !this.grid.table.contains(event.relatedTarget as Node) &&
+        !this.grid.renderRoot
+          .querySelector('.sticky-group-container')
+          ?.contains(event.relatedTarget as Node)
+      ) {
         this.#focusedElement = undefined;
         this.#move++;
       } else if (!event.relatedTarget) {
         const focused = this.#focusedElement;
 
         queueMicrotask(() => {
-          if (
-            focused?.isConnected &&
-            this.#focusedElement === focused &&
-            !this.grid.table.matches(':focus-within')
-          ) {
+          if (focused?.isConnected && this.#focusedElement === focused && !this.#hasGridFocus()) {
             this.#focusedElement = undefined;
           }
         });
@@ -998,12 +1020,26 @@ export class GridKeyboardNavigation {
       cell = this.#cellAt(position);
     }
 
-    if (!cell || !this.grid.table.matches(':focus-within')) {
+    if (!cell || !this.#hasGridFocus()) {
       return;
     }
     cell.target.focus();
     this.#active = { ...this.#position(position.row, cell), column: position.column };
     this.refresh();
+  }
+
+  #isGridSurface(node: EventTarget): boolean {
+    return (
+      node === this.grid.table ||
+      node === this.grid.renderRoot.querySelector('.sticky-group-container')
+    );
+  }
+
+  #hasGridFocus(): boolean {
+    return (
+      this.grid.table.matches(':focus-within') ||
+      !!this.grid.renderRoot.querySelector('.sticky-group-container:focus-within')
+    );
   }
 
   #enter(cell: Cell): void {
@@ -1159,11 +1195,11 @@ export class GridKeyboardNavigation {
 
   #hasOpenPopup(event: Event): boolean {
     const path = event.composedPath(),
-      table = path.indexOf(this.grid.table);
+      boundary = path.findIndex(node => this.#isGridSurface(node));
 
     // Only look inside the cell; the grid itself hosts popovers such as the bulk actions.
     return path
-      .slice(0, table < 0 ? path.length : table)
+      .slice(0, boundary < 0 ? path.length : boundary)
       .some(
         node =>
           node instanceof HTMLElement &&

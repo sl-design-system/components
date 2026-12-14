@@ -606,6 +606,35 @@ describe('sl-grid grand totals row', () => {
   });
 
   describe('number formatting locale', () => {
+    it('should format data cells and grand totals independently', async () => {
+      el = await fixture(html`
+        <sl-grid locale="en-US" .items=${[{ grade: 12.35 }, { grade: 5.67 }]}>
+          <sl-grid-column
+            path="grade"
+            type="number"
+            locale="en-US"
+            grand-totals-type="number"
+            grand-totals-format="average"
+            grand-totals-average-fraction-digits="2"
+            .formatOptions=${{ maximumFractionDigits: 2 }}></sl-grid-column>
+        </sl-grid>
+      `);
+      await wait(el);
+
+      expect(
+        Array.from(el.renderRoot.querySelectorAll('tbody td'), cell => cell.textContent?.trim())
+      ).to.deep.equal(['12.35', '5.67']);
+      expect(getCells()[0]).to.match(/^(average|avg\.)\s*9\.01$/);
+
+      el.querySelector('sl-grid-column')!.formatOptions = { maximumFractionDigits: 1 };
+      await wait(el);
+
+      expect(
+        Array.from(el.renderRoot.querySelectorAll('tbody td'), cell => cell.textContent?.trim())
+      ).to.deep.equal(['12.4', '5.7']);
+      expect(getCells()[0]).to.match(/^(average|avg\.)\s*9\.01$/);
+    });
+
     it('should update existing totals when the document language changes', async () => {
       const originalLanguage = document.documentElement.lang;
 

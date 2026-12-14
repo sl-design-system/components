@@ -15,7 +15,7 @@ import { type CSSResultGroup, LitElement, type TemplateResult, html } from 'lit'
 import { property } from 'lit/decorators.js';
 import { choose } from 'lit/directives/choose.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
-import { type GridColumn } from './column.js';
+import { type GridColumn, type GridColumnAlignment } from './column.js';
 import styles from './sorter.css' with { type: 'css' };
 
 declare global {
@@ -54,6 +54,12 @@ export class GridSorter<T = any> extends ScopedElementsMixin(LitElement) {
 
   /** Observe changes inside custom headers, including edits to existing text nodes. */
   #headerObserver = new MutationObserver(() => this.requestUpdate());
+
+  /**
+   * The alignment of the header label. With `end`, the sort button is placed before the label, so
+   * the label lines up with the end-aligned values in the column.
+   */
+  @property({ reflect: true }) align?: GridColumnAlignment;
 
   /** The grid column. */
   @property({ attribute: false }) column!: GridColumn<T>;

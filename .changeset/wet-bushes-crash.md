@@ -2,10 +2,24 @@
 '@sl-design-system/dialog': minor
 ---
 
-Cancelling the dialog now works the same way everywhere, and you can choose how the user can dismiss it:
+New mobile header, cancelling that works the same way everywhere, a header that stays visible above the iOS keyboard, and no more body animation.
+
+**Mobile header**, matched to the task dialog design:
+
+- the title is left-aligned next to the first primary action, at 18px, and takes the space between the actions
+- the first of two primary actions is now a ghost button instead of a link; its label or icon lines up with the body content
+- the last of two primary actions is now a solid button instead of a link, so the confirming action stands out
+- the header has a minimum height of 56px and a border below it
+- a long title wraps before the close button, and primary actions from `renderPrimaryActions()` are laid out like slotted ones
+
+**Closing and cancelling**:
 
 - New `closedby` attribute, which sets `closedby` on the `<dialog>`: `any` (default) lets the user cancel the dialog with Escape or by clicking outside it, `closerequest` only with Escape, and `none` only with an action in the dialog. In browsers that do not support it yet, the dialog does the same itself. `disable-cancel` is deprecated; use `closedby="none"` instead.
 - New `sl-dialog-cancel` attribute: clicking a button with it cancels the dialog. On mobile, a first primary action with `sl-dialog-cancel` is shown as an icon-only ✕ button at the start of the header, named after the button's label; clicking it clicks the button.
 - `sl-cancel` can now be prevented with `preventDefault()` to keep the dialog open. When the user presses Escape, the browser may not allow that.
 - `requestClose()`, the `--request-close` command and the close button now emit `sl-cancel` before closing, and `requestClose()` uses the close transition in Safari and Firefox. The close button did not emit `sl-cancel` before.
 - The value of `sl-dialog-close` (and `sl-dialog-cancel`) now becomes the return value of the dialog.
+
+**On-screen keyboard**: the dialog header stays visible when the keyboard opens on iOS. The dialog stays within the visible part of the page and below the top safe area. Its height never exceeds the space between its top and bottom insets, so a bottom inset set for the keyboard (for example `sl-dialog::part(dialog) { inset-block-end: <keyboard height> }` in a native app) also makes it shorter. The body then scrolls beneath the header.
+
+**Body animation removed**: on mobile, the page behind the dialog no longer scales down and moves when the dialog opens. The dialog itself still slides in from the bottom, and scrolling is still disabled while it is open. The `disable-body-animation` attribute (`disableBodyAnimation` property) is deprecated: it no longer has any effect and will be removed in the next major version. The `sl-dialog-enter` and `sl-dialog-leave` classes are no longer added to `<html>`.

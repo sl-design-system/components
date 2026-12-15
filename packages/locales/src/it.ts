@@ -164,5 +164,6 @@ export const templates = {
   'sl.toggleGroup.selectOne': 'Seleziona una voce.',
   'sl.toggleGroup.selectOneOrMore': 'Seleziona una o più voci.',
   'sl.toolBar.showMore': 'Mostra altro',
+  'sl.topBar.navigation': 'Navigazione principale',
   'sl.tree.loadingMessage': 'Caricamento'
 };

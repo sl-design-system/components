@@ -1,0 +1,83 @@
+:host {
+  display: block;
+  min-inline-size: 0;
+}
+
+[part='bar'] {
+  align-items: center;
+  background: var(--sl-elevation-surface-raised-alternative);
+  block-size: var(--sl-size-800);
+  /* stylelint-disable-next-line custom-property-pattern -- Theme tokens use camelCase. */
+  border-block-end: var(--sl-size-borderWidth-subtle) solid var(--sl-color-border-plain);
+  box-sizing: border-box;
+  color: var(--sl-color-foreground-plain);
+  display: flex;
+  gap: var(--sl-space-new-md);
+  padding-inline: var(--sl-space-150);
+}
+
+slot,
+nav {
+  align-items: center;
+  display: flex;
+  gap: var(--sl-space-new-md);
+  min-inline-size: 0;
+}
+
+slot {
+  flex-shrink: 0;
+}
+
+slot:not([data-filled]),
+slot[name='menu'],
+nav[hidden] {
+  display: none;
+}
+
+nav {
+  flex-shrink: 1;
+  overflow-x: auto;
+}
+
+slot[name='logo'] {
+  margin-inline-end: var(--sl-space-new-md);
+}
+
+slot[name='school-switcher']:has(
+    ~ slot[name='search'][data-filled],
+    ~ slot[name='notifications'][data-filled]
+  ) {
+  margin-inline-end: var(--sl-space-new-md);
+}
+
+slot[name='profile'] {
+  margin-inline-start: var(--sl-space-new-md);
+}
+
+.spacer {
+  flex: 1;
+}
+
+@media (width <= 900px) {
+  [part='bar'] {
+    block-size: var(--sl-size-700);
+    padding-inline: var(--sl-space-075);
+  }
+
+  slot[name='menu'][data-filled] {
+    display: flex;
+  }
+
+  nav,
+  slot[name='school-switcher'] {
+    display: none;
+  }
+
+  slot[name='logo'] {
+    margin-inline-end: 0;
+  }
+
+  slot[name='profile'] {
+    margin-inline-start: 0;
+  }
+}

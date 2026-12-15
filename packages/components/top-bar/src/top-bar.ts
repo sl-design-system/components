@@ -1,0 +1,82 @@
+import { localized, msg } from '@lit/localize';
+import { ElementInternalsMixin } from '@sl-design-system/shared/mixins/element-internals.js';
+import { type CSSResultGroup, LitElement, type TemplateResult, html } from 'lit';
+import { property, state } from 'lit/decorators.js';
+import styles from './top-bar.css' with { type: 'css' };
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'sl-top-bar': TopBar;
+  }
+}
+
+/**
+ * A responsive shell for product navigation and account actions.
+ *
+ * The shell has a banner role. Its slots contain consumer-supplied components; the shell does not
+ * implement their actions. At viewport widths of 900px or less, the menu slot is shown and the
+ * navigation and school-switcher slots are hidden. Empty slots do not reserve space.
+ *
+ * @slot logo - The product logo, optionally linked to the product home.
+ * @slot menu - The menu trigger, shown only in the compact layout.
+ * @slot navigation - Navigation links, shown only in the desktop layout.
+ * @slot school-switcher - The school switcher, shown only in the desktop layout.
+ * @slot search - The search action.
+ * @slot notifications - The notifications action.
+ * @slot profile - The profile or avatar menu.
+ *
+ * @csspart bar - The bar containing all slots.
+ * @csspart navigation - The navigation landmark containing the navigation links.
+ */
+@localized()
+export class TopBar extends ElementInternalsMixin(LitElement) {
+  static override styles: CSSResultGroup = styles;
+
+  /** @internal Whether the navigation slot has content. */
+  @state() private hasNavigation = false;
+
+  /** The accessible name of the navigation landmark. */
+  @property({ attribute: 'navigation-label' }) navigationLabel?: string;
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+
+    this.elementInternals.role = 'banner';
+  }
+
+  override render(): TemplateResult {
+    return html`
+      <div part="bar">
+        <slot name="menu" @slotchange=${this.#onSlotchange}></slot>
+        <slot name="logo" @slotchange=${this.#onSlotchange}></slot>
+        <nav
+          aria-label=${this.navigationLabel ?? msg('Primary navigation', { id: 'sl.topBar.navigation' })}
+          ?hidden=${!this.hasNavigation}
+          part="navigation">
+          <slot name="navigation" @slotchange=${this.#onSlotchange}></slot>
+        </nav>
+        <div class="spacer"></div>
+        <slot name="school-switcher" @slotchange=${this.#onSlotchange}></slot>
+        <slot name="search" @slotchange=${this.#onSlotchange}></slot>
+        <slot name="notifications" @slotchange=${this.#onSlotchange}></slot>
+        <slot name="profile" @slotchange=${this.#onSlotchange}></slot>
+      </div>
+    `;
+  }
+
+  #onSlotchange(event: Event): void {
+    const slot = event.currentTarget;
+
+    if (slot instanceof HTMLSlotElement) {
+      const filled = slot
+        .assignedNodes({ flatten: true })
+        .some(node => node.nodeType === Node.ELEMENT_NODE || !!node.textContent?.trim());
+
+      slot.toggleAttribute('data-filled', filled);
+
+      if (slot.name === 'navigation') {
+        this.hasNavigation = filled;
+      }
+    }
+  }
+}

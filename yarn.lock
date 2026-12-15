@@ -8692,6 +8692,19 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@sl-design-system/top-bar@workspace:packages/components/top-bar":
+  version: 0.0.0-use.local
+  resolution: "@sl-design-system/top-bar@workspace:packages/components/top-bar"
+  dependencies:
+    "@lit/localize": "npm:^0.12.2"
+    "@sl-design-system/shared": "npm:^0.14.2"
+    lit: "npm:^3.3.3"
+  peerDependencies:
+    "@lit/localize": ^0.12.2
+    lit: ^3.1.4
+  languageName: unknown
+  linkType: soft
+
 "@sl-design-system/tree@workspace:packages/components/tree":
   version: 0.0.0-use.local
   resolution: "@sl-design-system/tree@workspace:packages/components/tree"

@@ -1,0 +1,210 @@
+import { fixture } from '@sl-design-system/vitest-browser-lit';
+import { html } from 'lit';
+import { spy } from 'sinon';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { type TopBar } from './top-bar.js';
+import './register.js';
+
+describe('sl-top-bar', () => {
+  let el: TopBar;
+
+  beforeEach(async () => {
+    await page.viewport(1232, 800);
+    el = await fixture(html`
+      <sl-top-bar>
+        <button slot="menu">Menu</button>
+        <a slot="logo" href="#home">Logo</a>
+        <a slot="navigation" href="#classes">Classes</a>
+        <a slot="navigation" href="#materials">Materials</a>
+        <button slot="school-switcher">School</button>
+        <button slot="search">Search</button>
+        <button slot="notifications">Notifications</button>
+        <button slot="profile">Profile</button>
+      </sl-top-bar>
+    `);
+    await el.updateComplete;
+  });
+
+  afterEach(async () => {
+    await page.viewport(1024, 768);
+  });
+
+  it('should expose a banner and a named navigation landmark', async () => {
+    const nav = el.renderRoot.querySelector('nav')!;
+
+    expect(el.elementInternals.role).to.equal('banner');
+    expect(nav).not.to.have.attribute('hidden');
+    expect(nav).to.have.attribute('aria-label', 'Primary navigation');
+
+    el.navigationLabel = 'Product';
+    await el.updateComplete;
+
+    expect(nav).to.have.attribute('aria-label', 'Product');
+  });
+
+  it('should use the desktop layout above the breakpoint', async () => {
+    await page.viewport(901, 800);
+
+    expect(el.getBoundingClientRect().height).to.equal(64);
+    expect(el.querySelector('[slot="menu"]')!.getClientRects()).to.have.length(0);
+    expect(el.querySelector('[slot="navigation"]')!.getClientRects()).not.to.have.length(0);
+    expect(el.querySelector('[slot="school-switcher"]')!.getClientRects()).not.to.have.length(0);
+  });
+
+  it.each([320, 360, 768, 900])('should use the compact layout at %i pixels', async width => {
+    await page.viewport(width, 800);
+
+    expect(el.getBoundingClientRect().height).to.equal(56);
+    expect(el.querySelector('[slot="menu"]')!.getClientRects()).not.to.have.length(0);
+    expect(el.querySelector('[slot="navigation"]')!.getClientRects()).to.have.length(0);
+    expect(el.querySelector('[slot="school-switcher"]')!.getClientRects()).to.have.length(0);
+    expect(el.querySelector('[slot="profile"]')!.getClientRects()).not.to.have.length(0);
+  });
+
+  it('should match the desktop spacing between slots', () => {
+    const logo = el.querySelector('[slot="logo"]')!.getBoundingClientRect(),
+      navigation = Array.from(el.querySelectorAll('[slot="navigation"]'), link =>
+        link.getBoundingClientRect()
+      ),
+      school = el.querySelector('[slot="school-switcher"]')!.getBoundingClientRect(),
+      search = el.querySelector('[slot="search"]')!.getBoundingClientRect(),
+      notifications = el.querySelector('[slot="notifications"]')!.getBoundingClientRect(),
+      profile = el.querySelector('[slot="profile"]')!.getBoundingClientRect(),
+      bar = el.getBoundingClientRect();
+
+    expect(logo.left - bar.left).to.equal(12);
+    expect(navigation[0].left - logo.right).to.equal(16);
+    expect(navigation[1].left - navigation[0].right).to.equal(8);
+    expect(search.left - school.right).to.equal(16);
+    expect(notifications.left - search.right).to.equal(8);
+    expect(profile.left - notifications.right).to.equal(16);
+    expect(bar.right - profile.right).to.equal(12);
+  });
+
+  it('should match the compact spacing between slots', async () => {
+    await page.viewport(360, 800);
+
+    const menu = el.querySelector('[slot="menu"]')!.getBoundingClientRect(),
+      logo = el.querySelector('[slot="logo"]')!.getBoundingClientRect(),
+      search = el.querySelector('[slot="search"]')!.getBoundingClientRect(),
+      notifications = el.querySelector('[slot="notifications"]')!.getBoundingClientRect(),
+      profile = el.querySelector('[slot="profile"]')!.getBoundingClientRect(),
+      bar = el.getBoundingClientRect();
+
+    expect(menu.left - bar.left).to.equal(6);
+    expect(logo.left - menu.right).to.equal(8);
+    expect(notifications.left - search.right).to.equal(8);
+    expect(profile.left - notifications.right).to.equal(8);
+    expect(bar.right - profile.right).to.equal(6);
+  });
+
+  it('should keep one group gap when icon slots are empty and no trailing gap without a profile', async () => {
+    el.querySelector('[slot="search"]')!.remove();
+    el.querySelector('[slot="notifications"]')!.remove();
+
+    await expect
+      .poll(() => {
+        const school = el.querySelector('[slot="school-switcher"]')!.getBoundingClientRect(),
+          profile = el.querySelector('[slot="profile"]')!.getBoundingClientRect();
+        return profile.left - school.right;
+      })
+      .to.equal(16);
+
+    el.querySelector('[slot="profile"]')!.remove();
+
+    await expect
+      .poll(
+        () =>
+          el.getBoundingClientRect().right -
+          el.querySelector('[slot="school-switcher"]')!.getBoundingClientRect().right
+      )
+      .to.equal(12);
+  });
+
+  it('should remove empty slots and the empty navigation landmark from layout', async () => {
+    el = await fixture(html`<sl-top-bar><a slot="logo" href="#home">Logo</a></sl-top-bar>`);
+    await el.updateComplete;
+
+    expect(el.renderRoot.querySelector('nav')).to.have.attribute('hidden');
+    expect(el.renderRoot.querySelector('slot[name="search"]')!.getClientRects()).to.have.length(0);
+
+    const action = document.createElement('button');
+    action.slot = 'search';
+    action.textContent = 'Search';
+    el.append(action);
+    await expect.poll(() => action.getClientRects().length).to.equal(1);
+
+    action.remove();
+
+    await expect
+      .poll(() => el.renderRoot.querySelector('slot[name="search"]')!.getClientRects().length)
+      .to.equal(0);
+  });
+
+  it('should update the navigation landmark when links are added and removed', async () => {
+    el.querySelectorAll('[slot="navigation"]').forEach(link => link.remove());
+
+    await expect
+      .poll(() => el.renderRoot.querySelector('nav')!.hasAttribute('hidden'))
+      .to.equal(true);
+
+    const link = document.createElement('a');
+    link.slot = 'navigation';
+    link.href = '#classes';
+    link.textContent = 'Classes';
+    el.append(link);
+
+    await expect
+      .poll(() => el.renderRoot.querySelector('nav')!.hasAttribute('hidden'))
+      .to.equal(false);
+  });
+
+  it('should skip hidden menu content in desktop keyboard navigation', async () => {
+    const logo = el.querySelector<HTMLAnchorElement>('[slot="logo"]')!;
+    logo.focus();
+
+    await userEvent.tab();
+
+    expect(document.activeElement).to.equal(el.querySelector('[slot="navigation"]'));
+  });
+
+  it('should scroll long navigation without pushing actions outside the bar', () => {
+    const nav = el.renderRoot.querySelector('nav')!,
+      link = el.querySelector<HTMLAnchorElement>('[slot="navigation"]')!,
+      profile = el.querySelector<HTMLButtonElement>('[slot="profile"]')!;
+    el.style.inlineSize = '901px';
+    link.style.inlineSize = '1200px';
+    link.style.flexShrink = '0';
+
+    expect(nav.scrollWidth).to.be.greaterThan(nav.clientWidth);
+    expect(profile.getBoundingClientRect().right).to.be.at.most(el.getBoundingClientRect().right);
+  });
+
+  it('should skip hidden navigation and school controls in compact keyboard navigation', async () => {
+    await page.viewport(360, 800);
+    const menu = el.querySelector<HTMLButtonElement>('[slot="menu"]')!;
+    menu.focus();
+
+    await userEvent.tab();
+
+    expect(document.activeElement).to.equal(el.querySelector('[slot="logo"]'));
+
+    await userEvent.tab();
+
+    expect(document.activeElement).to.equal(el.querySelector('[slot="search"]'));
+  });
+
+  it('should preserve slotted controls and their listeners across resizing', async () => {
+    const profile = el.querySelector<HTMLButtonElement>('[slot="profile"]')!,
+      onClick = spy();
+    profile.addEventListener('click', onClick);
+
+    await page.viewport(360, 800);
+    await page.viewport(1232, 800);
+    profile.click();
+
+    expect(el.querySelector('[slot="profile"]')).to.equal(profile);
+    expect(onClick).to.have.been.calledOnce;
+  });
+});

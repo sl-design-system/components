@@ -16,11 +16,12 @@ import '@sl-design-system/text-field/register.js';
 import '@sl-design-system/time-field/register.js';
 import { type Meta, type StoryObj } from '@storybook/web-components-vite';
 import { type TemplateResult, html, nothing } from 'lit';
+import { ifDefined } from 'lit/directives/if-defined.js';
 import { userEvent, within } from 'storybook/test';
 import { type Dialog } from './dialog.js';
 import './register.js';
 
-type Props = Pick<Dialog, 'closeButton' | 'disableCancel'> & {
+type Props = Pick<Dialog, 'closeButton' | 'closedBy'> & {
   body?(): string | TemplateResult;
   footerButtons?(props: Props): TemplateResult;
   headerButtons?(props: Props): TemplateResult;
@@ -38,14 +39,20 @@ export default {
   title: 'Overlay/Dialog',
   args: {
     closeButton: false,
-    disableCancel: false,
+    closedBy: 'any',
     title: 'Title'
+  },
+  argTypes: {
+    closedBy: {
+      control: 'inline-radio',
+      options: ['any', 'closerequest', 'none']
+    }
   },
   render: args => {
     const {
       body,
       closeButton,
-      disableCancel,
+      closedBy,
       footerButtons,
       headerButtons,
       maxWidth,
@@ -72,7 +79,7 @@ export default {
           : nothing
       }
       <sl-button @click=${onClick}>Show Dialog</sl-button>
-      <sl-dialog ?close-button=${closeButton} ?disable-cancel=${disableCancel}>
+      <sl-dialog ?close-button=${closeButton} closedby=${ifDefined(closedBy)}>
         <h1 slot="title">${title}</h1>
         ${subtitle ? html`<span slot="subtitle">${subtitle}</span>` : nothing} ${body?.()}
         ${headerButtons ? headerButtons(args) : nothing}
@@ -89,7 +96,7 @@ export const Basic: Story = {
     body: () =>
       'This is an example of a basic dialog. It has a title, a body, primary actions in the form of a cancel button and action button and a secondary action in the form of a delete button.',
     primaryActions: () => html`
-      <sl-button slot="primary-actions" sl-dialog-close>Cancel</sl-button>
+      <sl-button slot="primary-actions" sl-dialog-cancel>Cancel</sl-button>
       <sl-button slot="primary-actions" variant="primary" sl-dialog-close>Action</sl-button>
     `,
     secondaryActions: () => html`
@@ -133,14 +140,14 @@ export const Commands: Story = {
   `
 };
 
-export const DisableCancel: Story = {
+export const ClosedByNone: Story = {
   args: {
     body: () =>
       'You cannot close me by pressing the Escape key, or clicking the backdrop. This dialog also has no close button. The only way to close it is by clicking one of the action buttons.',
-    disableCancel: true,
+    closedBy: 'none',
     maxWidth: 'min(400px, 80vw)',
     primaryActions: () => html`<sl-button slot="primary-actions" sl-dialog-close>Close</sl-button>`,
-    title: 'Disable cancel'
+    title: 'Closed by none'
   }
 };
 
@@ -231,7 +238,7 @@ export const MobileScrolling: Story = {
       </sl-form>
     `,
     primaryActions: () => html`
-      <sl-button slot="primary-actions" sl-dialog-close>Cancel</sl-button>
+      <sl-button slot="primary-actions" sl-dialog-cancel>Cancel</sl-button>
       <sl-button slot="primary-actions" variant="primary" sl-dialog-close>Save</sl-button>
     `,
     secondaryActions: () => html`
@@ -247,25 +254,24 @@ export const MobileScrolling: Story = {
  * A task dialog, where labels change with the viewport. On mobile the primary actions move to the
  * header, so Cancel becomes an ✕ icon and "Report absence" is shortened to "Report".
  *
- * Each button contains every label it can show, and a media query hides the ones that do not apply
- * with `display: none`. That also removes them from the accessibility tree, so a screen reader only
- * reads the visible label. The button ignores hidden content, so on mobile Cancel is drawn as an
- * icon-only button; its `aria-label` is the same as its text label, so the icon has a name.
+ * The Cancel button has `sl-dialog-cancel`. On mobile, the dialog shows an icon-only ✕ in its
+ * place, named after the button's label, and clicking it clicks the Cancel button.
+ *
+ * "Report absence" contains both of its labels, and a media query hides the one that does not apply
+ * with `display: none`. That also removes it from the accessibility tree, so a screen reader only
+ * reads the visible label.
  */
 export const ResponsiveLabels: Story = {
   args: {
     body: () => html`
       <style>
-        /* Only hide labels: showing them again with \`display: revert\` would undo the icon's own display */
         @media (width > 600px) {
-          .label-icon,
           .label-short {
             display: none;
           }
         }
 
         @media (width <= 600px) {
-          .label-text,
           .label-long {
             display: none;
           }
@@ -319,10 +325,7 @@ export const ResponsiveLabels: Story = {
     `,
     maxWidth: '560px',
     primaryActions: () => html`
-      <sl-button aria-label="Cancel" slot="primary-actions" sl-dialog-close>
-        <span class="label-text">Cancel</span>
-        <sl-icon class="label-icon" name="xmark"></sl-icon>
-      </sl-button>
+      <sl-button slot="primary-actions" sl-dialog-cancel>Cancel</sl-button>
       <sl-button slot="primary-actions" variant="primary" sl-dialog-close>
         <span class="label-long">Report absence</span>
         <span class="label-short">Report</span>
@@ -462,10 +465,10 @@ export const All: Story = {
       <sl-button fill="outline" size="md" @click=${onClick} data-testid="button"
         >Show Dialog</sl-button
       >
-      <sl-dialog close-button disable-cancel>
+      <sl-dialog close-button closedby="none">
         <h1 slot="title">Title</h1>
         Body text
-        <sl-button slot="primary-actions" sl-dialog-close autofocus>Cancel</sl-button>
+        <sl-button slot="primary-actions" sl-dialog-cancel autofocus>Cancel</sl-button>
         <sl-button slot="primary-actions" variant="primary" sl-dialog-close>Action</sl-button>
       </sl-dialog>
     `;

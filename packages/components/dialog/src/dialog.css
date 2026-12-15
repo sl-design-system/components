@@ -259,6 +259,22 @@ slot[name='primary-actions'] > sl-button:nth-child(1 of sl-button)[fill='ghost']
   }
 }
 
+/* On mobile, the dialog shows a ✕ instead of the cancel button */
+::slotted(sl-button[sl-dialog-cancel]:nth-child(1 of [slot='primary-actions'])),
+slot[name='primary-actions'] > sl-button[sl-dialog-cancel]:nth-child(1 of sl-button) {
+  @media (width <= 600px) {
+    display: none;
+  }
+}
+
+sl-button.sl-cancel {
+  grid-area: 1 / 1;
+  inline-size: fit-content;
+
+  /* An icon-only button is 1lh wider than its icon; align the icon with the body */
+  margin-inline: -0.5lh var(--sl-size-050);
+}
+
 ::slotted(sl-button:nth-child(2 of [slot='primary-actions'])),
 slot[name='primary-actions'] > sl-button:nth-child(2 of sl-button) {
   @media (width <= 600px) {

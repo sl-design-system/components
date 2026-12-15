@@ -77,7 +77,7 @@ export class DialogServiceExampleComponent {
         title: 'Non-cancellable dialog title',
         message: 'This dialog cannot be closed by clicking the backdrop or pressing Escape.'
       },
-      disableCancel: true,
+      closedBy: 'none',
       closeButton: false
     });
 

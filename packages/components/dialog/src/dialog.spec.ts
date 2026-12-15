@@ -153,62 +153,57 @@ describe('sl-dialog', () => {
       expect(onCancel).to.have.been.calledOnce;
     });
 
-    it('should emit an sl-cancel event when clicking the backdrop', () => {
-      stub(dialog, 'getBoundingClientRect').returns({
-        top: 400,
-        right: 1400,
-        bottom: 900,
-        left: 700
-      } as DOMRect);
+    it('should close the dialog when pressing the escape key', async () => {
+      const closed = oneEvent(el, 'sl-close');
+      await userEvent.keyboard('{Escape}');
+      await closed;
 
+      expect(dialog.open).to.be.false;
+    });
+
+    it('should emit an sl-cancel event when clicking outside the dialog', async () => {
       const onCancel = spy();
       el.addEventListener('sl-cancel', onCancel);
 
-      const clickEvent = new PointerEvent('click');
-      stub(clickEvent, 'clientX').value(100);
-      stub(clickEvent, 'clientY').value(100);
-      dialog.dispatchEvent(clickEvent);
+      const closed = oneEvent(el, 'sl-close');
 
+      await userEvent.click(dialog, { position: { x: -20, y: -20 } });
+
+      await closed;
+
+      expect(onCancel).to.have.been.calledOnce;
+      expect(dialog.open).to.be.false;
+    });
+
+    it('should not cancel the dialog when clicking inside it', async () => {
+      const onCancel = spy();
+      el.addEventListener('sl-cancel', onCancel);
+
+      await userEvent.click(el.querySelector('p')!);
+
+      expect(onCancel).not.to.have.been.called;
+      expect(dialog.open).to.be.true;
+    });
+
+    it('should emit an sl-cancel event and close the dialog when the dialog fires a cancel event', async () => {
+      const onCancel = spy(),
+        cancel = new Event('cancel', { cancelable: true });
+
+      el.addEventListener('sl-cancel', onCancel);
+      dialog.dispatchEvent(cancel);
+      await oneEvent(el, 'sl-close');
+
+      expect(cancel.defaultPrevented).to.be.true;
       expect(onCancel).to.have.been.calledOnce;
     });
 
-    it('should only handle backdrop clicks when event.target is a dialog', async () => {
-      stub(dialog, 'getBoundingClientRect').returns({
-        top: 400,
-        right: 1400,
-        bottom: 900,
-        left: 700
-      } as DOMRect);
+    it('should keep the dialog open when sl-cancel is prevented', async () => {
+      el.addEventListener('sl-cancel', event => event.preventDefault());
 
-      const onCancel = spy();
-      el.addEventListener('sl-cancel', onCancel);
+      await userEvent.keyboard('{Escape}');
+      await new Promise(resolve => setTimeout(resolve, 50));
 
-      const clickEvent = new PointerEvent('click');
-      stub(clickEvent, 'clientX').value(100);
-      stub(clickEvent, 'clientY').value(100);
-      dialog.dispatchEvent(clickEvent);
-
-      // Wait for the event to be emitted
-      await new Promise(resolve => setTimeout(resolve));
-
-      expect(onCancel).to.have.been.calledOnce;
-
-      onCancel.resetHistory();
-
-      // Simulate a click inside the dialog (not a backdrop click)
-      const button = document.createElement('sl-button');
-      button.innerHTML = 'Click me';
-      dialog.appendChild(button);
-
-      await el.updateComplete;
-
-      button.click();
-      await el.updateComplete;
-
-      // Wait for the event to be emitted
-      await new Promise(resolve => setTimeout(resolve));
-
-      expect(onCancel).not.to.have.been.called;
+      expect(dialog.open).to.be.true;
     });
 
     it('should emit an sl-close event when calling close()', async () => {
@@ -223,69 +218,226 @@ describe('sl-dialog', () => {
       expect(onClose).to.have.been.calledOnce;
     });
 
-    it('should emit an sl-close event when clicking the backdrop', async () => {
-      stub(dialog, 'getBoundingClientRect').returns({
-        top: 400,
-        right: 1400,
-        bottom: 900,
-        left: 700
-      } as DOMRect);
+    it('should cancel the dialog when the close button is clicked', async () => {
+      const onCancel = spy(),
+        onClose = spy();
 
-      const onClose = spy();
-      el.addEventListener('sl-close', onClose);
-
-      // Mock the click event
-      const clickEvent = new PointerEvent('click');
-      stub(clickEvent, 'clientX').value(100);
-      stub(clickEvent, 'clientY').value(100);
-      dialog.dispatchEvent(clickEvent);
-
-      // Actually wait for the `sl-close` event to be emitted
-      await oneEvent(el, 'sl-close');
-
-      expect(onClose).to.have.been.calledOnce;
-    });
-
-    it('should close the dialog when the close button is clicked', async () => {
-      const onClose = spy();
-
+      el.addEventListener('sl-cancel', onCancel);
       el.addEventListener('sl-close', onClose);
       el.renderRoot.querySelector<Button>('sl-button.sl-close')?.click();
 
       // Actually wait for the `sl-close` event to be emitted
       await oneEvent(el, 'sl-close');
 
+      expect(onCancel).to.have.been.calledOnce;
       expect(onClose).to.have.been.calledOnce;
     });
 
-    it('should close the dialog when the button with sl-dialog-close is clicked', async () => {
-      const onClose = spy();
+    it('should close the dialog without cancelling it when the button with sl-dialog-close is clicked', async () => {
+      const onCancel = spy(),
+        onClose = spy();
 
+      el.addEventListener('sl-cancel', onCancel);
       el.addEventListener('sl-close', onClose);
       el.querySelector('sl-button')?.click();
 
       // Actually wait for the `sl-close` event to be emitted
       await oneEvent(el, 'sl-close');
 
+      expect(onCancel).not.to.have.been.called;
       expect(onClose).to.have.been.calledOnce;
     });
 
-    describe('disableCancel', () => {
+    it('should use the value of sl-dialog-close as the return value', () => {
+      el.querySelector('sl-button')!.setAttribute('sl-dialog-close', 'saved');
+      el.querySelector('sl-button')!.click();
+
+      expect(dialog.returnValue).to.equal('saved');
+    });
+
+    describe('with a button with sl-dialog-cancel', () => {
+      let cancelButton: Button;
+
       beforeEach(async () => {
-        el.disableCancel = true;
+        cancelButton = document.createElement('sl-button');
+        cancelButton.setAttribute('slot', 'actions');
+        cancelButton.setAttribute('sl-dialog-cancel', '');
+        cancelButton.textContent = 'Cancel';
+        el.prepend(cancelButton);
+
         await el.updateComplete;
       });
 
-      it('should not cancel the dialog pressing Escape', async () => {
+      it('should emit an sl-cancel event and close the dialog when clicked', async () => {
+        const onCancel = spy();
+        el.addEventListener('sl-cancel', onCancel);
+
+        cancelButton.click();
+        await oneEvent(el, 'sl-close');
+
+        expect(onCancel).to.have.been.calledOnce;
+        expect(dialog.open).to.be.false;
+      });
+
+      it('should keep the dialog open when sl-cancel is prevented', () => {
+        el.addEventListener('sl-cancel', event => event.preventDefault());
+
+        cancelButton.click();
+
+        expect(dialog.open).to.be.true;
+      });
+
+      it('should use the value of sl-dialog-cancel as the return value', () => {
+        cancelButton.setAttribute('sl-dialog-cancel', 'dismissed');
+        cancelButton.click();
+
+        expect(dialog.returnValue).to.equal('dismissed');
+      });
+
+      it('should not cancel the dialog when the button is disabled', () => {
+        const onCancel = spy();
+        el.addEventListener('sl-cancel', onCancel);
+
+        cancelButton.disabled = true;
+        cancelButton.click();
+
+        expect(onCancel).not.to.have.been.called;
+        expect(dialog.open).to.be.true;
+      });
+
+      it('should still cancel the dialog when closedby is none', async () => {
+        el.closedBy = 'none';
+        await el.updateComplete;
+
+        cancelButton.click();
+        await oneEvent(el, 'sl-close');
+
+        expect(dialog.open).to.be.false;
+      });
+    });
+
+    describe('closedby', () => {
+      it('should set closedby to any on the dialog by default', () => {
+        expect(dialog).to.have.attribute('closedby', 'any');
+      });
+
+      it('should set closedby on the dialog', async () => {
+        el.closedBy = 'closerequest';
+        await el.updateComplete;
+
+        expect(dialog).to.have.attribute('closedby', 'closerequest');
+      });
+
+      it('should not cancel the dialog when clicking outside it with closedby="closerequest"', async () => {
+        el.closedBy = 'closerequest';
+        await el.updateComplete;
+
+        const onCancel = spy();
+        el.addEventListener('sl-cancel', onCancel);
+
+        await userEvent.click(dialog, { position: { x: -20, y: -20 } });
+        await new Promise(resolve => setTimeout(resolve, 50));
+
+        expect(onCancel).not.to.have.been.called;
+        expect(dialog.open).to.be.true;
+      });
+
+      it('should cancel the dialog when pressing Escape with closedby="closerequest"', async () => {
+        el.closedBy = 'closerequest';
+        await el.updateComplete;
+
+        const closed = oneEvent(el, 'sl-close');
+
+        await userEvent.keyboard('{Escape}');
+
+        await closed;
+
+        expect(dialog.open).to.be.false;
+      });
+
+      it('should not cancel the dialog when pressing Escape with closedby="none"', async () => {
+        el.closedBy = 'none';
+        await el.updateComplete;
+
         const onCancel = spy();
         el.addEventListener('sl-cancel', onCancel);
 
         await userEvent.keyboard('{Escape}');
+        await new Promise(resolve => setTimeout(resolve, 50));
 
         expect(onCancel).not.to.have.been.called;
+        expect(dialog.open).to.be.true;
       });
 
-      it('should not cancel the dialog when clicking the backdrop', () => {
+      it('should not cancel the dialog when clicking outside it with closedby="none"', async () => {
+        el.closedBy = 'none';
+        await el.updateComplete;
+
+        const onCancel = spy();
+        el.addEventListener('sl-cancel', onCancel);
+
+        await userEvent.click(dialog, { position: { x: -20, y: -20 } });
+        await new Promise(resolve => setTimeout(resolve, 50));
+
+        expect(onCancel).not.to.have.been.called;
+        expect(dialog.open).to.be.true;
+      });
+
+      it('should set closedby to none when the deprecated disableCancel is set', async () => {
+        el.disableCancel = true;
+        await el.updateComplete;
+
+        expect(dialog).to.have.attribute('closedby', 'none');
+      });
+
+      it('should prefer closedby over the deprecated disableCancel', async () => {
+        el.disableCancel = true;
+        el.closedBy = 'closerequest';
+        await el.updateComplete;
+
+        expect(dialog).to.have.attribute('closedby', 'closerequest');
+      });
+    });
+
+    describe('without closedby support', () => {
+      let descriptor: PropertyDescriptor;
+
+      const clickOutside = (): void => {
+        stub(dialog, 'getBoundingClientRect').returns({
+          top: 400,
+          right: 1400,
+          bottom: 900,
+          left: 700
+        } as DOMRect);
+
+        const clickEvent = new PointerEvent('click');
+        stub(clickEvent, 'clientX').value(100);
+        stub(clickEvent, 'clientY').value(100);
+        dialog.dispatchEvent(clickEvent);
+      };
+
+      beforeEach(() => {
+        descriptor = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, 'closedBy')!;
+
+        // The dialog checks for the property to know whether the browser handles closedby
+        delete (HTMLDialogElement.prototype as { closedBy?: string }).closedBy;
+      });
+
+      afterEach(() => {
+        Object.defineProperty(HTMLDialogElement.prototype, 'closedBy', descriptor);
+      });
+
+      it('should cancel the dialog when clicking outside it', async () => {
+        const onCancel = spy();
+        el.addEventListener('sl-cancel', onCancel);
+
+        clickOutside();
+        await oneEvent(el, 'sl-close');
+
+        expect(onCancel).to.have.been.calledOnce;
+      });
+
+      it('should not cancel the dialog when clicking inside it', async () => {
         stub(dialog, 'getBoundingClientRect').returns({
           top: 400,
           right: 1400,
@@ -296,13 +448,55 @@ describe('sl-dialog', () => {
         const onCancel = spy();
         el.addEventListener('sl-cancel', onCancel);
 
-        // Mock the click event
-        const clickEvent = new PointerEvent('click');
-        stub(clickEvent, 'clientX').value(100);
-        stub(clickEvent, 'clientY').value(100);
-        dialog.dispatchEvent(clickEvent);
+        // Simulate a click on a button inside the dialog
+        const button = document.createElement('sl-button');
+        button.innerHTML = 'Click me';
+        dialog.appendChild(button);
+        await el.updateComplete;
+
+        button.click();
+        await new Promise(resolve => setTimeout(resolve));
 
         expect(onCancel).not.to.have.been.called;
+      });
+
+      it('should not cancel the dialog when clicking outside it with closedby="closerequest"', async () => {
+        el.closedBy = 'closerequest';
+        await el.updateComplete;
+
+        const onCancel = spy();
+        el.addEventListener('sl-cancel', onCancel);
+
+        clickOutside();
+
+        expect(onCancel).not.to.have.been.called;
+      });
+
+      it('should cancel the dialog when pressing Escape', async () => {
+        const onCancel = spy();
+        el.addEventListener('sl-cancel', onCancel);
+
+        const closed = oneEvent(el, 'sl-close');
+
+        await userEvent.keyboard('{Escape}');
+
+        await closed;
+
+        expect(onCancel).to.have.been.calledOnce;
+      });
+
+      it('should not cancel the dialog when pressing Escape with closedby="none"', async () => {
+        el.closedBy = 'none';
+        await el.updateComplete;
+
+        const onCancel = spy();
+        el.addEventListener('sl-cancel', onCancel);
+
+        await userEvent.keyboard('{Escape}');
+        await new Promise(resolve => setTimeout(resolve, 50));
+
+        expect(onCancel).not.to.have.been.called;
+        expect(dialog.open).to.be.true;
       });
     });
   });
@@ -345,14 +539,25 @@ describe('sl-dialog', () => {
       expect(dialog.close).not.to.have.been.called;
     });
 
-    it('should call requestClose() on the inner dialog', () => {
-      el.showModal();
+    it('should emit an sl-cancel event and close the dialog when calling requestClose()', async () => {
+      const onCancel = spy();
+      el.addEventListener('sl-cancel', onCancel);
 
-      spy(dialog, 'requestClose');
+      el.showModal();
+      el.requestClose();
+      await oneEvent(el, 'sl-close');
+
+      expect(onCancel).to.have.been.calledOnce;
+      expect(dialog.open).to.be.false;
+    });
+
+    it('should not emit an sl-cancel event when calling requestClose() on a closed dialog', () => {
+      const onCancel = spy();
+      el.addEventListener('sl-cancel', onCancel);
 
       el.requestClose();
 
-      expect(dialog.requestClose).to.have.been.calledOnce;
+      expect(onCancel).not.to.have.been.called;
     });
 
     it('should set returnValue on the dialog when calling close() with a value', () => {
@@ -908,6 +1113,107 @@ describe('sl-dialog', () => {
         expect(icon.getBoundingClientRect().right).to.be.closeTo(bodyEnd, 0.5);
       });
     });
+
+    describe('with a cancel button', () => {
+      let cancelButton: Button;
+
+      beforeEach(async () => {
+        el = await fixture(html`
+          <sl-dialog close-button>
+            <h1 slot="title">Dialog title</h1>
+            <p>The dialog content</p>
+            <sl-button slot="primary-actions" sl-dialog-cancel>Cancel</sl-button>
+            <sl-button slot="primary-actions" variant="primary">Save</sl-button>
+          </sl-dialog>
+        `);
+
+        dialog = el.renderRoot.querySelector('dialog')!;
+        cancelButton = el.querySelector<Button>('[sl-dialog-cancel]')!;
+        await el.updateComplete;
+      });
+
+      it('should show an icon-only button in place of the cancel button', () => {
+        const button = el.renderRoot.querySelector('sl-button.sl-cancel');
+
+        expect(button).to.exist;
+        expect(button?.querySelector('sl-icon')).to.have.attribute('name', 'xmark');
+        expect(getComputedStyle(cancelButton).display).to.equal('none');
+      });
+
+      it('should name the icon-only button after the cancel button', () => {
+        const button = el.renderRoot.querySelector<Button>('sl-button.sl-cancel')!;
+
+        expect(getForwardedAccessibleName(button)).to.equal('Cancel');
+      });
+
+      it('should name the icon-only button after the aria-label of the cancel button', async () => {
+        el = await fixture(html`
+          <sl-dialog>
+            <h1 slot="title">Dialog title</h1>
+            <sl-button aria-label="Discard" slot="primary-actions" sl-dialog-cancel>
+              <sl-icon name="xmark"></sl-icon>
+            </sl-button>
+          </sl-dialog>
+        `);
+        await el.updateComplete;
+
+        const button = el.renderRoot.querySelector<Button>('sl-button.sl-cancel')!;
+
+        expect(getForwardedAccessibleName(button)).to.equal('Discard');
+      });
+
+      it('should not show the close button as well', () => {
+        expect(el.renderRoot.querySelector('sl-button.sl-close')).not.to.exist;
+      });
+
+      it('should click the cancel button and cancel the dialog when the icon-only button is clicked', async () => {
+        const onCancel = spy(),
+          onClick = spy();
+
+        el.addEventListener('sl-cancel', onCancel);
+        cancelButton.addEventListener('click', onClick);
+
+        el.showModal();
+
+        const closed = oneEvent(el, 'sl-close');
+        el.renderRoot.querySelector<Button>('sl-button.sl-cancel')!.click();
+        await closed;
+
+        expect(onClick).to.have.been.calledOnce;
+        expect(onCancel).to.have.been.calledOnce;
+      });
+
+      it('should align the icon with the body and place the title after it', async () => {
+        el.showModal();
+        await new Promise(resolve => setTimeout(resolve, 250));
+
+        const button = el.renderRoot.querySelector('sl-button.sl-cancel')!,
+          icon = button.querySelector('sl-icon')!,
+          body = el.renderRoot.querySelector<HTMLElement>('[part="body"]')!,
+          bodyStart =
+            body.getBoundingClientRect().left + parseFloat(getComputedStyle(body).paddingLeft),
+          title = el.querySelector('h1')!.getBoundingClientRect();
+
+        expect(icon.getBoundingClientRect().left).to.be.closeTo(bodyStart, 0.5);
+        expect(title.left).to.be.closeTo(button.getBoundingClientRect().right + 4, 0.5);
+      });
+
+      it('should not show an icon-only button when the cancel button is not the first primary action', async () => {
+        el = await fixture(html`
+          <sl-dialog>
+            <h1 slot="title">Dialog title</h1>
+            <sl-button slot="primary-actions">Back</sl-button>
+            <sl-button slot="primary-actions" sl-dialog-cancel>Cancel</sl-button>
+          </sl-dialog>
+        `);
+        await el.updateComplete;
+
+        expect(el.renderRoot.querySelector('sl-button.sl-cancel')).not.to.exist;
+        expect(getComputedStyle(el.querySelector('[sl-dialog-cancel]')!).display).not.to.equal(
+          'none'
+        );
+      });
+    });
   });
 
   describe('on desktop', () => {
@@ -955,6 +1261,15 @@ describe('sl-dialog', () => {
         `);
 
         dialog = el.renderRoot.querySelector('dialog')!;
+      });
+
+      it('should show a cancel button as is, without an icon-only button', async () => {
+        el.querySelector('sl-button')!.setAttribute('sl-dialog-cancel', '');
+        await new Promise(resolve => setTimeout(resolve));
+        await el.updateComplete;
+
+        expect(el.renderRoot.querySelector('sl-button.sl-cancel')).not.to.exist;
+        expect(getComputedStyle(el.querySelector('sl-button')!).display).not.to.equal('none');
       });
 
       it('should show the first primary action as an outline button', () => {

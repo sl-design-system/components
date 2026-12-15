@@ -96,8 +96,8 @@ export class NotificationStore extends EventTarget {
   }
 
   /**
-   * The maximum number of notifications kept in the history. Notifications that are still on screen
-   * are never dropped.
+   * The maximum number of notifications kept in the history. Notifications that are still on
+   * screen, or about to be shown natively, are never dropped.
    *
    * @default 50
    */
@@ -192,7 +192,7 @@ export class NotificationStore extends EventTarget {
     }
 
     const keep = new Set(this.#items.slice(0, this.#limit));
-    this.#items = this.#items.filter(n => keep.has(n) || n.active);
+    this.#items = this.#items.filter(n => keep.has(n) || n.active || n.pending);
 
     return true;
   }
@@ -334,6 +334,14 @@ export class Notification {
       this.#native = native;
       this.#store.notify();
     }
+  }
+
+  /**
+   * @internal Whether the native notification is still being scheduled. If that fails, the
+   * notification is shown on screen after all.
+   */
+  get pending(): boolean {
+    return this.#active && this.#native;
   }
 
   /**

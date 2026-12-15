@@ -127,6 +127,29 @@ describe('native notifications', () => {
     expect(store.active).to.deep.equal([notification]);
   });
 
+  it('should keep a notification beyond the limit until it has been scheduled', async () => {
+    const plugin = fakeCapacitor();
+    plugin.schedule.onFirstCall().rejects(new Error('Not allowed'));
+    isNativeAvailable();
+    await settle();
+
+    store.limit = 1;
+    const first = store.add({ label: 'First' }),
+      second = store.add({ label: 'Second' });
+
+    expect(store.all).to.deep.equal([second, first]);
+
+    await settle();
+
+    expect(store.active).to.deep.equal([first]);
+    expect(store.all).to.deep.equal([second, first]);
+
+    first.dismiss();
+    const third = store.add({ label: 'Third' });
+
+    expect(store.all).to.deep.equal([third]);
+  });
+
   it('should check the permission again when the app becomes visible', async () => {
     const plugin = fakeCapacitor();
     isNativeAvailable();
@@ -231,6 +254,24 @@ describe('native notifications', () => {
     onActionPerformed({ notification: { id } });
 
     expect(handler).not.to.have.been.called;
+  });
+
+  it('should not run the action when tapped right after the notification was removed', async () => {
+    const plugin = fakeCapacitor();
+    isNativeAvailable();
+    await settle();
+
+    const handler = stub();
+    const notification = store.add({ label: 'Note archived', action: { label: 'Undo', handler } });
+    const { id } = scheduled(plugin);
+
+    store.remove(notification);
+
+    const [, onActionPerformed] = plugin.addListener.firstCall.args;
+    onActionPerformed({ notification: { id } });
+
+    expect(handler).not.to.have.been.called;
+    expect(notification.read).to.be.false;
   });
 
   it('should follow the stored link when the app was restarted', async () => {

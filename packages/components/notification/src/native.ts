@@ -67,15 +67,19 @@ const navigate = (href: string): void => {
   link.remove();
 };
 
+/** Whether the notification is still in the history of its store. */
+const isStored = (notification: Notification): boolean => !!notification.store.get(notification.id);
+
 /**
- * Does what using the notification in the app would do: run its action, and mark it read. After the
- * app restarted, the notification itself is gone, but its link is stored with the native one.
+ * Does what using the notification in the app would do: run its action, and mark it read. When the
+ * notification is gone, because it was removed or the app restarted, only the link stored with the
+ * native one is followed.
  */
 const activate = (id: number, extra?: NativeExtra): void => {
   const notification = shown.get(id);
   shown.delete(id);
 
-  if (!notification) {
+  if (!notification || !isStored(notification)) {
     if (extra?.href) {
       navigate(extra.href);
     }
@@ -101,7 +105,7 @@ const refreshPermission = (): void => {
 /** Forgets notifications that are no longer in the history of their store. */
 const prune = (): void => {
   shown.forEach((notification, id) => {
-    if (!notification.store.get(notification.id)) {
+    if (!isStored(notification)) {
       shown.delete(id);
     }
   });

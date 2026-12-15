@@ -94,6 +94,9 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
   /** Observe size changes to the dialog. */
   #observer = new ResizeObserver(() => this.#onScroll());
 
+  /** The open states still to be announced with a toggle event; the first one is being emitted. */
+  #toggles: boolean[] = [];
+
   /** @internal */
   @query('[part="body"]') body?: HTMLElement;
 
@@ -332,9 +335,7 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
     this.inert = false;
     this.dialog?.showModal();
 
-    if (this.dialog) {
-      this.dialogToggleEvent.emit({ dialog: this.dialog, open: true });
-    }
+    this.#emitToggle(true);
 
     // Workaround for broken focus behavior when using <slot> inside <dialog>
     // See https://github.com/whatwg/html/issues/9245
@@ -454,9 +455,7 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
     this.inert = true;
 
     // Emit after the cleanup above, so a listener can reopen the dialog without it being undone
-    if (this.dialog) {
-      this.dialogToggleEvent.emit({ dialog: this.dialog, open: false });
-    }
+    this.#emitToggle(false);
 
     // Wait until all animations have finished before emitting the close event
     await Promise.allSettled(
@@ -521,6 +520,23 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
     this.renderRoot
       .querySelector('[part="footer"]')
       ?.toggleAttribute('sticky', scrollTop + clientHeight < scrollHeight);
+  }
+
+  /**
+   * Emits the toggle event. When a listener opens or closes the dialog, the next event waits until
+   * the current one has reached all listeners, so they all see the events in the same order.
+   */
+  #emitToggle(open: boolean): void {
+    this.#toggles.push(open);
+
+    if (this.#toggles.length > 1) {
+      return;
+    }
+
+    while (this.#toggles.length) {
+      this.dialogToggleEvent.emit({ dialog: this.dialog!, open: this.#toggles[0] });
+      this.#toggles.shift();
+    }
   }
 
   #listenForLeaveAnimationEnd(): void {

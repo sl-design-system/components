@@ -263,6 +263,13 @@ describe('sl-dialog', () => {
     });
 
     it('should stay open when an sl-dialog-toggle listener reopens it', async () => {
+      const toggles: boolean[] = [],
+        onToggle = (event: Event): void => {
+          toggles.push((event as CustomEvent<{ open: boolean }>).detail.open);
+        };
+
+      document.addEventListener('sl-dialog-toggle', onToggle);
+
       el.addEventListener(
         'sl-dialog-toggle',
         (event: Event) => {
@@ -275,7 +282,10 @@ describe('sl-dialog', () => {
 
       el.close();
       await oneEvent(el, 'sl-close');
+      document.removeEventListener('sl-dialog-toggle', onToggle);
 
+      // Listeners higher up need to see the events in the order they happened
+      expect(toggles).to.deep.equal([false, true]);
       expect(dialog).to.have.attribute('open');
       expect(el.inert).to.be.false;
       expect(document.documentElement.style.overflow).to.equal('hidden');

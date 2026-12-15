@@ -98,12 +98,13 @@ const activate = (id: number, extra?: NativeExtra): void => {
 
   const { action } = notification;
 
+  action?.handler?.(notification);
+  notification.markRead();
+
+  // Navigate last, like in the app, so a client-side router sees the updated state
   if (action?.href) {
     navigate(action.href);
   }
-
-  action?.handler?.(notification);
-  notification.markRead();
 };
 
 /** Checks the permission again; the user may have changed it in the system settings. */

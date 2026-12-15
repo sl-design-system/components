@@ -238,6 +238,36 @@ describe('native notifications', () => {
     expect(handler).to.have.been.calledOnce;
   });
 
+  it('should run the handler and mark it read before following the link', async () => {
+    const plugin = fakeCapacitor();
+    isNativeAvailable();
+    await settle();
+
+    const handler = stub();
+    const notification = store.add({
+      label: 'Report ready',
+      action: { label: 'View', href: '#report', handler }
+    });
+    const { extra, id } = scheduled(plugin);
+
+    let state: { handled: boolean; read: boolean } | undefined;
+
+    // A client-side router handles the click synchronously
+    const onClick = (event: Event): void => {
+      event.preventDefault();
+      state = { handled: handler.called, read: notification.read };
+    };
+
+    document.addEventListener('click', onClick, { once: true });
+
+    const [, onActionPerformed] = plugin.addListener.firstCall.args;
+    onActionPerformed({ notification: { extra, id } });
+
+    document.removeEventListener('click', onClick);
+
+    expect(state).to.deep.equal({ handled: true, read: true });
+  });
+
   it('should not run the action once the notification is no longer in the history', async () => {
     const plugin = fakeCapacitor();
     isNativeAvailable();

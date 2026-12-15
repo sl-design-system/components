@@ -11,6 +11,7 @@ import {
   type EventEmitter,
   EventsController,
   MediaController,
+  VisualViewportController,
   event
 } from '@sl-design-system/shared';
 import { type SlCancelEvent } from '@sl-design-system/shared/events.js';
@@ -82,8 +83,8 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
   /** Observe size changes to the dialog. */
   #observer = new ResizeObserver(() => this.#onScroll());
 
-  /** Stops following the visual viewport when the dialog closes. */
-  #visualViewportAbort?: AbortController;
+  /** Keeps the dialog within the part of the page above the on-screen keyboard. */
+  #visualViewport = new VisualViewportController(this, { target: () => this.dialog });
 
   /** @internal */
   @query('[part="body"]') body?: HTMLElement;
@@ -137,7 +138,6 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
 
   override disconnectedCallback(): void {
     this.#observer.disconnect();
-    this.#visualViewportAbort?.abort();
 
     if (this.dialog?.open) {
       // Restore scrolling only when this dialog is currently open
@@ -298,7 +298,7 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
     // Disable scrolling while the dialog is open
     document.documentElement.style.overflow = 'hidden';
 
-    this.#followVisualViewport();
+    this.#visualViewport.observe();
 
     // Observe size changes to the dialog and body
     this.#observer.observe(this.dialog!);
@@ -410,7 +410,7 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
     // Re-enable scrolling now that the dialog is actually closed
     document.documentElement.style.overflow = '';
 
-    this.#visualViewportAbort?.abort();
+    this.#visualViewport.disconnect();
 
     this.inert = true;
 
@@ -445,53 +445,6 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
       }
     }
   }
-
-  /**
-   * On iOS the on-screen keyboard does not make the page smaller: it covers the bottom of the page,
-   * and iOS scrolls the view up to show the focused field. That takes the dialog header off screen.
-   * Following the visual viewport keeps the dialog within the part of the page you can see, so its
-   * body scrolls beneath the header instead.
-   */
-  #followVisualViewport(): void {
-    const viewport = window.visualViewport;
-
-    if (!viewport) {
-      return;
-    }
-
-    this.#visualViewportAbort?.abort();
-    this.#visualViewportAbort = new AbortController();
-
-    const { signal } = this.#visualViewportAbort;
-
-    viewport.addEventListener('resize', this.#onVisualViewportChange, { signal });
-    viewport.addEventListener('scroll', this.#onVisualViewportChange, { signal });
-
-    this.#onVisualViewportChange();
-  }
-
-  #onVisualViewportChange = (): void => {
-    const viewport = window.visualViewport,
-      style = this.dialog?.style;
-
-    if (!viewport || !style) {
-      return;
-    }
-
-    // Follow the keyboard, not pinch zoom
-    if (viewport.scale !== 1) {
-      style.removeProperty('--_visual-viewport-block-end');
-      style.removeProperty('--_visual-viewport-block-start');
-
-      return;
-    }
-
-    const { clientHeight } = document.documentElement,
-      blockEnd = Math.max(0, clientHeight - viewport.offsetTop - viewport.height);
-
-    style.setProperty('--_visual-viewport-block-end', `${blockEnd}px`);
-    style.setProperty('--_visual-viewport-block-start', `${viewport.offsetTop}px`);
-  };
 
   #onScroll(): void {
     const { clientHeight, scrollTop, scrollHeight } = this.body!;

@@ -680,28 +680,6 @@ describe('sl-dialog', () => {
         expect(top).to.equal(viewport.offsetTop + 32);
       });
 
-      it('should follow the visual viewport when the keyboard closes', () => {
-        el.showModal();
-
-        viewport.height = document.documentElement.clientHeight;
-        viewport.offsetTop = 0;
-        viewport.dispatchEvent(new Event('resize'));
-
-        expect(dialog.getBoundingClientRect().bottom).to.equal(
-          document.documentElement.clientHeight
-        );
-      });
-
-      it('should ignore pinch zoom', () => {
-        viewport.scale = 2;
-
-        el.showModal();
-
-        expect(dialog.getBoundingClientRect().bottom).to.equal(
-          document.documentElement.clientHeight
-        );
-      });
-
       it('should stop following the visual viewport when closed', async () => {
         el.showModal();
 

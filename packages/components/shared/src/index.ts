@@ -7,6 +7,7 @@ export * from './controllers/media.js';
 export * from './controllers/new-focus-group.js';
 export * from './controllers/roving-tabindex.js';
 export * from './controllers/shortcut.js';
+export * from './controllers/visual-viewport.js';
 export * from './css.js';
 export * from './decorators/base.js';
 export * from './decorators/event.js';

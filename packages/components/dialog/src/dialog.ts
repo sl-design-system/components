@@ -11,9 +11,9 @@ import {
   type EventEmitter,
   EventsController,
   MediaController,
-  VisualViewportController,
   event
 } from '@sl-design-system/shared';
+import { VisualViewportController } from '@sl-design-system/shared/controllers/visual-viewport.js';
 import { type SlCancelEvent } from '@sl-design-system/shared/events.js';
 import {
   type CSSResultGroup,

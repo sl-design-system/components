@@ -173,7 +173,7 @@ describe('native notifications', () => {
 
     store.add({ label: 'Report ready', action: { label: 'View', href: '#report' } });
 
-    expect(scheduled(plugin).extra).to.deep.equal({ href: '#report' });
+    expect(scheduled(plugin).extra).to.deep.equal({ 'sl-notification': { href: '#report' } });
   });
 
   it('should show the notification in the app while asking for permission', async () => {
@@ -225,15 +225,15 @@ describe('native notifications', () => {
 
     const handler = stub();
     const notification = store.add({ label: 'Note archived', action: { label: 'Undo', handler } });
-    const { id } = scheduled(plugin);
+    const { extra, id } = scheduled(plugin);
 
     const [, onActionPerformed] = plugin.addListener.firstCall.args;
-    onActionPerformed({ notification: { id } });
+    onActionPerformed({ notification: { extra, id } });
 
     expect(handler).to.have.been.calledOnceWith(notification);
     expect(notification.read).to.be.true;
 
-    onActionPerformed({ notification: { id } });
+    onActionPerformed({ notification: { extra, id } });
 
     expect(handler).to.have.been.calledOnce;
   });
@@ -245,13 +245,13 @@ describe('native notifications', () => {
 
     const handler = stub();
     store.add({ label: 'Note archived', action: { label: 'Undo', handler } });
-    const { id } = scheduled(plugin);
+    const { extra, id } = scheduled(plugin);
 
     store.clear();
     store.add({ label: 'Saved' });
 
     const [, onActionPerformed] = plugin.addListener.firstCall.args;
-    onActionPerformed({ notification: { id } });
+    onActionPerformed({ notification: { extra, id } });
 
     expect(handler).not.to.have.been.called;
   });
@@ -263,15 +263,41 @@ describe('native notifications', () => {
 
     const handler = stub();
     const notification = store.add({ label: 'Note archived', action: { label: 'Undo', handler } });
-    const { id } = scheduled(plugin);
+    const { extra, id } = scheduled(plugin);
 
     store.remove(notification);
 
     const [, onActionPerformed] = plugin.addListener.firstCall.args;
-    onActionPerformed({ notification: { id } });
+    onActionPerformed({ notification: { extra, id } });
 
     expect(handler).not.to.have.been.called;
     expect(notification.read).to.be.false;
+  });
+
+  it('should ignore taps on native notifications scheduled by others', async () => {
+    const plugin = fakeCapacitor();
+    isNativeAvailable();
+    await settle();
+
+    const click = stub(HTMLAnchorElement.prototype, 'click');
+    const handler = stub();
+
+    try {
+      store.add({ label: 'Note archived', action: { label: 'Undo', handler } });
+
+      const [, onActionPerformed] = plugin.addListener.firstCall.args;
+      const extra = { href: '#theirs' } as object;
+
+      onActionPerformed({ notification: { id: 42, extra } });
+      // Others may happen to use the same id
+      onActionPerformed({ notification: { id: scheduled(plugin).id, extra } });
+      onActionPerformed({ notification: { id: 42 } });
+
+      expect(click).not.to.have.been.called;
+      expect(handler).not.to.have.been.called;
+    } finally {
+      click.restore();
+    }
   });
 
   it('should follow the stored link when the app was restarted', async () => {
@@ -283,7 +309,9 @@ describe('native notifications', () => {
 
     try {
       const [, onActionPerformed] = plugin.addListener.firstCall.args;
-      onActionPerformed({ notification: { id: 42, extra: { href: '#report' } } });
+      onActionPerformed({
+        notification: { id: 42, extra: { 'sl-notification': { href: '#report' } } }
+      });
 
       expect(click).to.have.been.calledOnce;
       expect((click.firstCall.thisValue as HTMLAnchorElement).getAttribute('href')).to.equal(

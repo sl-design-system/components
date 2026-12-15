@@ -7,9 +7,12 @@ import { type Notification } from './notification-store.js';
  * the app runs natively and has the plugin installed.
  */
 
-/** Data stored with the native notification, so a tap still works after the app restarted. */
+/**
+ * Data stored with the native notification. The key tells our notifications apart from others the
+ * app schedules with the same plugin; the link makes a tap work after the app restarted.
+ */
 interface NativeExtra {
-  href?: string;
+  'sl-notification'?: { href?: string };
 }
 
 type PermissionState = 'granted' | 'denied' | 'prompt' | 'prompt-with-rationale';
@@ -73,15 +76,21 @@ const isStored = (notification: Notification): boolean => !!notification.store.g
 /**
  * Does what using the notification in the app would do: run its action, and mark it read. When the
  * notification is gone, because it was removed or the app restarted, only the link stored with the
- * native one is followed.
+ * native one is followed. Native notifications scheduled by others are ignored.
  */
 const activate = (id: number, extra?: NativeExtra): void => {
+  const data = extra?.['sl-notification'];
+
+  if (!data) {
+    return;
+  }
+
   const notification = shown.get(id);
   shown.delete(id);
 
   if (!notification || !isStored(notification)) {
-    if (extra?.href) {
-      navigate(extra.href);
+    if (data.href) {
+      navigate(data.href);
     }
 
     return;
@@ -169,7 +178,9 @@ export const showNative = (notification: Notification): boolean => {
 
   prune();
 
-  const id = nextId++ % 2_147_483_647;
+  const href = notification.action?.href,
+    id = nextId++ % 2_147_483_647;
+
   shown.set(id, notification);
 
   void localNotifications
@@ -179,7 +190,7 @@ export const showNative = (notification: Notification): boolean => {
           id,
           title: notification.label,
           body: notification.description ?? '',
-          extra: notification.action?.href ? { href: notification.action.href } : undefined
+          extra: { 'sl-notification': href ? { href } : {} }
         }
       ]
     })

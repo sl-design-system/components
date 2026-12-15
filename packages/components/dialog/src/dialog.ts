@@ -461,13 +461,17 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
 
     this.inert = true;
 
+    // Start waiting for the animations before emitting; if a listener reopens the dialog, we should
+    // not wait for the animations of the newly opened dialog, which may never finish.
+    const finished = Promise.allSettled(
+      this.dialog?.getAnimations({ subtree: true })?.map(animation => animation.finished) ?? []
+    );
+
     // Emit after the cleanup above, so a listener can reopen the dialog without it being undone
     this.#emitToggle(false);
 
     // Wait until all animations have finished before emitting the close event
-    await Promise.allSettled(
-      this.dialog?.getAnimations({ subtree: true })?.map(animation => animation.finished) ?? []
-    );
+    await finished;
 
     // Remove only after animations complete — removing earlier would clear translate: 0 100%
     // while Safari's display transition is still running, causing a visible flash.

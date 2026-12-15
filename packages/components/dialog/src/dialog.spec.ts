@@ -361,6 +361,32 @@ describe('sl-dialog', () => {
       }
     });
 
+    it('should not wait for animations of the reopened dialog before emitting sl-close', async () => {
+      let animation: Animation | undefined;
+
+      el.addEventListener(
+        'sl-dialog-toggle',
+        () => {
+          el.showModal();
+          animation = dialog.animate(
+            { opacity: [1, 0.9] },
+            { duration: 100, iterations: Infinity }
+          );
+        },
+        { once: true }
+      );
+
+      const onClose = spy();
+      el.addEventListener('sl-close', onClose);
+
+      el.close();
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      animation?.cancel();
+
+      expect(animation).to.exist;
+      expect(onClose).to.have.been.calledOnce;
+    });
+
     it('should emit an sl-close event when calling close()', async () => {
       const onClose = spy();
 

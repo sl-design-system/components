@@ -262,6 +262,37 @@ describe('sl-dialog', () => {
       expect(el.inert).to.be.false;
     });
 
+    it('should handle the close once when reopened and closed before the close event', async () => {
+      const other: Dialog = await fixture(html`<sl-dialog></sl-dialog>`);
+      const onClose = spy(),
+        onToggle = spy((event: Event) => {
+          if (!(event as CustomEvent<{ open: boolean }>).detail.open) {
+            other.showModal();
+          }
+        });
+
+      el.addEventListener('sl-close', onClose);
+      el.addEventListener('sl-dialog-toggle', onToggle);
+
+      // Both native close events are queued, and fire when the dialog is closed
+      dialog.close();
+      el.showModal();
+      dialog.close();
+
+      await oneEvent(el, 'sl-close');
+      await new Promise(resolve => setTimeout(resolve, 100));
+
+      expect(onToggle.args.map(([event]) => (event as CustomEvent<unknown>).detail)).to.deep.equal([
+        { dialog, open: true },
+        { dialog, open: false }
+      ]);
+      expect(onClose).to.have.been.calledOnce;
+
+      // The state of the dialog opened by the listener should be left alone
+      expect(document.documentElement.style.overflow).to.equal('hidden');
+      expect(document.documentElement).to.have.class('sl-dialog-enter');
+    });
+
     it('should stay open when an sl-dialog-toggle listener reopens it', async () => {
       const toggles: boolean[] = [],
         onToggle = (event: Event): void => {

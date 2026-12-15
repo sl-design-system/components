@@ -94,6 +94,9 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
   /** Observe size changes to the dialog. */
   #observer = new ResizeObserver(() => this.#onScroll());
 
+  /** Whether the dialog was shown and that has not been followed by a handled close yet. */
+  #shown = false;
+
   /** The open states still to be announced with a toggle event; the first one is being emitted. */
   #toggles: boolean[] = [];
 
@@ -334,6 +337,7 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
 
     this.inert = false;
     this.dialog?.showModal();
+    this.#shown = true;
 
     this.#emitToggle(true);
 
@@ -439,10 +443,13 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
   }
 
   async #onClose(): Promise<void> {
-    // The native close event is queued; if the dialog has been reopened since, it is stale
-    if (this.dialog?.open) {
+    // The native close event is queued. It is stale if the dialog has been reopened since, or if an
+    // earlier event already handled the close, because the dialog was reopened and closed again.
+    if (this.dialog?.open || !this.#shown) {
       return;
     }
+
+    this.#shown = false;
 
     // Only needed if the dialog was closed externally (e.g. via dialog.close() directly)
     if (document.documentElement.classList.contains('sl-dialog-enter')) {

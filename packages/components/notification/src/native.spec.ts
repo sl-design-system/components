@@ -16,12 +16,21 @@ interface FakePlugin {
 
 const globals = globalThis as { Capacitor?: object };
 
-/** Pretends to run in Capacitor, optionally with the LocalNotifications plugin installed. */
+/**
+ * Pretends to run in Capacitor, optionally with the LocalNotifications plugin installed. Without
+ * `core`, only the native bridge is there, as it is before `@capacitor/core` has been loaded.
+ */
 const fakeCapacitor = ({
   native = true,
   permission = 'granted',
-  installed = true
-}: { native?: boolean; permission?: Permission; installed?: boolean } = {}): FakePlugin => {
+  installed = true,
+  core = true
+}: {
+  native?: boolean;
+  permission?: Permission;
+  installed?: boolean;
+  core?: boolean;
+} = {}): FakePlugin => {
   const plugin: FakePlugin = {
     addListener: stub<
       Parameters<Plugin['addListener']>,
@@ -41,7 +50,9 @@ const fakeCapacitor = ({
   globals.Capacitor = {
     isNativePlatform: () => native,
     isPluginAvailable: (name: string) => installed && name === 'LocalNotifications',
-    registerPlugin: () => plugin as unknown as LocalNotificationsPlugin
+    ...(core
+      ? { registerPlugin: () => plugin as unknown as LocalNotificationsPlugin }
+      : { Plugins: installed ? { LocalNotifications: plugin } : {} })
   };
 
   return plugin;
@@ -87,6 +98,19 @@ describe('native notifications', () => {
     fakeCapacitor({ installed: false });
 
     expect(isNativeAvailable()).to.be.false;
+  });
+
+  it('should use the plugin of the native bridge before Capacitor core is loaded', async () => {
+    const plugin = fakeCapacitor({ core: false });
+
+    expect(isNativeAvailable()).to.be.true;
+    await settle();
+
+    const notification = store.add({ label: 'Saved' });
+
+    expect(plugin.addListener).to.have.been.calledOnce;
+    expect(plugin.schedule).to.have.been.calledOnce;
+    expect(notification.active).to.be.false;
   });
 
   it('should schedule a native notification once permission is granted', async () => {

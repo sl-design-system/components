@@ -34,11 +34,15 @@ export interface LocalNotificationsPlugin {
   }): Promise<object>;
 }
 
-/** The part of the `Capacitor` global used here. */
+/**
+ * The part of the `Capacitor` global used here. The native runtime provides everything but
+ * `registerPlugin`, which is only there once `@capacitor/core` has been loaded.
+ */
 interface CapacitorGlobal {
+  Plugins?: Record<string, unknown>;
   isNativePlatform(): boolean;
   isPluginAvailable(name: string): boolean;
-  registerPlugin<T>(name: string): T;
+  registerPlugin?<T>(name: string): T;
 }
 
 const PLUGIN = 'LocalNotifications';
@@ -133,7 +137,16 @@ const getPlugin = (): LocalNotificationsPlugin | null => {
     return (plugin = null);
   }
 
-  plugin = capacitor.registerPlugin<LocalNotificationsPlugin>(PLUGIN);
+  // This may run before `@capacitor/core` has been loaded; use the plugin of the native bridge then
+  const localNotifications =
+    capacitor.registerPlugin?.<LocalNotificationsPlugin>(PLUGIN) ??
+    (capacitor.Plugins?.[PLUGIN] as LocalNotificationsPlugin | undefined);
+
+  if (!localNotifications) {
+    return null;
+  }
+
+  plugin = localNotifications;
 
   refreshPermission();
   document.addEventListener('visibilitychange', () => {

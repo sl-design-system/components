@@ -326,6 +326,9 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
     this.#observer.observe(this.dialog!);
     this.#observer.observe(this.body!);
 
+    // The previous close may still be waiting for its animations; make sure `close()` works again
+    this.dialog?.classList.remove('closing');
+
     this.inert = false;
     this.dialog?.showModal();
 
@@ -462,7 +465,10 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
 
     // Remove only after animations complete — removing earlier would clear translate: 0 100%
     // while Safari's display transition is still running, causing a visible flash.
-    this.dialog?.classList.remove('closing');
+    // If the dialog has been reopened in the meantime, the class belongs to a newer close.
+    if (!this.dialog?.open) {
+      this.dialog?.classList.remove('closing');
+    }
 
     this.closeEvent.emit();
   }

@@ -281,6 +281,45 @@ describe('sl-dialog', () => {
       expect(document.documentElement.style.overflow).to.equal('hidden');
     });
 
+    it('should close again when an sl-dialog-toggle listener reopens and closes it without overlay support', async () => {
+      // Cast to the two-argument overload of `CSS.supports`
+      const supports = stub(CSS, 'supports').callThrough() as SinonStub<[string, string?], boolean>;
+      supports.withArgs('overlay', 'auto').returns(false);
+
+      try {
+        let closingAfterStaleCleanup: boolean | undefined;
+
+        el.addEventListener(
+          'sl-dialog-toggle',
+          () => {
+            el.showModal();
+            el.close();
+          },
+          { once: true }
+        );
+        el.addEventListener(
+          'sl-close',
+          () => (closingAfterStaleCleanup = dialog.open && dialog.classList.contains('closing')),
+          { once: true }
+        );
+
+        el.close();
+        await oneEvent(el, 'sl-close');
+
+        // The cleanup of the first close must not undo the second one, which is still in progress
+        expect(closingAfterStaleCleanup).to.be.true;
+
+        await oneEvent(el, 'sl-close');
+
+        expect(dialog).not.to.have.attribute('open');
+        expect(dialog).not.to.have.class('closing');
+        expect(el.inert).to.be.true;
+        expect(document.documentElement.style.overflow).to.equal('');
+      } finally {
+        supports.restore();
+      }
+    });
+
     it('should emit an sl-close event when calling close()', async () => {
       const onClose = spy();
 

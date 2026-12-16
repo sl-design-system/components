@@ -199,6 +199,10 @@
   }
 }
 
+:host([image-only][shape='square']) {
+  border-radius: var(--sl-size-borderRadius-focusRing-inside);
+}
+
 :host([vertical]) [part='wrapper'] {
   grid-template: 'picture' auto 'spacer' var(--_gap-block) 'name' auto 'subheader' auto / 1fr;
   justify-items: center;
@@ -244,7 +248,6 @@ a {
 }
 
 [part='avatar'] {
-  border-radius: var(--sl-size-borderRadius-focusRing-outside);
   display: inline-flex;
   grid-area: picture;
   position: relative;

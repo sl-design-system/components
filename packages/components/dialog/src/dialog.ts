@@ -56,11 +56,10 @@ export type SlDialogToggleEvent = CustomEvent<{ dialog: HTMLDialogElement; open:
  * - `any`: by pressing Escape, and by clicking outside the dialog
  * - `closerequest`: by pressing Escape
  * - `none`: only by an action in the dialog
+ *
+ * @see https://developer.mozilla.org/en-US/docs/Web/API/HTMLDialogElement/closedBy
  */
 export type DialogClosedBy = 'any' | 'closerequest' | 'none';
-
-/** Whether the browser handles the `closedby` attribute of `<dialog>` itself. */
-const supportsClosedBy = (): boolean => 'closedBy' in HTMLDialogElement.prototype;
 
 /**
  * A dialog component for displaying modal UI.
@@ -100,8 +99,7 @@ export class Dialog extends ScopedElementsMixin(ElementInternalsMixin(LitElement
   // oxlint-disable-next-line no-unused-private-class-members
   #events = new EventsController(this, {
     click: this.#onClick,
-    command: this.#onCommand,
-    keydown: this.#onKeydown
+    command: this.#onCommand
   });
 
   /** Responsive behavior utility; sets the `mobile`, `tablet`, `desktop` or `digiboard` state. */
@@ -144,10 +142,12 @@ export class Dialog extends ScopedElementsMixin(ElementInternalsMixin(LitElement
   @property({ type: Boolean, attribute: 'close-button' }) closeButton?: boolean;
 
   /**
-   * How the user can dismiss the dialog. Sets the `closedby` attribute of the `<dialog>`; in
-   * browsers that do not support it yet, the dialog does the same itself.
+   * How the user can dismiss the dialog. Sets the `closedby` attribute of the `<dialog>`. Browsers
+   * that do not support it yet, such as Safari, need the `dialog-closedby-polyfill`; without it,
+   * clicking outside the dialog does nothing there.
    *
    * @default 'any'
+   * @see https://developer.mozilla.org/en-US/docs/Web/API/HTMLDialogElement/closedBy
    */
   @property({ attribute: 'closedby' }) closedBy?: DialogClosedBy;
 
@@ -208,7 +208,6 @@ export class Dialog extends ScopedElementsMixin(ElementInternalsMixin(LitElement
     return html`
       <dialog
         @cancel=${this.#onCancel}
-        @click=${this.#onBackdropClick}
         @close=${this.#onClose}
         aria-labelledby="title"
         closedby=${this.#closedBy}
@@ -366,7 +365,10 @@ export class Dialog extends ScopedElementsMixin(ElementInternalsMixin(LitElement
       return;
     }
 
-    // Disable scrolling while the dialog is open
+    // Disable scrolling while the dialog is open. The `overscroll-behavior` on the backdrop already
+    // does that in Chrome and Firefox; this is the fallback for Safari until it supports
+    // `overscroll-behavior` on a scroll container without overflow.
+    // See https://bugs.webkit.org/show_bug.cgi?id=243452
     document.documentElement.style.overflow = 'hidden';
 
     // Only follow the visual viewport while the dialog is open; `#onClose` stops it again
@@ -440,29 +442,6 @@ export class Dialog extends ScopedElementsMixin(ElementInternalsMixin(LitElement
     }
 
     this.#cancel(returnValue);
-  }
-
-  #onBackdropClick(event: MouseEvent): void {
-    // Browsers that support `closedby` handle clicks outside the dialog themselves
-    if (supportsClosedBy() || this.dialog !== event.composedPath()[0]) {
-      return;
-    }
-
-    const rect = this.dialog.getBoundingClientRect();
-
-    // Check if the user clicked on the backdrop
-    if (
-      this.#closedBy === 'any' &&
-      (event.clientY < rect.top ||
-        event.clientY > rect.bottom ||
-        event.clientX < rect.left ||
-        event.clientX > rect.right)
-    ) {
-      event.preventDefault();
-      event.stopPropagation();
-
-      this.#cancel();
-    }
   }
 
   #onCancel(event: Event): void {
@@ -553,20 +532,6 @@ export class Dialog extends ScopedElementsMixin(ElementInternalsMixin(LitElement
     event.stopPropagation();
 
     this.requestClose();
-  }
-
-  #onKeydown(event: KeyboardEvent): void {
-    // Browsers that support `closedby` handle Escape themselves, and fire a `cancel` event when
-    // allowed. A nested dialog that already handled it prevents the default.
-    if (event.key !== 'Escape' || event.defaultPrevented || supportsClosedBy()) {
-      return;
-    }
-
-    event.preventDefault();
-
-    if (this.#closedBy !== 'none') {
-      this.#cancel();
-    }
   }
 
   async #onPrimaryActionsChange(): Promise<void> {

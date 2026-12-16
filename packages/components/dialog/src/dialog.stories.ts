@@ -143,10 +143,11 @@ export const Commands: Story = {
 export const ClosedByNone: Story = {
   args: {
     body: () =>
-      'You cannot close me by pressing the Escape key, or clicking the backdrop. This dialog also has no close button. The only way to close it is by clicking one of the action buttons.',
+      'You cannot close me by pressing the Escape key, or clicking the backdrop. This dialog also has no close button. The only way to close it is with the Cancel button, which is an ✕ on mobile.',
     closedBy: 'none',
     maxWidth: 'min(400px, 80vw)',
-    primaryActions: () => html`<sl-button slot="primary-actions" sl-dialog-close>Close</sl-button>`,
+    primaryActions: () =>
+      html`<sl-button slot="primary-actions" sl-dialog-cancel>Cancel</sl-button>`,
     title: 'Closed by none'
   }
 };

@@ -112,6 +112,19 @@ describe('sl-dialog', () => {
       expect(document.documentElement.style.overflow).to.equal('hidden');
     });
 
+    it('should contain overscroll on the backdrop', () => {
+      const backdrop = getComputedStyle(dialog, '::backdrop');
+
+      expect(backdrop.overflow).to.equal('hidden');
+      expect(backdrop.overscrollBehavior).to.equal('contain');
+    });
+
+    it('should contain overscroll on the body', () => {
+      const body = el.renderRoot.querySelector<HTMLElement>('[part="body"]')!;
+
+      expect(getComputedStyle(body).overscrollBehavior).to.equal('contain');
+    });
+
     it('should emit a composed sl-dialog-toggle event when shown', async () => {
       el.close();
       await oneEvent(el, 'sl-close');
@@ -568,107 +581,6 @@ describe('sl-dialog', () => {
         await el.updateComplete;
 
         expect(dialog).to.have.attribute('closedby', 'closerequest');
-      });
-    });
-
-    describe('without closedby support', () => {
-      let descriptor: PropertyDescriptor;
-
-      const clickOutside = (): void => {
-        stub(dialog, 'getBoundingClientRect').returns({
-          top: 400,
-          right: 1400,
-          bottom: 900,
-          left: 700
-        } as DOMRect);
-
-        const clickEvent = new PointerEvent('click');
-        stub(clickEvent, 'clientX').value(100);
-        stub(clickEvent, 'clientY').value(100);
-        dialog.dispatchEvent(clickEvent);
-      };
-
-      beforeEach(() => {
-        descriptor = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, 'closedBy')!;
-
-        // The dialog checks for the property to know whether the browser handles closedby
-        delete (HTMLDialogElement.prototype as { closedBy?: string }).closedBy;
-      });
-
-      afterEach(() => {
-        Object.defineProperty(HTMLDialogElement.prototype, 'closedBy', descriptor);
-      });
-
-      it('should cancel the dialog when clicking outside it', async () => {
-        const onCancel = spy();
-        el.addEventListener('sl-cancel', onCancel);
-
-        clickOutside();
-        await oneEvent(el, 'sl-close');
-
-        expect(onCancel).to.have.been.calledOnce;
-      });
-
-      it('should not cancel the dialog when clicking inside it', async () => {
-        stub(dialog, 'getBoundingClientRect').returns({
-          top: 400,
-          right: 1400,
-          bottom: 900,
-          left: 700
-        } as DOMRect);
-
-        const onCancel = spy();
-        el.addEventListener('sl-cancel', onCancel);
-
-        // Simulate a click on a button inside the dialog
-        const button = document.createElement('sl-button');
-        button.innerHTML = 'Click me';
-        dialog.appendChild(button);
-        await el.updateComplete;
-
-        button.click();
-        await new Promise(resolve => setTimeout(resolve));
-
-        expect(onCancel).not.to.have.been.called;
-      });
-
-      it('should not cancel the dialog when clicking outside it with closedby="closerequest"', async () => {
-        el.closedBy = 'closerequest';
-        await el.updateComplete;
-
-        const onCancel = spy();
-        el.addEventListener('sl-cancel', onCancel);
-
-        clickOutside();
-
-        expect(onCancel).not.to.have.been.called;
-      });
-
-      it('should cancel the dialog when pressing Escape', async () => {
-        const onCancel = spy();
-        el.addEventListener('sl-cancel', onCancel);
-
-        const closed = oneEvent(el, 'sl-close');
-
-        await userEvent.keyboard('{Escape}');
-
-        await closed;
-
-        expect(onCancel).to.have.been.calledOnce;
-      });
-
-      it('should not cancel the dialog when pressing Escape with closedby="none"', async () => {
-        el.closedBy = 'none';
-        await el.updateComplete;
-
-        const onCancel = spy();
-        el.addEventListener('sl-cancel', onCancel);
-
-        await userEvent.keyboard('{Escape}');
-        await new Promise(resolve => setTimeout(resolve, 50));
-
-        expect(onCancel).not.to.have.been.called;
-        expect(dialog.open).to.be.true;
       });
     });
   });

@@ -1,5 +1,5 @@
 import '@sl-design-system/switch/register.js';
-import { fixture } from '@sl-design-system/vitest-browser-lit';
+import { fixture, oneEvent } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
 import { type SinonSpy, spy, stub } from 'sinon';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -58,6 +58,7 @@ describe('sl-menu', () => {
   describe('anchor positioning', () => {
     const waitForLayout = () =>
       new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
     let anchor: HTMLButtonElement;
 
     beforeEach(async () => {
@@ -69,6 +70,7 @@ describe('sl-menu', () => {
           <sl-menu-item>Item 1</sl-menu-item>
         </sl-menu>
       `);
+
       el.anchorElement = anchor;
     });
 
@@ -76,11 +78,13 @@ describe('sl-menu', () => {
 
     it('should use the anchor as the default popover source when toggling', () => {
       anchor.style.cssText = 'position: fixed; top: 200px; left: 100px';
+
       expect(el.togglePopover(true)).to.equal(true);
       expect(el.getBoundingClientRect().left).to.be.closeTo(
         anchor.getBoundingClientRect().right + 6,
         1
       );
+
       expect(anchor.style.anchorName).to.equal('');
       expect(el.togglePopover(false)).to.equal(false);
     });
@@ -88,29 +92,38 @@ describe('sl-menu', () => {
     it('should use the anchor attribute when no anchorElement is set', () => {
       anchor.id = 'menu-trigger';
       anchor.style.cssText = 'position: fixed; top: 200px; left: 100px';
+
       el.anchorElement = undefined;
       el.setAttribute('anchor', anchor.id);
+
       el.showPopover();
+
       expect(el.getBoundingClientRect().left).to.be.closeTo(
         anchor.getBoundingClientRect().right + 6,
         1
       );
+
       expect(anchor).to.have.attribute('aria-expanded', 'true');
     });
 
     it('should respect an explicit source for one opening', () => {
       const other = document.createElement('button');
+
       other.style.cssText = 'position: fixed; top: 200px; left: 300px';
       document.body.append(other);
+
       try {
         el.showPopover({ source: other });
+
         expect(el.getBoundingClientRect().left).to.be.closeTo(
           other.getBoundingClientRect().right + 6,
           1
         );
         expect(other).to.have.attribute('aria-expanded', 'true');
+
         el.hidePopover();
         el.togglePopover();
+
         expect(anchor).to.have.attribute('aria-expanded', 'true');
         expect(other).not.to.have.attribute('aria-expanded');
       } finally {
@@ -123,9 +136,12 @@ describe('sl-menu', () => {
       el.position = 'bottom-start';
       el.style.blockSize = '250px';
       await el.updateComplete;
+
       el.showPopover();
       await waitForLayout();
+
       const rect = el.getBoundingClientRect();
+
       expect(rect.height).to.be.closeTo(250, 1);
       expect(rect.bottom).to.be.closeTo(anchor.getBoundingClientRect().top - 6, 1);
     });
@@ -144,7 +160,9 @@ describe('sl-menu', () => {
         expect(getComputedStyle(anchor).anchorName).to.equal(
           '--existing-anchor, --secondary-anchor'
         );
+
         el.remove();
+
         expect(anchor.style.anchorName).to.equal('');
       } finally {
         style.remove();
@@ -153,13 +171,16 @@ describe('sl-menu', () => {
 
     it('should target the specified anchor when another element has the same CSS name', async () => {
       const duplicate = document.createElement('button');
+
       anchor.style.cssText = 'position: fixed; top: 200px; left: 100px; anchor-name: --shared';
       duplicate.style.cssText = 'position: fixed; top: 400px; left: 600px; anchor-name: --shared';
       anchor.after(duplicate);
       el.position = 'right-start';
+
       try {
         el.showPopover();
         await waitForLayout();
+
         expect(el.getBoundingClientRect().left).to.be.closeTo(
           anchor.getBoundingClientRect().right + 6,
           1
@@ -173,22 +194,30 @@ describe('sl-menu', () => {
     for (const firstToRemove of ['first', 'second']) {
       it(`should preserve a shared anchor when removing the ${firstToRemove} menu first`, async () => {
         anchor.style.setProperty('anchor-name', 'none', 'important');
+
         const second = await fixture<Menu>(
           html`<sl-menu popover="manual"><sl-menu-item>Second</sl-menu-item></sl-menu>`
         );
+
         el.popover = 'manual';
         second.anchorElement = anchor;
+
         try {
           el.showPopover();
           second.showPopover();
+
           const removed = firstToRemove === 'first' ? el : second,
             remaining = firstToRemove === 'first' ? second : el;
+
           removed.remove();
+
           expect(remaining.getBoundingClientRect().left).to.be.closeTo(
             anchor.getBoundingClientRect().right + 6,
             1
           );
+
           remaining.remove();
+
           expect(anchor.style.anchorName).to.equal('none');
           expect(anchor.style.getPropertyPriority('anchor-name')).to.equal('important');
         } finally {
@@ -206,6 +235,7 @@ describe('sl-menu', () => {
           );
 
         document.body.append(trigger);
+
         el.popover = 'manual';
         el.anchorElement = trigger;
         second.anchorElement = trigger;
@@ -213,6 +243,7 @@ describe('sl-menu', () => {
         try {
           el.showPopover();
           second.showPopover();
+
           expect(trigger).to.have.attribute('aria-expanded', 'true');
           expect(trigger).to.have.attribute('popover-opened');
 
@@ -220,11 +251,13 @@ describe('sl-menu', () => {
             remaining = firstToClose === 'first' ? second : el;
 
           first.hidePopover();
+
           expect(remaining).to.match(':popover-open');
           expect(trigger).to.have.attribute('aria-expanded', 'true');
           expect(trigger).to.have.attribute('popover-opened');
 
           remaining.hidePopover();
+
           expect(trigger).to.have.attribute('aria-expanded', 'false');
           expect(trigger).not.to.have.attribute('popover-opened');
         } finally {
@@ -241,6 +274,7 @@ describe('sl-menu', () => {
           );
 
         document.body.append(trigger);
+
         el.popover = 'manual';
         el.anchorElement = trigger;
         second.anchorElement = trigger;
@@ -253,11 +287,13 @@ describe('sl-menu', () => {
             remaining = firstToClose === 'first' ? second : el;
 
           first.remove();
+
           expect(remaining).to.match(':popover-open');
           expect(trigger).to.have.attribute('aria-expanded', 'true');
           expect(trigger).to.have.attribute('popover-opened');
 
           remaining.remove();
+
           expect(trigger).not.to.have.attribute('aria-expanded');
           expect(trigger).not.to.have.attribute('popover-opened');
         } finally {
@@ -275,6 +311,7 @@ describe('sl-menu', () => {
         );
 
       document.body.append(trigger);
+
       el.popover = 'manual';
       el.anchorElement = trigger;
       second.anchorElement = trigger;
@@ -298,14 +335,18 @@ describe('sl-menu', () => {
 
     it('should preserve anchor names added externally while linked', () => {
       anchor.style.anchorName = '--existing';
+
       el.showPopover();
       anchor.style.anchorName += ', --external';
+
       el.remove();
+
       expect(anchor.style.anchorName).to.equal('--existing, --external');
     });
 
     it('should restore the previous inline anchor name declaration', () => {
       anchor.style.setProperty('anchor-name', 'none', 'important');
+
       el.showPopover();
 
       expect(anchor.style.anchorName).to.equal('none');
@@ -321,6 +362,7 @@ describe('sl-menu', () => {
       el.position = 'right-start';
       el.offset = -6;
       await el.updateComplete;
+
       el.showPopover();
       await waitForLayout();
 
@@ -336,15 +378,20 @@ describe('sl-menu', () => {
         anchor.style.cssText = `position: fixed; top: 100px; left: ${fallback ? 500 : 80}px`;
         el.position = fallback ? 'bottom-end' : 'bottom';
         await el.updateComplete;
+
         const supports = fallback ? stub(CSS, 'supports').returns(false) : undefined;
+
         try {
           el.showPopover();
           await waitForLayout();
           await waitForLayout();
+
           const before = el.getBoundingClientRect();
+
           el.querySelector('sl-menu-item')!.textContent = 'A much longer label for this menu item';
 
           await expect.poll(() => el.getBoundingClientRect().width).to.be.greaterThan(before.width);
+
           if (fallback) {
             await expect
               .poll(() => el.getBoundingClientRect().right)
@@ -362,14 +409,18 @@ describe('sl-menu', () => {
       const { clientWidth, clientHeight } = document.documentElement,
         width = stub(window, 'innerWidth').value(clientWidth + 17),
         height = stub(window, 'innerHeight').value(clientHeight + 17);
+
       try {
         anchor.style.cssText = 'position: fixed; top: 100px; left: 100px';
         el.position = 'bottom-start';
         el.style.cssText = 'inline-size: 2000px; block-size: 2000px';
         await el.updateComplete;
+
         el.showPopover();
         await waitForLayout();
+
         const rect = el.getBoundingClientRect();
+
         expect(rect.left).to.be.closeTo(8, 1);
         expect(rect.right).to.be.closeTo(clientWidth - 8, 1);
         expect(rect.bottom).to.be.closeTo(clientHeight - 8, 1);
@@ -381,9 +432,12 @@ describe('sl-menu', () => {
 
     it('should fall back when CSS anchor positioning is unavailable', async () => {
       anchor.style.cssText = 'position: fixed; top: 200px; right: 10px';
+
       const supports = stub(CSS, 'supports').returns(false);
+
       try {
         el.showPopover();
+
         await expect
           .poll(() => el.getBoundingClientRect().right)
           .to.be.closeTo(anchor.getBoundingClientRect().left - 6, 1);
@@ -405,6 +459,7 @@ describe('sl-menu', () => {
 
       try {
         el.anchorElement = rect;
+
         el.showPopover();
 
         await expect
@@ -427,6 +482,7 @@ describe('sl-menu', () => {
 
       try {
         el.anchorElement = shadowAnchor;
+
         el.showPopover();
 
         await waitForLayout();
@@ -532,6 +588,7 @@ describe('sl-menu', () => {
         el.dir = direction;
         el.position = position;
         await el.updateComplete;
+
         el.showPopover();
         await waitForLayout();
 
@@ -543,8 +600,10 @@ describe('sl-menu', () => {
       it(`should clean up a canceled opening with an anchor in ${crossRoot ? 'another' : 'the same'} root`, async () => {
         const host = document.createElement('div'),
           trigger = document.createElement('sl-button');
+
         (crossRoot ? host.attachShadow({ mode: 'open' }) : host).append(trigger);
         document.body.append(host);
+
         el.anchorElement = trigger;
         el.style.setProperty('max-block-size', '200px', 'important');
         el.setAttribute('actual-placement', 'left-end');
@@ -567,6 +626,7 @@ describe('sl-menu', () => {
 
           el.showPopover();
           await waitForLayout();
+
           expect(el).to.match(':popover-open');
           expect(trigger).to.have.attribute('aria-expanded', 'true');
           expect(trigger).to.have.attribute('popover-opened');
@@ -579,13 +639,16 @@ describe('sl-menu', () => {
 
     it('should clear previous viewport limits when reopened without an anchor', async () => {
       anchor.style.cssText = 'position: fixed; top: 50%; left: 50%';
+
       el.showPopover();
       await waitForLayout();
+
       expect(el.style.getPropertyValue('--_menu-max-block-size')).not.to.equal('');
       expect(el.style.getPropertyValue('--_menu-max-inline-size')).not.to.equal('');
 
       el.hidePopover();
       el.anchorElement = undefined;
+
       el.showPopover();
       await waitForLayout();
 
@@ -602,6 +665,7 @@ describe('sl-menu', () => {
 
       shadowRoot.append(shadowAnchor);
       document.body.append(host);
+
       el.anchorElement = shadowAnchor;
       el.style.setProperty('max-block-size', '300px', 'important');
       el.setAttribute('actual-placement', 'left-end');
@@ -609,6 +673,7 @@ describe('sl-menu', () => {
       try {
         el.showPopover();
         await waitForLayout();
+
         el.hidePopover();
 
         expect(el.style.getPropertyValue('max-block-size')).to.equal('300px');
@@ -622,12 +687,14 @@ describe('sl-menu', () => {
 
     it('should restore the old anchor when linking another anchor', () => {
       const nextAnchor = document.createElement('button');
+
       document.body.append(nextAnchor);
       anchor.style.setProperty('anchor-name', 'none', 'important');
 
       try {
         el.showPopover();
         el.hidePopover();
+
         el.anchorElement = nextAnchor;
         el.showPopover();
 
@@ -658,6 +725,7 @@ describe('sl-menu', () => {
 
     it('should scroll within the space available around the anchor', async () => {
       anchor.style.cssText = 'position: fixed; inset: 50% auto auto 50%';
+
       el = await fixture(html`
         <sl-menu position="bottom" style="inline-size: 200px">
           ${Array.from(
@@ -666,7 +734,9 @@ describe('sl-menu', () => {
           )}
         </sl-menu>
       `);
+
       el.anchorElement = anchor;
+
       el.showPopover();
 
       await waitForLayout();
@@ -681,25 +751,31 @@ describe('sl-menu', () => {
     it('should update available space when surrounding content moves the anchor', async () => {
       const container = document.createElement('div'),
         spacer = document.createElement('div');
+
       container.style.cssText = 'position: fixed; top: 50px; left: 100px';
       container.append(spacer, anchor);
       document.body.append(container);
+
       el.position = 'bottom-start';
       el.style.blockSize = '1000px';
       el.style.inlineSize = '180px';
 
       try {
         await el.updateComplete;
+
         el.showPopover();
         await waitForLayout();
+
         // Let the initial ResizeObserver delivery settle before moving the anchor.
         for (let frame = 0; frame < 4; frame++) {
           await new Promise(resolve => requestAnimationFrame(resolve));
         }
+
         const previousRect = anchor.getBoundingClientRect(),
           previousLimit = el.getBoundingClientRect().height;
 
         spacer.style.height = '300px';
+
         await expect.poll(() => el.getBoundingClientRect().height).not.to.equal(previousLimit);
 
         const anchorRect = anchor.getBoundingClientRect(),
@@ -736,6 +812,7 @@ describe('sl-menu', () => {
         innerScroller.style.cssText = 'height: 350px; overflow: auto';
         content.style.height = '900px';
         anchor.style.cssText = 'display: block; margin-top: 150px';
+
         outerRoot.append(outerScroller);
         outerScroller.append(innerHost);
         innerRoot.append(innerScroller);
@@ -750,12 +827,14 @@ describe('sl-menu', () => {
 
         document.body.append(host);
         innerRoot.append(el);
+
         el.position = 'bottom-start';
         el.style.blockSize = '1000px';
         el.style.inlineSize = '180px';
 
         try {
           await el.updateComplete;
+
           el.showPopover();
           await waitForLayout();
 
@@ -790,6 +869,7 @@ describe('sl-menu', () => {
       el.position = 'right-start';
       el.style.inlineSize = '160px';
       el.anchorElement = anchor;
+
       el.showPopover();
 
       await waitForLayout();
@@ -809,6 +889,7 @@ describe('sl-menu', () => {
       el.offset = 12;
       el.anchorElement = anchor;
       await el.updateComplete;
+
       el.showPopover();
 
       await waitForLayout();
@@ -822,6 +903,7 @@ describe('sl-menu', () => {
 
     it('should constrain and scroll on the cross axis', async () => {
       anchor.style.cssText = 'position: fixed; inset: 50% auto auto 50%';
+
       el = await fixture(html`
         <sl-menu position="right-start" style="inline-size: 200px">
           ${Array.from(
@@ -830,7 +912,9 @@ describe('sl-menu', () => {
           )}
         </sl-menu>
       `);
+
       el.anchorElement = anchor;
+
       el.showPopover();
 
       await waitForLayout();
@@ -851,6 +935,7 @@ describe('sl-menu', () => {
         el.position = 'bottom-start';
         el.style.inlineSize = '160px';
         el.anchorElement = anchor;
+
         el.showPopover();
 
         await waitForLayout();
@@ -870,9 +955,11 @@ describe('sl-menu', () => {
 
       for (const direction of ['ltr', 'rtl']) {
         el.dir = direction;
+
         for (const position of ['left-start', 'right-start'] as const) {
           el.position = position;
           await el.updateComplete;
+
           el.showPopover();
           await waitForLayout();
 
@@ -884,6 +971,7 @@ describe('sl-menu', () => {
                 : menuRect.left - anchorRect.right;
 
           expect(gap).to.be.closeTo(12, 1);
+
           el.hidePopover();
         }
       }
@@ -896,9 +984,11 @@ describe('sl-menu', () => {
         beforeEach(async () => {
           host = document.createElement('div');
           document.body.append(host);
+
           if (positioning === 'shadow root') {
             host.attachShadow({ mode: 'open' }).append(anchor);
           }
+
           anchor.style.cssText = 'position: fixed; inset: 50% auto auto 50%';
           el.position = 'bottom-start';
           await el.updateComplete;
@@ -913,10 +1003,12 @@ describe('sl-menu', () => {
             --sl-popover-max-block-size: 120px;
             --sl-popover-max-inline-size: 160px;
           `;
+
           el.showPopover();
           await waitForLayout();
 
           const rect = el.getBoundingClientRect();
+
           expect(rect.height).to.be.closeTo(120, 1);
           expect(rect.width).to.be.closeTo(160, 1);
         });
@@ -928,10 +1020,12 @@ describe('sl-menu', () => {
             --sl-popover-max-block-size: 2000px;
             --sl-popover-max-inline-size: 2000px;
           `;
+
           el.showPopover();
           await waitForLayout();
 
           const rect = el.getBoundingClientRect();
+
           expect(rect.top).to.be.at.least(0);
           expect(rect.left).to.be.at.least(0);
           expect(rect.bottom).to.be.at.most(document.documentElement.clientHeight);
@@ -945,10 +1039,12 @@ describe('sl-menu', () => {
             --sl-popover-max-block-size: none;
             --sl-popover-max-inline-size: none;
           `;
+
           el.showPopover();
           await waitForLayout();
 
           const rect = el.getBoundingClientRect();
+
           expect(getComputedStyle(el).maxBlockSize).not.to.equal('none');
           expect(getComputedStyle(el).maxInlineSize).not.to.equal('none');
           expect(rect.top).to.be.at.least(0);
@@ -959,6 +1055,7 @@ describe('sl-menu', () => {
 
         it('should honor the configured minimum block size for short content', async () => {
           el.style.setProperty('--sl-popover-min-block-size', '180px');
+
           el.showPopover();
           await waitForLayout();
 
@@ -969,25 +1066,32 @@ describe('sl-menu', () => {
 
     it('should preserve existing and subsequently added anchor details on disconnect', () => {
       anchor.setAttribute('aria-details', 'help description');
+
       el.showPopover();
+
       expect(anchor).to.have.attribute('aria-details', `help description ${el.id}`);
 
       anchor.setAttribute('aria-details', `${anchor.getAttribute('aria-details')} extra`);
       el.remove();
+
       expect(anchor).to.have.attribute('aria-details', 'help description extra');
     });
 
     it('should preserve a pre-existing reference to this menu', () => {
       anchor.setAttribute('aria-details', `help ${el.id}`);
+
       el.showPopover();
+
       expect(anchor).to.have.attribute('aria-details', `help ${el.id}`);
 
       el.remove();
+
       expect(anchor).to.have.attribute('aria-details', `help ${el.id}`);
     });
 
     it('should remove only its own details reference when changing anchors', () => {
       const nextAnchor = document.createElement('button');
+
       document.body.append(nextAnchor);
       anchor.setAttribute('aria-details', 'help');
       nextAnchor.setAttribute('aria-details', 'next-help');
@@ -995,6 +1099,7 @@ describe('sl-menu', () => {
       try {
         el.showPopover();
         el.hidePopover();
+
         el.anchorElement = nextAnchor;
         el.showPopover();
 
@@ -1002,6 +1107,7 @@ describe('sl-menu', () => {
         expect(nextAnchor).to.have.attribute('aria-details', `next-help ${el.id}`);
 
         el.remove();
+
         expect(nextAnchor).to.have.attribute('aria-details', 'next-help');
       } finally {
         nextAnchor.remove();
@@ -1011,6 +1117,7 @@ describe('sl-menu', () => {
     it('should remove aria-details when its own reference was the only one', () => {
       el.showPopover();
       el.remove();
+
       expect(anchor).not.to.have.attribute('aria-details');
     });
 
@@ -1383,19 +1490,27 @@ describe('sl-menu', () => {
       });
 
       it('should not close parent menu when focus returns from submenu to parent menu item', async () => {
+        // A stationary pointer over the trigger can reopen the submenu during layout.
+        parentMenuItem.style.pointerEvents = 'none';
+
         submenu.showPopover();
         await submenu.updateComplete;
 
         const submenuItem = submenu.querySelector('sl-menu-item')!;
+
         submenuItem.focus();
 
+        expect(document.activeElement).to.equal(submenuItem);
         expect(el).to.match(':popover-open');
         expect(submenu).to.match(':popover-open');
 
+        const toggled = oneEvent(submenu, 'toggle');
+
         submenu.hidePopover();
         parentMenuItem.focus();
-        await new Promise(resolve => setTimeout(resolve, 50));
+        await toggled;
 
+        expect(document.activeElement).to.equal(parentMenuItem);
         expect(el).to.match(':popover-open');
         expect(submenu).not.to.match(':popover-open');
       });

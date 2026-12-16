@@ -588,6 +588,7 @@ describe('sl-menu-item', () => {
         DOMRect.fromRect({ x: 220, y: 100, width: 100, height: 100 });
 
       el.focus();
+
       await userEvent.keyboard('{ArrowRight}');
       await new Promise(resolve => setTimeout(resolve, 50));
 

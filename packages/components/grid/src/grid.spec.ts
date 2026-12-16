@@ -3958,11 +3958,12 @@ describe('sl-grid', () => {
     });
 
     it('should push the current group out when the next group reaches it', async () => {
+      // Keep both groups in the rendered range so virtual row estimates cannot shift the boundary.
       const dataSource = new ArrayListDataSource(
-          Array.from({ length: 200 }, (_, index) => ({
+          Array.from({ length: 20 }, (_, index) => ({
             firstName: `Person ${index}`,
             lastName: 'Example',
-            group: index < 100 ? 'Group A' : 'Group B'
+            group: index < 10 ? 'Group A' : 'Group B'
           })),
           { groupBy: 'group' }
         ),
@@ -3977,7 +3978,10 @@ describe('sl-grid', () => {
 
       await waitForGridToRenderData(grid);
       grid.style.setProperty('--sl-elevation-surface-raised-sunken', 'rgb(210, 220, 230)');
-      wrapper.scrollTop = 3200;
+      await document.fonts.ready;
+
+      wrapper.scrollTop = 100;
+
       await expect
         .poll(() => {
           return Array.from(grid.tbody.querySelectorAll('tr[part~="group"]')).some(row =>
@@ -3995,6 +3999,7 @@ describe('sl-grid', () => {
       const sticky = grid.renderRoot.querySelector<HTMLElement>('.sticky-group-content')!,
         height = sticky.getBoundingClientRect().height,
         boundary = grid.thead.getBoundingClientRect().bottom;
+
       wrapper.scrollTop += next.getBoundingClientRect().top - boundary - height / 2;
 
       await expect
@@ -4012,25 +4017,19 @@ describe('sl-grid', () => {
         hit = grid.shadowRoot!.elementFromPoint(nextRect.left + 20, nextRect.top + 2);
 
       expect(getComputedStyle(scroller).backgroundColor).to.equal('rgba(0, 0, 0, 0)');
-
       expect(getComputedStyle(sticky).backgroundColor).to.equal('rgb(210, 220, 230)');
-
       expect(next.contains(hit)).to.be.true;
 
-      wrapper.scrollTop +=
-        next.getBoundingClientRect().top - grid.thead.getBoundingClientRect().bottom;
+      // Move the sticky boundary to the row without triggering another virtualizer layout.
+      // scrollTop rounds to whole pixels, but the boundary must match the row exactly.
       grid.thead.style.insetBlockStart = `${
         next.getBoundingClientRect().top - grid.thead.getBoundingClientRect().bottom
       }px`;
       wrapper.dispatchEvent(new Event('scroll'));
 
-      expect(next.getBoundingClientRect().top).to.be.closeTo(
-        grid.thead.getBoundingClientRect().bottom,
-        0.1
-      );
-
       await expect.poll(() => grid.renderRoot.querySelector('.sticky-group-content')).toBeNull();
 
+      expect(next.getBoundingClientRect().top).to.equal(grid.thead.getBoundingClientRect().bottom);
       expect(next.textContent).to.contain('Group B');
 
       expect(
@@ -4043,9 +4042,11 @@ describe('sl-grid', () => {
       ).to.be.true;
 
       wrapper.scrollTop += 1;
+
       await expect
         .poll(() => {
           const current = grid.renderRoot.querySelector<HTMLElement>('.sticky-group-content');
+
           return (
             current?.textContent?.includes('Group B') &&
             Math.abs(

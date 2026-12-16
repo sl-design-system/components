@@ -16,10 +16,12 @@ describe('positionPopover', () => {
 
     anchor.style.cssText = 'position: fixed; top: 100px; left: 100px';
     popover.style.cssText = 'position: fixed; width: 100px; height: 100px';
+
     document.body.append(anchor, popover);
     elements.push(anchor, popover);
 
     const cleanup = positionPopover(popover, anchor, { position: 'right', viewportMargin: 8 });
+
     cleanup();
 
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
@@ -37,6 +39,7 @@ describe('positionPopover', () => {
     anchor.style.cssText = 'position: fixed; top: 100px; right: 8px';
     popover.dir = 'rtl';
     popover.style.cssText = 'position: fixed; width: 100px; height: 100px';
+
     document.body.append(anchor, popover);
     elements.push(anchor, popover);
 

@@ -368,7 +368,10 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
       return;
     }
 
-    // Disable scrolling while the dialog is open
+    // Disable scrolling while the dialog is open. The `overscroll-behavior` on the backdrop already
+    // does that in Chrome and Firefox; this is the fallback for Safari until it supports
+    // `overscroll-behavior` on a scroll container without overflow.
+    // See https://bugs.webkit.org/show_bug.cgi?id=243452
     document.documentElement.style.overflow = 'hidden';
 
     // Only follow the visual viewport while the dialog is open; `#onClose` stops it again

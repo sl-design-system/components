@@ -112,6 +112,19 @@ describe('sl-dialog', () => {
       expect(document.documentElement.style.overflow).to.equal('hidden');
     });
 
+    it('should contain overscroll on the backdrop', () => {
+      const backdrop = getComputedStyle(dialog, '::backdrop');
+
+      expect(backdrop.overflow).to.equal('hidden');
+      expect(backdrop.overscrollBehavior).to.equal('contain');
+    });
+
+    it('should contain overscroll on the body', () => {
+      const body = el.renderRoot.querySelector<HTMLElement>('[part="body"]')!;
+
+      expect(getComputedStyle(body).overscrollBehavior).to.equal('contain');
+    });
+
     it('should emit a composed sl-dialog-toggle event when shown', async () => {
       el.close();
       await oneEvent(el, 'sl-close');

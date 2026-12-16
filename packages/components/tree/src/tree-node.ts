@@ -46,7 +46,7 @@ let nextCheckboxId = 0;
  * is used internally by `<sl-tree>`.
  */
 @localized()
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export class TreeNode<T = any> extends ScopedElementsMixin(LitElement) {
   /** @internal */
   static override styles: CSSResultGroup = styles;
@@ -63,7 +63,7 @@ export class TreeNode<T = any> extends ScopedElementsMixin(LitElement) {
     };
   }
 
-  // eslint-disable-next-line no-unused-private-class-members
+  // oxlint-disable-next-line no-unused-private-class-members
   #events = new EventsController(this, {
     click: this.#onClick,
     keydown: this.#onKeydown
@@ -201,7 +201,7 @@ export class TreeNode<T = any> extends ScopedElementsMixin(LitElement) {
     }
   }
 
-  /* eslint-disable slds/checkbox-has-label -- internal sl-checkbox uses slotted input + label to provide its accessible name */
+  /* oxlint-disable slds/checkbox-has-label -- internal sl-checkbox uses slotted input + label to provide its accessible name */
   override render(): TemplateResult {
     return html`
       <sl-indent-guides
@@ -277,7 +277,7 @@ export class TreeNode<T = any> extends ScopedElementsMixin(LitElement) {
       </div>
     `;
   }
-  /* eslint-enable slds/checkbox-has-label */
+  /* oxlint-enable slds/checkbox-has-label */
 
   toggle(expanded = !this.expanded): void {
     this.expanded = expanded;

@@ -19,7 +19,7 @@ export interface FlatTreeDataSourceOptions<T> extends FlatTreeDataSourceMapping<
 }
 
 /** A tree model that represents a flat list of nodes. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export class FlatTreeDataSource<T = any> extends TreeDataSource<T> {
   /** The mapping from the source model to the tree model. */
   #mapping: FlatTreeDataSourceMapping<T>;

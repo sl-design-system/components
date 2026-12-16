@@ -60,10 +60,14 @@ const preview: Preview = {
       await nextFrame();
     }
   ],
+  initialGlobals: {
+    theme: 'sanoma-learning',
+    mode: 'light',
+    locale: 'en'
+  },
   globalTypes: {
     theme: {
       name: 'Theme',
-      defaultValue: 'sanoma-learning',
       toolbar: {
         dynamicTitle: true,
         icon: 'paintbrush',
@@ -73,7 +77,6 @@ const preview: Preview = {
     mode: {
       name: 'Mode',
       description: 'Color mode',
-      defaultValue: 'light',
       toolbar: {
         dynamicTitle: true,
         icon: 'mirror',
@@ -86,7 +89,6 @@ const preview: Preview = {
     locale: {
       name: 'Locale',
       description: 'Internationalization locale',
-      defaultValue: 'en',
       toolbar: {
         icon: 'globe',
         items: [
@@ -100,11 +102,6 @@ const preview: Preview = {
     }
   },
   parameters: {
-    options: {
-      storySort: {
-        method: 'alphabetical'
-      }
-    },
     viewport: {
       options: INITIAL_VIEWPORTS
     }

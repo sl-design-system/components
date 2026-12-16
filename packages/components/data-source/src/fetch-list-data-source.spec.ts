@@ -18,6 +18,20 @@ import { type Person, people } from './list-data-source.spec.js';
 describe('FetchListDataSource', () => {
   let ds: FetchListDataSource<Person>;
 
+  it('should retain the group on unloaded placeholders', () => {
+    const request = Promise.withResolvers<FetchListDataSourceCallbackResult<Person>>(),
+      source = new FetchListDataSource<Person>({
+        groups: [{ id: 'A', size: 20, collapsed: false }],
+        pageSize: 10,
+        fetchPage: () => request.promise
+      }),
+      group = source.items[0] as ListDataSourceGroupItem<Person>,
+      placeholder = source.items[1] as ListDataSourceDataItem<Person>;
+
+    expect(placeholder.data).to.equal(ListDataSourcePlaceholder);
+    expect(placeholder.group).to.equal(group);
+  });
+
   it('should recover from empty results without totalItems and without pagination', async () => {
     ds = new FetchListDataSource({
       pageSize: 2,
@@ -663,7 +677,7 @@ describe('FetchListDataSource', () => {
     it('should update the size after fetching for the first time', async () => {
       ds.update();
 
-      // eslint-disable-next-line chai-friendly/no-unused-expressions
+      // oxlint-disable-next-line chai-friendly/no-unused-expressions
       ds.items[0];
 
       // Wait for the fetch to complete
@@ -716,7 +730,7 @@ describe('FetchListDataSource', () => {
       it('should be called when accessing the first item', () => {
         spy(ds, 'fetchPage');
 
-        // eslint-disable-next-line chai-friendly/no-unused-expressions
+        // oxlint-disable-next-line chai-friendly/no-unused-expressions
         ds.items[0];
 
         expect(ds.fetchPage).to.have.been.calledOnce;
@@ -872,7 +886,7 @@ describe('FetchListDataSource', () => {
     it('should have an array of items with the same length as the page size', async () => {
       ds.update();
 
-      // eslint-disable-next-line chai-friendly/no-unused-expressions
+      // oxlint-disable-next-line chai-friendly/no-unused-expressions
       ds.items[0];
 
       // Wait for the fetch to complete
@@ -885,7 +899,7 @@ describe('FetchListDataSource', () => {
       ds.setPage(2);
       ds.update();
 
-      // eslint-disable-next-line chai-friendly/no-unused-expressions
+      // oxlint-disable-next-line chai-friendly/no-unused-expressions
       ds.items[0];
 
       // Wait for the fetch to complete
@@ -902,7 +916,7 @@ describe('FetchListDataSource', () => {
 
         ds.setPage(1);
 
-        // eslint-disable-next-line chai-friendly/no-unused-expressions
+        // oxlint-disable-next-line chai-friendly/no-unused-expressions
         ds.items[0];
 
         expect(ds.fetchPage).to.have.been.calledOnce;

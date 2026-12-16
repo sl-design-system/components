@@ -42,7 +42,7 @@ export class EventsController implements ReactiveController {
   listen<K extends keyof WindowEventMap>(
     window: Window,
     type: K,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    // oxlint-disable-next-line typescript/no-explicit-any
     listener: (this: Window, ev: WindowEventMap[K]) => any,
     options?: boolean | AddEventListenerOptions
   ): void;
@@ -50,7 +50,7 @@ export class EventsController implements ReactiveController {
   listen<K extends keyof DocumentEventMap>(
     document: Document,
     type: K,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    // oxlint-disable-next-line typescript/no-explicit-any
     listener: (this: Document, ev: DocumentEventMap[K]) => any,
     options?: boolean | AddEventListenerOptions
   ): void;
@@ -58,7 +58,7 @@ export class EventsController implements ReactiveController {
   listen<K extends keyof HTMLElementEventMap>(
     element: HTMLElement,
     type: K,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    // oxlint-disable-next-line typescript/no-explicit-any
     listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any,
     options?: boolean | AddEventListenerOptions
   ): void;
@@ -66,7 +66,7 @@ export class EventsController implements ReactiveController {
   listen<K extends keyof ShadowRootEventMap>(
     element: ShadowRoot,
     type: K,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    // oxlint-disable-next-line typescript/no-explicit-any
     listener: (this: ShadowRoot, ev: ShadowRootEventMap[K]) => any,
     options?: boolean | AddEventListenerOptions
   ): void;
@@ -74,7 +74,7 @@ export class EventsController implements ReactiveController {
   listen<K extends keyof MediaQueryListEventMap>(
     element: MediaQueryList,
     type: K,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    // oxlint-disable-next-line typescript/no-explicit-any
     listener: (this: ShadowRoot, ev: MediaQueryListEventMap[K]) => any,
     options?: boolean | AddEventListenerOptions
   ): void;
@@ -82,7 +82,7 @@ export class EventsController implements ReactiveController {
   listen<K extends keyof GlobalEventHandlersEventMap>(
     element: Element,
     type: K,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    // oxlint-disable-next-line typescript/no-explicit-any
     listener: (this: Element, ev: GlobalEventHandlersEventMap[K]) => any,
     options?: boolean | AddEventListenerOptions
   ): void;

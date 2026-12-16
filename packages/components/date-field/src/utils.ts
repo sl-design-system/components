@@ -14,7 +14,7 @@ interface DurationFormatConstructor {
   new (locale: string, options?: { style?: 'long' | 'short' | 'narrow' }): DurationFormat;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access
+// oxlint-disable-next-line typescript/no-explicit-any, typescript/no-unsafe-member-access
 const DurationFormat = (Intl as any).DurationFormat as DurationFormatConstructor;
 
 export interface DateFormatPart extends Intl.DateTimeFormatPart {

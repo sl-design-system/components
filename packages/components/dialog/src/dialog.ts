@@ -31,6 +31,7 @@ declare global {
   interface GlobalEventHandlersEventMap {
     command: Event; // Workaround for older TypeScript versions
     'sl-close': SlCloseEvent;
+    'sl-dialog-toggle': SlDialogToggleEvent;
   }
 
   interface HTMLElementTagNameMap {
@@ -39,6 +40,13 @@ declare global {
 }
 
 export type SlCloseEvent = CustomEvent<void>;
+
+/**
+ * Emitted when the dialog opens or closes. The event is composed, so it reaches the document from
+ * inside a shadow root; `detail.dialog` is the native dialog element, which is in the top layer
+ * while the dialog is open.
+ */
+export type SlDialogToggleEvent = CustomEvent<{ dialog: HTMLDialogElement; open: boolean }>;
 
 /**
  * A dialog component for displaying modal UI.
@@ -70,7 +78,7 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
   /** @internal */
   static override styles: CSSResultGroup = styles;
 
-  // eslint-disable-next-line no-unused-private-class-members
+  // oxlint-disable-next-line no-unused-private-class-members
   #events = new EventsController(this, {
     click: this.#onClick,
     command: this.#onCommand,
@@ -85,6 +93,12 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
 
   /** Observe size changes to the dialog. */
   #observer = new ResizeObserver(() => this.#onScroll());
+
+  /** Whether the dialog was shown and that has not been followed by a handled close yet. */
+  #shown = false;
+
+  /** The open states still to be announced with a toggle event; the first one is being emitted. */
+  #toggles: boolean[] = [];
 
   /** @internal */
   @query('[part="body"]') body?: HTMLElement;
@@ -114,6 +128,9 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
    * @default 'dialog'
    */
   @property({ attribute: 'dialog-role' }) dialogRole: 'dialog' | 'alertdialog' = 'dialog';
+
+  /** Emits when the dialog opens or closes. */
+  @event({ name: 'sl-dialog-toggle' }) dialogToggleEvent!: EventEmitter<SlDialogToggleEvent>;
 
   /**
    * Disables the body scale and translate animation on mobile. The dialog itself still animates and
@@ -315,8 +332,14 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
     this.#observer.observe(this.dialog!);
     this.#observer.observe(this.body!);
 
+    // The previous close may still be waiting for its animations; make sure `close()` works again
+    this.dialog?.classList.remove('closing');
+
     this.inert = false;
     this.dialog?.showModal();
+    this.#shown = true;
+
+    this.#emitToggle(true);
 
     // Workaround for broken focus behavior when using <slot> inside <dialog>
     // See https://github.com/whatwg/html/issues/9245
@@ -420,6 +443,14 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
   }
 
   async #onClose(): Promise<void> {
+    // The native close event is queued. It is stale if the dialog has been reopened since, or if an
+    // earlier event already handled the close, because the dialog was reopened and closed again.
+    if (this.dialog?.open || !this.#shown) {
+      return;
+    }
+
+    this.#shown = false;
+
     // Only needed if the dialog was closed externally (e.g. via dialog.close() directly)
     if (document.documentElement.classList.contains('sl-dialog-enter')) {
       this.#updateDocumentElement(false);
@@ -430,14 +461,24 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
 
     this.inert = true;
 
-    // Wait until all animations have finished before emitting the close event
-    await Promise.allSettled(
+    // Start waiting for the animations before emitting; if a listener reopens the dialog, we should
+    // not wait for the animations of the newly opened dialog, which may never finish.
+    const finished = Promise.allSettled(
       this.dialog?.getAnimations({ subtree: true })?.map(animation => animation.finished) ?? []
     );
 
+    // Emit after the cleanup above, so a listener can reopen the dialog without it being undone
+    this.#emitToggle(false);
+
+    // Wait until all animations have finished before emitting the close event
+    await finished;
+
     // Remove only after animations complete — removing earlier would clear translate: 0 100%
     // while Safari's display transition is still running, causing a visible flash.
-    this.dialog?.classList.remove('closing');
+    // If the dialog has been reopened in the meantime, the class belongs to a newer close.
+    if (!this.dialog?.open) {
+      this.dialog?.classList.remove('closing');
+    }
 
     this.closeEvent.emit();
   }
@@ -490,6 +531,23 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
     this.renderRoot
       .querySelector('[part="footer"]')
       ?.toggleAttribute('sticky', scrollTop + clientHeight < scrollHeight);
+  }
+
+  /**
+   * Emits the toggle event. When a listener opens or closes the dialog, the next event waits until
+   * the current one has reached all listeners, so they all see the events in the same order.
+   */
+  #emitToggle(open: boolean): void {
+    this.#toggles.push(open);
+
+    if (this.#toggles.length > 1) {
+      return;
+    }
+
+    while (this.#toggles.length) {
+      this.dialogToggleEvent.emit({ dialog: this.dialog!, open: this.#toggles[0] });
+      this.#toggles.shift();
+    }
   }
 
   #listenForLeaveAnimationEnd(): void {

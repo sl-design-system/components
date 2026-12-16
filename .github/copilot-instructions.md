@@ -72,7 +72,7 @@ vitest packages/components/<component>/src/<component>.spec.ts
 To run linting and formatting checks, use the following command from the root of the repository:
 
 ```bash
-eslint --config packages/components/eslint.config.mjs 'packages/components/<component>/**/*.ts'
+oxlint packages/components/<component>
 ```
 
 ## Tests

@@ -46,6 +46,7 @@ const config: StorybookConfig = {
     // This is read from here rather than from the builder options in angular.json.
     options: { compodoc: false }
   },
+  storySorts: [{ method: 'alphabetical' }],
   staticDirs: [
     { from: '../../themes', to: '/themes' },
     { from: '../../../.storybook/public', to: '/storybook-static' }

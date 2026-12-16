@@ -1,7 +1,7 @@
 import { type PropertyValues, type TemplateResult, html, nothing } from 'lit';
 import { state } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
-import { GridColumn } from './column.js';
+import { GridColumn, type GridColumnType } from './column.js';
 
 declare global {
   interface HTMLElementTagNameMap {
@@ -9,12 +9,17 @@ declare global {
   }
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export class GridColumnGroup<T = any> extends GridColumn<T> {
   #width?: number;
 
   /** The nested columns in the group. */
   @state() columns: Array<GridColumn<T>> = [];
+
+  /** @internal A group renders the headers of its columns, so `type` does not apply. */
+  override get computedType(): GridColumnType | undefined {
+    return undefined;
+  }
 
   override set width(value: number) {
     this.#width = value;
@@ -62,7 +67,7 @@ export class GridColumnGroup<T = any> extends GridColumn<T> {
         aria-label=${ifDefined(this.headerAriaLabel)}
         colspan=${Math.max(this.columnSpan, 1)}
         id=${this.headerCellId}
-        role="cell">
+        role=${this.grid?.arrowNavigation ? 'gridcell' : 'cell'}>
         ${this.renderHeaderLabel()}
       </th>
     `;

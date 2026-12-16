@@ -124,7 +124,7 @@ describe('sl-paginator', () => {
 
     it('should have a select element with all the pages', () => {
       const select = el.renderRoot.querySelector('sl-select'),
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+        // oxlint-disable-next-line typescript/no-unsafe-return
         options = Array.from(select?.querySelectorAll('sl-option') ?? []).map(o => o.value);
 
       expect(select).to.exist;

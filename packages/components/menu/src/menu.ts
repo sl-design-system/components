@@ -86,7 +86,7 @@ export class Menu extends LitElement {
   /** Cleanup for the JavaScript fallback used by anchors in a different tree scope. */
   #positionCleanup?: () => void;
 
-  // eslint-disable-next-line no-unused-private-class-members
+  // oxlint-disable-next-line no-unused-private-class-members
   #events = new EventsController(this, {
     keydown: this.#onKeydown,
     focusout: this.#onFocusout

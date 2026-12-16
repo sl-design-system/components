@@ -1,4 +1,6 @@
 import { Avatar } from '@sl-design-system/avatar';
+import '@sl-design-system/button/register.js';
+import '@sl-design-system/button-bar/register.js';
 import { type Student, getStudents } from '@sl-design-system/example-data';
 import { type StoryObj } from '@storybook/web-components-vite';
 import { html } from 'lit';
@@ -106,7 +108,7 @@ export const Both: Story = {
           block-size: 1rem;
           position: sticky;
           inset-block-start: 0;
-          z-index: 3;
+          z-index: 2; /* Above the table, but below the focused skip link */
         }
         sl-grid::part(thead) {
           inset-block-start: 1rem;
@@ -165,7 +167,7 @@ export const BothSticky: Story = {
         block-size: 1rem;
         position: sticky;
         inset-block-start: 0;
-        z-index: 3;
+        z-index: 2; /* Above the table, but below the focused skip link */
       }
       sl-grid::part(thead) {
         inset-block-start: 1rem;

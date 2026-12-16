@@ -163,7 +163,7 @@ describe('ForwardAriaMixin', () => {
     it('should flush to the target when set before setProxyTarget is called', async () => {
       class DeferredTargetElement extends ForwardAriaMixin(LitElement, ['aria-disabled']) {
         override render() {
-          // eslint-disable-next-line lit-a11y/accessible-name
+          // oxlint-disable-next-line lit-a11y/accessible-name
           return html`<button></button>`;
         }
         // Does NOT call setProxyTarget — caller sets it manually

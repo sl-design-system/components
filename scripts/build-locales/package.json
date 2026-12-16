@@ -1,0 +1,8 @@
+{
+  "name": "@sl-design-system/scripts-build-locales",
+  "license": "ISC",
+  "description": "Post-processes the generated locale modules",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module"
+}

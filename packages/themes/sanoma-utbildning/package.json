@@ -5,7 +5,15 @@
   "version": "2.0.0",
   "license": "Apache-2.0",
   "publishConfig": {
-    "registry": "https://npm.pkg.github.com"
+    "registry": "https://npm.pkg.github.com",
+    "exports": {
+      ".": "./dist/index.js",
+      "./package.json": "./package.json",
+      "./global.css": "./global.css",
+      "./theme.css": "./theme.css",
+      "./typography.css": "./typography.css",
+      "./css/*.css": "./css/*.css"
+    }
   },
   "repository": {
     "type": "git",
@@ -13,14 +21,10 @@
     "directory": "packages/themes/sanoma-utbildning_onhold"
   },
   "type": "module",
-  "main": "./index.js",
-  "module": "./index.js",
-  "types": "./index.d.ts",
   "exports": {
     ".": {
-      "types": "./index.d.ts",
-      "import": "./index.js",
-      "default": "./index.js"
+      "@sl-design-system/source": "./index.ts",
+      "default": "./dist/index.js"
     },
     "./package.json": "./package.json",
     "./global.css": "./global.css",

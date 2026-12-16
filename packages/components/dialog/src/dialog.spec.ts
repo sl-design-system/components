@@ -585,6 +585,56 @@ describe('sl-dialog', () => {
     });
   });
 
+  describe('scrolling', () => {
+    let body: HTMLElement, footer: HTMLElement;
+
+    beforeEach(async () => {
+      el = await fixture(html`
+        <sl-dialog>
+          <h1 slot="title">Dialog title</h1>
+          <p style="block-size: 500px">The dialog content</p>
+          <sl-button slot="primary-actions" sl-dialog-close>Close</sl-button>
+        </sl-dialog>
+      `);
+
+      el.showModal();
+      await el.updateComplete;
+
+      body = el.renderRoot.querySelector('[part="body"]')!;
+      footer = el.renderRoot.querySelector('[part="footer"]')!;
+    });
+
+    // Measured in Chrome on Android, with a device pixel ratio of 2.625: the body is 141.24px
+    // high, so `clientHeight` and `scrollHeight` are rounded and `scrollTop` is not
+    const scroll = (scrollTop: number, clientHeight = 141, scrollHeight = 526) => {
+      Object.defineProperties(body, {
+        clientHeight: { configurable: true, value: clientHeight },
+        scrollHeight: { configurable: true, value: scrollHeight },
+        scrollTop: { configurable: true, value: scrollTop }
+      });
+
+      body.dispatchEvent(new Event('scroll'));
+    };
+
+    it('should have a sticky footer when not scrolled to the bottom', () => {
+      scroll(300);
+
+      expect(footer).to.have.attribute('sticky');
+    });
+
+    it('should not have a sticky footer when scrolled to the bottom', () => {
+      scroll(385);
+
+      expect(footer).not.to.have.attribute('sticky');
+    });
+
+    it('should not have a sticky footer when scrolled to the bottom with a fractional scroll position', () => {
+      scroll(384.76);
+
+      expect(footer).not.to.have.attribute('sticky');
+    });
+  });
+
   describe('closed', () => {
     beforeEach(async () => {
       el = await fixture(html`

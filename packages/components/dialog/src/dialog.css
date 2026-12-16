@@ -47,16 +47,14 @@ dialog {
 
   &::backdrop {
     opacity: 0;
-  }
 
-  /*
-   * Keep the page from scrolling behind the dialog: scrolling over the
-   * backdrop stops at the backdrop instead of moving on to the page. The
-   * backdrop is a scroll container without overflow, which overscroll-behavior
-   * applies to since Chrome 144 and Firefox 150. Safari does not support that
-   * yet, so `showModal()` also sets `overflow: hidden` on `<html>`.
-   */
-  &:modal::backdrop {
+    /*
+     * Keep the page from scrolling behind the dialog: scrolling over the
+     * backdrop stops at the backdrop instead of moving on to the page. The
+     * backdrop is a scroll container without overflow, which overscroll-behavior
+     * applies to since Chrome 144 and Firefox 150. Safari does not support that
+     * yet, so `showModal()` also sets `overflow: hidden` on `<html>`.
+     */
     overflow: hidden;
     overscroll-behavior: contain;
   }

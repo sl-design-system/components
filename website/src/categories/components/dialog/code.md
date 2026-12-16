@@ -87,6 +87,8 @@ Cancelling emits an `sl-cancel` event first; call `preventDefault()` on it to ke
 
 {.ds-table .ds-table-align-top}
 
+Browsers that do not support `closedby` yet, such as Safari, need the `dialog-closedby-polyfill`, see [add polyfills](/categories/getting-started/developers/#add-polyfills). Without it, clicking outside the dialog does not cancel it in those browsers.
+
 On mobile, a first primary action with `sl-dialog-cancel` is shown as an icon-only ✕ button at the start of the header, named after the label of the button.
 
 </section>

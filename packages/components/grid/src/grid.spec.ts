@@ -3992,6 +3992,19 @@ describe('sl-grid', () => {
 
       await expect.poll(() => grid.renderRoot.querySelector('.sticky-group-content')).toBeTruthy();
 
+      // The virtualizer repositions rows once it has measured them, which can land after the row
+      // first appears. Measure only once the row has stopped moving.
+      let previousTop: number | undefined;
+      await expect
+        .poll(() => {
+          const top = next.getBoundingClientRect().top,
+            stable = top === previousTop;
+
+          previousTop = top;
+          return stable;
+        })
+        .toBe(true);
+
       const sticky = grid.renderRoot.querySelector<HTMLElement>('.sticky-group-content')!,
         height = sticky.getBoundingClientRect().height,
         boundary = grid.thead.getBoundingClientRect().bottom;
@@ -4017,17 +4030,17 @@ describe('sl-grid', () => {
 
       expect(next.contains(hit)).to.be.true;
 
-      wrapper.scrollTop +=
+      const distance = () =>
         next.getBoundingClientRect().top - grid.thead.getBoundingClientRect().bottom;
-      grid.thead.style.insetBlockStart = `${
-        next.getBoundingClientRect().top - grid.thead.getBoundingClientRect().bottom
-      }px`;
+
+      wrapper.scrollTop += distance();
+      grid.thead.style.insetBlockStart = `${distance()}px`;
+      // Layout snaps the inset to 1/64px, while the virtualizer can position rows at any fraction
+      // (estimated sizes). The grid compares exact positions; a transform closes the remaining gap.
+      grid.thead.style.translate = `0 ${distance()}px`;
       wrapper.dispatchEvent(new Event('scroll'));
 
-      expect(next.getBoundingClientRect().top).to.be.closeTo(
-        grid.thead.getBoundingClientRect().bottom,
-        0.1
-      );
+      expect(next.getBoundingClientRect().top).to.equal(grid.thead.getBoundingClientRect().bottom);
 
       await expect.poll(() => grid.renderRoot.querySelector('.sticky-group-content')).toBeNull();
 
@@ -4398,6 +4411,11 @@ describe('sl-grid', () => {
       expect(getComputedStyle(headingWrapper!, '::after').content).to.equal('none');
 
       expect(getComputedStyle(actions!).position).to.equal('sticky');
+
+      // The grid width (resize observer) and row width (after the first range is measured) arrive
+      // asynchronously. Until both have, the body cannot scroll and `scrollLeft` stays at 0.
+      await expect.poll(() => tbody.clientWidth).toBeLessThan(250);
+      await expect.poll(() => tbody.scrollWidth).toBe(640);
 
       tbody.scrollLeft = 150;
       tbody.dispatchEvent(new Event('scroll'));

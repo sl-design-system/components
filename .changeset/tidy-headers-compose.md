@@ -1,10 +1,9 @@
 ---
 '@sl-design-system/top-bar': minor
-'@sl-design-system/locales': patch
 ---
 
 Add a responsive `sl-top-bar` shell for product navigation and account actions.
 
-- Compose the bar using logo, menu, navigation, school-switcher, search, notifications and profile slots.
-- Use a desktop layout above 900px and a compact layout for tablet and mobile.
-- Collapse empty slots and provide banner and localized navigation landmarks.
+- Compose the bar using logo, menu, navigation, school-selector, search, notifications and profile slots.
+- Show navigation and the school selector above 900px; show the menu instead at 900px and below.
+- Collapse empty slots and provide a banner role and a navigation landmark with a localized, customizable label.

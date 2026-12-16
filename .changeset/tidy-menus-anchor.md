@@ -3,6 +3,6 @@
 '@sl-design-system/shared': patch
 ---
 
-Position menus with CSS Anchor Positioning instead of the JavaScript-based `AnchorController`. Applications supporting browsers without native CSS Anchor Positioning must load the documented polyfill.
+Position menus with CSS Anchor Positioning instead of the JavaScript-based `AnchorController`. Menus use a JavaScript fallback for SVG triggers and browsers without implicit anchor support.
 
 Prevent pending JavaScript popover positioning results from applying after cleanup.

@@ -111,8 +111,8 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
   #primaryActionsChanges = 0;
 
   /**
-   * Observe the attributes of the primary actions that the ✕ depends on; a change in attributes
-   * does not fire `slotchange`.
+   * Observe the attributes and text of the primary actions that the ✕ depends on; those changes do
+   * not fire `slotchange`.
    */
   #primaryActionsObserver = new MutationObserver(() => {
     void this.#onPrimaryActionsChange();
@@ -559,7 +559,11 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
     this.#primaryActionsObserver.disconnect();
     actions.forEach(action =>
       this.#primaryActionsObserver.observe(action, {
-        attributeFilter: ['aria-label', 'disabled', 'sl-dialog-cancel']
+        attributeFilter: ['aria-label', 'aria-labelledby', 'disabled', 'sl-dialog-cancel'],
+        // The ✕ is named after the text of the cancel button
+        characterData: true,
+        childList: true,
+        subtree: true
       })
     );
 

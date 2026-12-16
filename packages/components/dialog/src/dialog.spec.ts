@@ -1294,6 +1294,16 @@ describe('sl-dialog', () => {
         expect(getForwardedAccessibleName(button)).to.equal('Cancel');
       });
 
+      it('should rename the icon-only button when the text of the cancel button changes', async () => {
+        cancelButton.textContent = 'Discard';
+        await new Promise(resolve => setTimeout(resolve));
+        await el.updateComplete;
+
+        const button = el.renderRoot.querySelector<Button>('sl-button.sl-cancel')!;
+
+        expect(getForwardedAccessibleName(button)).to.equal('Discard');
+      });
+
       it('should name the icon-only button after the aria-label of the cancel button', async () => {
         el = await fixture(html`
           <sl-dialog>

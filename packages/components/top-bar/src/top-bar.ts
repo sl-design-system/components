@@ -17,6 +17,14 @@ declare global {
  * implement their actions. At viewport widths of 900px or less, the menu slot is shown and the
  * navigation and school-selector slots are hidden. Empty slots do not reserve space.
  *
+ * Use one top bar as the page banner, outside other landmarks. Tab and Shift+Tab follow the visible
+ * slot order: menu, logo, navigation, school-selector, search, notifications, profile. Hidden slots
+ * are excluded from keyboard navigation and the accessibility tree. The shell does not use toolbar
+ * arrow-key navigation or change the focus behavior of slotted controls. Consumers must give
+ * icon-only controls accessible names, keep their focus indicators visible, and provide compact
+ * navigation through the menu slot. Use navigationLabel to distinguish this navigation landmark
+ * from other navigation landmarks on the page.
+ *
  * @slot logo - The product logo, optionally linked to the product home.
  * @slot menu - The menu trigger, shown only in the compact layout.
  * @slot navigation - Navigation links, shown only in the desktop layout.

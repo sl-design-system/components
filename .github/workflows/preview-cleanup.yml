@@ -31,7 +31,7 @@ jobs:
   cleanup:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    name: Cleanup ${{ matrix.preview }}-${{ github.event.pull_request.number }}
+    name: Cleanup ${{ matrix.preview }} ${{ github.event.pull_request.number }}
     strategy:
       fail-fast: false
       matrix:
@@ -50,8 +50,9 @@ jobs:
 
       - name: Delete PR branch from Amplify
         env:
-          APP_ID: ${{ secrets.AWS_AMPLIFY_APP_ID }}
-          BRANCH: ${{ matrix.preview }}-${{ github.event.pull_request.number }}
+          # Secrets aren't available in the matrix context, so pick the app here.
+          APP_ID: ${{ matrix.preview == 'storybook' && secrets.AWS_AMPLIFY_APP_ID_STORYBOOK || secrets.AWS_AMPLIFY_APP_ID_WEBSITE }}
+          BRANCH: ${{ github.event.pull_request.number }}
         run: |
           if ERROR=$(aws amplify delete-branch --app-id "$APP_ID" --branch-name "$BRANCH" 2>&1 >/dev/null); then
             echo "Deleted Amplify branch '$BRANCH'."
@@ -65,7 +66,11 @@ jobs:
   sweep:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    name: Sweep closed PR previews
+    name: Sweep closed PR ${{ matrix.preview }} previews
+    strategy:
+      fail-fast: false
+      matrix:
+        preview: [storybook, website]
     steps:
       - uses: aws-actions/configure-aws-credentials@v6
         with:
@@ -75,7 +80,8 @@ jobs:
 
       - name: Delete Amplify branches of closed PRs
         env:
-          APP_ID: ${{ secrets.AWS_AMPLIFY_APP_ID }}
+          # Secrets aren't available in the matrix context, so pick the app here.
+          APP_ID: ${{ matrix.preview == 'storybook' && secrets.AWS_AMPLIFY_APP_ID_STORYBOOK || secrets.AWS_AMPLIFY_APP_ID_WEBSITE }}
           DRY_RUN: ${{ inputs.dry_run == true }}
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -86,11 +92,11 @@ jobs:
 
           for BRANCH in $BRANCHES; do
             # Only touch PR previews; never the production branch.
-            if [[ ! "$BRANCH" =~ ^(storybook|website)-([0-9]+)$ ]]; then
+            if [[ ! "$BRANCH" =~ ^[0-9]+$ ]]; then
               continue
             fi
 
-            PR="${BASH_REMATCH[2]}"
+            PR="$BRANCH"
             STATE=$(gh api "repos/$REPO/pulls/$PR" --jq '.state' 2>/dev/null || true)
 
             if [ "$STATE" == "closed" ]; then

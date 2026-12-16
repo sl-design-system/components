@@ -342,6 +342,41 @@ describe('sl-toggle-button', () => {
     });
   });
 
+  describe('disabled appearance', () => {
+    it('should show a disabled background for native disabled buttons', async () => {
+      el = await fixture(html`
+        <sl-toggle-button disabled>
+          <sl-icon name="far-gear" slot="default"></sl-icon>
+          <sl-icon name="fas-gear" slot="pressed"></sl-icon>
+        </sl-toggle-button>
+      `);
+
+      expect(getComputedStyle(el.button).backgroundColor).not.to.equal('rgba(0, 0, 0, 0)');
+    });
+
+    it('should show a disabled background for aria-disabled buttons', async () => {
+      el = await fixture(html`
+        <sl-toggle-button aria-disabled="true">
+          <sl-icon name="far-gear" slot="default"></sl-icon>
+          <sl-icon name="fas-gear" slot="pressed"></sl-icon>
+        </sl-toggle-button>
+      `);
+
+      expect(getComputedStyle(el.button).backgroundColor).not.to.equal('rgba(0, 0, 0, 0)');
+    });
+
+    it('should keep outline disabled buttons transparent', async () => {
+      el = await fixture(html`
+        <sl-toggle-button fill="outline" aria-disabled="true">
+          <sl-icon name="far-gear" slot="default"></sl-icon>
+          <sl-icon name="fas-gear" slot="pressed"></sl-icon>
+        </sl-toggle-button>
+      `);
+
+      expect(getComputedStyle(el.button).backgroundColor).to.match(/(?:,\s*0|\/\s*0)\)$/);
+    });
+  });
+
   describe('pressed', () => {
     beforeEach(async () => {
       el = await fixture(html`

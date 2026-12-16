@@ -1,5 +1,6 @@
 :host {
   --_menu-offset: 6px;
+  --menu-shift: none;
 
   background: var(--sl-elevation-surface-raised-default);
   border: var(--sl-size-borderWidth-default) solid var(--sl-color-border-plain);
@@ -10,7 +11,7 @@
   display: none;
   flex-direction: column;
   gap: var(--sl-size-050);
-  margin: 0;
+  margin: 0 0 0 var(--_menu-offset);
   max-block-size: min(
     var(--_menu-public-max-block-size, 100vh),
     var(--_menu-max-block-size, 100vh)
@@ -23,12 +24,18 @@
   opacity: 0;
   overflow: auto;
   padding: var(--sl-size-100) 0;
+  position-area: right span-bottom;
+  position-try-fallbacks:
+    flip-inline,
+    flip-block,
+    flip-inline flip-block;
   scrollbar-width: thin;
+  translate: var(--menu-shift);
 
   @media (prefers-reduced-motion: no-preference) {
     transition: 0.2s cubic-bezier(0.25, 0, 0.3, 1);
     transition-behavior: allow-discrete;
-    transition-property: display, opacity;
+    transition-property: display, opacity, overlay;
   }
 }
 
@@ -42,104 +49,92 @@
 }
 
 /* Physical margins match the physical top/right/bottom/left placement API in both LTR and RTL. */
-/* stylelint-disable csstools/use-logical */
-:host(:not([data-js-positioning])) {
-  margin-left: var(--_menu-offset);
-  position-area: right span-bottom;
-  position-try-fallbacks:
-    flip-inline,
-    flip-block,
-    flip-inline flip-block;
-}
-
-:host([position='top']:not([data-js-positioning])) {
+:host([position='top']) {
   position-area: top;
 }
 
-:host([position='top-start']:not([data-js-positioning])) {
+:host([position='top-start']) {
   position-area: top span-right;
 }
 
-:host([position='top-end']:not([data-js-positioning])) {
+:host([position='top-end']) {
   position-area: top span-left;
 }
 
-:host([position^='top']:not([data-js-positioning])) {
-  margin-bottom: var(--_menu-offset);
-  margin-left: 0;
+:host([position^='top']) {
+  margin: 0 0 var(--_menu-offset);
 }
 
-:host([position='right']:not([data-js-positioning])) {
+:host([position='right']) {
   position-area: right;
 }
 
-:host([position='right-start']:not([data-js-positioning])) {
-  position-area: right span-bottom;
-}
-
-:host([position='right-end']:not([data-js-positioning])) {
+:host([position='right-end']) {
   position-area: right span-top;
 }
 
-:host([position='bottom']:not([data-js-positioning])) {
+:host([position='bottom']) {
   position-area: bottom;
 }
 
-:host([position='bottom-start']:not([data-js-positioning])) {
+:host([position='bottom-start']) {
   position-area: bottom span-right;
 }
 
-:host([position='bottom-end']:not([data-js-positioning])) {
+:host([position='bottom-end']) {
   position-area: bottom span-left;
 }
 
-:host([position^='bottom']:not([data-js-positioning])) {
-  margin-left: 0;
-  margin-top: var(--_menu-offset);
+:host([position^='bottom']) {
+  margin: var(--_menu-offset) 0 0;
 }
 
-:host([position='left']:not([data-js-positioning])) {
+:host([position='left']) {
   position-area: left;
 }
 
-:host([position='left-start']:not([data-js-positioning])) {
+:host([position='left-start']) {
   position-area: left span-bottom;
 }
 
-:host([position='left-end']:not([data-js-positioning])) {
+:host([position='left-end']) {
   position-area: left span-top;
 }
 
-:host([position^='left']:not([data-js-positioning])) {
-  margin-left: 0;
-  margin-right: var(--_menu-offset);
+:host([position^='left']) {
+  margin: 0 var(--_menu-offset) 0 0;
 }
 
-:host(:dir(rtl)[position='top-start']:not([data-js-positioning])) {
+:host(:dir(rtl)[position='top-start']) {
   position-area: top span-left;
 }
 
-:host(:dir(rtl)[position='top-end']:not([data-js-positioning])) {
+:host(:dir(rtl)[position='top-end']) {
   position-area: top span-right;
 }
 
-:host(:dir(rtl)[position='bottom-start']:not([data-js-positioning])) {
+:host(:dir(rtl)[position='bottom-start']) {
   position-area: bottom span-left;
 }
 
-:host(:dir(rtl)[position='bottom-end']:not([data-js-positioning])) {
+:host(:dir(rtl)[position='bottom-end']) {
   position-area: bottom span-right;
 }
 
-:host([position^='top']:not([data-js-positioning])),
-:host([position^='bottom']:not([data-js-positioning])) {
+:host([position^='top']),
+:host([position^='bottom']) {
   position-try-fallbacks:
     flip-block,
     flip-inline,
     flip-block flip-inline;
 }
 
-/* stylelint-enable csstools/use-logical */
+:host([popover][data-position-fallback]) {
+  inset: var(--menu-y, 0) auto auto var(--menu-x, 0);
+  margin: 0;
+  position-area: none;
+  position-try-fallbacks: none;
+}
 
 ::slotted(sl-menu-item) {
   margin-inline: var(--sl-size-100);

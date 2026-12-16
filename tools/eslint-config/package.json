@@ -31,14 +31,14 @@
     "eslint-plugin-lit": "^2.1.1",
     "eslint-plugin-lit-a11y": "^4.1.4",
     "eslint-plugin-mocha": "~11.0.0",
-    "eslint-plugin-storybook": "^10.3.3",
+    "eslint-plugin-storybook": "^11.0.1",
     "eslint-plugin-unused-imports": "^4.1.4",
     "eslint-plugin-wc": "^3.0.1",
     "typescript-eslint": "^8.66.0"
   },
   "peerDependencies": {
     "eslint": "^9.17.0",
-    "storybook": "^10.0.0",
+    "storybook": "^10.0.0 || ^11.0.0",
     "typescript": "^5.9.3 || ^6.0.0"
   },
   "peerDependenciesMeta": {
@@ -48,7 +48,7 @@
   },
   "devDependencies": {
     "eslint": "^9.27.0",
-    "storybook": "^10.5.10",
+    "storybook": "^11.0.1",
     "typescript": "^6.0.3"
   }
 }

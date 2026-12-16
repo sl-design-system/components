@@ -1,12 +1,11 @@
-import { autoUpdate } from '@floating-ui/dom';
+import { autoUpdate, computePosition, flip, offset, shift } from '@floating-ui/dom';
 import {
   type EventEmitter,
   EventsController,
   type PopoverPosition,
   RovingTabindexController,
   event,
-  isPopoverOpen,
-  positionPopover
+  isPopoverOpen
 } from '@sl-design-system/shared';
 import { type SlSelectEvent } from '@sl-design-system/shared/events.js';
 import {
@@ -30,31 +29,11 @@ declare global {
 export type MenuEmphasis = 'subtle' | 'bold';
 
 type MenuSide = 'top' | 'right' | 'bottom' | 'left';
-type CSSAnchorElement = Element & ElementCSSInlineStyle;
 
-const minMenuSize = 25,
-  viewportMargin = 8,
-  javascriptPositionProperties = [
-    'inset-block-start',
-    'inset-block-end',
-    'inset-inline-start',
-    'inset-inline-end',
-    'max-block-size',
-    'max-inline-size',
-    'min-block-size'
-  ] as const;
+const viewportMargin = 8;
 
-// Keep the original declaration until the last menu releases a shared anchor.
-const anchorDeclarations = new WeakMap<
-  CSSAnchorElement,
-  {
-    value: string;
-    priority: string;
-    names: string[];
-    menus: Set<string>;
-    openMenus: Set<Menu>;
-  }
->();
+// A trigger can control multiple manual popovers.
+const menusByAnchor = new WeakMap<Element, Set<Menu>>();
 
 let nextUniqueId = 0;
 
@@ -73,21 +52,21 @@ export class Menu extends LitElement {
   static override styles: CSSResultGroup = styles;
 
   /** The anchor currently linked to this menu. */
-  #activeAnchor?: CSSAnchorElement;
+  #activeAnchor?: Element;
 
   /** The aria-details token added by this menu, if it was not already present. */
   #addedDetailsId?: string;
 
-  /** The CSS anchor name owned exclusively by this menu. */
-  #generatedAnchorName?: string;
+  /** Keep the original source because ToggleEvent retargets it across shadow roots. */
+  #openingSource?: HTMLElement;
+
+  /** Ignore stale asynchronous fallback coordinates. */
+  #positionUpdate = 0;
 
   /** Stops tracking anchor movement and size changes while the menu is closed. */
   #sizingCleanup?: () => void;
 
-  /** Cleanup for the JavaScript fallback used by anchors in a different tree scope. */
-  #positionCleanup?: () => void;
-
-  // eslint-disable-next-line no-unused-private-class-members
+  // oxlint-disable-next-line no-unused-private-class-members
   #events = new EventsController(this, {
     keydown: this.#onKeydown,
     focusout: this.#onFocusout,
@@ -149,8 +128,8 @@ export class Menu extends LitElement {
   override disconnectedCallback(): void {
     this.removeEventListener('beforetoggle', this.#onBeforeToggle);
     this.removeEventListener('toggle', this.#onToggle);
-    this.#stopJavaScriptPositioning();
-    this.#stopSizing();
+    this.#sizingCleanup?.();
+    this.#sizingCleanup = undefined;
     this.#unlinkAnchor();
 
     super.disconnectedCallback();
@@ -168,13 +147,7 @@ export class Menu extends LitElement {
     }
 
     if (changes.has('offset') || changes.has('position')) {
-      const anchor = this.#getAnchorElement();
-
-      if (anchor && this.matches(':popover-open') && this.#requiresJavaScriptPositioning(anchor)) {
-        this.#startJavaScriptPositioning(anchor);
-      } else {
-        this.#updateMaxSize();
-      }
+      this.#updatePosition();
     }
 
     if (changes.has('emphasis')) {
@@ -206,16 +179,43 @@ export class Menu extends LitElement {
     this.#rovingTabindexController.focusToElement(this.#menuItems.length - 1);
   }
 
+  override showPopover(options?: ShowPopoverOptions): void {
+    this.#openingSource = options?.source ?? this.#getSource();
+    try {
+      super.showPopover({ source: this.#openingSource });
+    } finally {
+      this.#openingSource = undefined;
+    }
+  }
+
+  override togglePopover(options?: TogglePopoverOptions | boolean): boolean {
+    const settings = typeof options === 'boolean' ? { force: options } : options;
+    if (this.matches(':popover-open')) {
+      return super.togglePopover(options);
+    }
+
+    this.#openingSource = settings?.source ?? this.#getSource();
+    try {
+      return super.togglePopover({ ...settings, source: this.#openingSource });
+    } finally {
+      this.#openingSource = undefined;
+    }
+  }
+
+  #getSource(): HTMLElement | undefined {
+    const anchor = this.#getAnchorElement();
+    return anchor instanceof HTMLElement ? anchor : undefined;
+  }
+
   /** @internal The side on which the menu was placed after CSS position fallbacks. */
   getPositionSide(): MenuSide {
-    // Keep honoring the legacy attribute when explicitly supplied. This also makes it possible to
-    // force a side in tests without relying on viewport geometry.
+    // Honor the legacy attribute when explicitly supplied.
     const legacyPlacement = this.getAttribute('actual-placement')?.split('-')[0];
     if (this.#isMenuSide(legacyPlacement)) {
       return legacyPlacement;
     }
 
-    const anchor = this.#getAnchorElement();
+    const anchor = this.#activeAnchor;
     if (anchor) {
       const anchorRect = anchor.getBoundingClientRect(),
         menuRect = this.getBoundingClientRect();
@@ -234,22 +234,19 @@ export class Menu extends LitElement {
     return (this.position ?? 'right-start').split('-')[0] as MenuSide;
   }
 
-  #getAnchorElement(): CSSAnchorElement | null {
-    const anchorId = this.getAttribute('anchor'),
-      anchor =
-        this.anchorElement ??
-        (anchorId ? (this.getRootNode() as Document | ShadowRoot).getElementById(anchorId) : null);
-
-    return anchor && 'style' in anchor ? (anchor as CSSAnchorElement) : null;
+  #getAnchorElement(): Element | null {
+    const id = this.getAttribute('anchor');
+    return (
+      this.anchorElement ??
+      (id ? (this.getRootNode() as Document | ShadowRoot).getElementById(id) : null)
+    );
   }
 
   #isMenuSide(value?: string): value is MenuSide {
     return value === 'top' || value === 'right' || value === 'bottom' || value === 'left';
   }
 
-  #linkAnchor(): void {
-    const anchor = this.#getAnchorElement();
-
+  #linkAnchor(anchor = this.#getAnchorElement()): void {
     if (this.#activeAnchor === anchor) {
       return;
     }
@@ -263,31 +260,9 @@ export class Menu extends LitElement {
     this.#activeAnchor = anchor;
     anchor.addEventListener('keydown', this.#onAnchorKeydown);
 
-    const names = (getComputedStyle(anchor).anchorName || 'none')
-      .split(',')
-      .map(name => name.trim())
-      .filter(name => name !== 'none');
-    let declaration = anchorDeclarations.get(anchor);
-    if (!declaration) {
-      declaration = {
-        value: anchor.style.getPropertyValue('anchor-name'),
-        priority: anchor.style.getPropertyPriority('anchor-name'),
-        names,
-        menus: new Set(),
-        openMenus: new Set()
-      };
-      anchorDeclarations.set(anchor, declaration);
-    }
-
-    this.#generatedAnchorName ||= `--sl-menu-anchor-${nextUniqueId++}`;
-    declaration.menus.add(this.#generatedAnchorName);
-    // The owned name must also take effect over an existing !important stylesheet rule.
-    anchor.style.setProperty(
-      'anchor-name',
-      [...names, this.#generatedAnchorName].join(', '),
-      'important'
-    );
-    this.style.positionAnchor = this.#generatedAnchorName;
+    const menus = menusByAnchor.get(anchor) ?? new Set<Menu>();
+    menus.add(this);
+    menusByAnchor.set(anchor, menus);
 
     const details: string[] = anchor.getAttribute('aria-details')?.match(/\S+/g) ?? [];
     if (!details.includes(this.id)) {
@@ -298,18 +273,15 @@ export class Menu extends LitElement {
 
   #updateAnchorState(expanded: boolean): void {
     const anchor = this.#activeAnchor;
-    const declaration = anchor && anchorDeclarations.get(anchor);
-    if (!anchor || !declaration) {
+    if (!anchor) {
       return;
     }
 
-    if (expanded) {
-      declaration.openMenus.add(this);
-    } else {
-      declaration.openMenus.delete(this);
-    }
-
-    const anyOpen = declaration.openMenus.size > 0;
+    const anyOpen =
+      expanded ||
+      [...(menusByAnchor.get(anchor) ?? [])].some(
+        menu => menu !== this && menu.matches(':popover-open')
+      );
     anchor.setAttribute('aria-expanded', anyOpen.toString());
 
     if (anchor.tagName === 'SL-BUTTON') {
@@ -321,46 +293,29 @@ export class Menu extends LitElement {
     const isOpening = event.newState === 'open';
 
     if (isOpening) {
-      this.#linkAnchor();
+      this.#linkAnchor(this.#openingSource ?? event.source ?? this.#getAnchorElement());
+      this.toggleAttribute(
+        'data-position-fallback',
+        !!this.#activeAnchor &&
+          (!(this.#activeAnchor instanceof HTMLElement) ||
+            !CSS.supports('position-area: bottom') ||
+            !('source' in ToggleEvent.prototype) ||
+            !CSS.supports('position-try-fallbacks: flip-block'))
+      );
+      // A later listener can still cancel the opening.
+      queueMicrotask(() => this.#updateAnchorState(this.matches(':popover-open')));
     }
+
     this.#updateAnchorState(isOpening);
-
-    if (!isOpening) {
-      this.#stopJavaScriptPositioning();
-      return;
-    }
-
-    const anchor = this.#activeAnchor;
-    // Later listeners can cancel opening. Wait until dispatch finishes before starting JS work.
-    queueMicrotask(() => {
-      if (!this.isConnected || this.#activeAnchor !== anchor) {
-        return;
-      }
-
-      const isOpen = this.matches(':popover-open');
-      this.#updateAnchorState(isOpen);
-      if (
-        !event.defaultPrevented &&
-        isOpen &&
-        anchor &&
-        this.#requiresJavaScriptPositioning(anchor)
-      ) {
-        this.#startJavaScriptPositioning(anchor);
-      }
-    });
   };
 
-  #onToggle = (event: ToggleEvent): void => {
-    this.#stopSizing();
+  #onToggle = (): void => {
+    this.#sizingCleanup?.();
+    this.#sizingCleanup = undefined;
 
-    if (event.newState !== 'open' || this.hasAttribute('data-js-positioning')) {
-      return;
-    }
-
-    const anchor = this.#getAnchorElement();
-    if (anchor) {
-      // Only observe the anchor: changing menu limits must not trigger another resize update.
-      this.#sizingCleanup = autoUpdate(anchor, null, this.#updateMaxSize);
+    if (this.#activeAnchor && this.matches(':popover-open')) {
+      // Observing the menu itself would feed size changes back into ResizeObserver.
+      this.#sizingCleanup = autoUpdate(this.#activeAnchor, null, this.#updatePosition);
     }
   };
 
@@ -370,186 +325,49 @@ export class Menu extends LitElement {
     }
   };
 
-  #requiresJavaScriptPositioning(anchor: Element): boolean {
-    if (this.#hasTransform(anchor) || this.#requiresViewportShift(anchor)) {
-      return true;
-    }
-
-    const anchorRoot = anchor.getRootNode();
-    let menuRoot = this.getRootNode();
-
-    while (menuRoot !== anchorRoot) {
-      if (!(menuRoot instanceof ShadowRoot)) {
-        return true;
-      }
-
-      menuRoot = menuRoot.host.getRootNode();
-    }
-
-    return false;
-  }
-
-  #requiresViewportShift(anchor: Element): boolean {
-    const [side, alignment] = (this.position ?? 'right-start').split('-') as [
-        MenuSide,
-        'start' | 'end' | undefined
-      ],
-      rect = anchor.getBoundingClientRect();
-
-    if (side === 'left' || side === 'right') {
-      if (!alignment) {
-        const center = (rect.top + rect.bottom) / 2;
-
-        return (
-          center - minMenuSize / 2 < viewportMargin ||
-          center + minMenuSize / 2 > window.innerHeight - viewportMargin
-        );
-      }
-
-      return alignment === 'start'
-        ? rect.top < viewportMargin
-        : rect.bottom > window.innerHeight - viewportMargin;
-    }
-
-    if (!alignment) {
-      const center = (rect.left + rect.right) / 2;
-
-      return (
-        center - minMenuSize / 2 < viewportMargin ||
-        center + minMenuSize / 2 > window.innerWidth - viewportMargin
-      );
-    }
-
-    const isRtl = getComputedStyle(this).direction === 'rtl',
-      alignsLeft = alignment === 'start' ? !isRtl : isRtl;
-    return alignsLeft
-      ? rect.left < viewportMargin
-      : rect.right > window.innerWidth - viewportMargin;
-  }
-
-  #hasTransform(element: Element): boolean {
-    let current: Element | null = element;
-
-    while (current) {
-      const style = getComputedStyle(current);
-      if (
-        style.transform !== 'none' ||
-        style.translate !== 'none' ||
-        style.rotate !== 'none' ||
-        style.scale !== 'none'
-      ) {
-        return true;
-      }
-
-      const root = current.getRootNode();
-      current = current.parentElement ?? (root instanceof ShadowRoot ? root.host : null);
-    }
-
-    return false;
-  }
-
-  #startJavaScriptPositioning(anchor: Element): void {
-    this.#stopJavaScriptPositioning();
-    this.#stopSizing();
-    this.#updatePublicMaxSize();
-    this.toggleAttribute('data-js-positioning', true);
-    const previousActualPlacement = this.getAttribute('actual-placement'),
-      previousStyles = javascriptPositionProperties.map(property => ({
-        property,
-        value: this.style.getPropertyValue(property),
-        priority: this.style.getPropertyPriority(property)
-      })),
-      cleanup = positionPopover(this, anchor, {
-        offset: this.offset ?? 6,
-        position: this.position,
-        viewportMargin
-      });
-
-    this.#positionCleanup = () => {
-      cleanup();
-      this.toggleAttribute('data-js-positioning', false);
-
-      if (previousActualPlacement === null) {
-        this.removeAttribute('actual-placement');
-      } else {
-        this.setAttribute('actual-placement', previousActualPlacement);
-      }
-
-      for (const { property, value, priority } of previousStyles) {
-        if (value) {
-          this.style.setProperty(property, value, priority);
-        } else {
-          this.style.removeProperty(property);
-        }
-      }
-    };
-  }
-
-  #stopJavaScriptPositioning(): void {
-    this.#positionCleanup?.();
-    this.#positionCleanup = undefined;
-  }
-
-  #stopSizing(): void {
-    this.#sizingCleanup?.();
-    this.#sizingCleanup = undefined;
-  }
-
-  #updateMaxSize = (): void => {
-    const anchor = this.#getAnchorElement();
+  #updatePosition = (): void => {
+    const anchor = this.#activeAnchor;
     if (!anchor || !this.matches(':popover-open')) {
       return;
     }
 
-    if (this.#requiresViewportShift(anchor)) {
-      this.#startJavaScriptPositioning(anchor);
+    this.#updatePublicMaxSize();
+
+    // Limit the main axis to the larger side, so CSS can flip before it has to scroll.
+    const { top, bottom, left, right } = anchor.getBoundingClientRect(),
+      vertical = /^(top|bottom)/.test(this.position ?? ''),
+      gap = this.offset ?? 6,
+      height = vertical ? Math.max(top, innerHeight - bottom) - gap : innerHeight - viewportMargin,
+      width = vertical ? innerWidth - viewportMargin : Math.max(left, innerWidth - right) - gap;
+
+    this.style.setProperty('--_menu-max-block-size', `${Math.max(25, height - viewportMargin)}px`);
+    this.style.setProperty('--_menu-max-inline-size', `${Math.max(25, width - viewportMargin)}px`);
+
+    if (this.hasAttribute('data-position-fallback')) {
+      const update = ++this.#positionUpdate;
+      void computePosition(anchor, this, {
+        strategy: 'fixed',
+        placement: this.position ?? 'right-start',
+        middleware: [offset(gap), flip(), shift({ padding: viewportMargin })]
+      }).then(({ x, y }) => {
+        if (update === this.#positionUpdate && this.matches(':popover-open')) {
+          this.style.setProperty('--menu-x', `${x}px`);
+          this.style.setProperty('--menu-y', `${y}px`);
+        }
+      });
       return;
     }
 
-    this.#updatePublicMaxSize();
-
-    const anchorRect = anchor.getBoundingClientRect(),
-      offset = this.offset ?? 6,
-      [requestedSide, alignment] = (this.position ?? 'right-start').split('-') as [
-        MenuSide,
-        'start' | 'end' | undefined
-      ],
-      anchorCenterX = (anchorRect.left + anchorRect.right) / 2,
-      anchorCenterY = (anchorRect.top + anchorRect.bottom) / 2,
-      alignedBlockSize = Math.max(
-        anchorRect.bottom - viewportMargin,
-        window.innerHeight - anchorRect.top - viewportMargin
-      ),
-      alignedInlineSize = Math.max(
-        anchorRect.right - viewportMargin,
-        window.innerWidth - anchorRect.left - viewportMargin
-      ),
-      centeredBlockSize =
-        2 *
-        Math.min(
-          anchorCenterY - viewportMargin,
-          window.innerHeight - viewportMargin - anchorCenterY
-        ),
-      centeredInlineSize =
-        2 *
-        Math.min(
-          anchorCenterX - viewportMargin,
-          window.innerWidth - viewportMargin - anchorCenterX
-        );
-
-    let maxBlockSize = alignment ? alignedBlockSize : centeredBlockSize,
-      maxInlineSize = alignment ? alignedInlineSize : centeredInlineSize;
-
-    if (requestedSide === 'top' || requestedSide === 'bottom') {
-      maxBlockSize =
-        Math.max(anchorRect.top, window.innerHeight - anchorRect.bottom) - offset - viewportMargin;
-    } else {
-      maxInlineSize =
-        Math.max(anchorRect.left, window.innerWidth - anchorRect.right) - offset - viewportMargin;
+    // Flipping alone cannot keep an aligned menu away from the viewport edge.
+    this.style.removeProperty('--menu-shift');
+    const rect = this.getBoundingClientRect(),
+      start = vertical ? rect.left : rect.top,
+      end = vertical ? rect.right : rect.bottom,
+      limit = vertical ? innerWidth : innerHeight,
+      correction = Math.max(0, viewportMargin - start) - Math.max(0, end + viewportMargin - limit);
+    if (correction) {
+      this.style.setProperty('--menu-shift', vertical ? `${correction}px 0` : `0 ${correction}px`);
     }
-
-    this.style.setProperty('--_menu-max-block-size', `${Math.max(minMenuSize, maxBlockSize)}px`);
-    this.style.setProperty('--_menu-max-inline-size', `${Math.max(minMenuSize, maxInlineSize)}px`);
   };
 
   #updatePublicMaxSize(): void {
@@ -569,41 +387,23 @@ export class Menu extends LitElement {
   #unlinkAnchor(): void {
     this.style.removeProperty('--_menu-max-block-size');
     this.style.removeProperty('--_menu-max-inline-size');
+    this.style.removeProperty('--menu-shift');
 
     if (!this.#activeAnchor) {
       return;
     }
 
-    const declaration = anchorDeclarations.get(this.#activeAnchor);
-    if (declaration && this.#generatedAnchorName) {
+    this.#positionUpdate++;
+    this.removeAttribute('data-position-fallback');
+    this.style.removeProperty('--menu-x');
+    this.style.removeProperty('--menu-y');
+    const menus = menusByAnchor.get(this.#activeAnchor);
+    menus?.delete(this);
+    if (menus?.size) {
       this.#updateAnchorState(false);
-      declaration.menus.delete(this.#generatedAnchorName);
-      const names = this.#activeAnchor.style.anchorName.split(',').map(name => name.trim());
-      if (names.includes(this.#generatedAnchorName)) {
-        const remaining = names.filter(name => name !== this.#generatedAnchorName);
-        if (!declaration.menus.size && remaining.join(', ') === declaration.names.join(', ')) {
-          if (declaration.value) {
-            this.#activeAnchor.style.setProperty(
-              'anchor-name',
-              declaration.value,
-              declaration.priority
-            );
-          } else {
-            this.#activeAnchor.style.removeProperty('anchor-name');
-          }
-        } else {
-          this.#activeAnchor.style.setProperty(
-            'anchor-name',
-            remaining.join(', '),
-            this.#activeAnchor.style.getPropertyPriority('anchor-name')
-          );
-        }
-      }
-      if (!declaration.menus.size) {
-        anchorDeclarations.delete(this.#activeAnchor);
-        this.#activeAnchor.removeAttribute('aria-expanded');
-        this.#activeAnchor.removeAttribute('popover-opened');
-      }
+    } else {
+      this.#activeAnchor.removeAttribute('aria-expanded');
+      this.#activeAnchor.removeAttribute('popover-opened');
     }
 
     this.#activeAnchor.removeEventListener('keydown', this.#onAnchorKeydown);
@@ -620,7 +420,6 @@ export class Menu extends LitElement {
       this.#addedDetailsId = undefined;
     }
 
-    this.style.positionAnchor = '';
     this.#activeAnchor = undefined;
   }
 
@@ -769,6 +568,7 @@ export class Menu extends LitElement {
     this.#propagateEmphasis();
 
     this.#rovingTabindexController.clearElementCache();
+    this.#updatePosition();
   }
 
   /** Check if a menu is a direct submenu of any menu item in this menu. */

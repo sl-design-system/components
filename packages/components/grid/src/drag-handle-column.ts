@@ -4,7 +4,7 @@ import { Icon } from '@sl-design-system/icon';
 import { getValueByPath } from '@sl-design-system/shared';
 import { type PropertyValues, type TemplateResult, html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
-import { GridColumn } from './column.js';
+import { GridColumn, type GridColumnType } from './column.js';
 
 declare global {
   interface HTMLElementTagNameMap {
@@ -19,11 +19,16 @@ declare global {
  * a path to a value in the data item. If the value at that path is truthy, the row will be
  * draggable. If the value is falsy, the row will not be draggable.
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export class GridDragHandleColumn<T = any> extends GridColumn<T> {
   /** @internal */
   override get baseScopedElements(): Record<string, typeof HTMLElement> {
     return { 'sl-icon': Icon };
+  }
+
+  /** @internal This column renders a drag handle, so `type` does not apply. */
+  override get computedType(): GridColumnType | undefined {
+    return undefined;
   }
 
   override connectedCallback(): void {
@@ -70,10 +75,15 @@ export class GridDragHandleColumn<T = any> extends GridColumn<T> {
       draggable = !!getValueByPath(item.data, this.path);
     }
 
+    const classes = this.getClasses(item.data);
+
     // FIXME: Once `pointerdown` works properly in WebKit, use that instead
     // of `mousedown` and `touchstart`. See https://bugs.webkit.org/show_bug.cgi?id=267852
     return html`
       <td
+        aria-colindex=${String(this.columnIndex)}
+        class=${ifDefined(classes.join(' ') || undefined)}
+        data-grid-column=${this.headerCellId}
         @mousedown=${(event: Event & { target: HTMLElement }) =>
           this.#onStartDrag(event, item.data)}
         @touchstart=${(event: Event & { target: HTMLElement }) =>
@@ -86,7 +96,7 @@ export class GridDragHandleColumn<T = any> extends GridColumn<T> {
         )}
         headers=${this.headerIds}
         part="data drag-handle ${draggable ? '' : 'fixed'}"
-        role="cell">
+        role=${this.grid?.arrowNavigation ? 'gridcell' : 'cell'}>
         ${draggable ? html`<sl-icon name="grip-lines"></sl-icon>` : nothing}
       </td>
     `;

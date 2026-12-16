@@ -29,7 +29,7 @@ export class CePassthrough<T extends HTMLElement> implements OnInit, OnChanges {
         element = this.elRef.nativeElement;
 
       const reEmitEvent = (emitterName: string) => (e: Event) => {
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-call, @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access
+        // oxlint-disable-next-line typescript/no-unsafe-call, typescript/no-explicit-any, typescript/no-unsafe-member-access
         (this as any)[emitterName].emit(e);
       };
 

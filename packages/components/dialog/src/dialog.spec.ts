@@ -4,7 +4,7 @@ import '@sl-design-system/button/register.js';
 import { getForwardedAccessibleName } from '@sl-design-system/shared/helpers/forward-aria.js';
 import { fixture, oneEvent } from '@sl-design-system/vitest-browser-lit';
 import { type LitElement, type TemplateResult, html } from 'lit';
-import { spy, stub } from 'sinon';
+import { type SinonStub, spy, stub } from 'sinon';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { Dialog } from './dialog.js';
@@ -115,6 +115,21 @@ describe('sl-dialog', () => {
       expect(document.documentElement.style.overflow).to.equal('hidden');
     });
 
+    it('should emit a composed sl-dialog-toggle event when shown', async () => {
+      el.close();
+      await oneEvent(el, 'sl-close');
+
+      const onToggle = spy();
+      el.addEventListener('sl-dialog-toggle', onToggle);
+      el.showModal();
+
+      expect(onToggle).to.have.been.calledOnce;
+
+      const event = onToggle.lastCall.firstArg as CustomEvent;
+      expect(event.composed).to.be.true;
+      expect(event.detail).to.deep.equal({ dialog, open: true });
+    });
+
     it('should not call showModal on the dialog if already open', () => {
       spy(dialog, 'showModal');
 
@@ -212,6 +227,164 @@ describe('sl-dialog', () => {
       await new Promise(resolve => setTimeout(resolve));
 
       expect(onCancel).not.to.have.been.called;
+    });
+
+    it('should emit an sl-dialog-toggle event when calling close()', async () => {
+      const onToggle = spy();
+
+      el.addEventListener('sl-dialog-toggle', onToggle);
+      el.close();
+      await oneEvent(el, 'sl-close');
+
+      expect(onToggle).to.have.been.calledOnce;
+      expect((onToggle.lastCall.firstArg as CustomEvent).detail).to.deep.equal({
+        dialog,
+        open: false
+      });
+    });
+
+    it('should ignore a queued close event after the dialog has reopened', async () => {
+      const onToggle = spy();
+
+      el.addEventListener('sl-dialog-toggle', onToggle);
+
+      // Close the native dialog directly; its close event is queued
+      dialog.close();
+      el.showModal();
+      await new Promise(resolve => setTimeout(resolve));
+
+      expect(onToggle).to.have.been.calledOnce;
+      expect((onToggle.lastCall.firstArg as CustomEvent).detail).to.deep.equal({
+        dialog,
+        open: true
+      });
+      expect(dialog).to.have.attribute('open');
+      expect(el.inert).to.be.false;
+    });
+
+    it('should handle the close once when reopened and closed before the close event', async () => {
+      const other: Dialog = await fixture(html`<sl-dialog></sl-dialog>`);
+      const onClose = spy(),
+        onToggle = spy((event: Event) => {
+          if (!(event as CustomEvent<{ open: boolean }>).detail.open) {
+            other.showModal();
+          }
+        });
+
+      el.addEventListener('sl-close', onClose);
+      el.addEventListener('sl-dialog-toggle', onToggle);
+
+      // Both native close events are queued, and fire when the dialog is closed
+      dialog.close();
+      el.showModal();
+      dialog.close();
+
+      await oneEvent(el, 'sl-close');
+      await new Promise(resolve => setTimeout(resolve, 100));
+
+      expect(onToggle.args.map(([event]) => (event as CustomEvent<unknown>).detail)).to.deep.equal([
+        { dialog, open: true },
+        { dialog, open: false }
+      ]);
+      expect(onClose).to.have.been.calledOnce;
+
+      // The state of the dialog opened by the listener should be left alone
+      expect(document.documentElement.style.overflow).to.equal('hidden');
+      expect(document.documentElement).to.have.class('sl-dialog-enter');
+    });
+
+    it('should stay open when an sl-dialog-toggle listener reopens it', async () => {
+      const toggles: boolean[] = [],
+        onToggle = (event: Event): void => {
+          toggles.push((event as CustomEvent<{ open: boolean }>).detail.open);
+        };
+
+      document.addEventListener('sl-dialog-toggle', onToggle);
+
+      el.addEventListener(
+        'sl-dialog-toggle',
+        (event: Event) => {
+          if (!(event as CustomEvent<{ open: boolean }>).detail.open) {
+            el.showModal();
+          }
+        },
+        { once: true }
+      );
+
+      el.close();
+      await oneEvent(el, 'sl-close');
+      document.removeEventListener('sl-dialog-toggle', onToggle);
+
+      // Listeners higher up need to see the events in the order they happened
+      expect(toggles).to.deep.equal([false, true]);
+      expect(dialog).to.have.attribute('open');
+      expect(el.inert).to.be.false;
+      expect(document.documentElement.style.overflow).to.equal('hidden');
+    });
+
+    it('should close again when an sl-dialog-toggle listener reopens and closes it without overlay support', async () => {
+      // Cast to the two-argument overload of `CSS.supports`
+      const supports = stub(CSS, 'supports').callThrough() as SinonStub<[string, string?], boolean>;
+      supports.withArgs('overlay', 'auto').returns(false);
+
+      try {
+        let closingAfterStaleCleanup: boolean | undefined;
+
+        el.addEventListener(
+          'sl-dialog-toggle',
+          () => {
+            el.showModal();
+            el.close();
+          },
+          { once: true }
+        );
+        el.addEventListener(
+          'sl-close',
+          () => (closingAfterStaleCleanup = dialog.open && dialog.classList.contains('closing')),
+          { once: true }
+        );
+
+        el.close();
+        await oneEvent(el, 'sl-close');
+
+        // The cleanup of the first close must not undo the second one, which is still in progress
+        expect(closingAfterStaleCleanup).to.be.true;
+
+        await oneEvent(el, 'sl-close');
+
+        expect(dialog).not.to.have.attribute('open');
+        expect(dialog).not.to.have.class('closing');
+        expect(el.inert).to.be.true;
+        expect(document.documentElement.style.overflow).to.equal('');
+      } finally {
+        supports.restore();
+      }
+    });
+
+    it('should not wait for animations of the reopened dialog before emitting sl-close', async () => {
+      let animation: Animation | undefined;
+
+      el.addEventListener(
+        'sl-dialog-toggle',
+        () => {
+          el.showModal();
+          animation = dialog.animate(
+            { opacity: [1, 0.9] },
+            { duration: 100, iterations: Infinity }
+          );
+        },
+        { once: true }
+      );
+
+      const onClose = spy();
+      el.addEventListener('sl-close', onClose);
+
+      el.close();
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      animation?.cancel();
+
+      expect(animation).to.exist;
+      expect(onClose).to.have.been.calledOnce;
     });
 
     it('should emit an sl-close event when calling close()', async () => {
@@ -658,7 +831,11 @@ describe('sl-dialog', () => {
       });
 
       it('should ignore pending body animation updates during fallback closing', async () => {
-        const supports = stub(CSS, 'supports').callThrough();
+        // Cast to the two-argument overload of `CSS.supports`
+        const supports = stub(CSS, 'supports').callThrough() as SinonStub<
+          [string, string?],
+          boolean
+        >;
         supports.withArgs('overlay', 'auto').returns(false);
 
         try {

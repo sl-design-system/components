@@ -62,7 +62,7 @@ declare global {
   }
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export type ComboboxItem<T = any, U = T> = ListboxItem<T, U> & {
   disabled?: boolean;
   element?: Option | OptionGroupHeader;
@@ -90,7 +90,7 @@ let nextUniqueId = 0;
  * @slot options - Contains the listbox with options
  */
 @localized()
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export class Combobox<T = any, U = T> extends ObserveAttributesMixin(
   FormControlMixin(ScopedElementsMixin(ElementInternalsMixin(LitElement))),
   ['aria-label', 'aria-describedby', 'aria-labelledby']
@@ -507,7 +507,7 @@ export class Combobox<T = any, U = T> extends ObserveAttributesMixin(
     }
   }
 
-  /* eslint-disable slds/text-field-has-label -- aria-label/aria-labelledby are forwarded to the internal input via ObserveAttributesMixin */
+  /* oxlint-disable slds/text-field-has-label -- aria-label/aria-labelledby are forwarded to the internal input via ObserveAttributesMixin */
   override render(): TemplateResult {
     return html`
       <sl-text-field
@@ -585,7 +585,7 @@ export class Combobox<T = any, U = T> extends ObserveAttributesMixin(
         tabindex="-1"></slot>
     `;
   }
-  /* eslint-enable slds/text-field-has-label */
+  /* oxlint-enable slds/text-field-has-label */
 
   /** @internal */
   override focus(options?: FocusOptions): void {
@@ -1632,7 +1632,7 @@ export class Combobox<T = any, U = T> extends ObserveAttributesMixin(
       this.#pendingActiveDescendantFrame = requestAnimationFrame(() => {
         this.#pendingActiveDescendantFrame = undefined;
 
-        // eslint-disable-next-line @typescript-eslint/no-floating-promises
+        // oxlint-disable-next-line typescript/no-floating-promises
         this.updateComplete.then(() => {
           if (this.isConnected && this.input.isConnected && this.currentItem?.id === id) {
             this.input.setAttribute('aria-activedescendant', id);

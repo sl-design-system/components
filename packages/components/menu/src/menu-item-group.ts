@@ -21,6 +21,7 @@ declare global {
  *
  * @slot default - The menu items within a group.
  * @slot header - The header of the group.
+ * @csspart heading - The heading of the group.
  */
 export class MenuItemGroup extends LitElement {
   /** @internal */
@@ -56,7 +57,7 @@ export class MenuItemGroup extends LitElement {
         <slot name="header" @slotchange=${this.#onHeaderSlotchange}
           >${
             this.heading
-              ? html`<div class="heading" aria-hidden="true">${this.heading}</div>`
+              ? html`<div aria-hidden="true" class="heading" part="heading">${this.heading}</div>`
               : nothing
           }</slot
         >

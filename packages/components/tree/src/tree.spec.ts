@@ -330,7 +330,9 @@ describe('sl-tree', () => {
   });
 
   it('should expose all expanded rows in the row count when only some rows are rendered', async () => {
-    const source = new NestedTreeDataSource(
+    type Item = { id: number; children?: Item[] };
+
+    const source = new NestedTreeDataSource<Item>(
       [
         {
           id: 0,
@@ -356,7 +358,9 @@ describe('sl-tree', () => {
 
     await expect
       .poll(() => el.renderRoot.querySelectorAll('sl-tree-node').length)
-      .to.be.within(1, 100);
+      .to.be.greaterThan(0);
+    // `expect.poll` only exposes the `Date` overload of `within`, so check the upper bound here
+    expect(el.renderRoot.querySelectorAll('sl-tree-node')).to.have.length.within(1, 100);
 
     expect(source.items).to.have.length(101);
     expect(el.wrapper).to.have.attribute('aria-rowcount', '101');

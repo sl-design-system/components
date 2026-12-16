@@ -1,7 +1,7 @@
 import '@sl-design-system/switch/register.js';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
-import { type SinonSpy, spy } from 'sinon';
+import { type SinonSpy, spy, stub } from 'sinon';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { type MenuItem } from './menu-item.js';
@@ -56,6 +56,8 @@ describe('sl-menu', () => {
   });
 
   describe('anchor positioning', () => {
+    const waitForLayout = () =>
+      new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     let anchor: HTMLButtonElement;
 
     beforeEach(async () => {
@@ -72,15 +74,60 @@ describe('sl-menu', () => {
 
     afterEach(() => anchor.remove());
 
-    it('should position itself using a generated CSS anchor name', () => {
-      el.showPopover();
-
-      expect(anchor.style.anchorName).to.match(/^--sl-menu-anchor-/);
-      expect(el.style.positionAnchor).to.equal(anchor.style.anchorName);
-      expect(getComputedStyle(el).positionArea.split(' ').sort()).to.deep.equal(
-        ['right', 'span-bottom'].sort()
+    it('should use the anchor as the default popover source when toggling', () => {
+      anchor.style.cssText = 'position: fixed; top: 200px; left: 100px';
+      expect(el.togglePopover(true)).to.equal(true);
+      expect(el.getBoundingClientRect().left).to.be.closeTo(
+        anchor.getBoundingClientRect().right + 6,
+        1
       );
-      expect(getComputedStyle(el).positionTryFallbacks).to.contain('flip-inline flip-block');
+      expect(anchor.style.anchorName).to.equal('');
+      expect(el.togglePopover(false)).to.equal(false);
+    });
+
+    it('should use the anchor attribute when no anchorElement is set', () => {
+      anchor.id = 'menu-trigger';
+      anchor.style.cssText = 'position: fixed; top: 200px; left: 100px';
+      el.anchorElement = undefined;
+      el.setAttribute('anchor', anchor.id);
+      el.showPopover();
+      expect(el.getBoundingClientRect().left).to.be.closeTo(
+        anchor.getBoundingClientRect().right + 6,
+        1
+      );
+      expect(anchor).to.have.attribute('aria-expanded', 'true');
+    });
+
+    it('should respect an explicit source for one opening', () => {
+      const other = document.createElement('button');
+      other.style.cssText = 'position: fixed; top: 200px; left: 300px';
+      document.body.append(other);
+      try {
+        el.showPopover({ source: other });
+        expect(el.getBoundingClientRect().left).to.be.closeTo(
+          other.getBoundingClientRect().right + 6,
+          1
+        );
+        expect(other).to.have.attribute('aria-expanded', 'true');
+        el.hidePopover();
+        el.togglePopover();
+        expect(anchor).to.have.attribute('aria-expanded', 'true');
+        expect(other).not.to.have.attribute('aria-expanded');
+      } finally {
+        other.remove();
+      }
+    });
+
+    it('should flip before scrolling when the menu fits on the other side', async () => {
+      anchor.style.cssText = 'position: fixed; bottom: 100px; left: 100px';
+      el.position = 'bottom-start';
+      el.style.blockSize = '250px';
+      await el.updateComplete;
+      el.showPopover();
+      await waitForLayout();
+      const rect = el.getBoundingClientRect();
+      expect(rect.height).to.be.closeTo(250, 1);
+      expect(rect.bottom).to.be.closeTo(anchor.getBoundingClientRect().top - 6, 1);
     });
 
     it('should preserve an existing CSS anchor name', () => {
@@ -94,11 +141,9 @@ describe('sl-menu', () => {
       try {
         el.showPopover();
 
-        expect(anchor.style.anchorName).to.equal(
-          `--existing-anchor, --secondary-anchor, ${el.style.positionAnchor}`
+        expect(getComputedStyle(anchor).anchorName).to.equal(
+          '--existing-anchor, --secondary-anchor'
         );
-        expect(el.style.positionAnchor).to.match(/^--sl-menu-anchor-/);
-        expect(getComputedStyle(anchor).anchorName).to.contain(el.style.positionAnchor);
         el.remove();
         expect(anchor.style.anchorName).to.equal('');
       } finally {
@@ -114,7 +159,7 @@ describe('sl-menu', () => {
       el.position = 'right-start';
       try {
         el.showPopover();
-        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        await waitForLayout();
         expect(el.getBoundingClientRect().left).to.be.closeTo(
           anchor.getBoundingClientRect().right + 6,
           1
@@ -136,15 +181,13 @@ describe('sl-menu', () => {
         try {
           el.showPopover();
           second.showPopover();
-          const firstName = el.style.positionAnchor,
-            secondName = second.style.positionAnchor,
-            removed = firstToRemove === 'first' ? el : second,
+          const removed = firstToRemove === 'first' ? el : second,
             remaining = firstToRemove === 'first' ? second : el;
-          expect(firstName).not.to.equal(secondName);
-          expect(anchor.style.anchorName).to.equal(`${firstName}, ${secondName}`);
           removed.remove();
-          expect(anchor.style.anchorName).to.equal(remaining.style.positionAnchor);
-          expect(anchor.style.getPropertyPriority('anchor-name')).to.equal('important');
+          expect(remaining.getBoundingClientRect().left).to.be.closeTo(
+            anchor.getBoundingClientRect().right + 6,
+            1
+          );
           remaining.remove();
           expect(anchor.style.anchorName).to.equal('none');
           expect(anchor.style.getPropertyPriority('anchor-name')).to.equal('important');
@@ -265,7 +308,7 @@ describe('sl-menu', () => {
       anchor.style.setProperty('anchor-name', 'none', 'important');
       el.showPopover();
 
-      expect(anchor.style.anchorName).to.match(/^--sl-menu-anchor-/);
+      expect(anchor.style.anchorName).to.equal('none');
 
       el.remove();
 
@@ -273,10 +316,27 @@ describe('sl-menu', () => {
       expect(anchor.style.getPropertyPriority('anchor-name')).to.equal('important');
     });
 
-    it('should support an SVG element as the anchor', () => {
+    it('should fall back when CSS anchor positioning is unavailable', async () => {
+      anchor.style.cssText = 'position: fixed; top: 200px; right: 10px';
+      const supports = stub(CSS, 'supports').returns(false);
+      try {
+        el.showPopover();
+        await expect
+          .poll(() => el.getBoundingClientRect().right)
+          .to.be.closeTo(anchor.getBoundingClientRect().left - 6, 1);
+        expect(el.getPositionSide()).to.equal('left');
+      } finally {
+        supports.restore();
+      }
+    });
+
+    it('should support an SVG element as the anchor', async () => {
       const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'),
         rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
 
+      svg.style.cssText = 'position: fixed; top: 100px; left: 100px';
+      rect.setAttribute('width', '40');
+      rect.setAttribute('height', '20');
       svg.append(rect);
       document.body.append(svg);
 
@@ -284,14 +344,16 @@ describe('sl-menu', () => {
         el.anchorElement = rect;
         el.showPopover();
 
-        expect(rect.style.anchorName).to.match(/^--sl-menu-anchor-/);
-        expect(el.style.positionAnchor).to.equal(rect.style.anchorName);
+        await expect
+          .poll(() => el.getBoundingClientRect().left)
+          .to.be.closeTo(rect.getBoundingClientRect().right + 6, 1);
+        expect(el.getBoundingClientRect().top).to.be.closeTo(rect.getBoundingClientRect().top, 1);
       } finally {
         svg.remove();
       }
     });
 
-    it('should use JavaScript positioning for an anchor in a different shadow root', async () => {
+    it('should position itself relative to an anchor in a different shadow root', async () => {
       const host = document.createElement('div'),
         shadowRoot = host.attachShadow({ mode: 'open' }),
         shadowAnchor = document.createElement('button');
@@ -304,23 +366,21 @@ describe('sl-menu', () => {
         el.anchorElement = shadowAnchor;
         el.showPopover();
 
-        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        await waitForLayout();
 
         const anchorRect = shadowAnchor.getBoundingClientRect(),
           menuRect = el.getBoundingClientRect();
 
-        expect(el).to.have.attribute('data-js-positioning');
-        expect(menuRect.left).to.be.at.least(anchorRect.right);
+        expect(menuRect.left).to.be.closeTo(anchorRect.right + 6, 1);
         expect(el.getPositionSide()).to.equal('right');
 
         el.hidePopover();
-        expect(el).not.to.have.attribute('data-js-positioning');
       } finally {
         host.remove();
       }
     });
 
-    it('should use JavaScript positioning for an anchor inside a transformed ancestor', async () => {
+    it('should position itself relative to an anchor inside a transformed ancestor', async () => {
       const container = document.createElement('div');
 
       container.style.transform = 'translateX(100px)';
@@ -330,13 +390,12 @@ describe('sl-menu', () => {
 
       try {
         el.showPopover();
-        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        await waitForLayout();
 
         const anchorRect = anchor.getBoundingClientRect(),
           menuRect = el.getBoundingClientRect();
 
-        expect(el).to.have.attribute('data-js-positioning');
-        expect(menuRect.left).to.be.at.least(anchorRect.right);
+        expect(menuRect.left).to.be.closeTo(anchorRect.right + 6, 1);
         expect(el.getPositionSide()).to.equal('right');
       } finally {
         container.remove();
@@ -411,15 +470,14 @@ describe('sl-menu', () => {
         el.position = position;
         await el.updateComplete;
         el.showPopover();
-        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        await waitForLayout();
 
-        expect(el).to.have.attribute('data-js-positioning');
         expect(edge(el.getBoundingClientRect())).to.be.closeTo(8, 1);
       });
     }
 
     for (const crossRoot of [false, true]) {
-      it(`should clean up a canceled opening with ${crossRoot ? 'JavaScript' : 'CSS'} positioning`, async () => {
+      it(`should clean up a canceled opening with an anchor in ${crossRoot ? 'another' : 'the same'} root`, async () => {
         const host = document.createElement('div'),
           trigger = document.createElement('sl-button');
         (crossRoot ? host.attachShadow({ mode: 'open' }) : host).append(trigger);
@@ -431,12 +489,11 @@ describe('sl-menu', () => {
 
         try {
           el.showPopover();
-          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          await waitForLayout();
 
           expect(el).not.to.match(':popover-open');
           expect(trigger).to.have.attribute('aria-expanded', 'false');
           expect(trigger).not.to.have.attribute('popover-opened');
-          expect(el).not.to.have.attribute('data-js-positioning');
           expect(el).to.have.attribute('actual-placement', 'left-end');
           expect(el.style.getPropertyValue('max-block-size')).to.equal('200px');
           expect(el.style.getPropertyPriority('max-block-size')).to.equal('important');
@@ -446,11 +503,10 @@ describe('sl-menu', () => {
           expect(el.style.getPropertyValue('--_menu-max-inline-size')).to.equal('');
 
           el.showPopover();
-          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          await waitForLayout();
           expect(el).to.match(':popover-open');
           expect(trigger).to.have.attribute('aria-expanded', 'true');
           expect(trigger).to.have.attribute('popover-opened');
-          expect(el.hasAttribute('data-js-positioning')).to.equal(crossRoot);
         } finally {
           el.remove();
           host.remove();
@@ -461,14 +517,14 @@ describe('sl-menu', () => {
     it('should clear previous viewport limits when reopened without an anchor', async () => {
       anchor.style.cssText = 'position: fixed; top: 50%; left: 50%';
       el.showPopover();
-      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      await waitForLayout();
       expect(el.style.getPropertyValue('--_menu-max-block-size')).not.to.equal('');
       expect(el.style.getPropertyValue('--_menu-max-inline-size')).not.to.equal('');
 
       el.hidePopover();
       el.anchorElement = undefined;
       el.showPopover();
-      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      await waitForLayout();
 
       expect(el.style.getPropertyValue('--_menu-max-block-size')).to.equal('');
       expect(el.style.getPropertyValue('--_menu-max-inline-size')).to.equal('');
@@ -476,41 +532,7 @@ describe('sl-menu', () => {
       expect(anchor).not.to.have.attribute('aria-expanded');
     });
 
-    it('should disable CSS positioning for every JavaScript fallback placement', async () => {
-      const host = document.createElement('div'),
-        shadowRoot = host.attachShadow({ mode: 'open' }),
-        shadowAnchor = document.createElement('button');
-
-      shadowRoot.append(shadowAnchor);
-      document.body.append(host);
-      el.anchorElement = shadowAnchor;
-
-      try {
-        for (const direction of ['ltr', 'rtl']) {
-          el.dir = direction;
-          for (const position of ['top-start', 'right-start', 'bottom-end', 'left-end'] as const) {
-            el.position = position;
-            await el.updateComplete;
-            el.showPopover();
-            await Promise.resolve();
-
-            const style = getComputedStyle(el);
-            expect(style.positionArea).to.equal('none');
-            expect(style.positionTryFallbacks).to.equal('none');
-            expect(style.margin).to.equal('0px');
-
-            await new Promise(resolve =>
-              requestAnimationFrame(() => requestAnimationFrame(resolve))
-            );
-            el.hidePopover();
-          }
-        }
-      } finally {
-        host.remove();
-      }
-    });
-
-    it('should restore styles and placement after JavaScript positioning', async () => {
+    it('should preserve inline styles and placement across roots', async () => {
       const host = document.createElement('div'),
         shadowRoot = host.attachShadow({ mode: 'open' }),
         shadowAnchor = document.createElement('button');
@@ -523,7 +545,7 @@ describe('sl-menu', () => {
 
       try {
         el.showPopover();
-        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        await waitForLayout();
         el.hidePopover();
 
         expect(el.style.getPropertyValue('max-block-size')).to.equal('300px');
@@ -584,7 +606,7 @@ describe('sl-menu', () => {
       el.anchorElement = anchor;
       el.showPopover();
 
-      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      await waitForLayout();
 
       const rect = el.getBoundingClientRect();
 
@@ -606,18 +628,16 @@ describe('sl-menu', () => {
       try {
         await el.updateComplete;
         el.showPopover();
-        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        await waitForLayout();
         // Let the initial ResizeObserver delivery settle before moving the anchor.
         for (let frame = 0; frame < 4; frame++) {
           await new Promise(resolve => requestAnimationFrame(resolve));
         }
         const previousRect = anchor.getBoundingClientRect(),
-          previousLimit = el.style.getPropertyValue('--_menu-max-block-size');
+          previousLimit = el.getBoundingClientRect().height;
 
         spacer.style.height = '300px';
-        await expect
-          .poll(() => el.style.getPropertyValue('--_menu-max-block-size'))
-          .not.to.equal(previousLimit);
+        await expect.poll(() => el.getBoundingClientRect().height).not.to.equal(previousLimit);
 
         const anchorRect = anchor.getBoundingClientRect(),
           menuRect = el.getBoundingClientRect(),
@@ -625,11 +645,7 @@ describe('sl-menu', () => {
         expect(anchorRect.top).to.be.closeTo(previousRect.top + 300, 1);
         expect(anchorRect.width).to.equal(previousRect.width);
         expect(anchorRect.height).to.equal(previousRect.height);
-        expect(el).not.to.have.attribute('data-js-positioning');
-        expect(parseFloat(el.style.getPropertyValue('--_menu-max-block-size'))).to.be.closeTo(
-          expectedLimit,
-          1
-        );
+        expect(menuRect.height).to.be.closeTo(expectedLimit, 1);
         expect(menuRect.top).to.be.at.least(0);
         expect(menuRect.bottom).to.be.at.most(window.innerHeight);
       } finally {
@@ -675,15 +691,14 @@ describe('sl-menu', () => {
         try {
           await el.updateComplete;
           el.showPopover();
-          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-          expect(el).not.to.have.attribute('data-js-positioning');
+          await waitForLayout();
 
-          const previousLimit = el.style.getPropertyValue('--_menu-max-block-size'),
+          const previousLimit = el.getBoundingClientRect().height,
             previousTop = anchor.getBoundingClientRect().top,
             scroller = scrollTarget === 'outer' ? outerScroller : innerScroller;
 
           scroller.scrollTop = 60;
-          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          await waitForLayout();
 
           const anchorRect = anchor.getBoundingClientRect(),
             menuRect = el.getBoundingClientRect(),
@@ -691,11 +706,8 @@ describe('sl-menu', () => {
               Math.max(anchorRect.top, window.innerHeight - anchorRect.bottom) - 6 - 8;
 
           expect(anchorRect.top).to.be.closeTo(previousTop - 60, 1);
-          expect(el.style.getPropertyValue('--_menu-max-block-size')).not.to.equal(previousLimit);
-          expect(parseFloat(el.style.getPropertyValue('--_menu-max-block-size'))).to.be.closeTo(
-            expectedLimit,
-            1
-          );
+          expect(el.getBoundingClientRect().height).not.to.equal(previousLimit);
+          expect(menuRect.height).to.be.closeTo(expectedLimit, 1);
           expect(menuRect.top).to.be.at.least(0);
           expect(menuRect.bottom).to.be.at.most(window.innerHeight);
         } finally {
@@ -712,7 +724,7 @@ describe('sl-menu', () => {
       el.anchorElement = anchor;
       el.showPopover();
 
-      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      await waitForLayout();
 
       const anchorRect = anchor.getBoundingClientRect(),
         menuRect = el.getBoundingClientRect();
@@ -731,7 +743,7 @@ describe('sl-menu', () => {
       await el.updateComplete;
       el.showPopover();
 
-      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      await waitForLayout();
 
       const anchorRect = anchor.getBoundingClientRect(),
         menuRect = el.getBoundingClientRect();
@@ -753,7 +765,7 @@ describe('sl-menu', () => {
       el.anchorElement = anchor;
       el.showPopover();
 
-      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      await waitForLayout();
 
       const rect = el.getBoundingClientRect();
 
@@ -773,7 +785,7 @@ describe('sl-menu', () => {
         el.anchorElement = anchor;
         el.showPopover();
 
-        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        await waitForLayout();
 
         const anchorRect = anchor.getBoundingClientRect(),
           menuRect = el.getBoundingClientRect();
@@ -794,7 +806,7 @@ describe('sl-menu', () => {
           el.position = position;
           await el.updateComplete;
           el.showPopover();
-          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          await waitForLayout();
 
           const anchorRect = anchor.getBoundingClientRect(),
             menuRect = el.getBoundingClientRect(),
@@ -809,14 +821,14 @@ describe('sl-menu', () => {
       }
     });
 
-    for (const positioning of ['native', 'javascript']) {
+    for (const positioning of ['same root', 'shadow root']) {
       describe(`${positioning} sizing customization`, () => {
         let host: HTMLDivElement;
 
         beforeEach(async () => {
           host = document.createElement('div');
           document.body.append(host);
-          if (positioning === 'javascript') {
+          if (positioning === 'shadow root') {
             host.attachShadow({ mode: 'open' }).append(anchor);
           }
           anchor.style.cssText = 'position: fixed; inset: 50% auto auto 50%';
@@ -834,9 +846,8 @@ describe('sl-menu', () => {
             --sl-popover-max-inline-size: 160px;
           `;
           el.showPopover();
-          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          await waitForLayout();
 
-          expect(el.hasAttribute('data-js-positioning')).to.equal(positioning === 'javascript');
           const rect = el.getBoundingClientRect();
           expect(rect.height).to.be.closeTo(120, 1);
           expect(rect.width).to.be.closeTo(160, 1);
@@ -850,7 +861,7 @@ describe('sl-menu', () => {
             --sl-popover-max-inline-size: 2000px;
           `;
           el.showPopover();
-          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          await waitForLayout();
 
           const rect = el.getBoundingClientRect();
           expect(rect.top).to.be.at.least(0);
@@ -867,7 +878,7 @@ describe('sl-menu', () => {
             --sl-popover-max-inline-size: none;
           `;
           el.showPopover();
-          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          await waitForLayout();
 
           const rect = el.getBoundingClientRect();
           expect(getComputedStyle(el).maxBlockSize).not.to.equal('none');
@@ -881,7 +892,7 @@ describe('sl-menu', () => {
         it('should honor the configured minimum block size for short content', async () => {
           el.style.setProperty('--sl-popover-min-block-size', '180px');
           el.showPopover();
-          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          await waitForLayout();
 
           expect(el.getBoundingClientRect().height).to.be.closeTo(180, 1);
         });

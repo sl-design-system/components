@@ -32,6 +32,7 @@ scripts/studio-export
 *.tsbuildinfo
 .angular
 documentation.json
+packages/angular/stories/generated/
 
 # Test files
 coverage
@@ -52,9 +53,4 @@ __snapshots__
 packages/themes/**/*.css
 !packages/themes/**/fonts.css
 !packages/themes/core/*.css
-packages/themes/**/*.d.ts
-packages/themes/**/*.d.ts.map
-packages/themes/**/*.js
-packages/themes/**/*.js.map
 packages/themes/**/*.scss
-!packages/themes/eslint.config.js

@@ -66,7 +66,7 @@ describe('sl-segmented-control', () => {
       const root = await fixture<HTMLElement>(template);
 
       el = root.matches('sl-segmented-control')
-        ? (root as unknown as SegmentedControl)
+        ? root
         : (root.querySelector('sl-segmented-control') as unknown as SegmentedControl);
       await settle();
 

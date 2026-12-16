@@ -102,7 +102,7 @@ export const Basic: Story = {
   `
 };
 
-const styleNames = ['Display', 'Heading', 'Title', 'Text', 'Label', 'Caption'];
+const styleNames = ['Display', 'Heading', 'Title', 'Text', 'Label', 'Label Bold', 'Caption'];
 
 const parseCells = (el: Element | undefined) => {
   if (!el) return;
@@ -164,18 +164,18 @@ const renderTypographyContent = (variant: string) => html`
     <span>Typography</span>
     <div><h1 class="display lg">Display LG</h1></div>
     <div><h1 class="display md">Display MD</h1></div>
-    <div class=${variant !== 'advanced' && variant !== 'superuser' ? 'fallback' : ''}>
+    <div class=${variant !== 'advanced' && variant !== 'poweruser' ? 'fallback' : ''}>
       <h1 class="display sm">Display SM</h1>
     </div>
 
     <div><h2 class="heading lg">Heading LG</h2></div>
     <div><h2 class="heading md">Heading MD</h2></div>
-    <div class=${variant !== 'advanced' && variant !== 'superuser' ? 'fallback' : ''}>
+    <div class=${variant !== 'advanced' && variant !== 'poweruser' ? 'fallback' : ''}>
       <h2 class="heading sm">Heading SM</h2>
     </div>
 
     <div><h2 class="title lg">Title LG</h2></div>
-    <div class=${variant !== 'advanced' && variant !== 'superuser' ? 'fallback' : ''}>
+    <div class=${variant !== 'advanced' && variant !== 'poweruser' ? 'fallback' : ''}>
       <h2 class="title md">Title MD</h2>
     </div>
     <div class="fallback">
@@ -189,6 +189,12 @@ const renderTypographyContent = (variant: string) => html`
     <div><p class="label lg">Label LG</p></div>
     <div><p class="label md">Label MD</p></div>
     <div class=${variant === 'early' ? 'fallback' : ''}><p class="label sm">Label SM</p></div>
+
+    <div><p class="label-bold lg">Label Bold LG</p></div>
+    <div><p class="label-bold md">Label Bold MD</p></div>
+    <div class=${variant === 'early' ? 'fallback' : ''}>
+      <p class="label-bold sm">Label Bold SM</p>
+    </div>
 
     <div><p class="caption lg">Caption LG</p></div>
     <div class=${variant === 'early' ? 'fallback' : ''}>

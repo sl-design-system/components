@@ -197,7 +197,45 @@ describe('native notifications', () => {
 
     store.add({ label: 'Report ready', action: { label: 'View', href: '#report' } });
 
-    expect(scheduled(plugin).extra).to.deep.equal({ 'sl-notification': { href: '#report' } });
+    expect(scheduled(plugin).extra).to.deep.equal({
+      'sl-notification': { href: new URL('#report', document.baseURI).href }
+    });
+  });
+
+  it('should follow a relative link after the app restarted at another URL', async () => {
+    const original = location.href;
+    let plugin = fakeCapacitor();
+    isNativeAvailable();
+    await settle();
+
+    history.replaceState(null, '', '/assignments/42');
+
+    try {
+      store.add({ label: 'Report ready', action: { label: 'View', href: '#report' } });
+    } finally {
+      history.replaceState(null, '', original);
+    }
+
+    const { extra } = scheduled(plugin);
+
+    // The app restarts at another URL
+    resetNative();
+    plugin = fakeCapacitor();
+    isNativeAvailable();
+    await settle();
+
+    const click = stub(HTMLAnchorElement.prototype, 'click');
+
+    try {
+      const [, onActionPerformed] = plugin.addListener.firstCall.args;
+      onActionPerformed({ notification: { extra, id: 42 } });
+
+      expect((click.firstCall.thisValue as HTMLAnchorElement).href).to.equal(
+        `${location.origin}/assignments/42#report`
+      );
+    } finally {
+      click.restore();
+    }
   });
 
   it('should show the notification in the app while asking for permission', async () => {
@@ -216,6 +254,29 @@ describe('native notifications', () => {
 
     expect(plugin.schedule).to.have.been.calledOnce;
     expect(second.active).to.be.false;
+  });
+
+  it('should keep the granted permission when the first check answers late', async () => {
+    const plugin = fakeCapacitor({ permission: 'prompt' });
+
+    let answerCheck!: () => void;
+    plugin.checkPermissions.returns(
+      new Promise(resolve => (answerCheck = () => resolve({ display: 'prompt' })))
+    );
+
+    isNativeAvailable();
+
+    // The check is still pending, so the first notification asks for permission
+    store.add({ label: 'First' });
+    await settle();
+
+    answerCheck();
+    await settle();
+
+    store.add({ label: 'Second' });
+
+    expect(plugin.requestPermissions).to.have.been.calledOnce;
+    expect(plugin.schedule).to.have.been.calledOnce;
   });
 
   it('should show notifications in the app when permission is denied', async () => {

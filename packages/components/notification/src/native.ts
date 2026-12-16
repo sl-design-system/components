@@ -55,6 +55,9 @@ let permission: PermissionState | undefined;
 /** Whether the permission has been asked for in this session. */
 let requested = false;
 
+/** Counts permission checks and requests; only the result of the latest one is kept. */
+let permissionUpdates = 0;
+
 /** Native ids are 32-bit integers; start somewhere random so ids differ between app launches. */
 let nextId = Math.floor(Math.random() * 1_000_000_000);
 
@@ -111,10 +114,22 @@ const activate = (id: number, extra?: NativeExtra): void => {
   }
 };
 
-/** Checks the permission again; the user may have changed it in the system settings. */
-const refreshPermission = (): void => {
-  void plugin?.checkPermissions().then(({ display }) => (permission = display));
+/**
+ * Updates the permission with the result of a check or request. A result that arrives after a newer
+ * check or request has started is stale and ignored, so a slow check can't undo a grant.
+ */
+const updatePermission = (result: Promise<PermissionStatus> | undefined): void => {
+  const update = ++permissionUpdates;
+
+  void result?.then(({ display }) => {
+    if (update === permissionUpdates) {
+      permission = display;
+    }
+  });
 };
+
+/** Checks the permission again; the user may have changed it in the system settings. */
+const refreshPermission = (): void => updatePermission(plugin?.checkPermissions());
 
 /** Forgets notifications that are no longer in the history of their store. */
 const prune = (): void => {
@@ -184,7 +199,7 @@ export const showNative = (notification: Notification): boolean => {
   } else if (permission !== 'granted') {
     if (!requested && permission !== 'denied') {
       requested = true;
-      void localNotifications.requestPermissions().then(({ display }) => (permission = display));
+      updatePermission(localNotifications.requestPermissions());
     }
 
     return false;
@@ -192,7 +207,9 @@ export const showNative = (notification: Notification): boolean => {
 
   prune();
 
-  const href = notification.action?.href,
+  // Store the link as an absolute URL, so a tap still leads there after the app restarted elsewhere
+  const href =
+      notification.action?.href && new URL(notification.action.href, document.baseURI).href,
     id = nextId++ % 2_147_483_647;
 
   shown.set(id, notification);

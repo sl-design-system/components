@@ -3,7 +3,7 @@ export * from './config.js';
 export * from './controllers/anchor.js';
 export * from './controllers/events.js';
 export * from './controllers/focus-group.js';
-export * from './controllers/media.js';
+export * from './controllers/media-query.js';
 export * from './controllers/new-focus-group.js';
 export * from './controllers/roving-tabindex.js';
 export * from './controllers/shortcut.js';

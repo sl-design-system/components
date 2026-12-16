@@ -50,45 +50,43 @@ dialog {
   }
 }
 
-@media (width <= 600px) {
-  dialog {
-    border: 0;
-    border-radius: var(--sl-size-borderRadius-default) var(--sl-size-borderRadius-default) 0 0;
-    max-inline-size: 100dvw; /* Override Safari's default max-width on <dialog> */
+:host(:state(mobile)) dialog {
+  border: 0;
+  border-radius: var(--sl-size-borderRadius-default) var(--sl-size-borderRadius-default) 0 0;
+  max-inline-size: 100dvw; /* Override Safari's default max-width on <dialog> */
 
-    /* Exit animation */
-    &:not(:modal),
-    &.closing {
+  /* Exit animation */
+  &:not(:modal),
+  &.closing {
+    translate: 0 100%;
+  }
+
+  &.closing::backdrop {
+    opacity: 0;
+
+    @starting-style {
+      opacity: 1;
+    }
+  }
+
+  /* Enter animation */
+  &[open] {
+    @starting-style {
       translate: 0 100%;
-    }
-
-    &.closing::backdrop {
-      opacity: 0;
-
-      @starting-style {
-        opacity: 1;
-      }
-    }
-
-    /* Enter animation */
-    &[open] {
-      @starting-style {
-        translate: 0 100%;
-      }
     }
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    dialog,
-    dialog::backdrop {
+    &,
+    &::backdrop {
       transition: 0.2s ease-in-out;
       transition-behavior: allow-discrete;
       transition-property: opacity, overlay, translate;
     }
 
     @supports (overlay: auto) {
-      dialog,
-      dialog::backdrop {
+      &,
+      &::backdrop {
         transition-property: display, opacity, overlay, translate;
       }
     }
@@ -97,50 +95,48 @@ dialog {
      * Use a slower fade-in for the backdrop, but not when closing so the
      * backdrop fade-out finishes at the same time as the dialog transition.
      */
-    dialog[open]:not(.closing)::backdrop {
+    &[open]:not(.closing)::backdrop {
       transition-duration: 0.5s;
     }
   }
 }
 
-@media (width > 600px) {
-  dialog {
-    inset-block: calc(var(--_visual-viewport-block-start, 0px) + var(--sl-size-200))
-      calc(var(--_visual-viewport-block-end, 0px) + var(--sl-size-200));
-    margin: auto;
-    max-inline-size: calc(100dvw - var(--sl-size-600));
-    min-inline-size: auto;
+:host(:not(:state(mobile))) dialog {
+  inset-block: calc(var(--_visual-viewport-block-start, 0px) + var(--sl-size-200))
+    calc(var(--_visual-viewport-block-end, 0px) + var(--sl-size-200));
+  margin: auto;
+  max-inline-size: calc(100dvw - var(--sl-size-600));
+  min-inline-size: auto;
 
-    &::backdrop {
-      background: var(--sl-color-blanket-plain);
+  &::backdrop {
+    background: var(--sl-color-blanket-plain);
+  }
+
+  /* Exit animation */
+  &:not(:modal),
+  &.closing {
+    opacity: 0;
+    scale: 0.7;
+  }
+
+  &.closing::backdrop {
+    opacity: 0;
+
+    @starting-style {
+      opacity: 1;
     }
+  }
 
-    /* Exit animation */
-    &:not(:modal),
-    &.closing {
-      opacity: 0;
-      scale: 0.7;
-    }
-
-    &.closing::backdrop {
-      opacity: 0;
-
-      @starting-style {
-        opacity: 1;
-      }
-    }
-
-    /* Enter animation */
-    &[open] {
-      @starting-style {
-        scale: 1.1;
-      }
+  /* Enter animation */
+  &[open] {
+    @starting-style {
+      scale: 1.1;
     }
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    dialog,
-    dialog::backdrop {
+    &,
+    &::backdrop {
       transition: 0.3s ease-in-out;
       transition-behavior: allow-discrete;
       transition-property: display, opacity, overlay, scale;
@@ -150,7 +146,7 @@ dialog {
      * Use a slower fade-in for the backdrop, but not when closing so the
      * backdrop fade-out finishes at the same time as the dialog transition.
      */
-    dialog[open]:not(.closing)::backdrop {
+    &[open]:not(.closing)::backdrop {
       transition-duration: 0.5s;
     }
   }
@@ -164,7 +160,7 @@ dialog {
   padding-block: var(--sl-size-300) var(--sl-size-200);
   padding-inline: var(--sl-size-300);
 
-  @media (width <= 600px) {
+  :host(:state(mobile)) & {
     align-items: center;
     border-block-end: var(--sl-size-borderWidth-subtle) solid var(--sl-color-border-plain);
     min-block-size: var(--sl-size-700);
@@ -183,7 +179,7 @@ dialog {
   flex: 1;
   flex-direction: column;
 
-  @media (width <= 600px) {
+  :host(:state(mobile)) & {
     align-items: center;
     display: grid;
 
@@ -204,66 +200,14 @@ slot[name='title']::slotted(*) {
   padding-inline-end: calc(var(--sl-size-450) / 2);
   text-box: trim-both cap alphabetic;
   text-wrap: balance;
-
-  @media (width <= 600px) {
-    font-size: calc((18 / 14) * 1em);
-    grid-area: 1 / 2;
-    line-height: calc(24 / 18);
-    padding-inline-end: 0;
-  }
 }
 
 slot[name='secondary-actions'] {
-  @media (width <= 600px) {
+  :host(:state(mobile)) & {
     display: flex;
     gap: var(--sl-size-100);
     justify-content: stretch;
     margin-block: var(--sl-size-200) var(--sl-size-100);
-  }
-}
-
-/*
- * The primary actions are either slotted, or fallback content of the slot when they come from
- * `renderPrimaryActions()`; `::slotted()` only matches the former, so both selectors are needed.
- */
-::slotted(sl-button:nth-child(1 of [slot='primary-actions'])),
-slot[name='primary-actions'] > sl-button:nth-child(1 of sl-button) {
-  @media (width <= 600px) {
-    grid-area: 1 / 1;
-    inline-size: fit-content;
-    margin-inline-end: var(--sl-size-050);
-  }
-}
-
-::slotted(sl-button:nth-child(1 of [slot='primary-actions'])[fill='ghost']),
-slot[name='primary-actions'] > sl-button:nth-child(1 of sl-button)[fill='ghost'] {
-  @media (width <= 600px) {
-    /* Align the content of the ghost button with the body; the padding bleeds into the header padding */
-    margin-inline-start: calc(var(--sl-size-200) * -1);
-  }
-}
-
-::slotted(sl-button:nth-child(1 of [slot='primary-actions'])[fill='link']),
-slot[name='primary-actions'] > sl-button:nth-child(1 of sl-button)[fill='link'] {
-  @media (width <= 600px) {
-    /* A link button has no padding, only its transparent border */
-    margin-inline-start: calc(var(--sl-size-borderWidth-action) * -1);
-  }
-}
-
-::slotted(sl-button:nth-child(1 of [slot='primary-actions'])[fill='ghost']:state(icon-only)),
-slot[name='primary-actions'] > sl-button:nth-child(1 of sl-button)[fill='ghost']:state(icon-only) {
-  @media (width <= 600px) {
-    /* An icon-only button is 1lh wider than its icon, so the icon is inset by half of that */
-    margin-inline-start: -0.5lh;
-  }
-}
-
-/* On mobile, the dialog shows a ✕ instead of the cancel button */
-::slotted(sl-button[sl-dialog-cancel]:nth-child(1 of [slot='primary-actions'])),
-slot[name='primary-actions'] > sl-button[sl-dialog-cancel]:nth-child(1 of sl-button) {
-  @media (width <= 600px) {
-    display: none;
   }
 }
 
@@ -275,9 +219,53 @@ sl-button.sl-cancel {
   margin-inline: -0.5lh var(--sl-size-050);
 }
 
-::slotted(sl-button:nth-child(2 of [slot='primary-actions'])),
-slot[name='primary-actions'] > sl-button:nth-child(2 of sl-button) {
-  @media (width <= 600px) {
+/*
+ * The primary actions are either slotted, or fallback content of the slot when they come from
+ * `renderPrimaryActions()`; `::slotted()` only matches the former, so both selectors are needed.
+ */
+:host(:state(mobile)) {
+  slot[name='title'] h1,
+  slot[name='title']::slotted(*) {
+    font-size: calc((18 / 14) * 1em);
+    grid-area: 1 / 2;
+    line-height: calc(24 / 18);
+    padding-inline-end: 0;
+  }
+
+  ::slotted(sl-button:nth-child(1 of [slot='primary-actions'])),
+  slot[name='primary-actions'] > sl-button:nth-child(1 of sl-button) {
+    grid-area: 1 / 1;
+    inline-size: fit-content;
+    margin-inline-end: var(--sl-size-050);
+  }
+
+  ::slotted(sl-button:nth-child(1 of [slot='primary-actions'])[fill='ghost']),
+  slot[name='primary-actions'] > sl-button:nth-child(1 of sl-button)[fill='ghost'] {
+    /* Align the content of the ghost button with the body; the padding bleeds into the header padding */
+    margin-inline-start: calc(var(--sl-size-200) * -1);
+  }
+
+  ::slotted(sl-button:nth-child(1 of [slot='primary-actions'])[fill='link']),
+  slot[name='primary-actions'] > sl-button:nth-child(1 of sl-button)[fill='link'] {
+    /* A link button has no padding, only its transparent border */
+    margin-inline-start: calc(var(--sl-size-borderWidth-action) * -1);
+  }
+
+  ::slotted(sl-button:nth-child(1 of [slot='primary-actions'])[fill='ghost']:state(icon-only)),
+  slot[name='primary-actions']
+    > sl-button:nth-child(1 of sl-button)[fill='ghost']:state(icon-only) {
+    /* An icon-only button is 1lh wider than its icon, so the icon is inset by half of that */
+    margin-inline-start: -0.5lh;
+  }
+
+  /* On mobile, the dialog shows a ✕ instead of the cancel button */
+  ::slotted(sl-button[sl-dialog-cancel]:nth-child(1 of [slot='primary-actions'])),
+  slot[name='primary-actions'] > sl-button[sl-dialog-cancel]:nth-child(1 of sl-button) {
+    display: none;
+  }
+
+  ::slotted(sl-button:nth-child(2 of [slot='primary-actions'])),
+  slot[name='primary-actions'] > sl-button:nth-child(2 of sl-button) {
     grid-area: 1 / 3;
     inline-size: fit-content;
     justify-self: end;
@@ -285,21 +273,19 @@ slot[name='primary-actions'] > sl-button:nth-child(2 of sl-button) {
   }
 }
 
-::slotted(:nth-last-child(1 of [slot='secondary-actions'])) {
-  @media (width <= 600px) {
-    flex: 1;
-  }
+:host(:state(mobile)) ::slotted(:nth-last-child(1 of [slot='secondary-actions'])) {
+  flex: 1;
+}
 
-  @media (width > 600px) {
-    margin-inline-end: auto;
-  }
+:host(:not(:state(mobile))) ::slotted(:nth-last-child(1 of [slot='secondary-actions'])) {
+  margin-inline-end: auto;
 }
 
 sl-button.sl-close {
   inset: var(--sl-size-100) var(--sl-size-100) auto auto;
   position: absolute;
 
-  @media (width <= 600px) {
+  :host(:state(mobile)) & {
     /* Take part in the header layout, so a long title wraps before the close button */
     flex-shrink: 0;
     margin-inline: var(--sl-size-150) -0.5lh;
@@ -311,7 +297,7 @@ sl-button.sl-close {
   overflow: auto;
   padding-inline: var(--sl-size-300);
 
-  @media (width <= 600px) {
+  :host(:state(mobile)) & {
     padding: var(--sl-size-100) var(--sl-size-200);
     scrollbar-width: thin;
   }
@@ -332,7 +318,7 @@ sl-button.sl-close {
   align-items: stretch;
   flex-direction: column;
 
-  @media (width > 600px) {
+  :host(:not(:state(mobile))) & {
     align-items: center;
     flex-direction: row;
   }

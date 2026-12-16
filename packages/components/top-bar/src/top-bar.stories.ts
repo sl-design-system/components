@@ -11,7 +11,8 @@ import './register.js';
 
 Icon.register(faBell, faGrid2, faMagnifyingGlass);
 
-type Story = StoryObj<Pick<TopBar, 'navigationLabel'>>;
+type Props = Pick<TopBar, 'navigationLabel'> & { description: string };
+type Story = StoryObj<Props>;
 
 const styles = html`
   <style>
@@ -216,12 +217,23 @@ export default {
   parameters: {
     layout: 'fullscreen'
   },
+  decorators: [
+    (story, { args: { description } }) => html`
+      ${story()}
+      <p style="margin: var(--sl-space-new-lg)">${description}</p>
+    `
+  ],
   argTypes: {
+    description: { table: { disable: true } },
     navigationLabel: { control: 'text' }
   }
-} satisfies Meta;
+} satisfies Meta<Props>;
 
 export const Basic: Story = {
+  args: {
+    description:
+      'A shell-only example with colored placeholders for all seven named slots. Each block shows its slot name; the explanations above describe its purpose. Resize the viewport to explore the desktop and compact layouts.'
+  },
   render: ({ navigationLabel }) => html`
     ${styles}
     <style>
@@ -332,29 +344,35 @@ export const Basic: Story = {
 };
 
 export const WithComponents: Story = {
+  args: {
+    description:
+      'An example composed with navigation links, a ghost school select, icon buttons and a profile placeholder. Click the controls to see which slot they occupy. The application supplies their behavior; the top bar only manages layout and landmarks.'
+  },
   render: ({ navigationLabel }) => renderExample(navigationLabel)
 };
 
 export const Mobile: Story = {
+  args: {
+    description:
+      'The compact layout on a mobile viewport. The menu trigger is visible, while navigation links and the school switcher are hidden. Logo, search, notifications and profile remain visible. Click a control to show its slot.'
+  },
   globals: { viewport: { value: 'mobile', isRotated: false } },
   render: ({ navigationLabel }) => renderExample(navigationLabel)
 };
 
 export const Tablet: Story = {
+  args: {
+    description:
+      'Tablets use the same compact layout as mobile at viewport widths of 900px and below. Applications can provide navigation through the menu trigger and school switching through their profile menu; the shell does not move hidden content automatically.'
+  },
   globals: { viewport: { value: 'tablet', isRotated: false } },
   render: ({ navigationLabel }) => renderExample(navigationLabel)
 };
 
-export const EmptySlots: Story = {
-  render: () => html`
-    ${styles}
-    <div class="top-bar-example">
-      <sl-top-bar>${logo}${profile}</sl-top-bar>
-      <output aria-live="polite"></output>
-    </div>
-  `
-};
-
 export const LongContent: Story = {
+  args: {
+    description:
+      'Long navigation labels and a long school name demonstrate limited horizontal space. Navigation can scroll horizontally, and the school select constrains its label. At 900px and below, both slots are hidden in favor of the compact layout.'
+  },
   render: ({ navigationLabel }) => renderExample(navigationLabel, true)
 };

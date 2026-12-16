@@ -55,6 +55,8 @@ export type SlDialogToggleEvent = CustomEvent<{ dialog: HTMLDialogElement; open:
  * - `any`: by pressing Escape, and by clicking outside the dialog
  * - `closerequest`: by pressing Escape
  * - `none`: only by an action in the dialog
+ *
+ * @see https://developer.mozilla.org/en-US/docs/Web/API/HTMLDialogElement/closedBy
  */
 export type DialogClosedBy = 'any' | 'closerequest' | 'none';
 
@@ -147,6 +149,7 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
    * browsers that do not support it yet, the dialog does the same itself.
    *
    * @default 'any'
+   * @see https://developer.mozilla.org/en-US/docs/Web/API/HTMLDialogElement/closedBy
    */
   @property({ attribute: 'closedby' }) closedBy?: DialogClosedBy;
 

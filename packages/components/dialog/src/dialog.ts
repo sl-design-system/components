@@ -368,6 +368,7 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
     // Disable scrolling while the dialog is open
     document.documentElement.style.overflow = 'hidden';
 
+    // Only follow the visual viewport while the dialog is open; `#onClose` stops it again
     this.#visualViewport.observe();
 
     // Observe size changes to the dialog and body
@@ -519,6 +520,7 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
     // Re-enable scrolling now that the dialog is actually closed
     document.documentElement.style.overflow = '';
 
+    // A closed dialog usually stays in the DOM, so the controller will not stop on its own
     this.#visualViewport.disconnect();
 
     this.inert = true;

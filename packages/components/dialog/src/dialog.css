@@ -28,6 +28,13 @@ dialog {
   overflow: visible;
   padding: 0;
 
+  /*
+   * Keep iOS from enlarging some of the text in landscape. The dialog is
+   * on top of the page, and the text inside can end up larger than the rest.
+   */
+  -webkit-text-size-adjust: 100%; /* stylelint-disable-line property-no-vendor-prefix */
+  text-size-adjust: 100%;
+
   &[open] {
     display: flex;
 

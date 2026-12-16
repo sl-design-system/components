@@ -559,10 +559,12 @@ export class Dialog extends ScopedElementsMixin(ElementInternalsMixin(LitElement
     // Toggle sticky header when scrolling down
     this.renderRoot.querySelector('[part="header"]')?.toggleAttribute('sticky', scrollTop > 0);
 
-    // Toggle sticky footer when not at bottom
+    // Toggle sticky footer when not at bottom. `clientHeight` and `scrollHeight` are rounded, but
+    // `scrollTop` is not, so at the bottom they can be up to 1px apart. Without that margin, the footer
+    // stays sticky at the bottom, or keeps toggling: its border changes the height of the body.
     this.renderRoot
       .querySelector('[part="footer"]')
-      ?.toggleAttribute('sticky', scrollTop + clientHeight < scrollHeight);
+      ?.toggleAttribute('sticky', scrollHeight - scrollTop - clientHeight > 1);
   }
 
   /** Emit `sl-cancel`, and close the dialog unless the event was prevented. */

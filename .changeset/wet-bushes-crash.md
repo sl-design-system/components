@@ -22,4 +22,8 @@ New mobile header, cancelling that works the same way everywhere, a header that 
 
 **On-screen keyboard**: the dialog header stays visible when the keyboard opens on iOS. The dialog stays within the visible part of the page and below the top safe area. Its height never exceeds the space between its top and bottom insets, so a bottom inset set for the keyboard (for example `sl-dialog::part(dialog) { inset-block-end: <keyboard height> }` in a native app) also makes it shorter. The body then scrolls beneath the header.
 
+**iOS landscape**: text in the dialog, such as the value of a select and the hint of a text field, is no longer enlarged in landscape.
+
+**Footer border**: the border and shadow above the footer no longer stay visible, or flicker, when the body is scrolled to the bottom on screens with a fractional device pixel ratio, such as many Android phones.
+
 **Body animation removed**: on mobile, the page behind the dialog no longer scales down and moves when the dialog opens. The dialog itself still slides in from the bottom, and scrolling is still disabled while it is open. The backdrop and body now also have `overscroll-behavior: contain`, which keeps the page from scrolling in Chrome and Firefox; `overflow: hidden` on `<html>` stays as the fallback for Safari. The `disable-body-animation` attribute (`disableBodyAnimation` property) is deprecated: it no longer has any effect and will be removed in the next major version. The `sl-dialog-enter` and `sl-dialog-leave` classes are no longer added to `<html>`.

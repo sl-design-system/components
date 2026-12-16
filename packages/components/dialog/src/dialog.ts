@@ -256,6 +256,9 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
                       ? html`
                           <sl-button
                             @click=${this.#onCancelClick}
+                            .ariaDisabled=${
+                              this.cancelButton.button?.ariaDisabled === 'true' ? 'true' : null
+                            }
                             aria-label=${
                               getForwardedAccessibleName(this.cancelButton) ||
                               msg('Close', { id: 'sl.common.close' })
@@ -574,6 +577,13 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
 
     if (change === this.#primaryActionsChanges) {
       this.cancelButton = cancelButton;
+
+      // The cancel button moves `aria-disabled` to its native button, so observe that one
+      if (cancelButton?.button) {
+        this.#primaryActionsObserver.observe(cancelButton.button, {
+          attributeFilter: ['aria-disabled']
+        });
+      }
     }
   }
 

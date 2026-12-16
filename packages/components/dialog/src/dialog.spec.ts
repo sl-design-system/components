@@ -1357,6 +1357,23 @@ describe('sl-dialog', () => {
         );
       });
 
+      it('should mark the icon-only button as aria-disabled when the cancel button is', async () => {
+        cancelButton.setAttribute('aria-disabled', 'true');
+        await new Promise(resolve => setTimeout(resolve));
+        await el.updateComplete;
+
+        // The icon-only button forwards aria-disabled to its native button
+        const button = () => el.renderRoot.querySelector<Button>('sl-button.sl-cancel')!.button;
+
+        expect(button()).to.have.attribute('aria-disabled', 'true');
+
+        cancelButton.ariaDisabled = null;
+        await new Promise(resolve => setTimeout(resolve));
+        await el.updateComplete;
+
+        expect(button()).not.to.have.attribute('aria-disabled');
+      });
+
       it('should not cancel the dialog when the cancel button has aria-disabled', async () => {
         const onCancel = spy();
 

@@ -3,6 +3,10 @@
 This VS Code extension marks CSS `var(--sl-...)` references with a purple wavy underline when they
 cannot be resolved using the selected theme. Hover over a mark for the reason.
 
+Inside `var()`, autocomplete suggests tokens from the configured theme. Type hyphen-separated
+parts of a token in any order: for example, `grey-back` matches
+`--sl-color-background-accent-grey-subtle`. Use **Ctrl+Space** to open suggestions manually.
+
 ## Install and share
 
 From this directory, run `npm install` and `npm run package`. Share the resulting `.vsix` file
@@ -35,9 +39,10 @@ unsaved open documents, and includes generated CSS unless excluded via `reportEx
 
 ## Limitations
 
-This is a static theme check, not a browser's CSS cascade. It looks only at declarations in the
-configured theme, not custom properties defined in the checked file or other stylesheets. It follows
-aliases, detects reference cycles (including references in unused fallbacks), and accepts resolvable
+This is a static theme check, not a browser's CSS cascade. Custom properties declared anywhere in the
+checked file are assumed available, including in fallbacks; their values are checked separately.
+Declarations in other stylesheets are not considered. The checker follows theme aliases, detects
+reference cycles (including references in unused fallbacks), and accepts resolvable
 `var()` fallbacks. Cycle detection uses all theme declarations; tokens participating in a cycle are
 invalid, but references to them can still use a valid fallback. Unused fallback values are otherwise
 not evaluated. If a non-cyclic token has multiple declarations, it is considered resolvable when any

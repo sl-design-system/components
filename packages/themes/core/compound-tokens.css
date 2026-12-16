@@ -1,0 +1,21 @@
+body {
+  --sl-text-new-body-lg: var(--sl-text-new-typeset-fontWeight-regular)
+    var(--sl-size-text-new-body-lg)/var(--size-lineHeight-300)
+    var(--sl-text-new-typeset-fontFamily-body);
+  --sl-text-new-body-md: var(--sl-text-new-typeset-fontWeight-regular)
+    var(--sl-size-text-new-body-md)/var(--size-lineHeight-250)
+    var(--sl-text-new-typeset-fontFamily-body);
+  --sl-text-new-body-sm: var(--sl-text-new-typeset-fontWeight-regular)
+    var(--sl-size-text-new-body-sm)/var(--size-lineHeight-200)
+    var(--sl-text-new-typeset-fontFamily-body);
+  --sl-text-new-heading-2xl: var(--sl-size-text-new-heading-2xl)/var(--size-lineHeight-600)
+    var(--sl-text-new-typeset-fontFamily-body);
+  --sl-text-new-heading-lg: var(--sl-size-text-new-heading-lg)/var(--size-lineHeight-400)
+    var(--sl-text-new-typeset-fontFamily-body);
+  --sl-text-new-heading-md: var(--sl-size-text-new-heading-md)/var(--size-lineHeight-250)
+    var(--sl-text-new-typeset-fontFamily-body);
+  --sl-text-new-heading-sm: var(--sl-size-text-new-heading-sm)/var(--size-lineHeight-250)
+    var(--sl-text-new-typeset-fontFamily-body);
+  --sl-text-new-heading-xl: var(--sl-size-text-new-heading-xl)
+    var(--sl-text-new-typeset-fontFamily-body);
+}

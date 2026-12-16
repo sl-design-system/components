@@ -14,20 +14,21 @@ const setupTheme = async (theme, globalCss, typographyCss) => {
 
   const themeName = theme.split('/').pop();
   const sourceThemeFiles = [
-    `./export/core-css/device/desktop.css`,
-    `./export/core-css/device/tablet.css`,
-    `./export/core-css/device/mobile.css`,
-    `./export/core-css/density/default.css`,
-    `./export/core-css/density/compact.css`,
-    `./export/core-css/density/relaxed.css`,
-    `./export/core-css/user-group/early.css`,
-    `./export/core-css/user-group/developing.css`,
-    `./export/core-css/user-group/advanced.css`,
-    `./export/core-css/user-group/poweruser.css`,
-    `./export/core-css/color/light.css`,
-    `./export/core-css/color/dark.css`,
-    `./export/core-css/system/default.css`,
-    `./export/core-css/brand/${themeName}.css`
+    './export/core-css/device/desktop.css',
+    './export/core-css/device/tablet.css',
+    './export/core-css/device/mobile.css',
+    './export/core-css/density/default.css',
+    './export/core-css/density/compact.css',
+    './export/core-css/density/relaxed.css',
+    './export/core-css/user-group/early.css',
+    './export/core-css/user-group/developing.css',
+    './export/core-css/user-group/advanced.css',
+    './export/core-css/user-group/poweruser.css',
+    './export/core-css/color/light.css',
+    './export/core-css/color/dark.css',
+    './export/core-css/system/default.css',
+    `./export/core-css/brand/${themeName}.css`,
+    '../../packages/themes/core/compound-tokens.css'
   ];
 
   // If the theme has its own override folder in export/core-css, add its files (in alphabetical
@@ -58,8 +59,8 @@ const setupTheme = async (theme, globalCss, typographyCss) => {
             new RegExp(`\\[data-brand=['"]${themeName}['"]\\]`, 'g'),
             'body'
           );
-          content = content.replace(new RegExp(`Open Sans`, 'g'), 'open-sans');
-          content = content.replace(new RegExp(`Proxima Nova`, 'g'), 'proxima-nova');
+          content = content.replace(new RegExp('Open Sans', 'g'), 'open-sans');
+          content = content.replace(new RegExp('Proxima Nova', 'g'), 'proxima-nova');
         }
         return content;
       })

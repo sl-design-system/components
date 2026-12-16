@@ -118,6 +118,7 @@
         "packages/themes/core/global.css",
         "packages/themes/core/icons.json",
         "packages/themes/core/typography.css",
+        "packages/themes/core/compound-tokens.css",
         "scripts/themes/export/core-css/**/*.css"
       ],
       "output": [
@@ -138,7 +139,8 @@
         "!packages/themes/*/global.css",
         "!packages/themes/*/typography.css",
         "!packages/themes/*/fonts.css",
-        "!packages/themes/*/theme.css"
+        "!packages/themes/*/theme.css",
+        "!packages/themes/core/compound-tokens.css"
       ]
     },
     "build:themes:types": {

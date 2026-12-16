@@ -5,32 +5,27 @@
 :host([inverted]) {
   li:not(.more-menu) a,
   li:not(.more-menu) ::slotted(a) {
-    color: var(
-      --sl-color-link-inverted-idle
-    ) !important; /* There is no way to do this with a selector that has more weight than what is set in the global styles */
+    color: var(--sl-color-link-inverted-idle) !important;
+    /* There is no way to do this with a selector that has more weight than what is set in the global styles */
 
     &:focus-visible {
-      outline-color: var(
-        --sl-color-border-inverted
-      ) !important; /* There is no way to do this with a selector that has more weight than what is set in the global styles */
+      outline-color: var(--sl-color-border-inverted) !important;
+      /* There is no way to do this with a selector that has more weight than what is set in the global styles */
     }
 
     &:hover {
-      color: var(
-        --sl-color-link-inverted-hover
-      ) !important; /* There is no way to do this with a selector that has more weight than what is set in the global styles */
+      color: var(--sl-color-link-inverted-hover) !important;
+      /* There is no way to do this with a selector that has more weight than what is set in the global styles */
     }
 
     &:active {
-      color: var(
-        --sl-color-link-inverted-active
-      ) !important; /* There is no way to do this with a selector that has more weight than what is set in the global styles */
+      color: var(--sl-color-link-inverted-active) !important;
+      /* There is no way to do this with a selector that has more weight than what is set in the global styles */
     }
 
     &[aria-current='page'] {
-      color: var(
-        --sl-color-link-inverted-idle
-      ) !important; /* There is no way to do this with a selector that has more weight than what is set in the global styles */
+      color: var(--sl-color-link-inverted-idle) !important;
+      /* There is no way to do this with a selector that has more weight than what is set in the global styles */
     }
   }
 
@@ -110,7 +105,7 @@ a:focus-visible,
 ::slotted(a[href]:focus-visible) {
   border-radius: var(--sl-size-borderRadius-default);
   outline: var(--sl-size-borderWidth-focusRing) solid var(--sl-color-border-focused);
-  outline-offset: var(--sl-size-offset-focused);
+  outline-offset: var(--sl-size-outlineOffset-default);
 }
 
 sl-icon[name='breadcrumb-separator'] {

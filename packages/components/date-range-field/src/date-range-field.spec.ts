@@ -68,6 +68,38 @@ describe('sl-date-range-field', () => {
       .toHaveAttribute('aria-expanded', 'false');
   });
 
+  it.each(['start', 'end'] as const)(
+    'should collapse segment selection and preserve full-date copying in the %s editor',
+    async id => {
+      const field = await fixture<DateRangeField>(html`
+          <sl-date-range-field value="2026-03-14/2026-03-20"></sl-date-range-field>
+        `),
+        input = editor(field, id),
+        segment = await firstSegment(field, id);
+
+      segment.focus();
+      await input.updateComplete;
+      await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+
+      const selection = field.ownerDocument.getSelection()!;
+
+      expect(input.shadowRoot?.activeElement).to.equal(segment);
+      expect(selection.rangeCount).to.equal(1);
+      expect(selection.isCollapsed).to.be.true;
+      expect(selection.toString()).to.equal('');
+
+      await userEvent.keyboard('{Control>}a{/Control}');
+      await input.updateComplete;
+      await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+
+      expect(input.shadowRoot?.activeElement).to.equal(
+        input.renderRoot.querySelector('.select-all')
+      );
+      expect(selection.isCollapsed).to.be.false;
+      expect(selection.toString()).to.equal(id === 'start' ? '03/14/2026' : '03/20/2026');
+    }
+  );
+
   it('should submit and reset a range as a local-date ISO interval', async () => {
     const form = await fixture<HTMLFormElement>(html`
         <form>

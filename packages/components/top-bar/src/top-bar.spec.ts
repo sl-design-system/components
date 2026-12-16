@@ -17,7 +17,7 @@ describe('sl-top-bar', () => {
         <a slot="logo" href="#home">Logo</a>
         <a slot="navigation" href="#classes">Classes</a>
         <a slot="navigation" href="#materials">Materials</a>
-        <button slot="school-switcher">School</button>
+        <button slot="school-selector">School</button>
         <button slot="search">Search</button>
         <button slot="notifications">Notifications</button>
         <button slot="profile">Profile</button>
@@ -49,7 +49,7 @@ describe('sl-top-bar', () => {
     expect(el.getBoundingClientRect().height).to.equal(64);
     expect(el.querySelector('[slot="menu"]')!.getClientRects()).to.have.length(0);
     expect(el.querySelector('[slot="navigation"]')!.getClientRects()).not.to.have.length(0);
-    expect(el.querySelector('[slot="school-switcher"]')!.getClientRects()).not.to.have.length(0);
+    expect(el.querySelector('[slot="school-selector"]')!.getClientRects()).not.to.have.length(0);
   });
 
   it.each([320, 360, 768, 900])('should use the compact layout at %i pixels', async width => {
@@ -58,7 +58,7 @@ describe('sl-top-bar', () => {
     expect(el.getBoundingClientRect().height).to.equal(56);
     expect(el.querySelector('[slot="menu"]')!.getClientRects()).not.to.have.length(0);
     expect(el.querySelector('[slot="navigation"]')!.getClientRects()).to.have.length(0);
-    expect(el.querySelector('[slot="school-switcher"]')!.getClientRects()).to.have.length(0);
+    expect(el.querySelector('[slot="school-selector"]')!.getClientRects()).to.have.length(0);
     expect(el.querySelector('[slot="profile"]')!.getClientRects()).not.to.have.length(0);
   });
 
@@ -67,7 +67,7 @@ describe('sl-top-bar', () => {
       navigation = Array.from(el.querySelectorAll('[slot="navigation"]'), link =>
         link.getBoundingClientRect()
       ),
-      school = el.querySelector('[slot="school-switcher"]')!.getBoundingClientRect(),
+      school = el.querySelector('[slot="school-selector"]')!.getBoundingClientRect(),
       search = el.querySelector('[slot="search"]')!.getBoundingClientRect(),
       notifications = el.querySelector('[slot="notifications"]')!.getBoundingClientRect(),
       profile = el.querySelector('[slot="profile"]')!.getBoundingClientRect(),
@@ -105,7 +105,7 @@ describe('sl-top-bar', () => {
 
     await expect
       .poll(() => {
-        const school = el.querySelector('[slot="school-switcher"]')!.getBoundingClientRect(),
+        const school = el.querySelector('[slot="school-selector"]')!.getBoundingClientRect(),
           profile = el.querySelector('[slot="profile"]')!.getBoundingClientRect();
         return profile.left - school.right;
       })
@@ -117,7 +117,7 @@ describe('sl-top-bar', () => {
       .poll(
         () =>
           el.getBoundingClientRect().right -
-          el.querySelector('[slot="school-switcher"]')!.getBoundingClientRect().right
+          el.querySelector('[slot="school-selector"]')!.getBoundingClientRect().right
       )
       .to.equal(12);
   });

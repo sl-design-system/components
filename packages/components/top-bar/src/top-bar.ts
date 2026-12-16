@@ -15,12 +15,12 @@ declare global {
  *
  * The shell has a banner role. Its slots contain consumer-supplied components; the shell does not
  * implement their actions. At viewport widths of 900px or less, the menu slot is shown and the
- * navigation and school-switcher slots are hidden. Empty slots do not reserve space.
+ * navigation and school-selector slots are hidden. Empty slots do not reserve space.
  *
  * @slot logo - The product logo, optionally linked to the product home.
  * @slot menu - The menu trigger, shown only in the compact layout.
  * @slot navigation - Navigation links, shown only in the desktop layout.
- * @slot school-switcher - The school switcher, shown only in the desktop layout.
+ * @slot school-selector - The school selector, shown only in the desktop layout.
  * @slot search - The search action.
  * @slot notifications - The notifications action.
  * @slot profile - The profile or avatar menu.
@@ -56,7 +56,7 @@ export class TopBar extends ElementInternalsMixin(LitElement) {
           <slot name="navigation" @slotchange=${this.#onSlotchange}></slot>
         </nav>
         <div class="spacer"></div>
-        <slot name="school-switcher" @slotchange=${this.#onSlotchange}></slot>
+        <slot name="school-selector" @slotchange=${this.#onSlotchange}></slot>
         <slot name="search" @slotchange=${this.#onSlotchange}></slot>
         <slot name="notifications" @slotchange=${this.#onSlotchange}></slot>
         <slot name="profile" @slotchange=${this.#onSlotchange}></slot>

@@ -43,7 +43,7 @@ slot[name='logo'] {
   margin-inline-end: var(--sl-space-new-md);
 }
 
-slot[name='school-switcher']:has(
+slot[name='school-selector']:has(
     ~ slot[name='search'][data-filled],
     ~ slot[name='notifications'][data-filled]
   ) {
@@ -58,6 +58,7 @@ slot[name='profile'] {
   flex: 1;
 }
 
+/* TODO: sth to verify */
 @media (width <= 900px) {
   [part='bar'] {
     block-size: var(--sl-size-700);
@@ -69,7 +70,7 @@ slot[name='profile'] {
   }
 
   nav,
-  slot[name='school-switcher'] {
+  slot[name='school-selector'] {
     display: none;
   }
 

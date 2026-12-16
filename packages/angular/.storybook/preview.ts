@@ -29,6 +29,16 @@ const { setLocale } = configureLocalization({
   }
 });
 
+// Load the polyfill for closedby on <dialog> if needed; it checks for support itself, which a
+// plain `in` check can't do for Safari 26.2 (it has the property but ignores the attribute)
+{
+  const { apply, isSupported } = await import('dialog-closedby-polyfill/fn');
+
+  if (!isSupported()) {
+    apply();
+  }
+}
+
 const nextFrame = async (): Promise<void> => {
   await new Promise(resolve => requestAnimationFrame(resolve));
 };

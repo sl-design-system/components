@@ -213,23 +213,19 @@ export class Menu extends LitElement {
       return legacyPlacement;
     }
 
-    const anchor = this.#activeAnchor;
-    if (anchor) {
-      const anchorRect = anchor.getBoundingClientRect(),
-        menuRect = this.getBoundingClientRect();
-
-      if (menuRect.bottom <= anchorRect.top) {
-        return 'top';
-      } else if (menuRect.left >= anchorRect.right) {
-        return 'right';
-      } else if (menuRect.top >= anchorRect.bottom) {
-        return 'bottom';
-      } else if (menuRect.right <= anchorRect.left) {
-        return 'left';
-      }
+    const side = (this.position ?? 'right-start').split('-')[0] as MenuSide;
+    if (!this.#activeAnchor || !this.matches(':popover-open')) {
+      return side;
     }
 
-    return (this.position ?? 'right-start').split('-')[0] as MenuSide;
+    // Negative offsets overlap the trigger. Compare centers on the placement axis only.
+    const anchor = this.#activeAnchor.getBoundingClientRect(),
+      menu = this.getBoundingClientRect();
+    if (side === 'top' || side === 'bottom') {
+      return menu.top + menu.height / 2 < anchor.top + anchor.height / 2 ? 'top' : 'bottom';
+    }
+
+    return menu.left + menu.width / 2 < anchor.left + anchor.width / 2 ? 'left' : 'right';
   }
 
   #getAnchorElement(): Element | null {
@@ -312,8 +308,25 @@ export class Menu extends LitElement {
     this.#sizingCleanup = undefined;
 
     if (this.#activeAnchor && this.matches(':popover-open')) {
-      // Observing the menu itself would feed size changes back into ResizeObserver.
-      this.#sizingCleanup = autoUpdate(this.#activeAnchor, null, this.#updatePosition);
+      // autoUpdate runs once synchronously. Defer subsequent writes past ResizeObserver delivery.
+      let initial = true,
+        frame = 0;
+      const cleanup = autoUpdate(this.#activeAnchor, this, () => {
+        if (initial) {
+          initial = false;
+          this.#updatePosition();
+        } else if (!frame) {
+          frame = requestAnimationFrame(() => {
+            frame = 0;
+            this.#updatePosition();
+          });
+        }
+      });
+
+      this.#sizingCleanup = () => {
+        cleanup();
+        cancelAnimationFrame(frame);
+      };
     }
   };
 
@@ -332,11 +345,17 @@ export class Menu extends LitElement {
     this.#updatePublicMaxSize();
 
     // Limit the main axis to the larger side, so CSS can flip before it has to scroll.
-    const { top, bottom, left, right } = anchor.getBoundingClientRect(),
+    const { clientWidth: viewportWidth, clientHeight: viewportHeight } =
+        this.ownerDocument.documentElement,
+      { top, bottom, left, right } = anchor.getBoundingClientRect(),
       vertical = /^(top|bottom)/.test(this.position ?? ''),
       gap = this.offset ?? 6,
-      height = vertical ? Math.max(top, innerHeight - bottom) - gap : innerHeight - viewportMargin,
-      width = vertical ? innerWidth - viewportMargin : Math.max(left, innerWidth - right) - gap;
+      height = vertical
+        ? Math.max(top, viewportHeight - bottom) - gap
+        : viewportHeight - viewportMargin,
+      width = vertical
+        ? viewportWidth - viewportMargin
+        : Math.max(left, viewportWidth - right) - gap;
 
     this.style.setProperty('--_menu-max-block-size', `${Math.max(25, height - viewportMargin)}px`);
     this.style.setProperty('--_menu-max-inline-size', `${Math.max(25, width - viewportMargin)}px`);
@@ -361,7 +380,7 @@ export class Menu extends LitElement {
     const rect = this.getBoundingClientRect(),
       start = vertical ? rect.left : rect.top,
       end = vertical ? rect.right : rect.bottom,
-      limit = vertical ? innerWidth : innerHeight,
+      limit = vertical ? viewportWidth : viewportHeight,
       correction = Math.max(0, viewportMargin - start) - Math.max(0, end + viewportMargin - limit);
     if (correction) {
       this.style.setProperty('--menu-shift', vertical ? `${correction}px 0` : `0 ${correction}px`);

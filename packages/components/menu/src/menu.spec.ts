@@ -316,6 +316,69 @@ describe('sl-menu', () => {
       expect(anchor.style.getPropertyPriority('anchor-name')).to.equal('important');
     });
 
+    it('should detect a flipped menu overlapping the anchor with a negative offset', async () => {
+      anchor.style.cssText = 'position: fixed; top: 200px; right: 10px; width: 100px';
+      el.position = 'right-start';
+      el.offset = -6;
+      await el.updateComplete;
+      el.showPopover();
+      await waitForLayout();
+
+      expect(el.getBoundingClientRect().right).to.be.closeTo(
+        anchor.getBoundingClientRect().left + 6,
+        1
+      );
+      expect(el.getPositionSide()).to.equal('left');
+    });
+
+    for (const fallback of [false, true]) {
+      it(`should realign after changing a label with ${fallback ? 'fallback' : 'native'} positioning`, async () => {
+        anchor.style.cssText = `position: fixed; top: 100px; left: ${fallback ? 500 : 80}px`;
+        el.position = fallback ? 'bottom-end' : 'bottom';
+        await el.updateComplete;
+        const supports = fallback ? stub(CSS, 'supports').returns(false) : undefined;
+        try {
+          el.showPopover();
+          await waitForLayout();
+          await waitForLayout();
+          const before = el.getBoundingClientRect();
+          el.querySelector('sl-menu-item')!.textContent = 'A much longer label for this menu item';
+
+          await expect.poll(() => el.getBoundingClientRect().width).to.be.greaterThan(before.width);
+          if (fallback) {
+            await expect
+              .poll(() => el.getBoundingClientRect().right)
+              .to.be.closeTo(anchor.getBoundingClientRect().right, 1);
+          } else {
+            await expect.poll(() => el.getBoundingClientRect().left).to.be.closeTo(8, 1);
+          }
+        } finally {
+          supports?.restore();
+        }
+      });
+    }
+
+    it('should exclude scrollbar space from menu sizing and shifting', async () => {
+      const { clientWidth, clientHeight } = document.documentElement,
+        width = stub(window, 'innerWidth').value(clientWidth + 17),
+        height = stub(window, 'innerHeight').value(clientHeight + 17);
+      try {
+        anchor.style.cssText = 'position: fixed; top: 100px; left: 100px';
+        el.position = 'bottom-start';
+        el.style.cssText = 'inline-size: 2000px; block-size: 2000px';
+        await el.updateComplete;
+        el.showPopover();
+        await waitForLayout();
+        const rect = el.getBoundingClientRect();
+        expect(rect.left).to.be.closeTo(8, 1);
+        expect(rect.right).to.be.closeTo(clientWidth - 8, 1);
+        expect(rect.bottom).to.be.closeTo(clientHeight - 8, 1);
+      } finally {
+        width.restore();
+        height.restore();
+      }
+    });
+
     it('should fall back when CSS anchor positioning is unavailable', async () => {
       anchor.style.cssText = 'position: fixed; top: 200px; right: 10px';
       const supports = stub(CSS, 'supports').returns(false);
@@ -413,7 +476,7 @@ describe('sl-menu', () => {
         position: 'right-end',
         anchorStyle: 'inset: auto auto 0 50%',
         direction: 'ltr',
-        edge: (rect: DOMRect) => window.innerHeight - rect.bottom
+        edge: (rect: DOMRect) => document.documentElement.clientHeight - rect.bottom
       },
       {
         position: 'right',
@@ -425,7 +488,7 @@ describe('sl-menu', () => {
         position: 'right',
         anchorStyle: 'inset: auto auto 0 50%',
         direction: 'ltr',
-        edge: (rect: DOMRect) => window.innerHeight - rect.bottom
+        edge: (rect: DOMRect) => document.documentElement.clientHeight - rect.bottom
       },
       {
         position: 'bottom-start',
@@ -437,7 +500,7 @@ describe('sl-menu', () => {
         position: 'bottom-end',
         anchorStyle: 'inset: 50% 0 auto auto',
         direction: 'ltr',
-        edge: (rect: DOMRect) => window.innerWidth - rect.right
+        edge: (rect: DOMRect) => document.documentElement.clientWidth - rect.right
       },
       {
         position: 'bottom',
@@ -449,13 +512,13 @@ describe('sl-menu', () => {
         position: 'bottom',
         anchorStyle: 'inset: 50% 0 auto auto',
         direction: 'ltr',
-        edge: (rect: DOMRect) => window.innerWidth - rect.right
+        edge: (rect: DOMRect) => document.documentElement.clientWidth - rect.right
       },
       {
         position: 'bottom-start',
         anchorStyle: 'inset: 50% 0 auto auto',
         direction: 'rtl',
-        edge: (rect: DOMRect) => window.innerWidth - rect.right
+        edge: (rect: DOMRect) => document.documentElement.clientWidth - rect.right
       },
       {
         position: 'bottom-end',
@@ -611,7 +674,7 @@ describe('sl-menu', () => {
       const rect = el.getBoundingClientRect();
 
       expect(rect.top).to.be.at.least(0);
-      expect(rect.bottom).to.be.at.most(window.innerHeight);
+      expect(rect.bottom).to.be.at.most(document.documentElement.clientHeight);
       expect(el.scrollHeight).to.be.greaterThan(el.clientHeight);
     });
 
@@ -641,13 +704,16 @@ describe('sl-menu', () => {
 
         const anchorRect = anchor.getBoundingClientRect(),
           menuRect = el.getBoundingClientRect(),
-          expectedLimit = Math.max(anchorRect.top, window.innerHeight - anchorRect.bottom) - 6 - 8;
+          expectedLimit =
+            Math.max(anchorRect.top, document.documentElement.clientHeight - anchorRect.bottom) -
+            6 -
+            8;
         expect(anchorRect.top).to.be.closeTo(previousRect.top + 300, 1);
         expect(anchorRect.width).to.equal(previousRect.width);
         expect(anchorRect.height).to.equal(previousRect.height);
         expect(menuRect.height).to.be.closeTo(expectedLimit, 1);
         expect(menuRect.top).to.be.at.least(0);
-        expect(menuRect.bottom).to.be.at.most(window.innerHeight);
+        expect(menuRect.bottom).to.be.at.most(document.documentElement.clientHeight);
       } finally {
         el.remove();
         container.remove();
@@ -703,13 +769,15 @@ describe('sl-menu', () => {
           const anchorRect = anchor.getBoundingClientRect(),
             menuRect = el.getBoundingClientRect(),
             expectedLimit =
-              Math.max(anchorRect.top, window.innerHeight - anchorRect.bottom) - 6 - 8;
+              Math.max(anchorRect.top, document.documentElement.clientHeight - anchorRect.bottom) -
+              6 -
+              8;
 
           expect(anchorRect.top).to.be.closeTo(previousTop - 60, 1);
           expect(el.getBoundingClientRect().height).not.to.equal(previousLimit);
           expect(menuRect.height).to.be.closeTo(expectedLimit, 1);
           expect(menuRect.top).to.be.at.least(0);
-          expect(menuRect.bottom).to.be.at.most(window.innerHeight);
+          expect(menuRect.bottom).to.be.at.most(document.documentElement.clientHeight);
         } finally {
           el.remove();
           host.remove();
@@ -770,7 +838,7 @@ describe('sl-menu', () => {
       const rect = el.getBoundingClientRect();
 
       expect(rect.top).to.be.at.least(0);
-      expect(rect.bottom).to.be.at.most(window.innerHeight);
+      expect(rect.bottom).to.be.at.most(document.documentElement.clientHeight);
       expect(el.scrollHeight).to.be.greaterThan(el.clientHeight);
     });
 
@@ -866,8 +934,8 @@ describe('sl-menu', () => {
           const rect = el.getBoundingClientRect();
           expect(rect.top).to.be.at.least(0);
           expect(rect.left).to.be.at.least(0);
-          expect(rect.bottom).to.be.at.most(window.innerHeight);
-          expect(rect.right).to.be.at.most(window.innerWidth);
+          expect(rect.bottom).to.be.at.most(document.documentElement.clientHeight);
+          expect(rect.right).to.be.at.most(document.documentElement.clientWidth);
         });
 
         it('should retain viewport limits when configured maxima are none', async () => {
@@ -885,8 +953,8 @@ describe('sl-menu', () => {
           expect(getComputedStyle(el).maxInlineSize).not.to.equal('none');
           expect(rect.top).to.be.at.least(0);
           expect(rect.left).to.be.at.least(0);
-          expect(rect.bottom).to.be.at.most(window.innerHeight);
-          expect(rect.right).to.be.at.most(window.innerWidth);
+          expect(rect.bottom).to.be.at.most(document.documentElement.clientHeight);
+          expect(rect.right).to.be.at.most(document.documentElement.clientWidth);
         });
 
         it('should honor the configured minimum block size for short content', async () => {

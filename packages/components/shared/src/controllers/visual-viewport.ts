@@ -29,6 +29,12 @@ export type VisualViewportControllerConfig = {
  * The controller ignores pinch zoom: while zoomed in, it removes the properties. When it stops
  * observing, it keeps the last values, so an element that animates out does not move. The next
  * `observe()` updates them.
+ *
+ * The controller does not start observing by itself: call `observe()` when the element is shown and
+ * `disconnect()` when it is hidden, like a `ResizeObserver`. An element such as a closed dialog
+ * usually stays in the DOM, so stopping when the host disconnects is not enough: the listeners
+ * would keep running for as long as the hidden element stays on the page. Stopping when the host
+ * disconnects only covers an element that is removed while it is shown.
  */
 export class VisualViewportController implements ReactiveController {
   #abortController?: AbortController;
@@ -47,10 +53,19 @@ export class VisualViewportController implements ReactiveController {
   }
 
   hostDisconnected(): void {
+    // Only covers removal while observing; the owner calls `disconnect()` when the element is hidden
     this.disconnect();
   }
 
-  /** Start following the visual viewport, and set the custom properties right away. */
+  /**
+   * Start following the visual viewport, and set the custom properties right away.
+   *
+   * Call this when the element is shown, and `disconnect()` when it is hidden. The controller does
+   * not start by itself when the host connects: an element such as a closed dialog is in the DOM
+   * without being shown, and should not follow the visual viewport then. Calling it while already
+   * observing restarts it without adding the listeners twice. Does nothing in browsers without
+   * `window.visualViewport`.
+   */
   observe(): void {
     const viewport = window.visualViewport;
 
@@ -58,6 +73,7 @@ export class VisualViewportController implements ReactiveController {
       return;
     }
 
+    // Observing twice should not add the listeners twice
     this.disconnect();
     this.#abortController = new AbortController();
 
@@ -69,7 +85,13 @@ export class VisualViewportController implements ReactiveController {
     this.#onChange();
   }
 
-  /** Stop following the visual viewport. The custom properties keep their last values. */
+  /**
+   * Stop following the visual viewport. The custom properties keep their last values.
+   *
+   * Call this when the element is hidden. Unlike `hostDisconnected()`, it is not tied to the host's
+   * lifecycle: a hidden element usually stays in the DOM, and the listeners should not keep
+   * running.
+   */
   disconnect(): void {
     this.#abortController?.abort();
     this.#abortController = undefined;

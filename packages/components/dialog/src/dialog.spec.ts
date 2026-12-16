@@ -440,6 +440,20 @@ describe('sl-dialog', () => {
       expect(dialog.returnValue).to.equal('saved');
     });
 
+    it('should use an empty sl-dialog-close as an empty return value', async () => {
+      const button = el.querySelector('sl-button')!;
+
+      button.setAttribute('sl-dialog-close', 'saved');
+      button.click();
+      await oneEvent(el, 'sl-close');
+
+      el.showModal();
+      button.setAttribute('sl-dialog-close', '');
+      button.click();
+
+      expect(dialog.returnValue).to.equal('');
+    });
+
     describe('with a button with sl-dialog-cancel', () => {
       let cancelButton: Button;
 
@@ -1280,6 +1294,16 @@ describe('sl-dialog', () => {
         expect(getForwardedAccessibleName(button)).to.equal('Cancel');
       });
 
+      it('should rename the icon-only button when the text of the cancel button changes', async () => {
+        cancelButton.textContent = 'Discard';
+        await new Promise(resolve => setTimeout(resolve));
+        await el.updateComplete;
+
+        const button = el.renderRoot.querySelector<Button>('sl-button.sl-cancel')!;
+
+        expect(getForwardedAccessibleName(button)).to.equal('Discard');
+      });
+
       it('should name the icon-only button after the aria-label of the cancel button', async () => {
         el = await fixture(html`
           <sl-dialog>
@@ -1315,6 +1339,100 @@ describe('sl-dialog', () => {
 
         expect(onClick).to.have.been.calledOnce;
         expect(onCancel).to.have.been.calledOnce;
+      });
+
+      it('should disable the icon-only button when the cancel button is disabled', async () => {
+        cancelButton.disabled = true;
+        await new Promise(resolve => setTimeout(resolve));
+        await el.updateComplete;
+
+        expect(el.renderRoot.querySelector('sl-button.sl-cancel')).to.have.attribute('disabled');
+
+        cancelButton.disabled = false;
+        await new Promise(resolve => setTimeout(resolve));
+        await el.updateComplete;
+
+        expect(el.renderRoot.querySelector('sl-button.sl-cancel')).not.to.have.attribute(
+          'disabled'
+        );
+      });
+
+      it('should mark the icon-only button as aria-disabled when the cancel button is', async () => {
+        cancelButton.setAttribute('aria-disabled', 'true');
+        await new Promise(resolve => setTimeout(resolve));
+        await el.updateComplete;
+
+        // The icon-only button forwards aria-disabled to its native button
+        const button = () => el.renderRoot.querySelector<Button>('sl-button.sl-cancel')!.button;
+
+        expect(button()).to.have.attribute('aria-disabled', 'true');
+
+        cancelButton.ariaDisabled = null;
+        await new Promise(resolve => setTimeout(resolve));
+        await el.updateComplete;
+
+        expect(button()).not.to.have.attribute('aria-disabled');
+      });
+
+      it('should not cancel the dialog when the cancel button has aria-disabled', async () => {
+        const onCancel = spy();
+
+        el.addEventListener('sl-cancel', onCancel);
+        cancelButton.button.ariaDisabled = 'true';
+
+        el.showModal();
+        el.renderRoot.querySelector<Button>('sl-button.sl-cancel')!.click();
+        await new Promise(resolve => setTimeout(resolve));
+
+        expect(onCancel).not.to.have.been.called;
+        expect(dialog.open).to.be.true;
+      });
+
+      it('should reset the form when the cancel button has type="reset"', async () => {
+        el = await fixture(html`
+          <form>
+            <input name="name" value="Default" />
+            <sl-dialog>
+              <h1 slot="title">Dialog title</h1>
+              <sl-button slot="primary-actions" sl-dialog-cancel type="reset">Cancel</sl-button>
+            </sl-dialog>
+          </form>
+        `).then(form => form.querySelector('sl-dialog')!);
+        await new Promise(resolve => setTimeout(resolve));
+        await el.updateComplete;
+
+        const input = el.parentElement!.querySelector('input')!;
+        input.value = 'Changed';
+
+        el.showModal();
+        el.renderRoot.querySelector<Button>('sl-button.sl-cancel')!.click();
+
+        expect(input.value).to.equal('Default');
+      });
+
+      it('should show an icon-only button when sl-dialog-cancel is added to the first primary action', async () => {
+        el = await fixture(html`
+          <sl-dialog>
+            <h1 slot="title">Dialog title</h1>
+            <sl-button slot="primary-actions">Cancel</sl-button>
+          </sl-dialog>
+        `);
+        await el.updateComplete;
+
+        el.querySelector('sl-button')!.setAttribute('sl-dialog-cancel', '');
+        await new Promise(resolve => setTimeout(resolve));
+        await el.updateComplete;
+
+        expect(el.renderRoot.querySelector('sl-button.sl-cancel')).to.exist;
+      });
+
+      it('should remove the icon-only button when sl-dialog-cancel is removed from the cancel button', async () => {
+        cancelButton.removeAttribute('sl-dialog-cancel');
+        await new Promise(resolve => setTimeout(resolve));
+        await el.updateComplete;
+
+        expect(el.renderRoot.querySelector('sl-button.sl-cancel')).not.to.exist;
+        expect(getComputedStyle(cancelButton).display).not.to.equal('none');
       });
 
       it('should align the icon with the body and place the title after it', async () => {

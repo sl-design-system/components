@@ -110,6 +110,15 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
   /** Counts changes of the primary actions, so only the latest one sets the cancel button. */
   #primaryActionsChanges = 0;
 
+  /**
+   * Observe the attributes of the primary actions that the ✕ depends on; a change in attributes
+   * does not fire `slotchange`.
+   */
+  #primaryActionsObserver = new MutationObserver(() => {
+    void this.#onPrimaryActionsChange();
+    this.requestUpdate();
+  });
+
   /** Whether the dialog was shown and that has not been followed by a handled close yet. */
   #shown = false;
 
@@ -251,6 +260,7 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
                               getForwardedAccessibleName(this.cancelButton) ||
                               msg('Close', { id: 'sl.common.close' })
                             }
+                            ?disabled=${this.cancelButton.disabled}
                             class="sl-cancel"
                             fill="ghost"
                             variant="default">
@@ -454,8 +464,10 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
   }
 
   #onCancelClick(): void {
-    // Click the cancel button the ✕ stands in for, so its own click listeners run too
-    this.cancelButton?.click();
+    // Click the native button inside the cancel button the ✕ stands in for, so the checks and
+    // behavior of the cancel button (such as `aria-disabled` and `type="reset"`) and its own click
+    // listeners run too
+    this.cancelButton?.button?.click();
   }
 
   #onClick(event: MouseEvent): void {
@@ -466,9 +478,10 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
     }
 
     if (button.hasAttribute('sl-dialog-cancel')) {
-      this.requestClose(button.getAttribute('sl-dialog-cancel') || undefined);
+      // An empty value is a valid return value
+      this.requestClose(button.getAttribute('sl-dialog-cancel') ?? undefined);
     } else if (button.hasAttribute('sl-dialog-close')) {
-      this.close(button.getAttribute('sl-dialog-close') || undefined);
+      this.close(button.getAttribute('sl-dialog-close') ?? undefined);
     }
   }
 
@@ -535,12 +548,20 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
 
   async #onPrimaryActionsChange(): Promise<void> {
     const change = ++this.#primaryActionsChanges,
-      [first] =
+      actions =
         this.renderRoot
           .querySelector<HTMLSlotElement>('slot[name="primary-actions"]')
           ?.assignedElements({ flatten: true }) ?? [],
+      [first] = actions,
       cancelButton =
         first instanceof Button && first.hasAttribute('sl-dialog-cancel') ? first : undefined;
+
+    this.#primaryActionsObserver.disconnect();
+    actions.forEach(action =>
+      this.#primaryActionsObserver.observe(action, {
+        attributeFilter: ['aria-label', 'disabled', 'sl-dialog-cancel']
+      })
+    );
 
     this.#updatePrimaryButtons();
 

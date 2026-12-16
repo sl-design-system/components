@@ -1319,6 +1319,10 @@ describe('sl-grid', () => {
         .querySelector('sl-grid-filter')!
         .renderRoot.querySelector('sl-search-field')!;
 
+      // The grid hides the table until it has measured the auto-width columns. Typing into the
+      // hidden input cannot focus it, so the keystrokes would be lost.
+      await expect.element(searchField.input).toBeVisible();
+
       await userEvent.type(searchField.input, 'sop');
 
       await expect.poll(() => el.dataSource?.size).to.equal(2);

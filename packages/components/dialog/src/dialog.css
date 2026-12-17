@@ -275,12 +275,6 @@ sl-button.sl-cancel {
     margin-inline-start: -0.5lh;
   }
 
-  /* On mobile, the dialog shows a ✕ instead of the cancel button */
-  ::slotted(sl-button[sl-dialog-cancel]:nth-child(1 of [slot='primary-actions'])),
-  slot[name='primary-actions'] > sl-button[sl-dialog-cancel]:nth-child(1 of sl-button) {
-    display: none;
-  }
-
   ::slotted(sl-button:nth-child(2 of [slot='primary-actions'])),
   slot[name='primary-actions'] > sl-button:nth-child(2 of sl-button) {
     grid-area: 1 / 3;
@@ -288,6 +282,18 @@ sl-button.sl-cancel {
     justify-self: end;
     margin-inline-start: var(--sl-size-150);
   }
+}
+
+/*
+ * On mobile, the dialog shows a ✕ instead of the cancel button. Hide the cancel button only when the
+ * ✕ is there, so there is always a way to cancel: such as before the button is defined, or around
+ * the breakpoint, where the mobile state and the rendered header can briefly disagree.
+ */
+sl-button.sl-cancel
+  ~ slot[name='primary-actions']::slotted(sl-button[sl-dialog-cancel]:nth-child(
+    1 of [slot='primary-actions']
+  )) {
+  display: none;
 }
 
 :host(:state(mobile)) ::slotted(:nth-last-child(1 of [slot='secondary-actions'])) {

@@ -15,7 +15,11 @@ declare global {
  *
  * The shell has a banner role. Its slots contain consumer-supplied components; the shell does not
  * implement their actions. At viewport widths of 900px or less, the menu slot is shown and the
- * navigation and school-selector slots are hidden. Empty slots do not reserve space.
+ * navigation and school-selector slots are hidden. Empty slots do not reserve space. The bar sticks
+ * to the top of its nearest scroll area. On mobile and tablet it is 56px high at the top of that
+ * area and 48px high after scrolling; desktop stays 64px high. Its original space in the page is
+ * preserved to avoid moving the content when the bar shrinks. Consumers should set scroll padding
+ * on the scroll area so in-page targets are not hidden behind the sticky bar.
  *
  * Use one top bar as the page banner, outside other landmarks. Tab and Shift+Tab follow the visible
  * slot order: menu, logo, navigation, school-selector, search, notifications, profile. Hidden slots
@@ -36,10 +40,14 @@ declare global {
  *
  * @csspart bar - The bar containing all slots.
  * @csspart navigation - The navigation landmark containing the navigation links.
+ * @cssState scrolled - The nearest scroll area has been scrolled down.
  */
 @localized()
 export class TopBar extends ElementInternalsMixin(LitElement) {
   static override styles: CSSResultGroup = styles;
+
+  #scrollElement?: Element;
+  #scrollTarget?: Element | Document;
 
   /** @internal Whether the navigation slot has content. */
   @state() private hasNavigation = false;
@@ -51,6 +59,20 @@ export class TopBar extends ElementInternalsMixin(LitElement) {
     super.connectedCallback();
 
     this.elementInternals.role = 'banner';
+
+    void this.updateComplete.then(() => {
+      if (this.isConnected) {
+        this.#observeScroll();
+      }
+    });
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+
+    this.#scrollTarget?.removeEventListener('scroll', this.#onScroll);
+    this.#scrollElement = undefined;
+    this.#scrollTarget = undefined;
   }
 
   override render(): TemplateResult {
@@ -73,6 +95,14 @@ export class TopBar extends ElementInternalsMixin(LitElement) {
     `;
   }
 
+  #onScroll = (): void => {
+    if (this.#scrollElement && this.#scrollElement.scrollTop > 0) {
+      this.elementInternals.states.add('scrolled');
+    } else {
+      this.elementInternals.states.delete('scrolled');
+    }
+  };
+
   #onSlotchange(event: Event): void {
     const slot = event.currentTarget;
 
@@ -87,5 +117,34 @@ export class TopBar extends ElementInternalsMixin(LitElement) {
         this.hasNavigation = filled;
       }
     }
+  }
+
+  #observeScroll(): void {
+    const document = this.ownerDocument,
+      root = this.getRootNode();
+    let parent: Element | null =
+      this.assignedSlot ?? this.parentElement ?? (root instanceof ShadowRoot ? root.host : null);
+
+    // Match the sticky containing block, including ancestors outside shadow roots.
+    while (parent && parent !== document.body && parent !== document.documentElement) {
+      if (/(auto|scroll|hidden|overlay)/.test(getComputedStyle(parent).overflowY)) {
+        break;
+      }
+
+      const root = parent.getRootNode();
+      parent =
+        parent.assignedSlot ??
+        parent.parentElement ??
+        (root instanceof ShadowRoot ? root.host : null);
+    }
+
+    this.#scrollElement =
+      parent && parent !== document.body && parent !== document.documentElement
+        ? parent
+        : (document.scrollingElement ?? document.documentElement);
+    this.#scrollTarget =
+      this.#scrollElement === document.scrollingElement ? document : this.#scrollElement;
+    this.#scrollTarget.addEventListener('scroll', this.#onScroll, { passive: true });
+    this.#onScroll();
   }
 }

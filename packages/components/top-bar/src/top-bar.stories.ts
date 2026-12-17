@@ -142,7 +142,12 @@ const profile = html`
   </sl-button>
 `;
 
-const renderExample = (navigationLabel?: string, description?: string, longContent = false) => html`
+const renderExample = (
+  navigationLabel?: string,
+  description?: string,
+  longContent = false,
+  scrolling = false
+) => html`
   ${styles}
   <div class="top-bar-example">
     <sl-top-bar .navigationLabel=${navigationLabel}>
@@ -214,6 +219,31 @@ const renderExample = (navigationLabel?: string, description?: string, longConte
     </sl-top-bar>
     ${description ? html`<p style="margin: var(--sl-space-new-lg)">${description}</p>` : ''}
     <output aria-live="polite"></output>
+    ${
+      scrolling
+        ? html`
+            <main style="padding: var(--sl-space-new-lg)">
+              <h1>Scroll the page</h1>
+              <p>
+                The top bar stays at the top. On mobile and tablet, it becomes smaller after
+                scrolling. Scroll back to the top to restore its full height.
+              </p>
+              ${Array.from(
+                { length: 16 },
+                (_, index) => html`
+                  <section style="min-block-size: 160px">
+                    <h2>Section ${index + 1}</h2>
+                    <p>
+                      This is sample page content. Keep scrolling to see the sticky top bar, or use
+                      its buttons while reading the page.
+                    </p>
+                  </section>
+                `
+              )}
+            </main>
+          `
+        : ''
+    }
   </div>
 `;
 
@@ -358,4 +388,26 @@ export const Tablet: Story = {
   },
   globals: { viewport: { value: 'tablet', isRotated: false } },
   render: ({ navigationLabel, description }) => renderExample(navigationLabel, description)
+};
+
+export const Scrolling: Story = {
+  args: {
+    description:
+      'Scroll down to see the sticky top bar. On mobile and tablet, its height changes from 56px to 48px. On desktop, it stays 64px high.'
+  },
+  globals: { viewport: { value: 'mobile', isRotated: false } },
+  render: ({ navigationLabel, description }) =>
+    renderExample(navigationLabel, description, false, true)
+};
+
+export const ScrollingInContainer: Story = {
+  args: {
+    description:
+      'Scroll inside this box to see the sticky top bar. Resize the window to see the mobile and tablet layout, where the bar becomes smaller after scrolling.'
+  },
+  render: ({ navigationLabel, description }) => html`
+    <div style="block-size: 400px; overflow-y: auto">
+      ${renderExample(navigationLabel, description, false, true)}
+    </div>
+  `
 };

@@ -1,6 +1,9 @@
 :host {
   display: block;
+  inset-block-start: 0;
   min-inline-size: 0;
+  position: sticky;
+  z-index: 1;
 }
 
 [part='bar'] {
@@ -73,6 +76,15 @@ slot[name='profile'] {
   [part='bar'] {
     block-size: var(--sl-size-700);
     padding-inline: var(--sl-space-075);
+  }
+
+  :host(:state(scrolled)) {
+    /* Preserve flow height so scroll anchoring cannot undo the first scroll movement. */
+    margin-block-end: calc(var(--sl-size-700) - var(--sl-size-600));
+  }
+
+  :host(:state(scrolled)) [part='bar'] {
+    block-size: var(--sl-size-600);
   }
 
   slot[name='menu'][data-filled] {

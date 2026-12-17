@@ -1193,6 +1193,36 @@ describe('sl-dialog', () => {
         dialog = el.renderRoot.querySelector('dialog')!;
       });
 
+      it('should not hide a cancel button from renderPrimaryActions(), which gets no ✕', async () => {
+        if (!customElements.get('dialog-with-rendered-cancel-button')) {
+          customElements.define(
+            'dialog-with-rendered-cancel-button',
+            class extends Dialog {
+              override renderPrimaryActions(): TemplateResult {
+                return html`
+                  <sl-button sl-dialog-cancel>Cancel</sl-button>
+                  <sl-button variant="primary">Save</sl-button>
+                `;
+              }
+            }
+          );
+        }
+
+        el = await fixture(html`
+          <dialog-with-rendered-cancel-button>
+            <h1 slot="title">Dialog title</h1>
+          </dialog-with-rendered-cancel-button>
+        `);
+        await el.updateComplete;
+
+        const cancel = el.renderRoot.querySelector<HTMLElement>(
+          'slot[name="primary-actions"] > sl-button[sl-dialog-cancel]'
+        )!;
+
+        expect(el.renderRoot.querySelector('sl-button.sl-cancel')).not.to.exist;
+        expect(getComputedStyle(cancel).display).not.to.equal('none');
+      });
+
       it('should lay out the primary actions like slotted ones', async () => {
         el.showModal();
         await new Promise(resolve => setTimeout(resolve, 250));

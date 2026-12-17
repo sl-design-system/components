@@ -403,6 +403,12 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
     // The previous close may still be waiting for its animations; make sure `close()` works again
     this.dialog?.classList.remove('closing');
 
+    // The native dialog keeps the return value of the previous close; start without one, so a
+    // cancel without a value does not return the value of an earlier close
+    if (this.dialog) {
+      this.dialog.returnValue = '';
+    }
+
     this.inert = false;
     this.dialog?.showModal();
     this.#shown = true;

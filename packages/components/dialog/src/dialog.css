@@ -204,8 +204,11 @@ dialog {
     align-items: center;
     display: grid;
 
-    /* The actions are as wide as they need to be; the title takes the remaining space */
-    grid-template-columns: auto 1fr auto;
+    /*
+     * The actions are as wide as they need to be; the title takes the remaining space, and no more
+     * than that: a plain `1fr` cannot shrink below the longest word of the title
+     */
+    grid-template-columns: auto minmax(0, 1fr) auto;
   }
 }
 
@@ -218,6 +221,9 @@ slot[name='title']::slotted(*) {
   font-weight: var(--sl-text-new-typeset-fontWeight-semiBold);
   line-height: 1em;
   margin: 0;
+
+  /* Break a long word, such as a URL, rather than overflow the dialog */
+  overflow-wrap: anywhere;
   padding-inline-end: calc(var(--sl-size-450) / 2);
   text-box: trim-both cap alphabetic;
   text-wrap: balance;

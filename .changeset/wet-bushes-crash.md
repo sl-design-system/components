@@ -10,7 +10,7 @@ New mobile header, cancelling that works the same way everywhere, a header that 
 - the first of two primary actions is now a ghost button instead of a link; its label or icon lines up with the body content
 - the last of two primary actions is now a solid button instead of a link, so the confirming action stands out
 - the header has a minimum height of 56px and a border below it
-- a long title wraps before the close button, and primary actions from `renderPrimaryActions()` are laid out like slotted ones
+- a long title wraps before the close button, a long word in it (such as a URL) breaks rather than pushing the primary action off the screen, and primary actions from `renderPrimaryActions()` are laid out like slotted ones
 
 **Closing and cancelling**:
 
@@ -18,7 +18,7 @@ New mobile header, cancelling that works the same way everywhere, a header that 
 - New `sl-dialog-cancel` attribute: clicking a button with it cancels the dialog. On mobile, a first primary action with `sl-dialog-cancel` is shown as an icon-only ✕ button at the start of the header, named after the button's label; clicking it clicks the button. The ✕ is disabled (or `aria-disabled`) when the button is, is renamed when the button's label changes, and appears or disappears when `sl-dialog-cancel` is added to or removed from the first primary action.
 - `sl-cancel` can now be prevented with `preventDefault()` to keep the dialog open. When the user presses Escape, the browser may not allow that.
 - `requestClose()`, the `--request-close` command and the close button now emit `sl-cancel` before closing, and `requestClose()` uses the close transition in Safari and Firefox. The close button did not emit `sl-cancel` before.
-- The value of `sl-dialog-close` (and `sl-dialog-cancel`) now becomes the return value of the dialog; an empty value gives an empty return value.
+- The value of `sl-dialog-close` (and `sl-dialog-cancel`) now becomes the return value of the dialog; an empty value gives an empty return value. Opening the dialog clears the return value, so cancelling it does not return the value of an earlier close.
 
 **On-screen keyboard**: the dialog header stays visible when the keyboard opens on iOS. The dialog stays within the visible part of the page and below the top safe area. Its height never exceeds the space between its top and bottom insets, so a bottom inset set for the keyboard (for example `sl-dialog::part(dialog) { inset-block-end: <keyboard height> }` in a native app) also makes it shorter. The body then scrolls beneath the header.
 

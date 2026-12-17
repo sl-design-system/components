@@ -472,6 +472,23 @@ describe('sl-dialog', () => {
       expect(dialog.returnValue).to.equal('');
     });
 
+    it('should not keep the return value of an earlier close when cancelled', async () => {
+      const button = el.querySelector('sl-button')!;
+
+      button.setAttribute('sl-dialog-close', 'saved');
+      button.click();
+      await oneEvent(el, 'sl-close');
+
+      el.showModal();
+      await new Promise(resolve => setTimeout(resolve));
+
+      const closed = oneEvent(el, 'sl-close');
+      await userEvent.keyboard('{Escape}');
+      await closed;
+
+      expect(dialog.returnValue).to.equal('');
+    });
+
     describe('with a button with sl-dialog-cancel', () => {
       let cancelButton: Button;
 
@@ -1314,6 +1331,32 @@ describe('sl-dialog', () => {
             body.getBoundingClientRect().right - parseFloat(getComputedStyle(body).paddingRight);
 
         expect(icon.getBoundingClientRect().right).to.be.closeTo(bodyEnd, 0.5);
+      });
+    });
+
+    describe('with a long word in the title', () => {
+      beforeEach(async () => {
+        el = await fixture(html`
+          <sl-dialog>
+            <h1 slot="title">Rijksoverheidsdienstverleningsorganisatiesamenwerkingsverband</h1>
+            <p>The dialog content</p>
+            <sl-button slot="primary-actions" sl-dialog-cancel>Cancel</sl-button>
+            <sl-button slot="primary-actions" variant="primary">Save</sl-button>
+          </sl-dialog>
+        `);
+
+        dialog = el.renderRoot.querySelector('dialog')!;
+      });
+
+      it('should keep the primary actions inside the dialog', async () => {
+        el.showModal();
+        await new Promise(resolve => setTimeout(resolve, 250));
+
+        const save = el.querySelector('sl-button[variant="primary"]')!.getBoundingClientRect(),
+          title = el.querySelector('h1')!.getBoundingClientRect();
+
+        expect(save.right).to.be.at.most(dialog.getBoundingClientRect().right);
+        expect(title.right).to.be.at.most(save.left);
       });
     });
 

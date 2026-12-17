@@ -331,7 +331,8 @@ export class Menu extends LitElement {
   };
 
   #onAnchorKeydown: EventListener = event => {
-    if ((event as KeyboardEvent).key === 'Escape') {
+    // A closed submenu must let Escape reach its parent menu.
+    if ((event as KeyboardEvent).key === 'Escape' && this.matches(':popover-open')) {
       event.stopPropagation();
     }
   };

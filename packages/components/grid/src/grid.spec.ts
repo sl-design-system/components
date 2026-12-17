@@ -1319,6 +1319,10 @@ describe('sl-grid', () => {
         .querySelector('sl-grid-filter')!
         .renderRoot.querySelector('sl-search-field')!;
 
+      // The grid hides the table until it has measured the auto-width columns. Typing into the
+      // hidden input cannot focus it, so the keystrokes would be lost.
+      await expect.element(searchField.input).toBeVisible();
+
       await userEvent.type(searchField.input, 'sop');
 
       await expect.poll(() => el.dataSource?.size).to.equal(2);
@@ -3958,12 +3962,11 @@ describe('sl-grid', () => {
     });
 
     it('should push the current group out when the next group reaches it', async () => {
-      // Keep both groups in the rendered range so virtual row estimates cannot shift the boundary.
       const dataSource = new ArrayListDataSource(
-          Array.from({ length: 20 }, (_, index) => ({
+          Array.from({ length: 200 }, (_, index) => ({
             firstName: `Person ${index}`,
             lastName: 'Example',
-            group: index < 10 ? 'Group A' : 'Group B'
+            group: index < 100 ? 'Group A' : 'Group B'
           })),
           { groupBy: 'group' }
         ),
@@ -3978,10 +3981,7 @@ describe('sl-grid', () => {
 
       await waitForGridToRenderData(grid);
       grid.style.setProperty('--sl-elevation-surface-raised-sunken', 'rgb(210, 220, 230)');
-      await document.fonts.ready;
-
-      wrapper.scrollTop = 100;
-
+      wrapper.scrollTop = 3200;
       await expect
         .poll(() => {
           return Array.from(grid.tbody.querySelectorAll('tr[part~="group"]')).some(row =>
@@ -3996,10 +3996,22 @@ describe('sl-grid', () => {
 
       await expect.poll(() => grid.renderRoot.querySelector('.sticky-group-content')).toBeTruthy();
 
+      // The virtualizer repositions rows once it has measured them, which can land after the row
+      // first appears. Measure only once the row has stopped moving.
+      let previousTop: number | undefined;
+      await expect
+        .poll(() => {
+          const top = next.getBoundingClientRect().top,
+            stable = top === previousTop;
+
+          previousTop = top;
+          return stable;
+        })
+        .toBe(true);
+
       const sticky = grid.renderRoot.querySelector<HTMLElement>('.sticky-group-content')!,
         height = sticky.getBoundingClientRect().height,
         boundary = grid.thead.getBoundingClientRect().bottom;
-
       wrapper.scrollTop += next.getBoundingClientRect().top - boundary - height / 2;
 
       await expect
@@ -4017,19 +4029,25 @@ describe('sl-grid', () => {
         hit = grid.shadowRoot!.elementFromPoint(nextRect.left + 20, nextRect.top + 2);
 
       expect(getComputedStyle(scroller).backgroundColor).to.equal('rgba(0, 0, 0, 0)');
+
       expect(getComputedStyle(sticky).backgroundColor).to.equal('rgb(210, 220, 230)');
+
       expect(next.contains(hit)).to.be.true;
 
-      // Move the sticky boundary to the row without triggering another virtualizer layout.
-      // scrollTop rounds to whole pixels, but the boundary must match the row exactly.
-      grid.thead.style.insetBlockStart = `${
-        next.getBoundingClientRect().top - grid.thead.getBoundingClientRect().bottom
-      }px`;
+      const distance = () =>
+        next.getBoundingClientRect().top - grid.thead.getBoundingClientRect().bottom;
+
+      wrapper.scrollTop += distance();
+      grid.thead.style.insetBlockStart = `${distance()}px`;
+      // Layout snaps the inset to 1/64px, while the virtualizer can position rows at any fraction
+      // (estimated sizes). The grid compares exact positions; a transform closes the remaining gap.
+      grid.thead.style.translate = `0 ${distance()}px`;
       wrapper.dispatchEvent(new Event('scroll'));
+
+      expect(next.getBoundingClientRect().top).to.equal(grid.thead.getBoundingClientRect().bottom);
 
       await expect.poll(() => grid.renderRoot.querySelector('.sticky-group-content')).toBeNull();
 
-      expect(next.getBoundingClientRect().top).to.equal(grid.thead.getBoundingClientRect().bottom);
       expect(next.textContent).to.contain('Group B');
 
       expect(
@@ -4042,11 +4060,9 @@ describe('sl-grid', () => {
       ).to.be.true;
 
       wrapper.scrollTop += 1;
-
       await expect
         .poll(() => {
           const current = grid.renderRoot.querySelector<HTMLElement>('.sticky-group-content');
-
           return (
             current?.textContent?.includes('Group B') &&
             Math.abs(
@@ -4399,6 +4415,11 @@ describe('sl-grid', () => {
       expect(getComputedStyle(headingWrapper!, '::after').content).to.equal('none');
 
       expect(getComputedStyle(actions!).position).to.equal('sticky');
+
+      // The grid width (resize observer) and row width (after the first range is measured) arrive
+      // asynchronously. Until both have, the body cannot scroll and `scrollLeft` stays at 0.
+      await expect.poll(() => tbody.clientWidth).toBeLessThan(250);
+      await expect.poll(() => tbody.scrollWidth).toBe(640);
 
       tbody.scrollLeft = 150;
       tbody.dispatchEvent(new Event('scroll'));

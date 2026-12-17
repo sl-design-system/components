@@ -82,6 +82,10 @@ const styles = html`
       outline-offset: calc(-1 * var(--sl-size-borderWidth-focusRing));
     }
 
+    .top-bar-example .navigation-link:focus-visible {
+      outline-offset: var(--sl-size-outlineOffset-default);
+    }
+
     .top-bar-example .action,
     .top-bar-example .action::part(button) {
       min-block-size: 44px;

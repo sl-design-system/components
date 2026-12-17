@@ -23,7 +23,8 @@ declare global {
  * arrow-key navigation or change the focus behavior of slotted controls. Consumers must give
  * icon-only controls accessible names, keep their focus indicators visible, and provide compact
  * navigation through the menu slot. Use navigationLabel to distinguish this navigation landmark
- * from other navigation landmarks on the page.
+ * from other navigation landmarks on the page. The navigation scroll area reserves space for
+ * outward focus rings using the theme's focus-ring width and default outline offset.
  *
  * @slot logo - The product logo, optionally linked to the product home.
  * @slot menu - The menu trigger, shown only in the compact layout.

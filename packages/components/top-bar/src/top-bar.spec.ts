@@ -181,6 +181,60 @@ describe('sl-top-bar', () => {
     expect(profile.getBoundingClientRect().right).to.be.at.most(el.getBoundingClientRect().right);
   });
 
+  it.each([false, true])(
+    'should keep outward navigation focus rings inside the scrollport (overflow: %s)',
+    async overflow => {
+      const nav = el.renderRoot.querySelector('nav')!,
+        links = Array.from(el.querySelectorAll<HTMLAnchorElement>('[slot="navigation"]'));
+
+      if (overflow) {
+        nav.style.maxInlineSize = '128px';
+      }
+
+      for (const link of links) {
+        link.style.cssText = `
+          display: inline-flex;
+          inline-size: 120px;
+          flex-shrink: 0;
+          outline: var(--sl-size-borderWidth-focusRing) solid blue;
+          outline-offset: var(--sl-size-outlineOffset-default);
+        `;
+      }
+
+      links[0].focus();
+
+      for (const link of links) {
+        expect(document.activeElement).to.equal(link);
+
+        await expect
+          .poll(() => {
+            const bounds = nav.getBoundingClientRect(),
+              rect = link.getBoundingClientRect(),
+              style = getComputedStyle(link),
+              ring = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+
+            return Math.min(
+              rect.left - ring - bounds.left,
+              bounds.right - rect.right - ring,
+              rect.top - ring - bounds.top,
+              bounds.bottom - rect.bottom - ring
+            );
+          })
+          .to.be.at.least(0);
+
+        await userEvent.tab();
+      }
+
+      expect(nav.scrollHeight).to.equal(nav.clientHeight);
+
+      if (overflow) {
+        expect(nav.scrollWidth).to.be.greaterThan(nav.clientWidth);
+      } else {
+        expect(nav.scrollWidth).to.equal(nav.clientWidth);
+      }
+    }
+  );
+
   it('should skip hidden navigation and school controls in compact keyboard navigation', async () => {
     await page.viewport(360, 800);
     const menu = el.querySelector<HTMLButtonElement>('[slot="menu"]')!;

@@ -35,8 +35,18 @@ nav[hidden] {
 }
 
 nav {
+  /* Keep outward focus rings inside the scrollport without changing the slot spacing. */
+  /* stylelint-disable custom-property-pattern -- Theme tokens use camelCase. */
+  --focus-ring-space: calc(
+    var(--sl-size-borderWidth-focusRing) + var(--sl-size-outlineOffset-default)
+  );
+  /* stylelint-enable custom-property-pattern */
+
   flex-shrink: 1;
+  margin-inline: calc(-1 * var(--focus-ring-space));
   overflow-x: auto;
+  padding: var(--focus-ring-space);
+  scroll-padding-inline: var(--focus-ring-space);
 }
 
 slot[name='logo'] {

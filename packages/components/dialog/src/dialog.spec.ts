@@ -1221,6 +1221,13 @@ describe('sl-dialog', () => {
 
         expect(el.renderRoot.querySelector('sl-button.sl-cancel')).not.to.exist;
         expect(getComputedStyle(cancel).display).not.to.equal('none');
+
+        // Moving the dialog looks at the primary actions again
+        el.parentElement!.append(el);
+        await new Promise(resolve => setTimeout(resolve));
+        await el.updateComplete;
+
+        expect(el.renderRoot.querySelector('sl-button.sl-cancel')).not.to.exist;
       });
 
       it('should lay out the primary actions like slotted ones', async () => {

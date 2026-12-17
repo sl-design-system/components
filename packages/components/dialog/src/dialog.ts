@@ -563,13 +563,17 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
 
   async #onPrimaryActionsChange(): Promise<void> {
     const change = ++this.#primaryActionsChanges,
-      actions =
-        this.renderRoot
-          .querySelector<HTMLSlotElement>('slot[name="primary-actions"]')
-          ?.assignedElements({ flatten: true }) ?? [],
+      slot = this.renderRoot.querySelector<HTMLSlotElement>('slot[name="primary-actions"]'),
+      actions = slot?.assignedElements({ flatten: true }) ?? [],
       [first] = actions,
+      // Without slotted actions, `flatten` returns the fallback content of `renderPrimaryActions()`,
+      // which gets no ✕ (and is not hidden for one)
       cancelButton =
-        first instanceof Button && first.hasAttribute('sl-dialog-cancel') ? first : undefined;
+        first instanceof Button &&
+        first.parentElement !== slot &&
+        first.hasAttribute('sl-dialog-cancel')
+          ? first
+          : undefined;
 
     this.#primaryActionsObserver.disconnect();
     actions.forEach(action =>

@@ -156,3 +156,66 @@ export const All: Story = {
     `;
   }
 };
+
+export const Sizes: Story = {
+  render: () => {
+    const sizes = ['sm', 'md', 'lg'] as const;
+
+    return html`
+      <style>
+        .wrapper {
+          align-items: center;
+          display: grid;
+          grid-template-columns: auto auto auto;
+          gap: 1rem 2rem;
+          justify-content: start;
+        }
+      </style>
+      <div class="wrapper">
+        <span></span>
+        <strong>Regular</strong>
+        <strong>Icon only</strong>
+        ${sizes.map(
+          size => html`
+            <span>${size}</span>
+            <sl-button-bar size=${size}>
+              <sl-button fill="outline">Action 4</sl-button>
+              <sl-button fill="outline">Action 3</sl-button>
+              <sl-button fill="outline">Action 2</sl-button>
+              <sl-button variant="primary">Action 1</sl-button>
+            </sl-button-bar>
+            <sl-button-bar size=${size}>
+              <sl-button aria-label="Home" fill="ghost"
+                ><sl-icon name="home-blank"></sl-icon
+              ></sl-button>
+              <sl-button aria-label="Pinata" fill="ghost"
+                ><sl-icon name="pinata"></sl-icon
+              ></sl-button>
+              <sl-button aria-label="Smile" fill="ghost"
+                ><sl-icon name="face-smile"></sl-icon
+              ></sl-button>
+              <sl-button aria-label="Info" fill="ghost"><sl-icon name="info"></sl-icon></sl-button>
+            </sl-button-bar>
+          `
+        )}
+      </div>
+    `;
+  }
+};
+
+export const Mobile: Story = {
+  args: {
+    buttons: () => html`
+      <sl-button fill="outline">Action 4</sl-button>
+      <sl-button fill="outline">Action 3</sl-button>
+      <sl-button fill="outline">Action 2</sl-button>
+      <sl-button variant="primary">Action 1</sl-button>
+    `
+  },
+  globals: {
+    viewport: {
+      value: 'mobile',
+      isRotated: false
+    }
+  }
+};

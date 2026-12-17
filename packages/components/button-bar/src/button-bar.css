@@ -2,7 +2,7 @@
   align-items: center;
   display: flex;
   flex-flow: row wrap;
-  gap: var(--sl-size-100);
+  gap: var(--sl-space-adaptive-100);
   justify-content: start;
 }
 
@@ -23,5 +23,18 @@
 }
 
 :host(:state(icon-only)) {
-  gap: var(--sl-size-050);
+  gap: var(--sl-space-adaptive-050);
+}
+
+/* Mobile: stack buttons with text vertically at full width; same breakpoint as the device tokens. */
+@media (width <= 600px) {
+  :host(:not(:state(icon-only))) {
+    align-items: stretch;
+    flex-direction: column;
+    gap: var(--sl-space-adaptive-150);
+  }
+
+  :host(:not(:state(icon-only))[reverse]) {
+    flex-direction: column-reverse;
+  }
 }

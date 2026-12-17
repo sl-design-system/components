@@ -11,7 +11,7 @@
   display: none;
   flex-direction: column;
   gap: var(--sl-size-050);
-  margin: 0 0 0 var(--_menu-offset);
+  margin: 0 var(--menu-viewport-margin) 0 var(--_menu-offset);
   max-block-size: min(
     var(--_menu-public-max-block-size, 100vh),
     var(--_menu-max-block-size, 100vh)
@@ -62,7 +62,7 @@
 }
 
 :host([position^='top']) {
-  margin: 0 0 var(--_menu-offset);
+  margin: var(--menu-viewport-margin) 0 var(--_menu-offset);
 }
 
 :host([position='right']) {
@@ -86,7 +86,7 @@
 }
 
 :host([position^='bottom']) {
-  margin: var(--_menu-offset) 0 0;
+  margin: var(--_menu-offset) 0 var(--menu-viewport-margin);
 }
 
 :host([position='left']) {
@@ -102,7 +102,7 @@
 }
 
 :host([position^='left']) {
-  margin: 0 var(--_menu-offset) 0 0;
+  margin: 0 var(--_menu-offset) 0 var(--menu-viewport-margin);
 }
 
 :host(:dir(rtl)[position='top-start']) {

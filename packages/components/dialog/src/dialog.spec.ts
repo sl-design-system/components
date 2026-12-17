@@ -1364,6 +1364,55 @@ describe('sl-dialog', () => {
         expect(getForwardedAccessibleName(button)).to.equal('Discard changes');
       });
 
+      describe('with a label outside the dialog', () => {
+        let label: HTMLElement;
+
+        beforeEach(async () => {
+          label = await fixture(html`
+            <div>
+              <span id="cancel-label">Discard</span>
+              <sl-dialog>
+                <h1 slot="title">Dialog title</h1>
+                <p>The dialog content</p>
+                <sl-button slot="primary-actions" sl-dialog-cancel aria-labelledby="cancel-label"
+                  >Cancel</sl-button
+                >
+              </sl-dialog>
+            </div>
+          `).then(div => {
+            el = div.querySelector('sl-dialog')!;
+            return div.querySelector<HTMLElement>('#cancel-label')!;
+          });
+          await new Promise(resolve => setTimeout(resolve));
+          await el.updateComplete;
+        });
+
+        it('should stop observing the label when the dialog is removed', async () => {
+          el.remove();
+
+          const requestUpdate = spy(el, 'requestUpdate');
+
+          label.textContent = 'Discard changes';
+          await new Promise(resolve => setTimeout(resolve));
+
+          expect(requestUpdate).not.to.have.been.called;
+        });
+
+        it('should observe the label again when the dialog is moved', async () => {
+          label.after(el);
+          await new Promise(resolve => setTimeout(resolve));
+          await el.updateComplete;
+
+          label.textContent = 'Discard changes';
+          await new Promise(resolve => setTimeout(resolve));
+          await el.updateComplete;
+
+          const button = el.renderRoot.querySelector<Button>('sl-button.sl-cancel')!;
+
+          expect(getForwardedAccessibleName(button)).to.equal('Discard changes');
+        });
+      });
+
       it('should name the icon-only button after the aria-label of the cancel button', async () => {
         el = await fixture(html`
           <sl-dialog>

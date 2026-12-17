@@ -193,10 +193,20 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
     super.connectedCallback();
 
     this.inert = true;
+
+    // Moving the dialog does not fire `slotchange`, so observe the primary actions again
+    if (this.hasUpdated) {
+      void this.#onPrimaryActionsChange();
+    }
   }
 
   override disconnectedCallback(): void {
     this.#observer.disconnect();
+
+    // The labels of the cancel button can be outside the dialog; stop observing them, also after a
+    // primary actions change that is still waiting for the cancel button to render
+    this.#primaryActionsObserver.disconnect();
+    this.#primaryActionsChanges++;
 
     if (this.dialog?.open) {
       // Restore scrolling only when this dialog is currently open

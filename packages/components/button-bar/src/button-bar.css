@@ -30,7 +30,7 @@
 @media (width <= 600px) {
   :host(:not(:state(icon-only))) {
     align-items: stretch;
-    flex-direction: column;
+    flex-direction: column nowrap;
     gap: var(--sl-space-adaptive-150);
   }
 

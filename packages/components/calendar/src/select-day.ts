@@ -968,10 +968,10 @@ export class SelectDay extends LocaleMixin(ScopedElementsMixin(LitElement)) {
     // Buttons determine their icon-only size in their first animation frame.
     await new Promise(requestAnimationFrame);
     await Promise.all(controls.map(control => control.updateComplete));
-    const monthButton = this.renderRoot.querySelector('.current-month'),
-      monthStyle = monthButton ? getComputedStyle(monthButton) : undefined,
-      font = monthStyle
-        ? `${monthStyle.fontStyle} ${monthStyle.fontWeight} ${monthStyle.fontSize} ${monthStyle.fontFamily}`
+    const labelSizer = this.renderRoot.querySelector('.current-month .label-sizer'),
+      labelStyle = labelSizer ? getComputedStyle(labelSizer) : undefined,
+      font = labelStyle
+        ? `${labelStyle.fontStyle} ${labelStyle.fontWeight} ${labelStyle.fontSize} ${labelStyle.fontFamily}`
         : '';
     if (font) {
       // Measure the fallback font as well when the web font cannot be loaded.

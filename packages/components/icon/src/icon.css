@@ -19,7 +19,7 @@
 /* There are some really old browsers that don't support `cap` yet, so we use a fallback with `em`. */
 @supports (inline-size: 1cap) {
   :host {
-    inline-size: max(0.9cap, var(--sl-icon-size));
+    inline-size: max(0.85cap, var(--sl-icon-size));
   }
 }
 

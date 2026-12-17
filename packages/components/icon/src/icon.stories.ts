@@ -43,28 +43,44 @@ const copyIconName = async (name: string): Promise<void> => {
   await navigator.clipboard.writeText(name);
 };
 
-const observeIconSizes = (el: Element | undefined) => {
-  if (!el) return;
-  requestAnimationFrame(() => {
-    const sections = Array.from(el.querySelectorAll('section.copyable')),
-      labels = Array.from(el.querySelectorAll('span.icon-size'));
+const observeIconSizes = () => {
+  let observer: ResizeObserver | undefined, frame: number | undefined;
 
-    sections.forEach((section, index) => {
-      const icon = section.querySelector('sl-icon'),
-        label = labels[index];
-      if (!icon || !label) return;
+  return (el: Element | undefined) => {
+    if (frame !== undefined) {
+      cancelAnimationFrame(frame);
+      frame = undefined;
+    }
+    observer?.disconnect();
+    observer = undefined;
 
-      const update = () => {
-        const { height, width } = icon.getBoundingClientRect();
-        label.textContent = `${parseFloat(width.toFixed(2))}px × ${parseFloat(height.toFixed(2))}px`;
-      };
+    if (!el) return;
+    frame = requestAnimationFrame(() => {
+      frame = undefined;
+      const sections = Array.from(el.querySelectorAll('section.copyable')),
+        labels = Array.from(el.querySelectorAll('span.icon-size')),
+        updates = new Map<Element, () => void>();
 
-      update();
+      observer = new ResizeObserver(entries => {
+        entries.forEach(({ target }) => updates.get(target)?.());
+      });
 
-      // updates the label when the rendered icon size changes, e.g. on (text) zoom or font-size changes
-      new ResizeObserver(update).observe(icon);
+      sections.forEach((section, index) => {
+        const icon = section.querySelector('sl-icon'),
+          label = labels[index];
+        if (!icon || !label) return;
+
+        const update = () => {
+          const { height, width } = icon.getBoundingClientRect();
+          label.textContent = `${parseFloat(width.toFixed(2))}px × ${parseFloat(height.toFixed(2))}px`;
+        };
+
+        updates.set(icon, update);
+        update();
+        observer?.observe(icon);
+      });
     });
-  });
+  };
 };
 
 export default {
@@ -83,40 +99,53 @@ export default {
     icons = ['info', 'star', 'chevron-right', 'home-blank'];
     return html`
       <style>
+        .icon-grid-container {
+          container-type: inline-size;
+        }
+
         .icon-grid {
           display: grid;
-          grid-template-columns: max-content 1fr max-content;
+          grid-template-columns: max-content minmax(0, 1fr) max-content;
           align-items: center;
           gap: 16px;
         }
 
+        @container (max-width: 600px) {
+          .icon-grid {
+            grid-template-columns: minmax(0, 1fr);
+          }
+        }
+
         section {
           display: flex;
+          flex-wrap: wrap;
           gap: 8px;
         }
         .copyable sl-icon {
           cursor: pointer;
         }
       </style>
-      <div class="icon-grid" ${ref(observeIconSizes)}>
-        ${sizes.map(
-          size => html`
-            <h3>${sizeName(size)}</h3>
-            <section class="copyable">
-              ${icons.map(
-                i => html`
-                  <sl-icon
-                    .name=${i}
-                    .size=${size}
-                    .label=${i}
-                    title=${i}
-                    @click=${async () => await copyIconName(i)}></sl-icon>
-                `
-              )}
-            </section>
-            <div>size: <span class="icon-size"></span></div>
-          `
-        )}
+      <div class="icon-grid-container">
+        <div class="icon-grid" ${ref(observeIconSizes())}>
+          ${sizes.map(
+            size => html`
+              <h3>${sizeName(size)}</h3>
+              <section class="copyable">
+                ${icons.map(
+                  i => html`
+                    <sl-icon
+                      .name=${i}
+                      .size=${size}
+                      .label=${i}
+                      title=${i}
+                      @click=${async () => await copyIconName(i)}></sl-icon>
+                  `
+                )}
+              </section>
+              <div>size: <span class="icon-size"></span></div>
+            `
+          )}
+        </div>
       </div>
 
       <h3>Icon based on text size</h3>

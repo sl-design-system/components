@@ -1,5 +1,6 @@
 import { type Form } from '@sl-design-system/form';
 import '@sl-design-system/form/register.js';
+import '@sl-design-system/icon/register.js';
 import {
   getForwardedAccessibleName,
   getForwardedAriaProperty,
@@ -8,6 +9,7 @@ import {
 } from '@sl-design-system/shared/helpers/forward-aria.js';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
+import { ifDefined } from 'lit/directives/if-defined.js';
 import { restore, spy, stub } from 'sinon';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
@@ -186,6 +188,91 @@ describe('sl-button', () => {
       it('should not have an icon-only attribute', () => {
         expect(el).not.to.match(':state(icon-only)');
       });
+    });
+  });
+
+  describe('dimensions', () => {
+    it('should follow user group typography without changing with density', async () => {
+      const body = document.body,
+        originalGroup = body.getAttribute('data-user-group'),
+        originalDensity = body.getAttribute('data-density'),
+        sizes = [
+          { size: 'sm', padding: 2 },
+          { size: undefined, padding: 8 },
+          { size: 'md', padding: 8 },
+          { size: 'lg', padding: 12 }
+        ],
+        groups = [
+          { group: 'poweruser', lineHeight: 20 },
+          { group: 'early', lineHeight: 32 }
+        ],
+        densities = [
+          { density: 'compact', multiplier: '0.75' },
+          { density: 'relaxed', multiplier: '1.25' }
+        ],
+        wrapper = await fixture<HTMLDivElement>(html`
+          <div>
+            ${sizes.map(
+              ({ size }) => html`
+                <sl-button size=${ifDefined(size)} data-kind="text">Button</sl-button>
+                <sl-button size=${ifDefined(size)} data-kind="icon" tooltip="Button">
+                  <sl-icon name="star"></sl-icon>
+                </sl-button>
+              `
+            )}
+          </div>
+        `),
+        buttons = Array.from(wrapper.querySelectorAll('sl-button'));
+
+      try {
+        await new Promise(requestAnimationFrame);
+        await Promise.all(buttons.map(button => button.updateComplete));
+
+        for (const { group, lineHeight } of groups) {
+          body.setAttribute('data-user-group', group);
+          let compactHeights: number[] = [],
+            compactSpacing = '';
+
+          for (const { density, multiplier } of densities) {
+            body.setAttribute('data-density', density);
+            expect(
+              getComputedStyle(body).getPropertyValue('--sl-space-density-multiplier').trim()
+            ).to.equal(multiplier);
+
+            const heights = buttons.map(button => {
+              const innerButton = button.renderRoot.querySelector('button')!,
+                size = sizes.find(({ size }) => size === button.size)!,
+                context = `${group}, ${density}, ${size.size ?? 'default'}, ${button.dataset.kind}`;
+
+              expect(button.matches(':state(icon-only)'), context).to.equal(
+                button.dataset.kind === 'icon'
+              );
+              expect(parseFloat(getComputedStyle(innerButton).lineHeight), context).to.equal(
+                lineHeight
+              );
+
+              const height = innerButton.getBoundingClientRect().height;
+              expect(height, context).to.be.closeTo(lineHeight + 2 * size.padding, 0.1);
+              return height;
+            });
+
+            if (density === 'compact') {
+              compactHeights = heights;
+              compactSpacing = getComputedStyle(body).getPropertyValue('--sl-space-adaptive-100');
+            } else {
+              expect(heights).to.deep.equal(compactHeights);
+              expect(
+                getComputedStyle(body).getPropertyValue('--sl-space-adaptive-100')
+              ).not.to.equal(compactSpacing);
+            }
+          }
+        }
+      } finally {
+        if (originalGroup === null) body.removeAttribute('data-user-group');
+        else body.setAttribute('data-user-group', originalGroup);
+        if (originalDensity === null) body.removeAttribute('data-density');
+        else body.setAttribute('data-density', originalDensity);
+      }
     });
   });
 

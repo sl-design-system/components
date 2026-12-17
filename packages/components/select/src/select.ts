@@ -564,7 +564,9 @@ export class Select<T = any> extends ObserveAttributesMixin(
 
   #renderNativeSelect(): TemplateResult {
     const hasSelection = !!this.selectedOption,
-      inlineSize = this.optionSize ? `${this.optionSize}px` : '100%';
+      inlineSize = this.optionSize
+        ? `max(0px, ${this.optionSize}px + var(--_clearable-width-adjustment, 0px))`
+        : '100%';
 
     const renderOption = (option: Option<T>): TemplateResult => html`
       <option
@@ -596,7 +598,7 @@ export class Select<T = any> extends ObserveAttributesMixin(
           <span
             class="wrapper"
             part=${this.placeholder && !hasSelection ? 'placeholder' : 'selected-option'}
-            style="inline-size: ${inlineSize}">
+            style="inline-size: ${inlineSize}; --_intrinsic-width-adjustment: ${this.optionSize ? '0px' : 'var(--_clearable-width-adjustment, 0px)'}">
             ${
               hasSelection
                 ? html`<span part="selected"><slot name="selected-content"></slot></span>`

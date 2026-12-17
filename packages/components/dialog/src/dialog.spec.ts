@@ -225,6 +225,24 @@ describe('sl-dialog', () => {
       expect(onCancel).to.have.been.calledOnce;
     });
 
+    it('should not emit another sl-cancel event while the dialog is closing', () => {
+      const onCancel = spy();
+      el.addEventListener('sl-cancel', onCancel);
+
+      // Without overlay support (Safari, Firefox), the dialog stays open with this class while its
+      // exit transition runs
+      dialog.classList.add('closing');
+
+      const cancel = new Event('cancel', { cancelable: true });
+      dialog.dispatchEvent(cancel);
+
+      expect(cancel.defaultPrevented).to.be.true;
+      expect(onCancel).not.to.have.been.called;
+      expect(dialog.open).to.be.true;
+
+      dialog.classList.remove('closing');
+    });
+
     it('should keep the dialog open when sl-cancel is prevented', async () => {
       el.addEventListener('sl-cancel', event => event.preventDefault());
 
@@ -1302,6 +1320,48 @@ describe('sl-dialog', () => {
         const button = el.renderRoot.querySelector<Button>('sl-button.sl-cancel')!;
 
         expect(getForwardedAccessibleName(button)).to.equal('Discard');
+      });
+
+      it('should rename the icon-only button when the aria-label of the cancel button is removed', async () => {
+        cancelButton.setAttribute('aria-label', 'Discard changes');
+        await new Promise(resolve => setTimeout(resolve));
+        await el.updateComplete;
+
+        const button = el.renderRoot.querySelector<Button>('sl-button.sl-cancel')!;
+        expect(getForwardedAccessibleName(button)).to.equal('Discard changes');
+
+        cancelButton.removeAttribute('aria-label');
+        await new Promise(resolve => setTimeout(resolve));
+        await el.updateComplete;
+
+        expect(getForwardedAccessibleName(button)).to.equal('Cancel');
+      });
+
+      it('should rename the icon-only button when the text of the label of the cancel button changes', async () => {
+        el = await fixture(html`
+          <div>
+            <span id="cancel-label">Discard</span>
+            <sl-dialog>
+              <h1 slot="title">Dialog title</h1>
+              <p>The dialog content</p>
+              <sl-button slot="primary-actions" sl-dialog-cancel aria-labelledby="cancel-label"
+                >Cancel</sl-button
+              >
+              <sl-button slot="primary-actions" variant="primary">Save</sl-button>
+            </sl-dialog>
+          </div>
+        `).then(div => div.querySelector('sl-dialog')!);
+        await new Promise(resolve => setTimeout(resolve));
+        await el.updateComplete;
+
+        const button = el.renderRoot.querySelector<Button>('sl-button.sl-cancel')!;
+        expect(getForwardedAccessibleName(button)).to.equal('Discard');
+
+        document.getElementById('cancel-label')!.textContent = 'Discard changes';
+        await new Promise(resolve => setTimeout(resolve));
+        await el.updateComplete;
+
+        expect(getForwardedAccessibleName(button)).to.equal('Discard changes');
       });
 
       it('should name the icon-only button after the aria-label of the cancel button', async () => {

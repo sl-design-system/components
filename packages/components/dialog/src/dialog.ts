@@ -461,8 +461,10 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
     // dialog with its transition. If the browser does not allow preventing this, it closes anyway.
     event.preventDefault();
 
+    // Use `requestClose()`, so a second Escape or backdrop click while the dialog is closing does
+    // not emit another `sl-cancel` that can no longer keep it open
     if (this.#closedBy !== 'none') {
-      this.#cancel();
+      this.requestClose();
     }
   }
 
@@ -578,11 +580,20 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
     if (change === this.#primaryActionsChanges) {
       this.cancelButton = cancelButton;
 
-      // The cancel button moves `aria-disabled` to its native button, so observe that one
+      // The cancel button moves ARIA attributes to its native button, so observe that one, and the
+      // text of the elements that label it: the ✕ mirrors its state and is named after it
       if (cancelButton?.button) {
         this.#primaryActionsObserver.observe(cancelButton.button, {
-          attributeFilter: ['aria-disabled']
+          attributeFilter: ['aria-disabled', 'aria-label', 'aria-labelledby']
         });
+
+        cancelButton.button.ariaLabelledByElements?.forEach(label =>
+          this.#primaryActionsObserver.observe(label, {
+            characterData: true,
+            childList: true,
+            subtree: true
+          })
+        );
       }
     }
   }

@@ -124,7 +124,8 @@ export class Menu extends LitElement {
   override render(): TemplateResult {
     return html`
       <slot
-        @slotchange=${this.#onSlotchange}
+        @slotchange=${this.#onItemsChange}
+        @sl-menu-items-change=${this.#onItemsChange}
         @sl-select=${this.#onSelect}
         style="--sl-menu-item-indent: ${
           this.selects || this.selectableChildren ? '1' : '0'
@@ -215,9 +216,15 @@ export class Menu extends LitElement {
     }
   }
 
-  #onSlotchange(event: Event & { target: HTMLSlotElement }): void {
+  #onItemsChange(event: Event & { currentTarget: HTMLSlotElement }): void {
+    if (event.type === 'sl-menu-items-change') {
+      event.stopPropagation();
+    }
+
+    const elements = event.currentTarget.assignedElements({ flatten: true });
+
     // Separators are decorative and should not be announced by screen readers.
-    event.target.assignedElements({ flatten: true }).forEach(element => {
+    elements.forEach(element => {
       if (element instanceof HTMLHRElement) {
         element.setAttribute('aria-hidden', 'true');
       }
@@ -227,8 +234,7 @@ export class Menu extends LitElement {
 
     if (this.querySelector('slot:not([name])')) {
       // Find all slotted nested menu items
-      menuItems = event.target
-        .assignedElements({ flatten: true })
+      menuItems = elements
         .map(element => {
           if (element instanceof MenuItem) {
             return [element];

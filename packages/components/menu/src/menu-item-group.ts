@@ -104,5 +104,8 @@ export class MenuItemGroup extends LitElement {
     this.#menuItems = event.target
       .assignedElements({ flatten: true })
       .filter((element): element is MenuItem => element instanceof MenuItem);
+
+    // Changes inside the group don't trigger slotchange on the parent menu.
+    this.dispatchEvent(new Event('sl-menu-items-change', { bubbles: true }));
   }
 }

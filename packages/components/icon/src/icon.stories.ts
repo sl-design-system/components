@@ -201,7 +201,7 @@ export const SizeInheritance: Story = {
         zoomed in or when the text size increases, as you can see in the example below.
       </p>
       <sl-button variant="primary" style="flex-direction:column;">
-        <sl-icon name="info" size="2xl"></sl-icon>Agree
+        <sl-icon name="info" size="xl"></sl-icon>Agree
       </sl-button>
       <p>
         <small

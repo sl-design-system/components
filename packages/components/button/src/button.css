@@ -157,7 +157,7 @@
 }
 
 :host([size='sm']:state(icon-only)) button {
-  block-size: calc(var(--sl-label-lg-lineHeight) + 2 * var(--sl-space-static-025));
+  block-size: calc(1lh + 2 * var(--sl-space-static-025));
   padding: 0;
 }
 
@@ -168,7 +168,7 @@
 }
 
 :host([size='lg']:state(icon-only)) button {
-  block-size: calc(var(--sl-label-lg-lineHeight) + 2 * var(--sl-space-static-150));
+  block-size: calc(1lh + 2 * var(--sl-space-static-150));
   padding: 0;
 }
 

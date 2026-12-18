@@ -165,5 +165,6 @@ export const templates = {
   'sl.toggleGroup.selectOne': 'Selecteer één optie.',
   'sl.toggleGroup.selectOneOrMore': 'Selecteer één of meer opties.',
   'sl.toolBar.showMore': 'Meer tonen',
+  'sl.topBar.navigation': 'Hoofdnavigatie',
   'sl.tree.loadingMessage': 'Laden'
 };

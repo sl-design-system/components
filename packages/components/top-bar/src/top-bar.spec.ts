@@ -1,0 +1,616 @@
+import { fixture } from '@sl-design-system/vitest-browser-lit';
+import { html } from 'lit';
+import { spy } from 'sinon';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { type TopBar } from './top-bar.js';
+import './register.js';
+
+describe('sl-top-bar', () => {
+  let el: TopBar;
+
+  beforeEach(async () => {
+    await page.viewport(1232, 800);
+    el = await fixture(html`
+      <sl-top-bar>
+        <button slot="menu">Menu</button>
+        <a slot="logo" href="#home">Logo</a>
+        <a slot="navigation" href="#classes">Classes</a>
+        <a slot="navigation" href="#materials">Materials</a>
+        <button slot="school-selector">School</button>
+        <button slot="search">Search</button>
+        <button slot="notifications">Notifications</button>
+        <button slot="profile">Profile</button>
+      </sl-top-bar>
+    `);
+    await el.updateComplete;
+  });
+
+  afterEach(async () => {
+    document.scrollingElement!.scrollTop = 0;
+    await page.viewport(1024, 768);
+  });
+
+  it('should expose a banner and a named navigation landmark', async () => {
+    const nav = el.renderRoot.querySelector('nav')!;
+
+    expect(el.elementInternals.role).to.equal('banner');
+    expect(nav).not.to.have.attribute('hidden');
+    expect(nav).to.have.attribute('aria-label', 'Primary navigation');
+
+    el.navigationLabel = 'Product';
+    await el.updateComplete;
+
+    expect(nav).to.have.attribute('aria-label', 'Product');
+  });
+
+  it('should keep the desktop layout when the content fits in a smaller viewport', async () => {
+    await page.viewport(768, 800);
+
+    await expect
+      .poll(() => el.querySelector('[slot="navigation"]')!.getClientRects().length)
+      .to.equal(1);
+    expect(el.querySelector('[slot="menu"]')!.getClientRects()).to.have.length(0);
+    expect(el.querySelector('[slot="school-selector"]')!.getClientRects()).not.to.have.length(0);
+  });
+
+  it('should use the desktop layout when all content fits', async () => {
+    await page.viewport(901, 800);
+
+    expect(el.getBoundingClientRect().height).to.equal(64);
+    expect(el.querySelector('[slot="menu"]')!.getClientRects()).to.have.length(0);
+    expect(el.querySelector('[slot="navigation"]')!.getClientRects()).not.to.have.length(0);
+    expect(el.querySelector('[slot="school-selector"]')!.getClientRects()).not.to.have.length(0);
+  });
+
+  it.each([320, 360])(
+    'should use the compact layout when content does not fit at %i pixels',
+    async width => {
+      await page.viewport(width, 800);
+      await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(true);
+
+      expect(el.getBoundingClientRect().height).to.equal(56);
+      expect(el.querySelector('[slot="menu"]')!.getClientRects()).not.to.have.length(0);
+      expect(el.querySelector('[slot="navigation"]')!.getClientRects()).to.have.length(0);
+      expect(el.querySelector('[slot="school-selector"]')!.getClientRects()).to.have.length(0);
+      expect(el.querySelector('[slot="profile"]')!.getClientRects()).not.to.have.length(0);
+    }
+  );
+
+  it('should switch at the content width and restore desktop at an exact fit', async () => {
+    el.style.inlineSize = 'max-content';
+    const requiredWidth = Math.ceil(el.getBoundingClientRect().width);
+
+    el.style.inlineSize = `${requiredWidth - 1}px`;
+    await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(true);
+
+    el.style.inlineSize = `${requiredWidth}px`;
+    await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(false);
+    expect(el.querySelector('[slot="navigation"]')!.getClientRects()).not.to.have.length(0);
+  });
+
+  it('should respond to container width independently of the viewport', async () => {
+    el.style.inlineSize = '300px';
+    await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(true);
+
+    el.style.inlineSize = '1100px';
+    await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(false);
+  });
+
+  it('should not show the compact menu for sparse content in a narrow viewport', async () => {
+    await page.viewport(360, 800);
+    el = await fixture(html`
+      <sl-top-bar>
+        <button slot="menu">Menu</button>
+        <a slot="navigation" href="#home">Home</a>
+        <button slot="profile">Profile</button>
+      </sl-top-bar>
+    `);
+    await el.updateComplete;
+
+    expect(el.elementInternals.states.has('compact')).to.be.false;
+    expect(el.querySelector('[slot="navigation"]')!.getClientRects()).not.to.have.length(0);
+    expect(el.querySelector('[slot="menu"]')!.getClientRects()).to.have.length(0);
+  });
+
+  it('should recalculate when hidden navigation content grows and shrinks', async () => {
+    const link = el.querySelector<HTMLAnchorElement>('[slot="navigation"]')!;
+    link.textContent = 'W'.repeat(200);
+    await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(true);
+
+    el.style.inlineSize = '800px';
+    await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(true);
+    link.textContent = 'Classes';
+    await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(false);
+  });
+
+  it('should refresh hidden open shadow content without resizing', async () => {
+    const school = document.createElement('span'),
+      shadow = school.attachShadow({ mode: 'open' });
+    school.slot = 'school-selector';
+    shadow.textContent = 'W'.repeat(200);
+    el = await fixture(html`<sl-top-bar style="inline-size: 300px">${school}</sl-top-bar>`);
+
+    await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(true);
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    expect(school.getClientRects()).to.have.length(0);
+
+    shadow.textContent = 'School';
+    el.refresh();
+
+    await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(false);
+    expect(school.getClientRects()).to.have.length(1);
+    expect(el.querySelector('[slot="school-selector"]')).to.equal(school);
+    expect(el.getBoundingClientRect().width).to.equal(300);
+  });
+
+  it('should refresh hidden closed shadow content without resizing', async () => {
+    const school = document.createElement('span'),
+      shadow = school.attachShadow({ mode: 'closed' });
+    school.slot = 'school-selector';
+    shadow.textContent = 'W'.repeat(200);
+    el = await fixture(html`<sl-top-bar style="inline-size: 300px">${school}</sl-top-bar>`);
+
+    await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(true);
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    expect(school.getClientRects()).to.have.length(0);
+
+    shadow.textContent = 'School';
+    el.refresh();
+
+    await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(false);
+    expect(school.getClientRects()).to.have.length(1);
+    expect(el.querySelector('[slot="school-selector"]')).to.equal(school);
+    expect(el.getBoundingClientRect().width).to.equal(300);
+  });
+
+  it('should recalculate when slotted content is added and removed', async () => {
+    const action = document.createElement('button');
+    action.slot = 'school-selector';
+    action.style.inlineSize = '1000px';
+    action.textContent = 'Additional school';
+    el.append(action);
+    await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(true);
+
+    action.remove();
+    await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(false);
+  });
+
+  it('should match the desktop spacing between slots', () => {
+    const logo = el.querySelector('[slot="logo"]')!.getBoundingClientRect(),
+      navigation = Array.from(el.querySelectorAll('[slot="navigation"]'), link =>
+        link.getBoundingClientRect()
+      ),
+      school = el.querySelector('[slot="school-selector"]')!.getBoundingClientRect(),
+      search = el.querySelector('[slot="search"]')!.getBoundingClientRect(),
+      notifications = el.querySelector('[slot="notifications"]')!.getBoundingClientRect(),
+      profile = el.querySelector('[slot="profile"]')!.getBoundingClientRect(),
+      bar = el.getBoundingClientRect();
+
+    expect(logo.left - bar.left).to.equal(12);
+    expect(navigation[0].left - logo.right).to.equal(16);
+    expect(navigation[1].left - navigation[0].right).to.equal(8);
+    expect(search.left - school.right).to.equal(16);
+    expect(notifications.left - search.right).to.equal(8);
+    expect(profile.left - notifications.right).to.equal(16);
+    expect(bar.right - profile.right).to.equal(12);
+  });
+
+  it('should match the compact spacing between slots', async () => {
+    await page.viewport(360, 800);
+    await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(true);
+
+    const menu = el.querySelector('[slot="menu"]')!.getBoundingClientRect(),
+      logo = el.querySelector('[slot="logo"]')!.getBoundingClientRect(),
+      search = el.querySelector('[slot="search"]')!.getBoundingClientRect(),
+      notifications = el.querySelector('[slot="notifications"]')!.getBoundingClientRect(),
+      profile = el.querySelector('[slot="profile"]')!.getBoundingClientRect(),
+      bar = el.getBoundingClientRect();
+
+    expect(menu.left - bar.left).to.equal(6);
+    expect(logo.left - menu.right).to.equal(8);
+    expect(notifications.left - search.right).to.equal(8);
+    expect(profile.left - notifications.right).to.equal(8);
+    expect(bar.right - profile.right).to.equal(6);
+  });
+
+  it('should keep one group gap when icon slots are empty and no trailing gap without a profile', async () => {
+    el.querySelector('[slot="search"]')!.remove();
+    el.querySelector('[slot="notifications"]')!.remove();
+
+    await expect
+      .poll(() => {
+        const school = el.querySelector('[slot="school-selector"]')!.getBoundingClientRect(),
+          profile = el.querySelector('[slot="profile"]')!.getBoundingClientRect();
+        return profile.left - school.right;
+      })
+      .to.equal(16);
+
+    el.querySelector('[slot="profile"]')!.remove();
+
+    await expect
+      .poll(
+        () =>
+          el.getBoundingClientRect().right -
+          el.querySelector('[slot="school-selector"]')!.getBoundingClientRect().right
+      )
+      .to.equal(12);
+  });
+
+  it('should remove empty slots and the empty navigation landmark from layout', async () => {
+    el = await fixture(html`<sl-top-bar><a slot="logo" href="#home">Logo</a></sl-top-bar>`);
+    await el.updateComplete;
+
+    expect(el.renderRoot.querySelector('nav')).to.have.attribute('hidden');
+    expect(el.renderRoot.querySelector('slot[name="search"]')!.getClientRects()).to.have.length(0);
+
+    const action = document.createElement('button');
+    action.slot = 'search';
+    action.textContent = 'Search';
+    el.append(action);
+    await expect.poll(() => action.getClientRects().length).to.equal(1);
+
+    action.remove();
+
+    await expect
+      .poll(() => el.renderRoot.querySelector('slot[name="search"]')!.getClientRects().length)
+      .to.equal(0);
+  });
+
+  it('should update the navigation landmark when links are added and removed', async () => {
+    el.querySelectorAll('[slot="navigation"]').forEach(link => link.remove());
+
+    await expect
+      .poll(() => el.renderRoot.querySelector('nav')!.hasAttribute('hidden'))
+      .to.equal(true);
+
+    const link = document.createElement('a');
+    link.slot = 'navigation';
+    link.href = '#classes';
+    link.textContent = 'Classes';
+    el.append(link);
+
+    await expect
+      .poll(() => el.renderRoot.querySelector('nav')!.hasAttribute('hidden'))
+      .to.equal(false);
+  });
+
+  it('should skip hidden menu content in desktop keyboard navigation', async () => {
+    const logo = el.querySelector<HTMLAnchorElement>('[slot="logo"]')!;
+    logo.focus();
+
+    await userEvent.tab();
+
+    expect(document.activeElement).to.equal(el.querySelector('[slot="navigation"]'));
+  });
+
+  it('should switch to compact instead of squeezing long navigation', async () => {
+    const link = el.querySelector<HTMLAnchorElement>('[slot="navigation"]')!,
+      profile = el.querySelector<HTMLButtonElement>('[slot="profile"]')!;
+    el.style.inlineSize = '901px';
+    link.style.inlineSize = '1200px';
+    link.style.flexShrink = '0';
+
+    await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(true);
+    expect(el.querySelector('[slot="navigation"]')!.getClientRects()).to.have.length(0);
+    expect(profile.getBoundingClientRect().right).to.be.at.most(el.getBoundingClientRect().right);
+  });
+
+  it.each([false, true])(
+    'should keep outward navigation focus rings inside the scrollport (overflow: %s)',
+    async overflow => {
+      const nav = el.renderRoot.querySelector('nav')!,
+        links = Array.from(el.querySelectorAll<HTMLAnchorElement>('[slot="navigation"]'));
+
+      if (overflow) {
+        nav.style.maxInlineSize = '128px';
+      }
+
+      for (const link of links) {
+        link.style.cssText = `
+          display: inline-flex;
+          inline-size: 120px;
+          flex-shrink: 0;
+          outline: var(--sl-size-borderWidth-focusRing) solid blue;
+          outline-offset: var(--sl-size-outlineOffset-default);
+        `;
+      }
+
+      links[0].focus();
+
+      for (const link of links) {
+        expect(document.activeElement).to.equal(link);
+
+        await expect
+          .poll(() => {
+            const bounds = nav.getBoundingClientRect(),
+              rect = link.getBoundingClientRect(),
+              style = getComputedStyle(link),
+              ring = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+
+            return Math.min(
+              rect.left - ring - bounds.left,
+              bounds.right - rect.right - ring,
+              rect.top - ring - bounds.top,
+              bounds.bottom - rect.bottom - ring
+            );
+          })
+          .to.be.at.least(0);
+
+        await userEvent.tab();
+      }
+
+      expect(nav.scrollHeight).to.equal(nav.clientHeight);
+
+      if (overflow) {
+        expect(nav.scrollWidth).to.be.greaterThan(nav.clientWidth);
+      } else {
+        expect(nav.scrollWidth).to.equal(nav.clientWidth);
+      }
+    }
+  );
+
+  it('should skip hidden navigation and school controls in compact keyboard navigation', async () => {
+    await page.viewport(360, 800);
+    await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(true);
+    const menu = el.querySelector<HTMLButtonElement>('[slot="menu"]')!;
+    menu.focus();
+
+    await userEvent.tab();
+
+    expect(document.activeElement).to.equal(el.querySelector('[slot="logo"]'));
+
+    await userEvent.tab();
+
+    expect(document.activeElement).to.equal(el.querySelector('[slot="search"]'));
+  });
+
+  it('should preserve slotted controls and their listeners across resizing', async () => {
+    const profile = el.querySelector<HTMLButtonElement>('[slot="profile"]')!,
+      onClick = spy();
+    profile.addEventListener('click', onClick);
+
+    await page.viewport(360, 800);
+    await page.viewport(1232, 800);
+    profile.click();
+
+    expect(el.querySelector('[slot="profile"]')).to.equal(profile);
+    expect(onClick).to.have.been.calledOnce;
+  });
+
+  describe('sticky scrolling', () => {
+    it.each([
+      { width: 360, compact: true },
+      { width: 768, compact: true },
+      { width: 1232, compact: false }
+    ])(
+      'should stick to a scrollable parent and use the scrolled height at $width pixels',
+      async ({ width, compact }) => {
+        await page.viewport(width, 800);
+        const container = await fixture<HTMLDivElement>(html`
+            <div style="block-size: 300px; overflow-y: auto">
+              <sl-top-bar>
+                <a
+                  slot="navigation"
+                  href="#classes"
+                  style="display: inline-block; inline-size: 800px"
+                  >Classes</a
+                >
+                <button slot="profile" style="block-size: 44px">Profile</button>
+              </sl-top-bar>
+              <div style="block-size: 1500px">Page content</div>
+            </div>
+          `),
+          topBar = container.querySelector<TopBar>('sl-top-bar')!,
+          bar = topBar.renderRoot.querySelector('[part="bar"]')!,
+          profile = topBar.querySelector<HTMLButtonElement>('button')!,
+          content = container.lastElementChild!,
+          onClick = spy();
+        await topBar.updateComplete;
+        profile.addEventListener('click', onClick);
+        profile.focus({ preventScroll: true });
+
+        await expect.poll(() => topBar.elementInternals.states.has('compact')).to.equal(compact);
+        const contentTop = content.getBoundingClientRect().top;
+
+        expect(topBar.getBoundingClientRect().height).to.equal(compact ? 56 : 64);
+        expect(profile.getBoundingClientRect().top - topBar.getBoundingClientRect().top).to.equal(
+          compact ? 6 : 10
+        );
+        expect(
+          topBar.getBoundingClientRect().bottom - profile.getBoundingClientRect().bottom
+        ).to.equal(compact ? 6 : 10);
+        expect(
+          topBar.getBoundingClientRect().right - profile.getBoundingClientRect().right
+        ).to.equal(compact ? 6 : 12);
+
+        container.scrollTop = 1;
+        await expect.poll(() => bar.getBoundingClientRect().height).to.equal(compact ? 48 : 64);
+        expect(topBar.getBoundingClientRect().height).to.equal(compact ? 48 : 64);
+
+        container.scrollTop = 100;
+        await expect
+          .poll(() => topBar.getBoundingClientRect().top - container.getBoundingClientRect().top)
+          .to.equal(0);
+
+        await expect.poll(() => topBar.elementInternals.states.has('scrolled')).to.equal(true);
+        expect(profile.getBoundingClientRect().top - topBar.getBoundingClientRect().top).to.equal(
+          compact ? 2 : 10
+        );
+        expect(
+          bar.getBoundingClientRect().bottom - profile.getBoundingClientRect().bottom
+        ).to.equal(compact ? 2 : 10);
+        expect(
+          topBar.getBoundingClientRect().right - profile.getBoundingClientRect().right
+        ).to.equal(compact ? 6 : 12);
+        expect(content.getBoundingClientRect().top + container.scrollTop).to.equal(contentTop);
+        expect(document.activeElement).to.equal(profile);
+        profile.click();
+        expect(onClick).to.have.been.calledOnce;
+
+        container.scrollTop = 0;
+        await expect.poll(() => bar.getBoundingClientRect().height).to.equal(compact ? 56 : 64);
+        await expect.poll(() => topBar.elementInternals.states.has('scrolled')).to.equal(false);
+      }
+    );
+
+    it('should follow page scrolling and restore the full compact height at the top', async () => {
+      await page.viewport(360, 800);
+      const container = el.parentElement!,
+        bar = el.renderRoot.querySelector('[part="bar"]')!,
+        profile = el.querySelector<HTMLButtonElement>('[slot="profile"]')!;
+      container.style.minBlockSize = '2000px';
+      profile.focus({ preventScroll: true });
+
+      document.scrollingElement!.scrollTop = 100;
+
+      await expect.poll(() => bar.getBoundingClientRect().height).to.equal(48);
+      await expect.poll(() => el.getBoundingClientRect().top).to.equal(0);
+      expect(document.activeElement).to.equal(profile);
+
+      document.scrollingElement!.scrollTop = 0;
+
+      await expect.poll(() => bar.getBoundingClientRect().height).to.equal(56);
+    });
+
+    it('should keep the host and bar edges aligned throughout the compact height animation', async () => {
+      await page.viewport(360, 800);
+      await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(true);
+
+      const container = el.parentElement!,
+        bar = el.renderRoot.querySelector<HTMLElement>('[part="bar"]')!;
+      container.style.minBlockSize = '2000px';
+
+      document.scrollingElement!.scrollTop = 1;
+      await expect.poll(() => bar.getBoundingClientRect().height).to.equal(48);
+
+      // Sample the height animation deterministically, even when reduced motion is enabled.
+      const animation = bar.animate([{ blockSize: '56px' }, { blockSize: '48px' }], {
+        duration: 200,
+        fill: 'both'
+      });
+      animation.pause();
+
+      try {
+        for (const time of [0, 50, 100, 150, 200, 150, 100, 50, 0]) {
+          animation.currentTime = time;
+
+          expect(el.getBoundingClientRect().height).to.equal(bar.getBoundingClientRect().height);
+          expect(el.getBoundingClientRect().bottom).to.equal(bar.getBoundingClientRect().bottom);
+        }
+      } finally {
+        animation.cancel();
+      }
+    });
+
+    it.each([false, true])(
+      'should preserve space next to content margins on the first scroll pixel (page: %s)',
+      async pageScroll => {
+        await page.viewport(360, 800);
+        const container = await fixture<HTMLDivElement>(html`
+            <div style=${pageScroll ? '' : 'block-size: 300px; overflow-y: auto'}>
+              <sl-top-bar>
+                <a slot="navigation" href="#home" style="display: inline-block; inline-size: 800px"
+                  >Home</a
+                >
+              </sl-top-bar>
+              <p style="margin-block: 16px; block-size: 1500px">Page content</p>
+            </div>
+          `),
+          topBar = container.querySelector<TopBar>('sl-top-bar')!,
+          bar = topBar.renderRoot.querySelector('[part="bar"]')!,
+          content = container.lastElementChild!,
+          scrollArea = pageScroll ? document.scrollingElement! : container;
+
+        await expect.poll(() => topBar.elementInternals.states.has('compact')).to.equal(true);
+        const contentTop = content.getBoundingClientRect().top + scrollArea.scrollTop;
+
+        scrollArea.scrollTop = 1;
+
+        await expect.poll(() => bar.getBoundingClientRect().height).to.equal(48);
+        expect(scrollArea.scrollTop).to.equal(1);
+        expect(topBar.getBoundingClientRect().height).to.equal(48);
+        expect(content.getBoundingClientRect().top + scrollArea.scrollTop).to.equal(contentTop);
+
+        scrollArea.scrollTop = 0;
+
+        await expect.poll(() => bar.getBoundingClientRect().height).to.equal(56);
+        expect(content.getBoundingClientRect().top).to.equal(contentTop);
+      }
+    );
+
+    it('should use the new scroll area when reconnected and ignore scrolls while disconnected', async () => {
+      await page.viewport(360, 800);
+      const container = await fixture<HTMLDivElement>(html`
+          <div style="block-size: 300px; overflow-y: auto">
+            <sl-top-bar>
+              <a slot="navigation" href="#classes" style="display: inline-block; inline-size: 800px"
+                >Classes</a
+              >
+              <button slot="profile">Profile</button>
+            </sl-top-bar>
+            <div style="block-size: 1500px">Page content</div>
+          </div>
+        `),
+        topBar = container.querySelector<TopBar>('sl-top-bar')!,
+        other = await fixture<HTMLDivElement>(html`
+          <div style="block-size: 300px; overflow-y: auto">
+            <div style="block-size: 1500px">Other content</div>
+          </div>
+        `);
+      await topBar.updateComplete;
+      topBar.remove();
+
+      container.scrollTop = 100;
+      container.dispatchEvent(new Event('scroll'));
+      expect(topBar.elementInternals.states.has('scrolled')).to.be.false;
+
+      other.scrollTop = 100;
+      other.prepend(topBar);
+      await topBar.updateComplete;
+
+      await expect
+        .poll(() => topBar.renderRoot.querySelector('[part="bar"]')!.getBoundingClientRect().height)
+        .to.equal(48);
+
+      container.scrollTop = 0;
+      container.dispatchEvent(new Event('scroll'));
+      expect(topBar.elementInternals.states.has('scrolled')).to.be.true;
+
+      other.scrollTop = 0;
+      await expect
+        .poll(() => topBar.renderRoot.querySelector('[part="bar"]')!.getBoundingClientRect().height)
+        .to.equal(56);
+    });
+
+    it('should find a scroll area outside a shadow root', async () => {
+      await page.viewport(360, 800);
+      const container = await fixture<HTMLDivElement>(html`
+          <div style="block-size: 300px; overflow-y: auto">
+            <div class="host"></div>
+          </div>
+        `),
+        shadow = container.querySelector('.host')!.attachShadow({ mode: 'open' }),
+        topBar = document.createElement('sl-top-bar'),
+        link = document.createElement('a'),
+        content = document.createElement('div');
+      link.slot = 'navigation';
+      link.href = '#classes';
+      link.textContent = 'Classes';
+      link.style.cssText = 'display: inline-block; inline-size: 800px';
+      topBar.append(link);
+      content.style.blockSize = '1500px';
+      shadow.append(topBar, content);
+      await topBar.updateComplete;
+
+      container.scrollTop = 100;
+
+      await expect
+        .poll(() => topBar.renderRoot.querySelector('[part="bar"]')!.getBoundingClientRect().height)
+        .to.equal(48);
+      await expect
+        .poll(() => topBar.getBoundingClientRect().top - container.getBoundingClientRect().top)
+        .to.equal(0);
+    });
+  });
+});

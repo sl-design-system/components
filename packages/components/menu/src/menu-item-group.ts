@@ -9,6 +9,7 @@ import {
 import { property } from 'lit/decorators.js';
 import styles from './menu-item-group.css' with { type: 'css' };
 import { MenuItem } from './menu-item.js';
+import { ownSubmenus } from './own-submenus.js';
 
 declare global {
   interface HTMLElementTagNameMap {
@@ -61,7 +62,10 @@ export class MenuItemGroup extends LitElement {
               : nothing
           }</slot
         >
-        <slot @slotchange=${this.#onSlotchange} @sl-select=${this.#onSelect}></slot>
+        <slot
+          @slotchange=${this.#onSlotchange}
+          @sl-select=${this.#onSelect}
+          @sl-submenu-change=${this.#onSubmenuChange}></slot>
       </div>
     `;
   }
@@ -101,8 +105,18 @@ export class MenuItemGroup extends LitElement {
   }
 
   #onSlotchange(event: Event & { target: HTMLSlotElement }): void {
-    this.#menuItems = event.target
-      .assignedElements({ flatten: true })
-      .filter((element): element is MenuItem => element instanceof MenuItem);
+    const elements = event.target.assignedElements({ flatten: true });
+
+    this.#menuItems = elements.filter(
+      (element): element is MenuItem => element instanceof MenuItem
+    );
+
+    ownSubmenus(this, elements);
+  }
+
+  #onSubmenuChange(event: Event & { currentTarget: HTMLSlotElement }): void {
+    event.stopPropagation();
+
+    ownSubmenus(this, event.currentTarget.assignedElements({ flatten: true }));
   }
 }

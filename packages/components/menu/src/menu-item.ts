@@ -100,9 +100,6 @@ export class MenuItem extends ScopedElementsMixin(LitElement) {
   /** @internal The emphasis, inherited from the menu. */
   @property({ reflect: true }) emphasis?: MenuItemEmphasis;
 
-  /** @internal The sub menu, if present. */
-  @query('[part="wrapper"]') wrapper?: HTMLElement;
-
   /** @internal The switch, if this menu-item is rendered as one. */
   @query('sl-switch') switchElement?: Switch;
 
@@ -151,12 +148,12 @@ export class MenuItem extends ScopedElementsMixin(LitElement) {
     if (changes.has('submenu')) {
       if (this.submenu) {
         this.setAttribute('aria-expanded', this.submenu?.matches(':popover-open').toString());
-        this.wrapper?.setAttribute('aria-haspopup', 'true');
-        this.wrapper?.setAttribute('aria-controls', this.submenu.id);
+        this.setAttribute('aria-haspopup', 'menu');
+        this.setAttribute('aria-controls', this.submenu.id);
       } else {
         this.removeAttribute('aria-expanded');
-        this.wrapper?.removeAttribute('aria-haspopup');
-        this.wrapper?.removeAttribute('aria-controls');
+        this.removeAttribute('aria-haspopup');
+        this.removeAttribute('aria-controls');
       }
     }
   }
@@ -325,6 +322,12 @@ export class MenuItem extends ScopedElementsMixin(LitElement) {
         this.setAttribute('aria-expanded', (!this.submenu?.matches(':popover-open')).toString());
       });
     }
+
+    /**
+     * @internal Lets the menu or group containing this item own the submenu (see
+     * `ownSubmenus`). Not part of the public API.
+     */
+    this.dispatchEvent(new Event('sl-submenu-change', { bubbles: true }));
   }
 
   #showSubMenu(focus?: boolean): void {

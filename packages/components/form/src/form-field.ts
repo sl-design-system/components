@@ -177,7 +177,11 @@ export class FormField extends ScopedElementsMixin(LitElement) {
           this.prepend(error);
         }
 
-        this.#setErrorMessage(error, message);
+        // Replace the message, but keep the error-text slot
+        Array.from(error.childNodes)
+          .filter(node => !(node instanceof HTMLSlotElement))
+          .forEach(node => node.remove());
+        error.append(message);
       });
     }
 
@@ -476,23 +480,5 @@ export class FormField extends ScopedElementsMixin(LitElement) {
     const normalized = value?.replace(/\s+/g, ' ').trim();
 
     return normalized ? normalized : undefined;
-  }
-
-  /**
-   * Replaces the message of the error, keeping the error-text slot the error adds to its light DOM.
-   * Line breaks become `<br>` elements, like they do with `innerText`.
-   */
-  #setErrorMessage(error: Error, message: string): void {
-    Array.from(error.childNodes)
-      .filter(node => !(node instanceof HTMLSlotElement && node.name === 'error-text'))
-      .forEach(node => node.remove());
-
-    message.split('\n').forEach((line, index) => {
-      if (index > 0) {
-        error.append(document.createElement('br'));
-      }
-
-      error.append(line);
-    });
   }
 }

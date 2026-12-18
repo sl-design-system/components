@@ -327,20 +327,6 @@ describe('sl-form-field', () => {
       expect(error?.firstChild).to.match('slot[name="error-text"]');
     });
 
-    it('should show line breaks in the message', async () => {
-      const textField = el.querySelector('sl-text-field');
-
-      textField?.setCustomValidity('Line 1\nLine 2');
-      textField?.reportValidity();
-      await el.updateComplete;
-      await waitForAnnouncement();
-
-      const error = el.querySelector('sl-error');
-
-      expect(error?.querySelectorAll('br')).to.have.lengthOf(1);
-      expect(error).to.have.text('Line 1Line 2');
-    });
-
     it('should link the error to the form control when the invalid field is focused again', async () => {
       const input = el.querySelector('input');
 

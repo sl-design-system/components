@@ -1,5 +1,18 @@
 # @sl-design-system/time-field
 
+## 0.3.4
+
+### Patch Changes
+
+- [#3832](https://github.com/sl-design-system/components/pull/3832) [`a15c3a8`](https://github.com/sl-design-system/components/commit/a15c3a8173685fef0e726956a67822c070f68866) - Use CSS highlighting instead of text selection for focused hour and minute parts to avoid competing text-selection announcements in screen readers. Preserve full-time selection for copying.
+
+- Updated dependencies [[`8027fb2`](https://github.com/sl-design-system/components/commit/8027fb262aeb53b743b6dc62e6e4b60403b21c45), [`bffe27f`](https://github.com/sl-design-system/components/commit/bffe27f68ed1ac39d56d6b7abbdbbf95cedf676c)]:
+  - @sl-design-system/shared@0.15.0
+  - @sl-design-system/form@1.7.2
+  - @sl-design-system/icon@1.4.7
+  - @sl-design-system/listbox@0.2.4
+  - @sl-design-system/text-field@1.7.3
+
 ## 0.3.3
 
 ### Patch Changes

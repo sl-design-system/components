@@ -1,5 +1,24 @@
 # @sl-design-system/date-field
 
+## 0.5.0
+
+### Minor Changes
+
+- [#3945](https://github.com/sl-design-system/components/pull/3945) [`b7d664e`](https://github.com/sl-design-system/components/commit/b7d664e41d2bf9ff2c2dcc415007694572609296) - Declare `@lit/localize` as a peer dependency.
+
+### Patch Changes
+
+- [#3966](https://github.com/sl-design-system/components/pull/3966) [`6ee071f`](https://github.com/sl-design-system/components/commit/6ee071f6281d91feead6ebbf06d992367897a376) - Use CSS highlighting instead of text selection for focused date parts to avoid competing VoiceOver announcements in Safari. Preserve full-date selection for copying and prevent deferred selection updates from restoring focus after leaving a part.
+
+- Updated dependencies [[`8027fb2`](https://github.com/sl-design-system/components/commit/8027fb262aeb53b743b6dc62e6e4b60403b21c45), [`a026637`](https://github.com/sl-design-system/components/commit/a026637100213990b1f321b9503767c4a1cfc3a2), [`bffe27f`](https://github.com/sl-design-system/components/commit/bffe27f68ed1ac39d56d6b7abbdbbf95cedf676c), [`c253b6a`](https://github.com/sl-design-system/components/commit/c253b6a19117c1a81c7abe7fb7dc19cfed4ece76)]:
+  - @sl-design-system/shared@0.15.0
+  - @sl-design-system/button@2.3.3
+  - @sl-design-system/calendar@0.2.1
+  - @sl-design-system/announcer@0.1.4
+  - @sl-design-system/form@1.7.2
+  - @sl-design-system/icon@1.4.7
+  - @sl-design-system/text-field@1.7.3
+
 ## 0.4.1
 
 ### Patch Changes

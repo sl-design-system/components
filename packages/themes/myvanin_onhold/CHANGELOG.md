@@ -1,5 +1,12 @@
 # @sl-design-system/myvanin
 
+## 1.0.9
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @sl-design-system/icon@1.4.7
+
 ## 1.0.8
 
 ### Patch Changes

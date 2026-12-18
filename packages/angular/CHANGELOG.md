@@ -1,5 +1,32 @@
 # @sl-design-system/angular
 
+## 5.1.0
+
+### Minor Changes
+
+- [#3799](https://github.com/sl-design-system/components/pull/3799) [`61cd74d`](https://github.com/sl-design-system/components/commit/61cd74df6e1e0d9ee14f0fe610f32355d9d8268a) - Keep Angular form state in sync with SLDS form controls
+
+  - Blur and validation events now use the callbacks Angular currently has registered, including callbacks registered after the form control directive initializes.
+  - Reactive form validity updates when checkbox and radio groups finish initializing or their constraints change, without rerunning Angular validators when the component reports the same validation result.
+  - Controls with `updateOn: 'blur'` now commit their value when the component loses focus instead of on every change.
+  - Add a protected `getValidationErrors()` method to `FormControlElementDirective`. Directives that extend it can override this method instead of `validate()`; existing `validate()` overrides still work.
+
+### Patch Changes
+
+- Updated dependencies [[`08444b0`](https://github.com/sl-design-system/components/commit/08444b0dacd1096532cacd5312232a8463108da3), [`c9c7ed6`](https://github.com/sl-design-system/components/commit/c9c7ed6fe48ef6aa3eda18848787988e16adddb8), [`61cd74d`](https://github.com/sl-design-system/components/commit/61cd74df6e1e0d9ee14f0fe610f32355d9d8268a), [`c5eb9c8`](https://github.com/sl-design-system/components/commit/c5eb9c8e7a682e2dd0ef59f5091cb4e42afc2af4), [`a15c3a8`](https://github.com/sl-design-system/components/commit/a15c3a8173685fef0e726956a67822c070f68866), [`817e64e`](https://github.com/sl-design-system/components/commit/817e64ed4d77c1629b0f7126707214ab9d83a118)]:
+  - @sl-design-system/locales@0.6.0
+  - @sl-design-system/select@2.4.3
+  - @sl-design-system/checkbox@2.4.4
+  - @sl-design-system/radio-group@1.3.3
+  - @sl-design-system/time-field@0.3.4
+  - @sl-design-system/combobox@0.3.3
+  - @sl-design-system/form@1.7.2
+  - @sl-design-system/icon@1.4.7
+  - @sl-design-system/number-field@0.2.3
+  - @sl-design-system/switch@2.1.1
+  - @sl-design-system/text-area@1.2.3
+  - @sl-design-system/text-field@1.7.3
+
 ## 5.0.1
 
 ### Patch Changes

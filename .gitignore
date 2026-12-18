@@ -58,3 +58,5 @@ packages/themes/**/*.d.ts.map
 packages/themes/**/*.js
 packages/themes/**/*.js.map
 packages/themes/**/*.scss
+tests/storybook/generated/
+.qa/

@@ -33,6 +33,16 @@ if (!('command' in HTMLButtonElement.prototype)) {
   apply();
 }
 
+// Load the polyfill for closedby on <dialog> if needed; it checks for support itself, which a
+// plain `in` check can't do for Safari 26.2 (it has the property but ignores the attribute)
+{
+  const { apply, isSupported } = await import('dialog-closedby-polyfill/fn');
+
+  if (!isSupported()) {
+    apply();
+  }
+}
+
 // Load the polyfill for the scrollend event if needed
 if (!('onscrollend' in window)) {
   // oxlint-disable-next-line typescript/no-explicit-any, typescript/no-unnecessary-type-assertion

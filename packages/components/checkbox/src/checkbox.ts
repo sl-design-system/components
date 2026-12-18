@@ -5,13 +5,15 @@ import {
 } from '@open-wc/scoped-elements/lit-element.js';
 import { FormControlMixin } from '@sl-design-system/form';
 import { type Infotip } from '@sl-design-system/infotip';
-import { type EventEmitter, EventsController, event } from '@sl-design-system/shared';
+import { type EventEmitter, event } from '@sl-design-system/shared';
+import { cssState } from '@sl-design-system/shared/decorators/css-state.js';
 import {
   type SlBlurEvent,
   type SlChangeEvent,
   type SlFocusEvent
 } from '@sl-design-system/shared/events.js';
-import { ForwardAriaMixin } from '@sl-design-system/shared/mixins/forward-aria.js';
+import { ElementInternalsMixin } from '@sl-design-system/shared/mixins/element-internals.js';
+import { getSlottedText } from '@sl-design-system/shared/slot.js';
 import { Tooltip } from '@sl-design-system/tooltip';
 import {
   type CSSResultGroup,
@@ -24,6 +26,7 @@ import {
 } from 'lit';
 import { property, state } from 'lit/decorators.js';
 import { classMap } from 'lit/directives/class-map.js';
+import { ifDefined } from 'lit/directives/if-defined.js';
 import styles from './checkbox.css' with { type: 'css' };
 
 declare global {
@@ -34,12 +37,14 @@ declare global {
 
 export type CheckboxSize = 'sm' | 'md' | 'lg';
 
-let nextUniqueId = 0;
-const priorAriaHidden = new WeakMap<HTMLElement, string | null>();
-
 /**
  * A checkbox with 3 states; unchecked, checked and intermediate.
  *
+ * The checkbox is a form associated custom element: it is the form control itself, rather than
+ * wrapping an `<input>`. All state is exposed through `ElementInternals`, so there is no light DOM
+ * `<input>` or `<label>` to keep in sync.
+ *
+ * @csspart wrapper - The wrapper around the box, label and description.
  * @csspart outer - The outer container of the checkbox.
  * @csspart inner - The inner container of the checkbox.
  * @csspart content - The container for the label and description.
@@ -49,19 +54,19 @@ const priorAriaHidden = new WeakMap<HTMLElement, string | null>();
  *
  * @slot default - Text label of the checkbox. Technically there are no limits what can be put here; text, images, icons etc.
  * @slot description - Description text shown below the label.
- * @slot input - The slot for the input element
  * @slot infotip - The slot for the infotip element
+ *
+ * @cssstate checked - Set when the checkbox is checked.
+ * @cssstate has-description - Set when the checkbox has a description.
+ * @cssstate no-label - Set when there is no text in the default slot.
  */
 @localized()
 // oxlint-disable-next-line typescript/no-explicit-any
-export class Checkbox<T = any> extends ForwardAriaMixin(
-  FormControlMixin(ScopedElementsMixin(LitElement))
+export class Checkbox<T = any> extends FormControlMixin(
+  ScopedElementsMixin(ElementInternalsMixin(LitElement))
 ) {
   /** @internal */
-  static override shadowRootOptions: ShadowRootInit = {
-    ...LitElement.shadowRootOptions,
-    delegatesFocus: true
-  };
+  static formAssociated = true;
 
   /** @internal */
   static override get scopedElements(): ScopedElementsMap {
@@ -73,66 +78,24 @@ export class Checkbox<T = any> extends ForwardAriaMixin(
   /** @internal */
   static override styles: CSSResultGroup = styles;
 
-  // oxlint-disable-next-line no-unused-private-class-members
-  #events = new EventsController(this, {
-    click: this.#onClick,
-    focusin: this.#onFocusin,
-    focusout: this.#onFocusout,
-    keydown: this.#onKeydown,
-    pointerdown: this.#onPointerDown
-  });
+  /** Controller for managing event listeners. */
+  #eventController = new AbortController();
 
-  /** The description instances in the light DOM. */
-  #descriptions: HTMLElement[] = [];
+  /** The checked state to restore when the form is reset. */
+  #initialChecked = false;
 
-  /** Previously owned description element references. */
-  #previousDescriptions: HTMLElement[] = [];
+  /**
+   * The tabindex the author set on the host, if any. A checkbox that is not a tab stop of its own
+   * (an sl-tree-node row, for example) can opt out with `tabindex="-1"`.
+   */
+  #authorTabIndex?: number;
 
-  /** Previously owned tooltip element reference. */
-  #previousTooltip?: HTMLElement;
-
-  /** Light DOM tooltip description used by the native input. */
-  #tooltipDescription?: HTMLElement;
-
-  /** Previously owned light DOM tooltip description reference. */
-  #previousTooltipDescription?: HTMLElement;
-
-  /** External aria-describedby references forwarded to the native input. */
-  #externalDescribedByElements: Element[] = [];
-
-  /** External aria-describedby references owned by the host forwarding path. */
-  #hostDescribedByElements: Element[] = [];
-
-  /** Whether the description element was synthesized internally. */
-  #isSynthesizedDescription = false;
-
-  /** Whether the input element was synthesized internally. */
-  #isSynthesizedInput = false;
-
-  /** The input element synthesized internally. */
-  #synthesizedInput?: HTMLInputElement;
-
-  /** The label instance in the light DOM. */
-  #label?: HTMLLabelElement;
-
-  #mutationObserver = new MutationObserver(mutations => {
-    const isOnlyInternal = mutations.every(m => {
-      const target = m.target;
-      return (
-        (this.#isSynthesizedDescription &&
-          this.#descriptions.some(
-            description => target === description || description.contains(target)
-          )) ||
-        (this.#label && (target === this.#label || this.#label.contains(target))) ||
-        (this.input && (target === this.input || this.input.contains(target)))
-      );
-    });
-    if (isOnlyInternal) {
-      return;
-    }
-    this.#onLabelSlotChange();
-    this.#onDescriptionSlotChange();
-  });
+  /**
+   * Whether the author's tabindex has been read yet. Only the very first connect counts: by the
+   * time a checkbox is re-connected, a focusgroup may have written its own tabindex to the host,
+   * and mistaking that for author intent would pin the checkbox out of the tab order for good.
+   */
+  #authorTabIndexRead = false;
 
   /** @internal Emits when the component loses focus. */
   @event({ name: 'sl-blur' }) blurEvent!: EventEmitter<SlBlurEvent>;
@@ -148,7 +111,7 @@ export class Checkbox<T = any> extends ForwardAriaMixin(
    *
    * @default false
    */
-  @property({ type: Boolean, reflect: true }) checked?: boolean;
+  @property({ type: Boolean, reflect: true }) @cssState() checked?: boolean;
 
   /** A description of the checkbox that will be rendered below the label. */
   @property() description?: string;
@@ -160,6 +123,12 @@ export class Checkbox<T = any> extends ForwardAriaMixin(
    */
   @property({ type: Boolean, reflect: true }) override disabled?: boolean;
 
+  /** @internal Whether the checkbox has a description, either slotted or set via the property. */
+  @state() @cssState() hasDescription?: boolean;
+
+  /** @internal Whether there is text in the default slot. */
+  @state() @cssState('no-label', { invert: true }) hasLabel?: boolean;
+
   /**
    * Whether the checkbox has the indeterminate state.
    *
@@ -167,8 +136,8 @@ export class Checkbox<T = any> extends ForwardAriaMixin(
    */
   @property({ type: Boolean, reflect: true }) indeterminate?: boolean;
 
-  /** The input element in the light DOM. */
-  input!: HTMLInputElement;
+  /** @internal The infotip instance when one is slotted. */
+  @state() infotip?: Infotip;
 
   /**
    * Whether the checkbox is required.
@@ -182,10 +151,7 @@ export class Checkbox<T = any> extends ForwardAriaMixin(
    *
    * @default false
    */
-  @property({ type: Boolean, attribute: 'show-valid' })
-  override showValid?: boolean;
-
-  @state() infotip?: Infotip;
+  @property({ type: Boolean, attribute: 'show-valid' }) override showValid?: boolean;
 
   /**
    * The size of the checkbox.
@@ -211,163 +177,107 @@ export class Checkbox<T = any> extends ForwardAriaMixin(
     this.checked = value === this.value || (this.value === undefined && value === true);
   }
 
-  override get ariaDescribedByElements(): readonly Element[] | null {
-    return super.ariaDescribedByElements;
-  }
-
-  override set ariaDescribedByElements(value: readonly Element[] | null) {
-    this.#hostDescribedByElements = (value ?? []).filter(el => !this.#ownedAria().includes(el));
-    this.#externalDescribedByElements = this.#hostDescribedByElements;
-    super.ariaDescribedByElements = value ? [...value] : null;
-    queueMicrotask(() => this.#syncAria());
-  }
-
-  override removeAttribute(name: string): void {
-    super.removeAttribute(name);
-    if (name === 'aria-describedby') {
-      queueMicrotask(() => {
-        this.#hostDescribedByElements = this.#externalAriaFromInput();
-        this.#externalDescribedByElements = this.#hostDescribedByElements;
-        this.#syncAria();
-      });
-    }
-  }
-
   override connectedCallback(): void {
-    if (!this.hasAttribute('role')) {
-      this.setAttribute('role', 'presentation');
-    }
-
-    this.#hostDescribedByElements = this.#uniqueAriaRefs([
-      ...this.#hostDescribedByElements,
-      ...this.#ariaDescribedByAttributeElements(this.getAttribute('aria-describedby'))
-    ]);
-    this.#externalDescribedByElements = this.#hostDescribedByElements;
-
     super.connectedCallback();
 
-    if (!this.input) {
-      this.input =
-        this.querySelector<HTMLInputElement>('input[slot="input"]') || this.#createInput();
-      this.input.slot = 'input';
-      this.input.type = 'checkbox';
-      this.#syncInput(this.input);
+    this.elementInternals.role = 'checkbox';
+    this.setFormControlElement(this);
 
-      if (!this.input.parentElement) {
-        this.append(this.input);
+    // Read this before the first `#updateTabIndex()` call overwrites the attribute.
+    if (!this.#authorTabIndexRead) {
+      this.#authorTabIndexRead = true;
+
+      if (this.hasAttribute('tabindex')) {
+        this.#authorTabIndex = this.tabIndex;
       }
-
-      // This is a workaround because we can't style the inner part based on :focus-visible and ::slotted
-      // :focus-within ensures WebKit updates the part style when focus changes inside a shadow root.
-      const style = document.createElement('style');
-      style.innerHTML = `
-        sl-checkbox:focus-within:has(input:focus-visible):not([data-pointer-focus])::part(inner) {
-          outline-color: var(--sl-color-border-focused);
-          transition: 200ms ease-in-out;
-          transition-property: background, border-color, color, outline-color;
-        }
-      `;
-      this.append(style);
     }
 
-    this.setFormControlElement(this.input);
+    this.#updateTabIndex();
 
-    this.#mutationObserver.observe(this, {
-      characterData: true,
-      childList: true,
-      subtree: true
-    });
+    if (this.#eventController.signal.aborted) {
+      this.#eventController = new AbortController();
+    }
 
-    this.#onLabelSlotChange();
-    this.#onDescriptionSlotChange();
-    queueMicrotask(() => this.#syncAria());
+    const { signal } = this.#eventController;
+
+    this.addEventListener('click', this.#onClick, { signal });
+    this.addEventListener('focusin', this.#onFocusin, { signal });
+    this.addEventListener('focusout', this.#onFocusout, { signal });
+    this.addEventListener('keydown', this.#onKeydown, { signal });
   }
 
   override disconnectedCallback(): void {
-    this.#mutationObserver.disconnect();
-
-    if (
-      this.#descriptions.length &&
-      !this.#isSynthesizedDescription &&
-      this.#descriptions.some(description => priorAriaHidden.has(description))
-    ) {
-      this.#descriptions.forEach(description => this.#restoreAriaHidden(description));
-    }
+    this.#eventController.abort();
 
     super.disconnectedCallback();
+  }
+
+  formAssociatedCallback(): void {
+    this.#initialChecked = this.hasAttribute('checked');
+  }
+
+  formResetCallback(): void {
+    this.checked = this.#initialChecked;
+    this.indeterminate = false;
+
+    this.changeEvent.emit(this.formValue);
+  }
+
+  override willUpdate(changes: PropertyValues<this>): void {
+    super.willUpdate(changes);
+
+    // The slots do not exist yet during the first render, so derive these from the light DOM;
+    // `slotchange` triggers another update when the content changes later on.
+    this.hasDescription = !!this.#descriptionText();
+    this.hasLabel = !!this.#labelText();
+
+    // Not guarded by `changes`: role=checkbox requires aria-checked, so it must also be set for a
+    // checkbox that is never toggled.
+    this.elementInternals.ariaChecked = this.indeterminate
+      ? 'mixed'
+      : this.checked
+        ? 'true'
+        : 'false';
+
+    if (changes.has('disabled')) {
+      this.elementInternals.ariaDisabled = this.disabled ? 'true' : null;
+      this.#updateTabIndex();
+    }
+
+    if (changes.has('required')) {
+      this.elementInternals.ariaRequired = this.required ? 'true' : 'false';
+    }
+
+    const props: Array<keyof Checkbox> = ['checked', 'disabled', 'required', 'value'];
+    if (props.some(prop => changes.has(prop))) {
+      this.#updateValueAndValidity();
+    }
   }
 
   override firstUpdated(changes: PropertyValues<this>): void {
     super.firstUpdated(changes);
 
-    this.#onDescriptionSlotChange();
-    this.#syncAria();
+    this.#updateValueAndValidity();
+
+    // A parent sl-form-field associates its `<label>` after we render, so pick the labels up once
+    // the surrounding DOM has settled.
+    requestAnimationFrame(() => this.#updateAria());
   }
 
   override updated(changes: PropertyValues<this>): void {
     super.updated(changes);
 
-    const props: Array<keyof Checkbox> = ['checked', 'disabled', 'indeterminate', 'required'];
-
-    if (props.some(prop => changes.has(prop))) {
-      this.#syncInput(this.input);
-    }
-
-    if (changes.has('description')) {
-      const hasCustomSlotted = Array.from(this.childNodes).some(
-        node =>
-          (!this.#isSynthesizedDescription || !this.#descriptions.includes(node as HTMLElement)) &&
-          node.nodeType === Node.ELEMENT_NODE &&
-          (node as Element).getAttribute('slot') === 'description'
-      );
-      if (this.description?.trim() && !hasCustomSlotted) {
-        this.#ensureSynthesizedDescription();
-      } else if (
-        !this.description?.trim() &&
-        this.#descriptions.length &&
-        this.#isSynthesizedDescription
-      ) {
-        this.#descriptions.forEach(description => description.remove());
-        this.#descriptions = [];
-        this.#isSynthesizedDescription = false;
-      }
-      this.#syncAria();
-      this.toggleAttribute('has-description', this.#descriptionText().length > 0);
-    }
-
-    if (changes.has('tooltip')) {
-      this.#syncTooltipDescription();
-      this.#syncAria();
-      requestAnimationFrame(() => {
-        this.#syncAria();
-        this.#syncTooltipAnchorAria();
-      });
-    }
-
-    if (changes.has('disabled')) {
-      this.updateValidity();
-    }
-
-    if (changes.has('value') && this.value !== this.input.value) {
-      this.input.value = this.value?.toString() || '';
-    }
+    this.#updateAria();
   }
 
   override render(): TemplateResult {
     return html`
       <div id="wrapper" part="wrapper">
-        <slot
-          @keydown=${this.#onKeydown}
-          @slotchange=${this.#onInputSlotChange}
-          name="input"></slot>
         <div part="outer">
           <div part="inner">
             <svg
               aria-hidden="true"
-              class=${classMap({
-                checked: !!this.checked,
-                indeterminate: !!this.indeterminate
-              })}
+              class=${classMap({ checked: !!this.checked, indeterminate: !!this.indeterminate })}
               part="svg"
               version="1.1"
               viewBox="0 0 24 24">
@@ -380,24 +290,26 @@ export class Checkbox<T = any> extends ForwardAriaMixin(
           </div>
         </div>
         <div part="content">
-          <span part="label">
-            <slot name="label"></slot>
-            <slot @slotchange=${() => this.#onLabelSlotChange()} style="display: none"></slot>
+          <span id="label" part="label">
+            <slot @slotchange=${this.#onLabelSlotChange}></slot>
           </span>
-          <span part="description">
-            <slot name="description" @slotchange=${() => this.#onDescriptionSlotChange()}
+          <span id="description" part="description">
+            <slot name="description" @slotchange=${this.#onDescriptionSlotChange}
               >${this.description}</slot
             >
           </span>
         </div>
       </div>
-      <slot name="infotip" @slotchange=${() => this.#onInfotipSlotChange()}></slot>
-      <slot name="tooltip-description"></slot>
+      <slot
+        name="infotip"
+        focusgroup=${ifDefined(this.disabled ? 'none' : undefined)}
+        @slotchange=${this.#onInfotipSlotChange}></slot>
       ${
         this.tooltip
           ? html`
               <sl-tooltip
                 for="wrapper"
+                id="tooltip"
                 part="tooltip"
                 style="position-area: right; position-try-fallbacks: flip-inline, top"
                 type="description">
@@ -409,518 +321,215 @@ export class Checkbox<T = any> extends ForwardAriaMixin(
     `;
   }
 
-  override focus(): void {
-    this.input.focus();
-  }
+  /**
+   * Toggles the checked state, as if the user activated the checkbox: this clears the indeterminate
+   * state, emits an `sl-change` event, marks the control dirty and updates its validity. Pass
+   * `force` to set a specific state. Does nothing when the checkbox already is in the requested
+   * state. Unlike clicking, it does not check whether the checkbox is disabled.
+   *
+   * @param force - Optional boolean to force a specific state.
+   */
+  toggle(force?: boolean): void {
+    const checked = force ?? !this.checked;
 
-  override blur(): void {
-    this.input.blur();
+    if (checked === !!this.checked && !this.indeterminate) {
+      return;
+    }
+
+    // Changing `checked` schedules an update, and `willUpdate` syncs the form value and validity;
+    // doing that here as well would emit `sl-validate` twice per toggle.
+    this.checked = checked;
+    this.indeterminate = false;
+
+    this.changeEvent.emit(this.formValue);
+    this.updateState({ dirty: true });
   }
 
   override getLocalizedValidationMessage(): string {
     if (!this.validity.customError && this.validity.valueMissing) {
-      return msg('Please check this box.', {
-        id: 'sl.checkbox.validation.valueMissing'
-      });
+      return msg('Please check this box.', { id: 'sl.checkbox.validation.valueMissing' });
     }
 
     return super.getLocalizedValidationMessage();
   }
 
-  #onClick(event: Event): void {
+  #onClick = (event: Event): void => {
     if (this.disabled || (this.infotip && event.composedPath().includes(this.infotip))) {
-      return;
-    }
-
-    const label = event
-      .composedPath()
-      .find((el): el is HTMLLabelElement => el instanceof HTMLLabelElement);
-    if (label?.parentElement === this) {
-      this.input.focus();
-      this.input.click();
-
-      event.preventDefault();
-      event.stopPropagation();
-
-      // Return early to prevent the checkbox from being toggled twice
       return;
     }
 
     event.stopPropagation();
 
-    if (!(event instanceof MouseEvent) || event.detail > 0) {
-      this.input.focus();
-    }
+    this.toggle();
+  };
 
-    this.checked = !this.checked;
-    this.input.checked = this.checked;
-    this.changeEvent.emit(this.formValue);
-    this.updateState({ dirty: true });
-    this.updateValidity();
-  }
+  #onDescriptionSlotChange = (): void => {
+    // Trigger an update; willUpdate() derives the state and #updateAria() the description.
+    this.requestUpdate();
+  };
 
-  #onFocusin(event: FocusEvent): void {
-    const relatedTarget = event.relatedTarget as Node | null;
-
-    if (!relatedTarget || !this.contains(relatedTarget)) {
-      this.focusEvent.emit();
-    }
-  }
-
-  #onFocusout(event: FocusEvent): void {
+  #onFocusin = (event: FocusEvent): void => {
     const relatedTarget = event.relatedTarget as Node | null;
 
     if (relatedTarget && this.contains(relatedTarget)) {
       return;
     }
 
-    this.removeAttribute('data-pointer-focus');
+    this.focusEvent.emit();
+
+    // The tooltip is anchored to the wrapper in the shadow DOM, which never receives focus itself
+    // since the host is the focusable element. Show it for keyboard users here instead.
+    const tooltip = this.#tooltipElement();
+    if (tooltip && this.matches(':focus-visible') && !tooltip.matches(':popover-open')) {
+      tooltip.showPopover();
+    }
+  };
+
+  #onFocusout = (event: FocusEvent): void => {
+    const relatedTarget = event.relatedTarget as Node | null;
+
+    if (relatedTarget && this.contains(relatedTarget)) {
+      return;
+    }
+
+    const tooltip = this.#tooltipElement();
+    if (tooltip?.matches(':popover-open')) {
+      tooltip.hidePopover();
+    }
+
+    // Inside a group, the group emits sl-blur for the group as a whole.
     this.blurEvent.emit(undefined, { bubbles: !this.closest('sl-checkbox-group') });
     this.updateState({ touched: true });
-  }
+  };
 
-  #onKeydown(event: KeyboardEvent): void {
-    if (['Enter', ' '].includes(event.key)) {
-      event.preventDefault();
-      event.stopPropagation();
-      this.#onClick(event);
-    }
-  }
-
-  #onPointerDown(): void {
-    if (!this.disabled) {
-      this.setAttribute('data-pointer-focus', '');
-    }
-  }
-
-  #onInputSlotChange(event: Event & { target: HTMLSlotElement }): void {
-    const elements = event.target.assignedElements({ flatten: true }),
-      input =
-        elements.find(
-          (el): el is HTMLInputElement =>
-            el instanceof HTMLInputElement && el !== this.#synthesizedInput
-        ) ?? this.#synthesizedInput;
-
-    // Handle the scenario where a custom input is being slotted after `connectedCallback`
-    if (input) {
-      const customValidity = this.#customValidityMessage(input);
-      if (this.input && this.input !== input) {
-        this.#clearOwnedAriaFrom(this.input);
-        if (this.#isSynthesizedInput && this.input.parentElement === this) {
-          this.input.remove();
-        }
-      }
-      this.input = input;
-      this.#isSynthesizedInput = input === this.#synthesizedInput;
-      this.#syncInput(this.input, customValidity);
-      this.#syncAria();
-      this.#syncLabelTarget();
-      if (this.#isSynthesizedInput && !this.input.parentElement) {
-        this.append(this.input);
-      }
-
-      this.setFormControlElement(this.input);
-    } else if (!this.#isSynthesizedInput) {
-      const customValidity = this.input.validity.customError ? this.input.validationMessage : '';
-      const input = this.#synthesizedInput ?? this.#createInput();
-      this.input = input;
-      this.#syncInput(this.input, customValidity);
-      this.#syncAria();
-      this.#syncLabelTarget();
-      this.append(this.input);
-
-      this.setFormControlElement(this.input);
-    }
-  }
-
-  #onLabelSlotChange(): void {
-    const nodes = Array.from(this.childNodes).filter(
-      node =>
-        (node.nodeType === Node.TEXT_NODE && !!node.textContent?.trim()) ||
-        (node.nodeType === Node.ELEMENT_NODE &&
-          !(node as Element).hasAttribute('slot') &&
-          !(node instanceof HTMLStyleElement))
-    );
-
-    if (!nodes.length && this.#label) {
-      // Prevent an infinite loop
+  #onKeydown = (event: KeyboardEvent): void => {
+    if (this.disabled || !['Enter', ' '].includes(event.key)) {
       return;
     }
 
-    const labelText = this.#labelText();
-    if (nodes.length > 0 && labelText.length > 0) {
-      this.#label ||= document.createElement('label');
-      this.#syncLabelTarget();
-      this.#label.id ||= `sl-checkbox-label-${nextUniqueId++}`;
-      this.#label.setAttribute('aria-hidden', 'true');
-      this.#label.slot = 'label';
-      this.#label.append(...nodes);
-      this.append(this.#label);
+    // Leave key presses inside the infotip (opening its bubble, for example) alone.
+    if (this.infotip && event.composedPath().includes(this.infotip)) {
+      return;
     }
 
-    requestAnimationFrame(() => {
-      // Only link the label(s) if nothing else labels the input already. Checking the attribute is
-      // not enough: assigning `ariaLabelledByElements` (which is how an sl-tooltip labels its
-      // anchor) reflects an empty `aria-labelledby` attribute, and removing those references again
-      // leaves that empty attribute behind.
-      const labelledBy =
-        !!this.input.getAttribute('aria-labelledby') || !!this.input.ariaLabelledByElements?.length;
+    event.preventDefault();
+    event.stopPropagation();
 
-      if (!labelledBy && this.input.labels?.length) {
-        this.input.setAttribute(
-          'aria-labelledby',
-          Array.from(this.input.labels)
-            .map(label => label.id)
-            .join(' ')
-        );
-      }
-    });
+    this.toggle();
+  };
+
+  #onLabelSlotChange = (event: Event): void => {
+    // Trigger an update; willUpdate() derives the state and #updateAria() the accessible name.
+    this.requestUpdate();
 
     if (this.infotip && !this.infotip.describes) {
-      this.infotip.describes = labelText;
+      this.infotip.describes = getSlottedText(event.target);
     }
+  };
 
-    this.toggleAttribute('no-label', labelText.length === 0);
-  }
+  #onInfotipSlotChange = (event: Event & { target: HTMLSlotElement }): void => {
+    this.infotip = event.target
+      .assignedElements({ flatten: true })
+      .find((el): el is Infotip => el.tagName === 'SL-INFOTIP');
 
-  #labelText(): string {
-    const labelSlot = this.shadowRoot?.querySelector<HTMLSlotElement>('slot[name="label"]'),
-      labelSlotNodes = labelSlot?.assignedNodes({ flatten: true }) || [],
-      lightDomNodes = Array.from(this.childNodes).filter(
-        node =>
-          (node.nodeType === Node.TEXT_NODE && !!node.textContent?.trim()) ||
-          (node.nodeType === Node.ELEMENT_NODE &&
-            !(node as Element).hasAttribute('slot') &&
-            !(node instanceof HTMLStyleElement))
-      ),
-      nodes = labelSlotNodes.length ? labelSlotNodes : lightDomNodes;
-
-    return nodes
-      .map(node => this.#textFromNode(node))
-      .join(' ')
-      .replace(/\s+/g, ' ')
-      .trim();
-  }
-
-  #textFromNode(node: Node): string {
-    if (node instanceof HTMLSlotElement) {
-      return (
-        node.assignedNodes({ flatten: true }).length
-          ? node.assignedNodes({ flatten: true })
-          : Array.from(node.childNodes)
-      )
-        .map(child => this.#textFromNode(child))
-        .join(' ');
-    }
-
-    if (node.nodeType === Node.ELEMENT_NODE) {
-      return Array.from(node.childNodes)
-        .map(child => this.#textFromNode(child))
-        .join(' ');
-    }
-
-    return node.textContent?.trim() || '';
-  }
-
-  #ensureSynthesizedDescription(): void {
-    if (!this.description?.trim()) {
-      if (this.#descriptions.length && this.#isSynthesizedDescription) {
-        this.#descriptions.forEach(description => description.remove());
-        this.#descriptions = [];
-        this.#isSynthesizedDescription = false;
-      }
-      return;
-    }
-
-    const [description] = this.#descriptions;
-    if (!description || !description.parentElement || !this.#isSynthesizedDescription) {
-      const synthesized = document.createElement('span');
-      synthesized.id ||= `sl-checkbox-description-${nextUniqueId++}`;
-      synthesized.slot = 'description';
-      synthesized.setAttribute('aria-hidden', 'true');
-      this.#isSynthesizedDescription = true;
-      this.#descriptions = [synthesized];
-      this.append(synthesized);
-    }
-    if (this.#descriptions[0].textContent !== this.description) {
-      this.#descriptions[0].textContent = this.description;
-    }
-  }
-
-  #onDescriptionSlotChange(): void {
-    const slottedDescriptions = Array.from(this.childNodes).filter(
-      (node): node is HTMLElement =>
-        node.nodeType === Node.ELEMENT_NODE &&
-        (node as Element).getAttribute('slot') === 'description' &&
-        (!this.#isSynthesizedDescription || !this.#descriptions.includes(node as HTMLElement))
-    );
-
-    if (slottedDescriptions.length) {
-      if (this.#isSynthesizedDescription) {
-        this.#descriptions.forEach(description => description.remove());
-      } else {
-        this.#descriptions
-          .filter(description => !slottedDescriptions.includes(description))
-          .forEach(description => this.#restoreAriaHidden(description));
-      }
-      slottedDescriptions.forEach(description => {
-        description.id ||= `sl-checkbox-description-${nextUniqueId++}`;
-        if (!priorAriaHidden.has(description)) {
-          priorAriaHidden.set(description, description.getAttribute('aria-hidden'));
-        }
-        description.setAttribute('aria-hidden', 'true');
-      });
-      this.#descriptions = slottedDescriptions;
-      this.#isSynthesizedDescription = false;
-    } else if (this.description?.trim()) {
-      if (!this.#isSynthesizedDescription) {
-        this.#descriptions.forEach(description => this.#restoreAriaHidden(description));
-      }
-      this.#ensureSynthesizedDescription();
-    } else if (this.#descriptions.length) {
-      if (this.#isSynthesizedDescription) {
-        this.#descriptions.forEach(description => description.remove());
-      } else {
-        this.#descriptions.forEach(description => this.#restoreAriaHidden(description));
-      }
-      this.#descriptions = [];
-      this.#isSynthesizedDescription = false;
-    }
-
-    this.#syncAria();
-    this.toggleAttribute('has-description', this.#descriptionText().length > 0);
-  }
-
-  #descriptionText(): string {
-    const slottedNodes = Array.from(this.childNodes).filter(
-      node =>
-        node.nodeType === Node.ELEMENT_NODE &&
-        (node as Element).getAttribute('slot') === 'description' &&
-        (!this.#isSynthesizedDescription || !this.#descriptions.includes(node as HTMLElement))
-    );
-
-    const descriptionSlot = this.shadowRoot?.querySelector<HTMLSlotElement>(
-        'slot[name="description"]'
-      ),
-      descriptionSlotNodes = (descriptionSlot?.assignedNodes({ flatten: true }) || []).filter(
-        node =>
-          !(
-            this.#isSynthesizedDescription &&
-            node instanceof HTMLElement &&
-            this.#descriptions.includes(node)
-          )
-      ),
-      nodes = descriptionSlotNodes.length ? descriptionSlotNodes : slottedNodes;
-
-    if (!nodes.length) {
-      return this.description?.trim() || '';
-    }
-
-    return nodes
-      .map(node => node.textContent?.trim() || '')
-      .join(' ')
-      .replace(/\s+/g, ' ')
-      .trim();
-  }
-
-  #syncAria(): void {
-    if (!this.input) {
-      return;
-    }
-
-    const previousOwned = this.#ownedAria();
-
-    const existingRefs = (this.input.ariaDescribedByElements ?? []).filter(
-      el => !previousOwned.includes(el)
-    );
-
-    this.#externalDescribedByElements = this.#uniqueAriaRefs([
-      ...this.#hostDescribedByElements,
-      ...existingRefs
-    ]);
-
-    const nextRefs = [...this.#externalDescribedByElements];
-    nextRefs.push(...this.#descriptions);
-    if (this.#tooltipDescription) {
-      nextRefs.push(this.#tooltipDescription);
-    }
-
-    this.input.ariaDescribedByElements = nextRefs.length > 0 ? nextRefs : null;
-    this.#syncAriaDescribedByAttribute(nextRefs);
-    this.#previousDescriptions = this.#descriptions;
-    this.#previousTooltipDescription = this.#tooltipDescription;
-    this.#previousTooltip =
-      this.shadowRoot?.querySelector<HTMLElement>('[part="tooltip"]') ?? undefined;
-  }
-
-  #clearOwnedAriaFrom(input: HTMLInputElement): void {
-    const owned = this.#ownedAria(),
-      nextRefs = (input.ariaDescribedByElements ?? []).filter(el => !owned.includes(el));
-
-    input.ariaDescribedByElements = nextRefs.length > 0 ? nextRefs : null;
-    this.#syncAriaDescribedByAttribute(nextRefs, input);
-  }
-
-  #ownedAria(): Element[] {
-    const elements: Array<Element | undefined> = [
-      ...this.#previousDescriptions,
-      ...this.#descriptions,
-      this.#previousTooltipDescription,
-      this.#tooltipDescription,
-      this.#previousTooltip
-    ];
-
-    return elements.filter((el): el is Element => !!el);
-  }
-
-  #uniqueAriaRefs(elements: Element[]): Element[] {
-    return Array.from(new Set(elements));
-  }
-
-  #syncAriaDescribedByAttribute(elements: Element[], input = this.input): void {
-    if (!elements.length) {
-      input.removeAttribute('aria-describedby');
-      return;
-    }
-
-    const ids = elements.map(el => (el instanceof HTMLElement ? el.id : '')).filter(Boolean);
-    if (ids.length === elements.length) {
-      input.setAttribute('aria-describedby', ids.join(' '));
-    }
-  }
-
-  #externalAriaFromInput(): Element[] {
-    return this.#externalAriaFrom(this.input);
-  }
-
-  #externalAriaFrom(input?: HTMLInputElement): Element[] {
-    const owned = this.#ownedAria();
-
-    return (input?.ariaDescribedByElements ?? []).filter(el => !owned.includes(el));
-  }
-
-  #ariaDescribedByAttributeElements(value: string | null): HTMLElement[] {
-    const root = this.getRootNode() as Document | ShadowRoot;
-
-    return (value ?? '')
-      .split(/\s+/)
-      .map(id => (id ? root.querySelector<HTMLElement>(`#${CSS.escape(id)}`) : null))
-      .filter((el): el is HTMLElement => !!el);
-  }
-
-  #restoreAriaHidden(description: HTMLElement): void {
-    if (priorAriaHidden.has(description)) {
-      const prior = priorAriaHidden.get(description);
-      if (prior !== null && prior !== undefined) {
-        description.setAttribute('aria-hidden', prior);
-      } else {
-        description.removeAttribute('aria-hidden');
-      }
-      priorAriaHidden.delete(description);
-    }
-  }
-
-  #syncTooltipDescription(): void {
-    const tooltip = this.tooltip?.trim();
-
-    if (!tooltip) {
-      this.#tooltipDescription?.remove();
-      this.#tooltipDescription = undefined;
-      return;
-    }
-
-    if (!this.#tooltipDescription?.parentElement) {
-      this.#tooltipDescription = document.createElement('span');
-      this.#tooltipDescription.id ||= `sl-checkbox-tooltip-description-${nextUniqueId++}`;
-      this.#tooltipDescription.slot = 'tooltip-description';
-      this.#tooltipDescription.className = 'visually-hidden';
-      this.append(this.#tooltipDescription);
-    }
-    this.#tooltipDescription.setAttribute('aria-hidden', 'true');
-    if (this.#tooltipDescription.textContent !== tooltip) {
-      this.#tooltipDescription.textContent = tooltip;
-    }
-  }
-
-  #syncTooltipAnchorAria(): void {
-    const tooltip = this.shadowRoot?.querySelector<HTMLElement>('[part="tooltip"]'),
-      wrapper = this.shadowRoot?.querySelector<HTMLElement>('[part="wrapper"]');
-
-    if (!tooltip || !wrapper) {
-      return;
-    }
-
-    const nextRefs = (wrapper.ariaDescribedByElements ?? []).filter(el => el !== tooltip);
-    wrapper.ariaDescribedByElements = nextRefs.length > 0 ? nextRefs : null;
-  }
-
-  #syncLabelTarget(): void {
-    if (this.#label) {
-      this.#label.htmlFor = this.input.id;
-    }
-  }
-
-  #createInput(): HTMLInputElement {
-    const input = document.createElement('input');
-    input.slot = 'input';
-    input.type = 'checkbox';
-    this.#synthesizedInput = input;
-    this.#isSynthesizedInput = true;
-    return input;
-  }
-
-  #customValidityMessage(input = this.input): string | undefined {
-    if (this.input?.validity.customError) {
-      return this.input.validationMessage;
-    }
-
-    if (input === this.#synthesizedInput) {
-      return this.customValidity ?? '';
-    }
-
-    return this.customValidity;
-  }
-
-  #onInfotipSlotChange(): void {
-    const slot: HTMLSlotElement | undefined | null =
-      this.shadowRoot?.querySelector('slot[name="infotip"]');
-    const assignedElements = slot?.assignedElements({ flatten: true }) || [];
-    this.infotip =
-      assignedElements.find(
-        (el): el is Infotip => el instanceof HTMLElement && el.tagName === 'SL-INFOTIP'
-      ) || undefined;
     if (this.infotip) {
       this.infotip.setAttribute('size', 'sm');
-    }
-    if (this.infotip && !this.infotip.describes) {
-      // Ensure label is synthesized before reading it
-      this.#onLabelSlotChange();
 
-      this.infotip.describes = this.#labelText();
+      if (!this.infotip.describes) {
+        this.infotip.describes = this.#labelText();
+      }
     }
+  };
+
+  /**
+   * Returns the text of the nodes in the default slot. Forwarded `<slot>` elements (when the
+   * checkbox is used inside another component's shadow DOM, like `sl-tree-node`) are resolved to
+   * the nodes they project.
+   */
+  #labelText(): string {
+    return Array.from(this.childNodes)
+      .flatMap(node => {
+        if (node instanceof HTMLSlotElement && !node.name) {
+          return node.assignedNodes({ flatten: true });
+        } else if (
+          node.nodeType === Node.TEXT_NODE ||
+          (node instanceof Element && !node.hasAttribute('slot'))
+        ) {
+          return [node];
+        } else {
+          return [];
+        }
+      })
+      .map(node => node.textContent?.trim() ?? '')
+      .join(' ')
+      .replace(/\s+/g, ' ')
+      .trim();
   }
 
-  #syncInput(input: HTMLInputElement, customValidity = this.customValidity): void {
-    input.autofocus = this.autofocus;
-    input.disabled = !!this.disabled;
-    input.id ||= `sl-checkbox-${nextUniqueId++}`;
-    input.name = this.name ?? '';
-    input.required = !!this.required;
-    input.value = this.value?.toString() || '';
+  /**
+   * Returns the text of the description: slotted descriptions take precedence over the
+   * `description` property, which is only the fallback content of the slot.
+   */
+  #descriptionText(): string {
+    const slotted = Array.from(this.children).filter(el => el.slot === 'description');
 
-    input.checked = !!this.checked;
-    input.indeterminate = !!this.indeterminate;
-    if (customValidity !== undefined) {
-      input.setCustomValidity(customValidity);
-    }
-    if (this.showValidity === 'invalid') {
-      input.setAttribute('aria-invalid', 'true');
-    } else {
-      input.removeAttribute('aria-invalid');
-    }
+    return (
+      (slotted.length ? slotted.map(el => el.textContent ?? '').join(' ') : this.description)
+        ?.replace(/\s+/g, ' ')
+        .trim() ?? ''
+    );
+  }
 
-    this.setProxyTarget(input);
-    this.#syncAria();
-    queueMicrotask(() => this.#syncAria());
+  #tooltipElement(): Tooltip | null {
+    return this.renderRoot?.querySelector<Tooltip>('[part="tooltip"]') ?? null;
+  }
+
+  /**
+   * Sets the accessible name and description through the element internals.
+   *
+   * The name points at the associated `<label>` elements (from an sl-form-field, for example)
+   * followed by the checkbox's own label. Referencing the shadow DOM `[part="label"]` resolves to
+   * the slotted text, so the name stays in sync without copying it. When the checkbox has no name
+   * at all, the tooltip labels it; otherwise the tooltip describes it, after the description.
+   *
+   * These are _default_ semantics: an `aria-label`, `aria-labelledby` or `aria-describedby` on the
+   * host takes precedence over them.
+   */
+  #updateAria(): void {
+    const label = this.renderRoot?.querySelector<HTMLElement>('[part="label"]'),
+      description = this.renderRoot?.querySelector<HTMLElement>('[part="description"]'),
+      tooltip = this.#tooltipElement(),
+      labels = Array.from(this.elementInternals.labels ?? []) as HTMLElement[];
+
+    const hasName =
+      !!this.hasLabel ||
+      labels.length > 0 ||
+      !!this.getAttribute('aria-label') ||
+      !!this.getAttribute('aria-labelledby');
+
+    const labelledBy = [...labels, this.hasLabel && label, !hasName && tooltip].filter(
+        (el): el is HTMLElement => !!el
+      ),
+      describedBy = [this.hasDescription && description, hasName && tooltip].filter(
+        (el): el is HTMLElement => !!el
+      );
+
+    this.elementInternals.ariaLabelledByElements = labelledBy;
+    this.elementInternals.ariaDescribedByElements = describedBy;
+  }
+
+  #updateTabIndex(): void {
+    // A disabled checkbox is never focusable; otherwise the author's tabindex wins.
+    this.tabIndex = this.disabled ? -1 : (this.#authorTabIndex ?? 0);
+  }
+
+  #updateValueAndValidity(): void {
+    this.elementInternals.setFormValue(this.nativeFormValue);
+    this.elementInternals.setValidity(
+      { valueMissing: !!this.required && !this.checked },
+      msg('Please check this box.', { id: 'sl.checkbox.validation.valueMissing' })
+    );
+
+    this.updateValidity();
   }
 }

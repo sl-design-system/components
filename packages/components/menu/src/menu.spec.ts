@@ -373,6 +373,13 @@ describe('sl-menu', () => {
       let parentMenuItem: MenuItem, submenu: Menu;
 
       beforeEach(async () => {
+        // Opening a submenu on hover means a mouse left over the menu by an earlier test can reopen
+        // it, so move the mouse away from where the menu renders.
+        await userEvent.hover(document.documentElement, {
+          force: true,
+          position: { x: 1000, y: 750 }
+        });
+
         el = await fixture(html`
           <sl-menu>
             <sl-menu-item>Item 1</sl-menu-item>

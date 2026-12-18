@@ -21,6 +21,17 @@
   vertical-align: middle;
 }
 
+/* The host is the focusable element, but the focus ring belongs on the box itself. */
+:host(:focus) {
+  outline: none;
+}
+
+:host(:focus-visible) [part='inner'] {
+  outline-color: var(--sl-color-border-focused);
+  transition: 200ms ease-in-out;
+  transition-property: background, border-color, color, outline-color;
+}
+
 :host(:hover) {
   --_bg-opacity: var(--sl-opacity-interactive-plain-hover);
 }
@@ -83,7 +94,7 @@
   }
 }
 
-:host([no-label]) {
+:host(:state(no-label)) {
   display: inline-flex;
 
   [part='outer'] {
@@ -137,20 +148,6 @@
   }
 }
 
-::slotted(input) {
-  block-size: 1px;
-  inline-size: 1px;
-  opacity: 0;
-  outline: 0;
-  pointer-events: none;
-  position: absolute;
-}
-
-::slotted(label) {
-  cursor: pointer;
-  display: contents;
-}
-
 [part='outer'] {
   display: inline-flex;
   padding-block: var(--sl-size-050);
@@ -179,16 +176,6 @@
   margin-block-start: var(--sl-size-050);
 }
 
-slot[name='tooltip-description']::slotted(.visually-hidden) {
-  block-size: 1px;
-  clip: rect(0 0 0 0);
-  clip-path: inset(50%);
-  inline-size: 1px;
-  overflow: hidden;
-  position: absolute;
-  white-space: nowrap;
-}
-
 [part='content'] {
   display: flex;
   flex-direction: column;
@@ -203,7 +190,7 @@ slot[name='tooltip-description']::slotted(.visually-hidden) {
   font: var(--sl-text-new-body-md, var(--sl-text-body-md-normal));
 }
 
-:host(:not([has-description])) [part='description'] {
+:host(:not(:state(has-description))) [part='description'] {
   display: none;
 }
 

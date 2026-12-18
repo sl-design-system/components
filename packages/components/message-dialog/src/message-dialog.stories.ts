@@ -103,35 +103,36 @@ export const TypeToConfirm: Story = {
   args: {
     onClick: async ({ message, title }) => {
       const result = await MessageDialog.confirm(message() as string, title, {
-        typeToConfirm: 'Math'
+        typeToConfirm: 'jane.doe'
       });
 
       void MessageDialog.alert(`The result was: ${result}`);
     },
-    title: 'Delete subject',
+    title: 'Delete account',
     message: () =>
-      'This deletes the subject "Math" and all of its grades. This cannot be undone. Use typeToConfirm for destructive actions that are hard to undo.'
+      'This permanently deletes the account "jane.doe", including all of its files and settings. This cannot be undone.'
   }
 };
 
 export const TypeToConfirmCustom: Story = {
   args: {
     buttons: [
-      { text: 'Keep subject', fill: 'outline', value: false, variant: 'primary' },
-      { text: 'Delete subject', value: true, variant: 'danger', requiresConfirmation: true }
+      { text: 'Keep account', fill: 'outline', value: false, variant: 'primary' },
+      { text: 'Delete account', value: true, variant: 'danger', requiresConfirmation: true }
     ],
     onClick: async ({ buttons, message, title }) => {
       const result = await MessageDialog.show<boolean>({
         buttons,
         message: message(),
         title,
-        typeToConfirm: { text: 'Math', label: 'Type the name of the subject to delete it' }
+        typeToConfirm: { text: 'delete my account', label: 'To confirm, type "delete my account"' }
       });
 
       void MessageDialog.alert(`The result was: ${result}`);
     },
-    title: 'Delete subject',
-    message: () => 'This deletes the subject "Math" and all of its grades.'
+    title: 'Delete account',
+    message: () =>
+      'Your account, files and settings will be deleted permanently. You will lose access to all your classes.'
   }
 };
 

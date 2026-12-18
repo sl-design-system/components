@@ -67,7 +67,6 @@
   display: flex;
   gap: var(--sl-size-050);
   margin-block-start: var(--sl-size-050);
-  margin-inline-start: calc(var(--sl-size-100) * -1);
 }
 
 [hidden] {
@@ -84,6 +83,8 @@
   display: inline-flex;
   font: inherit;
   font-weight: var(--sl-text-new-typeset-fontWeight-semiBold);
+  /* Line the text up with the label; the padding is only there for the hover background */
+  margin-inline-start: calc(var(--sl-size-100) * -1);
   min-block-size: var(--sl-size-400);
   outline: transparent solid var(--sl-size-borderWidth-focusRing);
   padding: 0 var(--sl-size-100);

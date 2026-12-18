@@ -81,13 +81,42 @@ describe('sl-notification-stack', () => {
     store.add({ label: 'Two' });
     await el.updateComplete;
 
-    el.dispatchEvent(new PointerEvent('pointerenter'));
+    el.renderRoot.querySelector('[part="pile"]')!.dispatchEvent(new PointerEvent('pointerenter'));
     await el.updateComplete;
 
     expect(el.expanded).to.be.true;
     expect(el.matches(':state(expanded)')).to.be.true;
     expect(visible().map(n => n.label)).to.deep.equal(['One', 'Two']);
     expect(notifications().every(n => n.suspended)).to.be.true;
+  });
+
+  it('should not expand when the pointer is over the errors', async () => {
+    store.add({ label: 'One' });
+    store.add({ label: 'Oops', variant: 'error' });
+    store.add({ label: 'Two' });
+    await el.updateComplete;
+
+    el.renderRoot
+      .querySelector('[part="persistent"]')!
+      .dispatchEvent(new PointerEvent('pointerenter'));
+    el.dispatchEvent(new PointerEvent('pointerenter'));
+    await el.updateComplete;
+
+    expect(el.expanded).to.be.false;
+    expect(visible().map(n => n.label)).to.deep.equal(['Oops', 'Two']);
+  });
+
+  it('should let the errors scroll when they need more than half the screen', async () => {
+    Array.from({ length: 20 }, (_, i) => store.add({ label: `Error ${i}`, variant: 'error' }));
+    await el.updateComplete;
+
+    const persistent = el.renderRoot.querySelector<HTMLElement>('[part="persistent"]')!;
+
+    expect(persistent.scrollHeight).to.be.greaterThan(persistent.clientHeight);
+
+    // The notifications keep their size; they aren't squeezed to fit
+    notifications().forEach(n => expect(n.offsetHeight).to.be.at.least(n.scrollHeight));
+    expect(persistent.getBoundingClientRect().height).to.be.at.most(innerHeight / 2 + 32 + 1);
   });
 
   it('should show at most max-visible notifications with a "View all" button when expanded', async () => {

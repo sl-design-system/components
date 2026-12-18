@@ -69,6 +69,27 @@
   display: none;
 }
 
+/*
+ * Errors and notifications with an action stay until they are dismissed, so there can be many. Keep
+ * them to half the screen, so they don't cover the rest of the page (such as the notification
+ * button); they scroll beyond that. The padding leaves room for the shadows and focus rings, which
+ * the scroll container would otherwise cut off; the negative margin keeps the layout the same.
+ */
+[part='persistent'] {
+  --_room: var(--sl-size-200);
+
+  margin: calc(var(--_room) * -1);
+  max-block-size: 50dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--_room);
+
+  /* Scroll instead of squeezing the notifications */
+  sl-notification:not(.leaving) {
+    flex-shrink: 0;
+  }
+}
+
 sl-notification {
   --_easing: cubic-bezier(0.25, 0, 0.3, 1);
 

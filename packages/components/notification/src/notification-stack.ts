@@ -69,7 +69,8 @@ let shortcutHintAnnounced = false;
  * the tab order.
  *
  * With more than one notification on screen, they collapse into a pile with the newest in front;
- * hover, focus or a click opens it. Errors and notifications with an action are never piled.
+ * hovering the pile, focus or a click opens it. Errors and notifications with an action are never
+ * piled; hovering those leaves the pile alone, so they don't move while you reach for them.
  *
  * When a modal dialog opens, the stack moves into that dialog and shows itself again, so the
  * notifications stay visible _and_ usable above the backdrop.
@@ -105,7 +106,7 @@ export class NotificationStack extends ScopedElementsMixin(ElementInternalsMixin
   /** Where the stack normally lives, while it is inside a modal dialog. */
   #home: { parent: Node; next: Node | null } | null = null;
 
-  /** Whether the pointer is over the stack. */
+  /** Whether the pointer is over the pile. */
   #hovered = false;
 
   /** The notification that last had focus; it is the tab stop. */
@@ -209,8 +210,6 @@ export class NotificationStack extends ScopedElementsMixin(ElementInternalsMixin
     this.addEventListener('focusin', this.#onFocusIn);
     this.addEventListener('focusout', this.#onFocusOut);
     this.addEventListener('keydown', this.#onKeydown);
-    this.addEventListener('pointerenter', this.#onPointerEnter);
-    this.addEventListener('pointerleave', this.#onPointerLeave);
 
     document.addEventListener('sl-dialog-toggle', this.#onDialogToggle);
     document.addEventListener('toggle', this.#onToggle, true);
@@ -238,8 +237,6 @@ export class NotificationStack extends ScopedElementsMixin(ElementInternalsMixin
     this.removeEventListener('focusin', this.#onFocusIn);
     this.removeEventListener('focusout', this.#onFocusOut);
     this.removeEventListener('keydown', this.#onKeydown);
-    this.removeEventListener('pointerenter', this.#onPointerEnter);
-    this.removeEventListener('pointerleave', this.#onPointerLeave);
 
     document.removeEventListener('sl-dialog-toggle', this.#onDialogToggle);
     document.removeEventListener('toggle', this.#onToggle, true);
@@ -295,7 +292,7 @@ export class NotificationStack extends ScopedElementsMixin(ElementInternalsMixin
           n => this.#renderNotification(n, false)
         )}
       </div>
-      <div part="pile">
+      <div @pointerenter=${this.#onPointerEnter} @pointerleave=${this.#onPointerLeave} part="pile">
         ${
           hidden > 0 && this.#findButton()
             ? html`

@@ -1,5 +1,5 @@
 import '@sl-design-system/switch/register.js';
-import { fixture } from '@sl-design-system/vitest-browser-lit';
+import { fixture, oneEvent } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
 import { type SinonSpy, spy, stub } from 'sinon';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -58,6 +58,7 @@ describe('sl-menu', () => {
   describe('anchor positioning', () => {
     const waitForLayout = () =>
       new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
     let anchor: HTMLButtonElement;
 
     beforeEach(async () => {
@@ -69,6 +70,7 @@ describe('sl-menu', () => {
           <sl-menu-item>Item 1</sl-menu-item>
         </sl-menu>
       `);
+
       el.anchorElement = anchor;
     });
 
@@ -76,11 +78,13 @@ describe('sl-menu', () => {
 
     it('should use the anchor as the default popover source when toggling', () => {
       anchor.style.cssText = 'position: fixed; top: 200px; left: 100px';
+
       expect(el.togglePopover(true)).to.equal(true);
       expect(el.getBoundingClientRect().left).to.be.closeTo(
         anchor.getBoundingClientRect().right + 6,
         1
       );
+
       expect(anchor.style.anchorName).to.equal('');
       expect(el.togglePopover(false)).to.equal(false);
     });
@@ -88,29 +92,38 @@ describe('sl-menu', () => {
     it('should use the anchor attribute when no anchorElement is set', () => {
       anchor.id = 'menu-trigger';
       anchor.style.cssText = 'position: fixed; top: 200px; left: 100px';
+
       el.anchorElement = undefined;
       el.setAttribute('anchor', anchor.id);
+
       el.showPopover();
+
       expect(el.getBoundingClientRect().left).to.be.closeTo(
         anchor.getBoundingClientRect().right + 6,
         1
       );
+
       expect(anchor).to.have.attribute('aria-expanded', 'true');
     });
 
     it('should respect an explicit source for one opening', () => {
       const other = document.createElement('button');
+
       other.style.cssText = 'position: fixed; top: 200px; left: 300px';
       document.body.append(other);
+
       try {
         el.showPopover({ source: other });
+
         expect(el.getBoundingClientRect().left).to.be.closeTo(
           other.getBoundingClientRect().right + 6,
           1
         );
         expect(other).to.have.attribute('aria-expanded', 'true');
+
         el.hidePopover();
         el.togglePopover();
+
         expect(anchor).to.have.attribute('aria-expanded', 'true');
         expect(other).not.to.have.attribute('aria-expanded');
       } finally {
@@ -123,9 +136,12 @@ describe('sl-menu', () => {
       el.position = 'bottom-start';
       el.style.blockSize = '250px';
       await el.updateComplete;
+
       el.showPopover();
       await waitForLayout();
+
       const rect = el.getBoundingClientRect();
+
       expect(rect.height).to.be.closeTo(250, 1);
       expect(rect.bottom).to.be.closeTo(anchor.getBoundingClientRect().top - 6, 1);
     });
@@ -144,7 +160,9 @@ describe('sl-menu', () => {
         expect(getComputedStyle(anchor).anchorName).to.equal(
           '--existing-anchor, --secondary-anchor'
         );
+
         el.remove();
+
         expect(anchor.style.anchorName).to.equal('');
       } finally {
         style.remove();
@@ -153,13 +171,16 @@ describe('sl-menu', () => {
 
     it('should target the specified anchor when another element has the same CSS name', async () => {
       const duplicate = document.createElement('button');
+
       anchor.style.cssText = 'position: fixed; top: 200px; left: 100px; anchor-name: --shared';
       duplicate.style.cssText = 'position: fixed; top: 400px; left: 600px; anchor-name: --shared';
       anchor.after(duplicate);
       el.position = 'right-start';
+
       try {
         el.showPopover();
         await waitForLayout();
+
         expect(el.getBoundingClientRect().left).to.be.closeTo(
           anchor.getBoundingClientRect().right + 6,
           1
@@ -170,117 +191,95 @@ describe('sl-menu', () => {
       }
     });
 
-    for (const firstToRemove of ['first', 'second']) {
-      it(`should preserve a shared anchor when removing the ${firstToRemove} menu first`, async () => {
-        anchor.style.setProperty('anchor-name', 'none', 'important');
-        const second = await fixture<Menu>(
-          html`<sl-menu popover="manual"><sl-menu-item>Second</sl-menu-item></sl-menu>`
-        );
-        el.popover = 'manual';
-        second.anchorElement = anchor;
-        try {
-          el.showPopover();
-          second.showPopover();
-          const removed = firstToRemove === 'first' ? el : second,
-            remaining = firstToRemove === 'first' ? second : el;
-          removed.remove();
-          expect(remaining.getBoundingClientRect().left).to.be.closeTo(
-            anchor.getBoundingClientRect().right + 6,
-            1
-          );
-          remaining.remove();
-          expect(anchor.style.anchorName).to.equal('none');
-          expect(anchor.style.getPropertyPriority('anchor-name')).to.equal('important');
-        } finally {
-          el.remove();
-          second.remove();
-        }
-      });
-    }
+    describe('menus sharing a trigger', () => {
+      let trigger: HTMLElement, second: Menu;
 
-    for (const firstToClose of ['first', 'second']) {
-      it(`should keep a shared trigger expanded when the ${firstToClose} menu closes first`, async () => {
-        const trigger = document.createElement('sl-button'),
-          second = await fixture<Menu>(
-            html`<sl-menu popover="manual"><sl-menu-item>Second</sl-menu-item></sl-menu>`
-          );
-
-        document.body.append(trigger);
-        el.popover = 'manual';
-        el.anchorElement = trigger;
-        second.anchorElement = trigger;
-
-        try {
-          el.showPopover();
-          second.showPopover();
-          expect(trigger).to.have.attribute('aria-expanded', 'true');
-          expect(trigger).to.have.attribute('popover-opened');
-
-          const first = firstToClose === 'first' ? el : second,
-            remaining = firstToClose === 'first' ? second : el;
-
-          first.hidePopover();
-          expect(remaining).to.match(':popover-open');
-          expect(trigger).to.have.attribute('aria-expanded', 'true');
-          expect(trigger).to.have.attribute('popover-opened');
-
-          remaining.hidePopover();
-          expect(trigger).to.have.attribute('aria-expanded', 'false');
-          expect(trigger).not.to.have.attribute('popover-opened');
-        } finally {
-          el.remove();
-          second.remove();
-          trigger.remove();
-        }
-      });
-
-      it(`should keep a shared trigger expanded when the ${firstToClose} menu is removed first`, async () => {
-        const trigger = document.createElement('sl-button'),
-          second = await fixture<Menu>(
-            html`<sl-menu popover="manual"><sl-menu-item>Second</sl-menu-item></sl-menu>`
-          );
-
-        document.body.append(trigger);
-        el.popover = 'manual';
-        el.anchorElement = trigger;
-        second.anchorElement = trigger;
-
-        try {
-          el.showPopover();
-          second.showPopover();
-
-          const first = firstToClose === 'first' ? el : second,
-            remaining = firstToClose === 'first' ? second : el;
-
-          first.remove();
-          expect(remaining).to.match(':popover-open');
-          expect(trigger).to.have.attribute('aria-expanded', 'true');
-          expect(trigger).to.have.attribute('popover-opened');
-
-          remaining.remove();
-          expect(trigger).not.to.have.attribute('aria-expanded');
-          expect(trigger).not.to.have.attribute('popover-opened');
-        } finally {
-          el.remove();
-          second.remove();
-          trigger.remove();
-        }
-      });
-    }
-
-    it('should keep a shared trigger expanded when another menu opening is canceled', async () => {
-      const trigger = document.createElement('sl-button'),
+      beforeEach(async () => {
+        trigger = document.createElement('sl-button');
         second = await fixture<Menu>(
           html`<sl-menu popover="manual"><sl-menu-item>Second</sl-menu-item></sl-menu>`
         );
+        document.body.append(trigger);
 
-      document.body.append(trigger);
-      el.popover = 'manual';
-      el.anchorElement = trigger;
-      second.anchorElement = trigger;
-      second.addEventListener('beforetoggle', event => event.preventDefault(), { once: true });
+        el.popover = 'manual';
+        el.anchorElement = trigger;
+        second.anchorElement = trigger;
+      });
 
-      try {
+      afterEach(() => {
+        el.remove();
+        second.remove();
+        trigger.remove();
+      });
+
+      function checkSharedAnchor(removed: Menu, remaining: Menu) {
+        anchor.style.setProperty('anchor-name', 'none', 'important');
+        el.anchorElement = anchor;
+        second.anchorElement = anchor;
+
+        el.showPopover();
+        second.showPopover();
+
+        removed.remove();
+
+        expect(remaining.getBoundingClientRect().left).to.be.closeTo(
+          anchor.getBoundingClientRect().right + 6,
+          1
+        );
+
+        remaining.remove();
+
+        expect(anchor.style.anchorName).to.equal('none');
+        expect(anchor.style.getPropertyPriority('anchor-name')).to.equal('important');
+      }
+
+      function checkSharedTrigger(first: Menu, remaining: Menu, action: 'close' | 'remove') {
+        el.showPopover();
+        second.showPopover();
+
+        expect(trigger).to.have.attribute('aria-expanded', 'true');
+        expect(trigger).to.have.attribute('popover-opened');
+
+        const dismiss = (menu: Menu) => (action === 'close' ? menu.hidePopover() : menu.remove());
+
+        dismiss(first);
+
+        expect(remaining).to.match(':popover-open');
+        expect(trigger).to.have.attribute('aria-expanded', 'true');
+        expect(trigger).to.have.attribute('popover-opened');
+
+        dismiss(remaining);
+
+        if (action === 'close') {
+          expect(trigger).to.have.attribute('aria-expanded', 'false');
+        } else {
+          expect(trigger).not.to.have.attribute('aria-expanded');
+        }
+
+        expect(trigger).not.to.have.attribute('popover-opened');
+      }
+
+      it('should preserve the anchor after removing the first menu', () =>
+        checkSharedAnchor(el, second));
+
+      it('should preserve the anchor after removing the second menu', () =>
+        checkSharedAnchor(second, el));
+
+      it('should keep the trigger expanded when the first menu closes', () =>
+        checkSharedTrigger(el, second, 'close'));
+
+      it('should keep the trigger expanded when the second menu closes', () =>
+        checkSharedTrigger(second, el, 'close'));
+
+      it('should keep the trigger expanded when the first menu is removed', () =>
+        checkSharedTrigger(el, second, 'remove'));
+
+      it('should keep the trigger expanded when the second menu is removed', () =>
+        checkSharedTrigger(second, el, 'remove'));
+
+      it('should keep a shared trigger expanded when another menu opening is canceled', async () => {
+        second.addEventListener('beforetoggle', event => event.preventDefault(), { once: true });
+
         el.showPopover();
         second.showPopover();
         await new Promise(resolve => requestAnimationFrame(resolve));
@@ -289,23 +288,23 @@ describe('sl-menu', () => {
         expect(second).not.to.match(':popover-open');
         expect(trigger).to.have.attribute('aria-expanded', 'true');
         expect(trigger).to.have.attribute('popover-opened');
-      } finally {
-        el.remove();
-        second.remove();
-        trigger.remove();
-      }
+      });
     });
 
     it('should preserve anchor names added externally while linked', () => {
       anchor.style.anchorName = '--existing';
+
       el.showPopover();
       anchor.style.anchorName += ', --external';
+
       el.remove();
+
       expect(anchor.style.anchorName).to.equal('--existing, --external');
     });
 
     it('should restore the previous inline anchor name declaration', () => {
       anchor.style.setProperty('anchor-name', 'none', 'important');
+
       el.showPopover();
 
       expect(anchor.style.anchorName).to.equal('none');
@@ -316,11 +315,149 @@ describe('sl-menu', () => {
       expect(anchor.style.getPropertyPriority('anchor-name')).to.equal('important');
     });
 
-    it('should fall back when CSS anchor positioning is unavailable', async () => {
-      anchor.style.cssText = 'position: fixed; top: 200px; right: 10px';
-      const supports = stub(CSS, 'supports').returns(false);
+    it('should detect a flipped menu overlapping the anchor with a negative offset', async () => {
+      anchor.style.cssText = 'position: fixed; top: 200px; right: 10px; width: 100px';
+      el.position = 'right-start';
+      el.offset = -6;
+      await el.updateComplete;
+
+      el.showPopover();
+      await waitForLayout();
+
+      expect(el.getBoundingClientRect().right).to.be.closeTo(
+        anchor.getBoundingClientRect().left + 6,
+        1
+      );
+      expect(el.getPositionSide()).to.equal('left');
+    });
+
+    async function checkLabelResize(fallback: boolean) {
+      anchor.style.cssText = `position: fixed; top: 100px; left: ${fallback ? 500 : 80}px`;
+      el.position = fallback ? 'bottom-end' : 'bottom';
+      await el.updateComplete;
+
+      const supports = fallback ? stub(CSS, 'supports').returns(false) : undefined;
+
       try {
         el.showPopover();
+        await waitForLayout();
+        await waitForLayout();
+
+        const before = el.getBoundingClientRect();
+
+        el.querySelector('sl-menu-item')!.textContent = 'A much longer label for this menu item';
+
+        await expect.poll(() => el.getBoundingClientRect().width).to.be.greaterThan(before.width);
+
+        if (fallback) {
+          await expect
+            .poll(() => el.getBoundingClientRect().right)
+            .to.be.closeTo(anchor.getBoundingClientRect().right, 1);
+        } else {
+          await expect.poll(() => el.getBoundingClientRect().left).to.be.closeTo(8, 1);
+        }
+      } finally {
+        supports?.restore();
+      }
+    }
+
+    it('should realign after changing a label with native positioning', () =>
+      checkLabelResize(false));
+
+    it('should realign after changing a label with fallback positioning', () =>
+      checkLabelResize(true));
+
+    it('should exclude scrollbar space from menu sizing and shifting', async () => {
+      const { clientWidth, clientHeight } = document.documentElement,
+        width = stub(window, 'innerWidth').value(clientWidth + 17),
+        height = stub(window, 'innerHeight').value(clientHeight + 17);
+
+      try {
+        anchor.style.cssText = 'position: fixed; top: 100px; left: 100px';
+        el.position = 'bottom-start';
+        el.style.cssText = 'inline-size: 2000px; block-size: 2000px';
+        await el.updateComplete;
+
+        el.showPopover();
+        await waitForLayout();
+
+        const rect = el.getBoundingClientRect();
+
+        expect(rect.left).to.be.closeTo(8, 1);
+        expect(rect.right).to.be.closeTo(clientWidth - 8, 1);
+        expect(rect.bottom).to.be.closeTo(clientHeight - 8, 1);
+      } finally {
+        width.restore();
+        height.restore();
+      }
+    });
+
+    it('should discard pending fallback coordinates when reopened on the same anchor', async () => {
+      anchor.style.cssText = 'position: fixed; top: 100px; left: 100px';
+
+      const supports = stub(CSS, 'supports').returns(false),
+        setProperty = spy(el.style, 'setProperty');
+
+      try {
+        el.showPopover();
+        await waitForLayout();
+
+        // Start another asynchronous calculation, then reopen before it can finish.
+        el.offset = 20;
+        await el.updateComplete;
+        el.hidePopover();
+
+        el.offset = 6;
+        await el.updateComplete;
+        el.showPopover();
+        await waitForLayout();
+
+        const { right } = anchor.getBoundingClientRect();
+
+        expect(setProperty).not.to.have.been.calledWith('--menu-x', `${right + 20}px`);
+        expect(el.getBoundingClientRect().left).to.be.closeTo(right + 6, 1);
+      } finally {
+        setProperty.restore();
+        supports.restore();
+      }
+    });
+
+    async function checkViewportFlip(fallback: boolean) {
+      // The menu and gap fit above the anchor, but leave only 5px at the viewport edge.
+      anchor.style.cssText = 'position: fixed; top: 71px; left: 200px';
+      el.position = 'top';
+      el.style.blockSize = '60px';
+      await el.updateComplete;
+
+      const supports = fallback ? stub(CSS, 'supports').returns(false) : undefined;
+
+      try {
+        el.showPopover();
+        await waitForLayout();
+
+        expect(el.getBoundingClientRect().top).to.be.closeTo(
+          anchor.getBoundingClientRect().bottom + 6,
+          1
+        );
+      } finally {
+        supports?.restore();
+      }
+    }
+
+    it('should flip a native menu when only the viewport margin would overflow', () =>
+      checkViewportFlip(false));
+
+    it('should flip a fallback menu when only the viewport margin would overflow', () =>
+      checkViewportFlip(true));
+
+    it('should fall back when CSS anchor positioning is unavailable', async () => {
+      anchor.style.cssText = 'position: fixed; top: 200px; right: 10px';
+
+      const supports = stub(CSS, 'supports').returns(false);
+
+      try {
+        el.showPopover();
+
         await expect
           .poll(() => el.getBoundingClientRect().right)
           .to.be.closeTo(anchor.getBoundingClientRect().left - 6, 1);
@@ -342,6 +479,7 @@ describe('sl-menu', () => {
 
       try {
         el.anchorElement = rect;
+
         el.showPopover();
 
         await expect
@@ -364,6 +502,7 @@ describe('sl-menu', () => {
 
       try {
         el.anchorElement = shadowAnchor;
+
         el.showPopover();
 
         await waitForLayout();
@@ -402,127 +541,135 @@ describe('sl-menu', () => {
       }
     });
 
-    for (const { position, anchorStyle, direction, edge } of [
-      {
-        position: 'right-start',
-        anchorStyle: 'inset: 0 auto auto 50%',
-        direction: 'ltr',
-        edge: (rect: DOMRect) => rect.top
-      },
-      {
-        position: 'right-end',
-        anchorStyle: 'inset: auto auto 0 50%',
-        direction: 'ltr',
-        edge: (rect: DOMRect) => window.innerHeight - rect.bottom
-      },
-      {
-        position: 'right',
-        anchorStyle: 'inset: 0 auto auto 50%',
-        direction: 'ltr',
-        edge: (rect: DOMRect) => rect.top
-      },
-      {
-        position: 'right',
-        anchorStyle: 'inset: auto auto 0 50%',
-        direction: 'ltr',
-        edge: (rect: DOMRect) => window.innerHeight - rect.bottom
-      },
-      {
-        position: 'bottom-start',
-        anchorStyle: 'inset: 50% auto auto 0',
-        direction: 'ltr',
-        edge: (rect: DOMRect) => rect.left
-      },
-      {
-        position: 'bottom-end',
-        anchorStyle: 'inset: 50% 0 auto auto',
-        direction: 'ltr',
-        edge: (rect: DOMRect) => window.innerWidth - rect.right
-      },
-      {
-        position: 'bottom',
-        anchorStyle: 'inset: 50% auto auto 0',
-        direction: 'ltr',
-        edge: (rect: DOMRect) => rect.left
-      },
-      {
-        position: 'bottom',
-        anchorStyle: 'inset: 50% 0 auto auto',
-        direction: 'ltr',
-        edge: (rect: DOMRect) => window.innerWidth - rect.right
-      },
-      {
-        position: 'bottom-start',
-        anchorStyle: 'inset: 50% 0 auto auto',
-        direction: 'rtl',
-        edge: (rect: DOMRect) => window.innerWidth - rect.right
-      },
-      {
-        position: 'bottom-end',
-        anchorStyle: 'inset: 50% auto auto 0',
-        direction: 'rtl',
-        edge: (rect: DOMRect) => rect.left
-      }
-    ] as const) {
-      it(`should keep ${direction} ${position} inside the viewport margin`, async () => {
-        anchor.style.cssText = `position: fixed; ${anchorStyle}`;
-        el.dir = direction;
-        el.position = position;
-        await el.updateComplete;
+    async function openAtEdge(position: Menu['position'], inset: string, direction = 'ltr') {
+      anchor.style.cssText = `position: fixed; inset: ${inset}`;
+      el.dir = direction;
+      el.position = position;
+      await el.updateComplete;
+
+      el.showPopover();
+      await waitForLayout();
+
+      return el.getBoundingClientRect();
+    }
+
+    it('should keep right-start inside the top margin in LTR', async () => {
+      const rect = await openAtEdge('right-start', '0 auto auto 50%');
+
+      expect(rect.top).to.be.closeTo(8, 1);
+    });
+
+    it('should keep right-end inside the bottom margin in LTR', async () => {
+      const rect = await openAtEdge('right-end', 'auto auto 0 50%');
+
+      expect(document.documentElement.clientHeight - rect.bottom).to.be.closeTo(8, 1);
+    });
+
+    it('should keep right inside the top margin in LTR', async () => {
+      const rect = await openAtEdge('right', '0 auto auto 50%');
+
+      expect(rect.top).to.be.closeTo(8, 1);
+    });
+
+    it('should keep right inside the bottom margin in LTR', async () => {
+      const rect = await openAtEdge('right', 'auto auto 0 50%');
+
+      expect(document.documentElement.clientHeight - rect.bottom).to.be.closeTo(8, 1);
+    });
+
+    it('should keep bottom-start inside the left margin in LTR', async () => {
+      const rect = await openAtEdge('bottom-start', '50% auto auto 0');
+
+      expect(rect.left).to.be.closeTo(8, 1);
+    });
+
+    it('should keep bottom-end inside the right margin in LTR', async () => {
+      const rect = await openAtEdge('bottom-end', '50% 0 auto auto');
+
+      expect(document.documentElement.clientWidth - rect.right).to.be.closeTo(8, 1);
+    });
+
+    it('should keep bottom inside the left margin in LTR', async () => {
+      const rect = await openAtEdge('bottom', '50% auto auto 0');
+
+      expect(rect.left).to.be.closeTo(8, 1);
+    });
+
+    it('should keep bottom inside the right margin in LTR', async () => {
+      const rect = await openAtEdge('bottom', '50% 0 auto auto');
+
+      expect(document.documentElement.clientWidth - rect.right).to.be.closeTo(8, 1);
+    });
+
+    it('should keep bottom-start inside the right margin in RTL', async () => {
+      const rect = await openAtEdge('bottom-start', '50% 0 auto auto', 'rtl');
+
+      expect(document.documentElement.clientWidth - rect.right).to.be.closeTo(8, 1);
+    });
+
+    it('should keep bottom-end inside the left margin in RTL', async () => {
+      const rect = await openAtEdge('bottom-end', '50% auto auto 0', 'rtl');
+
+      expect(rect.left).to.be.closeTo(8, 1);
+    });
+
+    async function checkCanceledOpening(crossRoot: boolean) {
+      const host = document.createElement('div'),
+        trigger = document.createElement('sl-button');
+
+      (crossRoot ? host.attachShadow({ mode: 'open' }) : host).append(trigger);
+      document.body.append(host);
+
+      el.anchorElement = trigger;
+      el.style.setProperty('max-block-size', '200px', 'important');
+      el.setAttribute('actual-placement', 'left-end');
+      el.addEventListener('beforetoggle', event => event.preventDefault(), { once: true });
+
+      try {
         el.showPopover();
         await waitForLayout();
 
-        expect(edge(el.getBoundingClientRect())).to.be.closeTo(8, 1);
-      });
+        expect(el).not.to.match(':popover-open');
+        expect(trigger).to.have.attribute('aria-expanded', 'false');
+        expect(trigger).not.to.have.attribute('popover-opened');
+        expect(el).to.have.attribute('actual-placement', 'left-end');
+        expect(el.style.getPropertyValue('max-block-size')).to.equal('200px');
+        expect(el.style.getPropertyPriority('max-block-size')).to.equal('important');
+        expect(el.style.getPropertyValue('inset-block-start')).to.equal('');
+        expect(el.style.getPropertyValue('inset-inline-start')).to.equal('');
+        expect(el.style.getPropertyValue('--_menu-max-block-size')).to.equal('');
+        expect(el.style.getPropertyValue('--_menu-max-inline-size')).to.equal('');
+
+        el.showPopover();
+        await waitForLayout();
+
+        expect(el).to.match(':popover-open');
+        expect(trigger).to.have.attribute('aria-expanded', 'true');
+        expect(trigger).to.have.attribute('popover-opened');
+      } finally {
+        el.remove();
+        host.remove();
+      }
     }
 
-    for (const crossRoot of [false, true]) {
-      it(`should clean up a canceled opening with an anchor in ${crossRoot ? 'another' : 'the same'} root`, async () => {
-        const host = document.createElement('div'),
-          trigger = document.createElement('sl-button');
-        (crossRoot ? host.attachShadow({ mode: 'open' }) : host).append(trigger);
-        document.body.append(host);
-        el.anchorElement = trigger;
-        el.style.setProperty('max-block-size', '200px', 'important');
-        el.setAttribute('actual-placement', 'left-end');
-        el.addEventListener('beforetoggle', event => event.preventDefault(), { once: true });
+    it('should clean up a canceled opening with an anchor in the same root', () =>
+      checkCanceledOpening(false));
 
-        try {
-          el.showPopover();
-          await waitForLayout();
-
-          expect(el).not.to.match(':popover-open');
-          expect(trigger).to.have.attribute('aria-expanded', 'false');
-          expect(trigger).not.to.have.attribute('popover-opened');
-          expect(el).to.have.attribute('actual-placement', 'left-end');
-          expect(el.style.getPropertyValue('max-block-size')).to.equal('200px');
-          expect(el.style.getPropertyPriority('max-block-size')).to.equal('important');
-          expect(el.style.getPropertyValue('inset-block-start')).to.equal('');
-          expect(el.style.getPropertyValue('inset-inline-start')).to.equal('');
-          expect(el.style.getPropertyValue('--_menu-max-block-size')).to.equal('');
-          expect(el.style.getPropertyValue('--_menu-max-inline-size')).to.equal('');
-
-          el.showPopover();
-          await waitForLayout();
-          expect(el).to.match(':popover-open');
-          expect(trigger).to.have.attribute('aria-expanded', 'true');
-          expect(trigger).to.have.attribute('popover-opened');
-        } finally {
-          el.remove();
-          host.remove();
-        }
-      });
-    }
+    it('should clean up a canceled opening with an anchor in another root', () =>
+      checkCanceledOpening(true));
 
     it('should clear previous viewport limits when reopened without an anchor', async () => {
       anchor.style.cssText = 'position: fixed; top: 50%; left: 50%';
+
       el.showPopover();
       await waitForLayout();
+
       expect(el.style.getPropertyValue('--_menu-max-block-size')).not.to.equal('');
       expect(el.style.getPropertyValue('--_menu-max-inline-size')).not.to.equal('');
 
       el.hidePopover();
       el.anchorElement = undefined;
+
       el.showPopover();
       await waitForLayout();
 
@@ -539,6 +686,7 @@ describe('sl-menu', () => {
 
       shadowRoot.append(shadowAnchor);
       document.body.append(host);
+
       el.anchorElement = shadowAnchor;
       el.style.setProperty('max-block-size', '300px', 'important');
       el.setAttribute('actual-placement', 'left-end');
@@ -546,6 +694,7 @@ describe('sl-menu', () => {
       try {
         el.showPopover();
         await waitForLayout();
+
         el.hidePopover();
 
         expect(el.style.getPropertyValue('max-block-size')).to.equal('300px');
@@ -559,12 +708,14 @@ describe('sl-menu', () => {
 
     it('should restore the old anchor when linking another anchor', () => {
       const nextAnchor = document.createElement('button');
+
       document.body.append(nextAnchor);
       anchor.style.setProperty('anchor-name', 'none', 'important');
 
       try {
         el.showPopover();
         el.hidePopover();
+
         el.anchorElement = nextAnchor;
         el.showPopover();
 
@@ -595,15 +746,12 @@ describe('sl-menu', () => {
 
     it('should scroll within the space available around the anchor', async () => {
       anchor.style.cssText = 'position: fixed; inset: 50% auto auto 50%';
-      el = await fixture(html`
-        <sl-menu position="bottom" style="inline-size: 200px">
-          ${Array.from(
-            { length: 40 },
-            (_, index) => html`<sl-menu-item>Item ${index + 1}</sl-menu-item>`
-          )}
-        </sl-menu>
-      `);
-      el.anchorElement = anchor;
+
+      el.position = 'bottom';
+      el.style.inlineSize = '200px';
+      el.querySelector('sl-menu-item')!.style.minBlockSize = '120vh';
+      await el.updateComplete;
+
       el.showPopover();
 
       await waitForLayout();
@@ -611,117 +759,141 @@ describe('sl-menu', () => {
       const rect = el.getBoundingClientRect();
 
       expect(rect.top).to.be.at.least(0);
-      expect(rect.bottom).to.be.at.most(window.innerHeight);
+      expect(rect.bottom).to.be.at.most(document.documentElement.clientHeight);
       expect(el.scrollHeight).to.be.greaterThan(el.clientHeight);
     });
 
     it('should update available space when surrounding content moves the anchor', async () => {
       const container = document.createElement('div'),
         spacer = document.createElement('div');
+
       container.style.cssText = 'position: fixed; top: 50px; left: 100px';
       container.append(spacer, anchor);
       document.body.append(container);
+
       el.position = 'bottom-start';
       el.style.blockSize = '1000px';
       el.style.inlineSize = '180px';
 
       try {
         await el.updateComplete;
+
         el.showPopover();
-        await waitForLayout();
+
+        await expect
+          .poll(() => el.getBoundingClientRect().bottom)
+          .to.be.closeTo(document.documentElement.clientHeight - 8, 1);
+
         // Let the initial ResizeObserver delivery settle before moving the anchor.
-        for (let frame = 0; frame < 4; frame++) {
-          await new Promise(resolve => requestAnimationFrame(resolve));
-        }
+        await waitForLayout();
+
         const previousRect = anchor.getBoundingClientRect(),
           previousLimit = el.getBoundingClientRect().height;
 
         spacer.style.height = '300px';
+
         await expect.poll(() => el.getBoundingClientRect().height).not.to.equal(previousLimit);
 
         const anchorRect = anchor.getBoundingClientRect(),
           menuRect = el.getBoundingClientRect(),
-          expectedLimit = Math.max(anchorRect.top, window.innerHeight - anchorRect.bottom) - 6 - 8;
+          expectedLimit =
+            Math.max(anchorRect.top, document.documentElement.clientHeight - anchorRect.bottom) -
+            6 -
+            8;
+
         expect(anchorRect.top).to.be.closeTo(previousRect.top + 300, 1);
         expect(anchorRect.width).to.equal(previousRect.width);
         expect(anchorRect.height).to.equal(previousRect.height);
         expect(menuRect.height).to.be.closeTo(expectedLimit, 1);
         expect(menuRect.top).to.be.at.least(0);
-        expect(menuRect.bottom).to.be.at.most(window.innerHeight);
+        expect(menuRect.bottom).to.be.at.most(document.documentElement.clientHeight);
       } finally {
         el.remove();
         container.remove();
       }
     });
 
-    for (const scrollTarget of ['inner', 'outer', 'slotted']) {
-      it(`should update available space after scrolling a ${scrollTarget} shadow container`, async () => {
-        const host = document.createElement('div'),
-          outerRoot = host.attachShadow({ mode: 'open' }),
-          outerScroller = document.createElement('div'),
-          innerHost = document.createElement('div'),
-          innerRoot = innerHost.attachShadow({ mode: 'open' }),
-          innerScroller = document.createElement('div'),
-          content = document.createElement('div');
+    async function checkScrollPosition(scrollTarget: 'inner' | 'outer' | 'slotted') {
+      const host = document.createElement('div'),
+        outerRoot = host.attachShadow({ mode: 'open' }),
+        outerScroller = document.createElement('div'),
+        innerHost = document.createElement('div'),
+        innerRoot = innerHost.attachShadow({ mode: 'open' }),
+        innerScroller = document.createElement('div'),
+        content = document.createElement('div');
 
-        host.style.cssText = 'position: fixed; top: 100px; left: 100px';
-        outerScroller.style.cssText = 'height: 500px; width: 400px; overflow: auto';
-        innerHost.style.cssText = 'display: block; margin-top: 200px; padding-bottom: 600px';
-        innerScroller.style.cssText = 'height: 350px; overflow: auto';
-        content.style.height = '900px';
-        anchor.style.cssText = 'display: block; margin-top: 150px';
-        outerRoot.append(outerScroller);
-        outerScroller.append(innerHost);
-        innerRoot.append(innerScroller);
-        innerScroller.append(content);
+      host.style.cssText = 'position: fixed; top: 100px; left: 100px';
+      outerScroller.style.cssText = 'height: 500px; width: 400px; overflow: auto';
+      innerHost.style.cssText = 'display: block; margin-top: 200px; padding-bottom: 600px';
+      innerScroller.style.cssText = 'height: 350px; overflow: auto';
+      content.style.height = '900px';
+      anchor.style.cssText = 'display: block; margin-top: 150px';
 
-        if (scrollTarget === 'slotted') {
-          content.append(document.createElement('slot'));
-          innerHost.append(anchor);
-        } else {
-          content.append(anchor);
-        }
+      outerRoot.append(outerScroller);
+      outerScroller.append(innerHost);
+      innerRoot.append(innerScroller);
+      innerScroller.append(content);
 
-        document.body.append(host);
-        innerRoot.append(el);
-        el.position = 'bottom-start';
-        el.style.blockSize = '1000px';
-        el.style.inlineSize = '180px';
+      if (scrollTarget === 'slotted') {
+        content.append(document.createElement('slot'));
+        innerHost.append(anchor);
+      } else {
+        content.append(anchor);
+      }
 
-        try {
-          await el.updateComplete;
-          el.showPopover();
-          await waitForLayout();
+      document.body.append(host);
+      innerRoot.append(el);
 
-          const previousLimit = el.getBoundingClientRect().height,
-            previousTop = anchor.getBoundingClientRect().top,
-            scroller = scrollTarget === 'outer' ? outerScroller : innerScroller;
+      el.position = 'bottom-start';
+      el.style.blockSize = '1000px';
+      el.style.inlineSize = '180px';
 
-          scroller.scrollTop = 60;
-          await waitForLayout();
+      try {
+        await el.updateComplete;
 
-          const anchorRect = anchor.getBoundingClientRect(),
-            menuRect = el.getBoundingClientRect(),
-            expectedLimit =
-              Math.max(anchorRect.top, window.innerHeight - anchorRect.bottom) - 6 - 8;
+        el.showPopover();
+        await waitForLayout();
 
-          expect(anchorRect.top).to.be.closeTo(previousTop - 60, 1);
-          expect(el.getBoundingClientRect().height).not.to.equal(previousLimit);
-          expect(menuRect.height).to.be.closeTo(expectedLimit, 1);
-          expect(menuRect.top).to.be.at.least(0);
-          expect(menuRect.bottom).to.be.at.most(window.innerHeight);
-        } finally {
-          el.remove();
-          host.remove();
-        }
-      });
+        const previousLimit = el.getBoundingClientRect().height,
+          previousTop = anchor.getBoundingClientRect().top,
+          scroller = scrollTarget === 'outer' ? outerScroller : innerScroller;
+
+        scroller.scrollTop = 60;
+        await waitForLayout();
+
+        const anchorRect = anchor.getBoundingClientRect(),
+          menuRect = el.getBoundingClientRect(),
+          expectedLimit =
+            Math.max(anchorRect.top, document.documentElement.clientHeight - anchorRect.bottom) -
+            6 -
+            8;
+
+        expect(anchorRect.top).to.be.closeTo(previousTop - 60, 1);
+        expect(el.getBoundingClientRect().height).not.to.equal(previousLimit);
+        expect(menuRect.height).to.be.closeTo(expectedLimit, 1);
+        expect(menuRect.top).to.be.at.least(0);
+        expect(menuRect.bottom).to.be.at.most(document.documentElement.clientHeight);
+      } finally {
+        el.remove();
+        host.remove();
+      }
     }
+
+    it('should update available space after scrolling an inner shadow container', () =>
+      checkScrollPosition('inner'));
+
+    it('should update available space after scrolling an outer shadow container', () =>
+      checkScrollPosition('outer'));
+
+    it('should update available space after scrolling a slotted shadow container', () =>
+      checkScrollPosition('slotted'));
 
     it('should combine block and inline fallbacks near a viewport corner', async () => {
       anchor.style.cssText = 'position: fixed; inset: auto 8px 8px auto';
       el.position = 'right-start';
       el.style.inlineSize = '160px';
       el.anchorElement = anchor;
+
       el.showPopover();
 
       await waitForLayout();
@@ -741,6 +913,7 @@ describe('sl-menu', () => {
       el.offset = 12;
       el.anchorElement = anchor;
       await el.updateComplete;
+
       el.showPopover();
 
       await waitForLayout();
@@ -754,15 +927,12 @@ describe('sl-menu', () => {
 
     it('should constrain and scroll on the cross axis', async () => {
       anchor.style.cssText = 'position: fixed; inset: 50% auto auto 50%';
-      el = await fixture(html`
-        <sl-menu position="right-start" style="inline-size: 200px">
-          ${Array.from(
-            { length: 40 },
-            (_, index) => html`<sl-menu-item>Item ${index + 1}</sl-menu-item>`
-          )}
-        </sl-menu>
-      `);
-      el.anchorElement = anchor;
+
+      el.position = 'right-start';
+      el.style.inlineSize = '200px';
+      el.querySelector('sl-menu-item')!.style.minBlockSize = '120vh';
+      await el.updateComplete;
+
       el.showPopover();
 
       await waitForLayout();
@@ -770,7 +940,7 @@ describe('sl-menu', () => {
       const rect = el.getBoundingClientRect();
 
       expect(rect.top).to.be.at.least(0);
-      expect(rect.bottom).to.be.at.most(window.innerHeight);
+      expect(rect.bottom).to.be.at.most(document.documentElement.clientHeight);
       expect(el.scrollHeight).to.be.greaterThan(el.clientHeight);
     });
 
@@ -783,6 +953,7 @@ describe('sl-menu', () => {
         el.position = 'bottom-start';
         el.style.inlineSize = '160px';
         el.anchorElement = anchor;
+
         el.showPopover();
 
         await waitForLayout();
@@ -796,130 +967,179 @@ describe('sl-menu', () => {
       }
     });
 
-    it('should keep horizontal offsets on the placement side in LTR and RTL', async () => {
+    async function checkHorizontalOffset(
+      direction: 'ltr' | 'rtl',
+      position: 'left-start' | 'right-start'
+    ) {
       anchor.style.cssText = 'position: fixed; inset: 50% auto auto 50%';
       el.offset = 12;
+      el.dir = direction;
+      el.position = position;
+      await el.updateComplete;
 
-      for (const direction of ['ltr', 'rtl']) {
-        el.dir = direction;
-        for (const position of ['left-start', 'right-start'] as const) {
-          el.position = position;
-          await el.updateComplete;
-          el.showPopover();
-          await waitForLayout();
+      el.showPopover();
+      await waitForLayout();
 
-          const anchorRect = anchor.getBoundingClientRect(),
-            menuRect = el.getBoundingClientRect(),
-            gap =
-              position === 'left-start'
-                ? anchorRect.left - menuRect.right
-                : menuRect.left - anchorRect.right;
+      const anchorRect = anchor.getBoundingClientRect(),
+        menuRect = el.getBoundingClientRect(),
+        gap =
+          position === 'left-start'
+            ? anchorRect.left - menuRect.right
+            : menuRect.left - anchorRect.right;
 
-          expect(gap).to.be.closeTo(12, 1);
-          el.hidePopover();
-        }
+      expect(gap).to.be.closeTo(12, 1);
+    }
+
+    it('should keep the offset on the left in LTR', () =>
+      checkHorizontalOffset('ltr', 'left-start'));
+
+    it('should keep the offset on the right in LTR', () =>
+      checkHorizontalOffset('ltr', 'right-start'));
+
+    it('should keep the offset on the left in RTL', () =>
+      checkHorizontalOffset('rtl', 'left-start'));
+
+    it('should keep the offset on the right in RTL', () =>
+      checkHorizontalOffset('rtl', 'right-start'));
+
+    describe('sizing customization', () => {
+      beforeEach(async () => {
+        anchor.style.cssText = 'position: fixed; inset: 50% auto auto 50%';
+        el.position = 'bottom-start';
+        await el.updateComplete;
+      });
+
+      async function checkMaximumSizes() {
+        el.style.cssText = `
+          block-size: 1000px;
+          inline-size: 1000px;
+          --sl-popover-max-block-size: 120px;
+          --sl-popover-max-inline-size: 160px;
+        `;
+
+        el.showPopover();
+        await waitForLayout();
+
+        const rect = el.getBoundingClientRect();
+
+        expect(rect.height).to.be.closeTo(120, 1);
+        expect(rect.width).to.be.closeTo(160, 1);
       }
-    });
 
-    for (const positioning of ['same root', 'shadow root']) {
-      describe(`${positioning} sizing customization`, () => {
+      async function checkViewportLimits() {
+        el.style.cssText = `
+          block-size: 2000px;
+          inline-size: 2000px;
+          --sl-popover-max-block-size: 2000px;
+          --sl-popover-max-inline-size: 2000px;
+        `;
+
+        el.showPopover();
+        await waitForLayout();
+
+        const rect = el.getBoundingClientRect();
+
+        expect(rect.top).to.be.at.least(0);
+        expect(rect.left).to.be.at.least(0);
+        expect(rect.bottom).to.be.at.most(document.documentElement.clientHeight);
+        expect(rect.right).to.be.at.most(document.documentElement.clientWidth);
+      }
+
+      async function checkUnboundedSizes() {
+        el.style.cssText = `
+          block-size: 2000px;
+          inline-size: 2000px;
+          --sl-popover-max-block-size: none;
+          --sl-popover-max-inline-size: none;
+        `;
+
+        el.showPopover();
+        await waitForLayout();
+
+        const rect = el.getBoundingClientRect();
+
+        expect(getComputedStyle(el).maxBlockSize).not.to.equal('none');
+        expect(getComputedStyle(el).maxInlineSize).not.to.equal('none');
+        expect(rect.top).to.be.at.least(0);
+        expect(rect.left).to.be.at.least(0);
+        expect(rect.bottom).to.be.at.most(document.documentElement.clientHeight);
+        expect(rect.right).to.be.at.most(document.documentElement.clientWidth);
+      }
+
+      async function checkMinimumSize() {
+        el.style.setProperty('--sl-popover-min-block-size', '180px');
+
+        el.showPopover();
+        await waitForLayout();
+
+        expect(el.getBoundingClientRect().height).to.be.closeTo(180, 1);
+      }
+
+      describe('same root', () => {
+        it('should honor configured maximum sizes when content is larger', checkMaximumSizes);
+
+        it(
+          'should constrain configured maxima to the available viewport space',
+          checkViewportLimits
+        );
+
+        it('should retain viewport limits when configured maxima are none', checkUnboundedSizes);
+
+        it('should honor the configured minimum block size for short content', checkMinimumSize);
+      });
+
+      describe('shadow root', () => {
         let host: HTMLDivElement;
 
-        beforeEach(async () => {
+        beforeEach(() => {
           host = document.createElement('div');
+          host.attachShadow({ mode: 'open' }).append(anchor);
           document.body.append(host);
-          if (positioning === 'shadow root') {
-            host.attachShadow({ mode: 'open' }).append(anchor);
-          }
-          anchor.style.cssText = 'position: fixed; inset: 50% auto auto 50%';
-          el.position = 'bottom-start';
-          await el.updateComplete;
         });
 
         afterEach(() => host.remove());
 
-        it('should honor configured maximum sizes when content is larger', async () => {
-          el.style.cssText = `
-            block-size: 1000px;
-            inline-size: 1000px;
-            --sl-popover-max-block-size: 120px;
-            --sl-popover-max-inline-size: 160px;
-          `;
-          el.showPopover();
-          await waitForLayout();
+        it('should honor configured maximum sizes when content is larger', checkMaximumSizes);
 
-          const rect = el.getBoundingClientRect();
-          expect(rect.height).to.be.closeTo(120, 1);
-          expect(rect.width).to.be.closeTo(160, 1);
-        });
+        it(
+          'should constrain configured maxima to the available viewport space',
+          checkViewportLimits
+        );
 
-        it('should constrain configured maxima to the available viewport space', async () => {
-          el.style.cssText = `
-            block-size: 2000px;
-            inline-size: 2000px;
-            --sl-popover-max-block-size: 2000px;
-            --sl-popover-max-inline-size: 2000px;
-          `;
-          el.showPopover();
-          await waitForLayout();
+        it('should retain viewport limits when configured maxima are none', checkUnboundedSizes);
 
-          const rect = el.getBoundingClientRect();
-          expect(rect.top).to.be.at.least(0);
-          expect(rect.left).to.be.at.least(0);
-          expect(rect.bottom).to.be.at.most(window.innerHeight);
-          expect(rect.right).to.be.at.most(window.innerWidth);
-        });
-
-        it('should retain viewport limits when configured maxima are none', async () => {
-          el.style.cssText = `
-            block-size: 2000px;
-            inline-size: 2000px;
-            --sl-popover-max-block-size: none;
-            --sl-popover-max-inline-size: none;
-          `;
-          el.showPopover();
-          await waitForLayout();
-
-          const rect = el.getBoundingClientRect();
-          expect(getComputedStyle(el).maxBlockSize).not.to.equal('none');
-          expect(getComputedStyle(el).maxInlineSize).not.to.equal('none');
-          expect(rect.top).to.be.at.least(0);
-          expect(rect.left).to.be.at.least(0);
-          expect(rect.bottom).to.be.at.most(window.innerHeight);
-          expect(rect.right).to.be.at.most(window.innerWidth);
-        });
-
-        it('should honor the configured minimum block size for short content', async () => {
-          el.style.setProperty('--sl-popover-min-block-size', '180px');
-          el.showPopover();
-          await waitForLayout();
-
-          expect(el.getBoundingClientRect().height).to.be.closeTo(180, 1);
-        });
+        it('should honor the configured minimum block size for short content', checkMinimumSize);
       });
-    }
+    });
 
     it('should preserve existing and subsequently added anchor details on disconnect', () => {
       anchor.setAttribute('aria-details', 'help description');
+
       el.showPopover();
+
       expect(anchor).to.have.attribute('aria-details', `help description ${el.id}`);
 
       anchor.setAttribute('aria-details', `${anchor.getAttribute('aria-details')} extra`);
       el.remove();
+
       expect(anchor).to.have.attribute('aria-details', 'help description extra');
     });
 
     it('should preserve a pre-existing reference to this menu', () => {
       anchor.setAttribute('aria-details', `help ${el.id}`);
+
       el.showPopover();
+
       expect(anchor).to.have.attribute('aria-details', `help ${el.id}`);
 
       el.remove();
+
       expect(anchor).to.have.attribute('aria-details', `help ${el.id}`);
     });
 
     it('should remove only its own details reference when changing anchors', () => {
       const nextAnchor = document.createElement('button');
+
       document.body.append(nextAnchor);
       anchor.setAttribute('aria-details', 'help');
       nextAnchor.setAttribute('aria-details', 'next-help');
@@ -927,6 +1147,7 @@ describe('sl-menu', () => {
       try {
         el.showPopover();
         el.hidePopover();
+
         el.anchorElement = nextAnchor;
         el.showPopover();
 
@@ -934,6 +1155,7 @@ describe('sl-menu', () => {
         expect(nextAnchor).to.have.attribute('aria-details', `next-help ${el.id}`);
 
         el.remove();
+
         expect(nextAnchor).to.have.attribute('aria-details', 'next-help');
       } finally {
         nextAnchor.remove();
@@ -943,6 +1165,7 @@ describe('sl-menu', () => {
     it('should remove aria-details when its own reference was the only one', () => {
       el.showPopover();
       el.remove();
+
       expect(anchor).not.to.have.attribute('aria-details');
     });
 
@@ -1315,19 +1538,27 @@ describe('sl-menu', () => {
       });
 
       it('should not close parent menu when focus returns from submenu to parent menu item', async () => {
+        // A stationary pointer over the trigger can reopen the submenu during layout.
+        parentMenuItem.style.pointerEvents = 'none';
+
         submenu.showPopover();
         await submenu.updateComplete;
 
         const submenuItem = submenu.querySelector('sl-menu-item')!;
+
         submenuItem.focus();
 
+        expect(document.activeElement).to.equal(submenuItem);
         expect(el).to.match(':popover-open');
         expect(submenu).to.match(':popover-open');
 
+        const toggled = oneEvent(submenu, 'toggle');
+
         submenu.hidePopover();
         parentMenuItem.focus();
-        await new Promise(resolve => setTimeout(resolve, 50));
+        await toggled;
 
+        expect(document.activeElement).to.equal(parentMenuItem);
         expect(el).to.match(':popover-open');
         expect(submenu).not.to.match(':popover-open');
       });

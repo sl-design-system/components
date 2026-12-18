@@ -96,10 +96,16 @@ Disabled controls stay focusable, so users can find out that they exist. They us
 
 The semantics depend on the grid's navigation mode.
 
+<div class="ds-table-wrapper">
+
 |Navigation mode|Container role|Row role|Header role|Data-cell role|
 |-|-|-|-|-|
 |Table mode|`table`|`row`|`columnheader`|`cell`|
 |Arrow-navigation mode|`grid`|`row`|`columnheader`|`gridcell`|
+
+{.ds-table .ds-table-align-top}
+
+</div>
 
 In table mode and arrow-navigation mode, the grid sets `aria-rowcount` and `aria-colcount` to describe the total number of rows and columns. Rows use `aria-rowindex` and cells use `aria-colindex`, so assistive technology can identify their position in the table or grid. Header cells also use `aria-colindex`.
 

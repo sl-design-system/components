@@ -52,6 +52,29 @@ eleventyNavigation:
 <ds-install-info link-in-navigation package="message-dialog"></ds-install-info>
 <section>
 
+## Registering the message dialog
+
+The message dialog works differently from other components. You do not place `<sl-message-dialog>` in your markup yourself: `MessageDialog.show()`, `alert()` and `confirm()` create it with `document.createElement('sl-message-dialog')`. That means the element must be registered in the global custom element registry, and a custom element can only be registered there once.
+
+Register the message dialog once, in the application that owns the page:
+
+```js
+import '@sl-design-system/message-dialog/register.js';
+```
+
+In a microfrontend setup, the host application does this. A microfrontend should not import `register.js` itself; it only imports the class and calls the static API, which uses the element the host already registered:
+
+```js
+import { MessageDialog } from '@sl-design-system/message-dialog';
+
+await MessageDialog.alert('Hello, world!');
+```
+
+If `register.js` is imported after `<sl-message-dialog>` has already been registered, it logs an error to the console explaining this, instead of throwing.
+
+</section>
+<section>
+
 ## Angular service
 
 Angular applications can use the `MessageDialogService` to open and manage message dialogs programmatically. See the [Message Dialog Service documentation in Storybook](https://storybook.sanomalearning.design/?path=/docs/angular_components-message-dialog-service--documentation) for Angular examples and API details.

@@ -8,6 +8,7 @@
     "exports": {
       ".": "./dist/index.js",
       "./controllers/new-focus-group.js": "./dist/controllers/new-focus-group.js",
+      "./controllers/visual-viewport.js": "./dist/controllers/visual-viewport.js",
       "./converters.js": "./dist/converters.js",
       "./date.js": "./dist/date.js",
       "./decorators/css-state.js": "./dist/decorators/css-state.js",
@@ -36,6 +37,10 @@
     "./controllers/new-focus-group.js": {
       "@sl-design-system/source": "./src/controllers/new-focus-group.ts",
       "default": "./dist/controllers/new-focus-group.js"
+    },
+    "./controllers/visual-viewport.js": {
+      "@sl-design-system/source": "./src/controllers/visual-viewport.ts",
+      "default": "./dist/controllers/visual-viewport.js"
     },
     "./converters.js": {
       "@sl-design-system/source": "./src/converters.ts",
@@ -95,6 +100,7 @@
     "entry": [
       "src/index.ts",
       "src/controllers/new-focus-group.ts",
+      "src/controllers/visual-viewport.ts",
       "src/converters.ts",
       "src/date.ts",
       "src/decorators/css-state.ts",

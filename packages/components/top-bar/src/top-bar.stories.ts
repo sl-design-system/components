@@ -105,6 +105,36 @@ const styles = html`
       display: block;
       margin: var(--sl-space-new-lg);
     }
+
+    @media (width <= 900px) {
+      .top-bar-example .action,
+      .top-bar-example .action::part(button) {
+        block-size: 44px;
+        box-sizing: border-box;
+        inline-size: 44px;
+      }
+
+      .top-bar-example .action:is([slot='search'], [slot='profile']),
+      .top-bar-example .action:is([slot='search'], [slot='profile'])::part(button) {
+        block-size: 36px;
+        min-block-size: 36px;
+      }
+
+      .top-bar-example .action[slot='search'],
+      .top-bar-example .action[slot='search']::part(button) {
+        inline-size: 36px;
+        min-inline-size: 36px;
+      }
+
+      .top-bar-example .action[slot='profile'],
+      .top-bar-example .action[slot='profile']::part(button) {
+        inline-size: 72px;
+      }
+
+      .top-bar-example .action[slot='profile']::part(button) {
+        padding: 0 2px;
+      }
+    }
   </style>
 `;
 
@@ -393,7 +423,7 @@ export const Tablet: Story = {
 export const Scrolling: Story = {
   args: {
     description:
-      'Scroll down to see the sticky top bar. On mobile and tablet, its height changes from 56px to 48px. On desktop, it stays 64px high.'
+      'Scroll down to see the sticky top bar. On mobile and tablet, its height changes from 72px to 64px. On desktop, it stays 72px high.'
   },
   globals: { viewport: { value: 'mobile', isRotated: false } },
   render: ({ navigationLabel, description }) =>

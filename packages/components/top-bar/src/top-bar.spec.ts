@@ -47,7 +47,7 @@ describe('sl-top-bar', () => {
   it('should use the desktop layout above the breakpoint', async () => {
     await page.viewport(901, 800);
 
-    expect(el.getBoundingClientRect().height).to.equal(64);
+    expect(el.getBoundingClientRect().height).to.equal(72);
     expect(el.querySelector('[slot="menu"]')!.getClientRects()).to.have.length(0);
     expect(el.querySelector('[slot="navigation"]')!.getClientRects()).not.to.have.length(0);
     expect(el.querySelector('[slot="school-selector"]')!.getClientRects()).not.to.have.length(0);
@@ -56,7 +56,7 @@ describe('sl-top-bar', () => {
   it.each([320, 360, 768, 900])('should use the compact layout at %i pixels', async width => {
     await page.viewport(width, 800);
 
-    expect(el.getBoundingClientRect().height).to.equal(56);
+    expect(el.getBoundingClientRect().height).to.equal(72);
     expect(el.querySelector('[slot="menu"]')!.getClientRects()).not.to.have.length(0);
     expect(el.querySelector('[slot="navigation"]')!.getClientRects()).to.have.length(0);
     expect(el.querySelector('[slot="school-selector"]')!.getClientRects()).to.have.length(0);
@@ -74,13 +74,13 @@ describe('sl-top-bar', () => {
       profile = el.querySelector('[slot="profile"]')!.getBoundingClientRect(),
       bar = el.getBoundingClientRect();
 
-    expect(logo.left - bar.left).to.equal(12);
+    expect(logo.left - bar.left).to.equal(16);
     expect(navigation[0].left - logo.right).to.equal(16);
     expect(navigation[1].left - navigation[0].right).to.equal(8);
     expect(search.left - school.right).to.equal(16);
     expect(notifications.left - search.right).to.equal(8);
     expect(profile.left - notifications.right).to.equal(16);
-    expect(bar.right - profile.right).to.equal(12);
+    expect(bar.right - profile.right).to.equal(16);
   });
 
   it('should match the compact spacing between slots', async () => {
@@ -93,11 +93,11 @@ describe('sl-top-bar', () => {
       profile = el.querySelector('[slot="profile"]')!.getBoundingClientRect(),
       bar = el.getBoundingClientRect();
 
-    expect(menu.left - bar.left).to.equal(6);
+    expect(menu.left - bar.left).to.equal(16);
     expect(logo.left - menu.right).to.equal(8);
     expect(notifications.left - search.right).to.equal(8);
     expect(profile.left - notifications.right).to.equal(8);
-    expect(bar.right - profile.right).to.equal(6);
+    expect(bar.right - profile.right).to.equal(16);
   });
 
   it('should keep one group gap when icon slots are empty and no trailing gap without a profile', async () => {
@@ -120,7 +120,7 @@ describe('sl-top-bar', () => {
           el.getBoundingClientRect().right -
           el.querySelector('[slot="school-selector"]')!.getBoundingClientRect().right
       )
-      .to.equal(12);
+      .to.equal(16);
   });
 
   it('should remove empty slots and the empty navigation landmark from layout', async () => {
@@ -270,7 +270,9 @@ describe('sl-top-bar', () => {
         await page.viewport(width, 800);
         const container = await fixture<HTMLDivElement>(html`
             <div style="block-size: 300px; overflow-y: auto">
-              <sl-top-bar><button slot="profile">Profile</button></sl-top-bar>
+              <sl-top-bar>
+                <button slot="profile" style="block-size: 44px">Profile</button>
+              </sl-top-bar>
               <div style="block-size: 1500px">Page content</div>
             </div>
           `),
@@ -283,12 +285,21 @@ describe('sl-top-bar', () => {
         profile.addEventListener('click', onClick);
         profile.focus({ preventScroll: true });
 
-        expect(topBar.getBoundingClientRect().height).to.equal(width > 900 ? 64 : 56);
+        expect(topBar.getBoundingClientRect().height).to.equal(72);
+        expect(profile.getBoundingClientRect().top - topBar.getBoundingClientRect().top).to.equal(
+          14
+        );
+        expect(
+          topBar.getBoundingClientRect().bottom - profile.getBoundingClientRect().bottom
+        ).to.equal(14);
+        expect(
+          topBar.getBoundingClientRect().right - profile.getBoundingClientRect().right
+        ).to.equal(16);
 
         container.scrollTop = 1;
         await expect
           .poll(() => topBar.getBoundingClientRect().height)
-          .to.equal(width > 900 ? 64 : 48);
+          .to.equal(width > 900 ? 72 : 64);
 
         container.scrollTop = 100;
         await expect
@@ -296,15 +307,22 @@ describe('sl-top-bar', () => {
           .to.equal(0);
 
         await expect.poll(() => topBar.elementInternals.states.has('scrolled')).to.equal(true);
+        expect(profile.getBoundingClientRect().top - topBar.getBoundingClientRect().top).to.equal(
+          width > 900 ? 14 : 10
+        );
+        expect(
+          topBar.getBoundingClientRect().bottom - profile.getBoundingClientRect().bottom
+        ).to.equal(width > 900 ? 14 : 10);
+        expect(
+          topBar.getBoundingClientRect().right - profile.getBoundingClientRect().right
+        ).to.equal(16);
         expect(content.getBoundingClientRect().top + container.scrollTop).to.equal(contentTop);
         expect(document.activeElement).to.equal(profile);
         profile.click();
         expect(onClick).to.have.been.calledOnce;
 
         container.scrollTop = 0;
-        await expect
-          .poll(() => topBar.getBoundingClientRect().height)
-          .to.equal(width > 900 ? 64 : 56);
+        await expect.poll(() => topBar.getBoundingClientRect().height).to.equal(72);
         await expect.poll(() => topBar.elementInternals.states.has('scrolled')).to.equal(false);
       }
     );
@@ -318,13 +336,13 @@ describe('sl-top-bar', () => {
 
       document.scrollingElement!.scrollTop = 100;
 
-      await expect.poll(() => el.getBoundingClientRect().height).to.equal(48);
+      await expect.poll(() => el.getBoundingClientRect().height).to.equal(64);
       await expect.poll(() => el.getBoundingClientRect().top).to.equal(0);
       expect(document.activeElement).to.equal(profile);
 
       document.scrollingElement!.scrollTop = 0;
 
-      await expect.poll(() => el.getBoundingClientRect().height).to.equal(56);
+      await expect.poll(() => el.getBoundingClientRect().height).to.equal(72);
     });
 
     it('should use the new scroll area when reconnected and ignore scrolls while disconnected', async () => {
@@ -352,14 +370,14 @@ describe('sl-top-bar', () => {
       other.prepend(topBar);
       await topBar.updateComplete;
 
-      await expect.poll(() => topBar.getBoundingClientRect().height).to.equal(48);
+      await expect.poll(() => topBar.getBoundingClientRect().height).to.equal(64);
 
       container.scrollTop = 0;
       container.dispatchEvent(new Event('scroll'));
       expect(topBar.elementInternals.states.has('scrolled')).to.be.true;
 
       other.scrollTop = 0;
-      await expect.poll(() => topBar.getBoundingClientRect().height).to.equal(56);
+      await expect.poll(() => topBar.getBoundingClientRect().height).to.equal(72);
     });
 
     it('should find a scroll area outside a shadow root', async () => {
@@ -378,7 +396,7 @@ describe('sl-top-bar', () => {
 
       container.scrollTop = 100;
 
-      await expect.poll(() => topBar.getBoundingClientRect().height).to.equal(48);
+      await expect.poll(() => topBar.getBoundingClientRect().height).to.equal(64);
       await expect
         .poll(() => topBar.getBoundingClientRect().top - container.getBoundingClientRect().top)
         .to.equal(0);

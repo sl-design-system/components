@@ -9,14 +9,19 @@
 [part='bar'] {
   align-items: center;
   background: var(--sl-elevation-surface-raised-alternative);
-  block-size: var(--sl-size-800);
+  block-size: calc(var(--sl-size-800) + var(--sl-size-100));
   /* stylelint-disable-next-line custom-property-pattern -- Theme tokens use camelCase. */
   border-block-end: var(--sl-size-borderWidth-subtle) solid var(--sl-color-border-plain);
   box-sizing: border-box;
   color: var(--sl-color-foreground-plain);
   display: flex;
   gap: var(--sl-space-new-md);
-  padding-inline: var(--sl-space-150);
+
+  /* Include the bottom border in the bar height without reducing the 44px content area. */
+  /* stylelint-disable custom-property-pattern -- Theme tokens use camelCase. */
+  padding: var(--sl-space-175) var(--sl-space-200)
+    calc(var(--sl-space-175) - var(--sl-size-borderWidth-subtle));
+  /* stylelint-enable custom-property-pattern */
 }
 
 slot,
@@ -73,18 +78,16 @@ slot[name='profile'] {
 
 /* TODO: sth to verify */
 @media (width <= 900px) {
-  [part='bar'] {
-    block-size: var(--sl-size-700);
-    padding-inline: var(--sl-space-075);
-  }
-
   :host(:state(scrolled)) {
     /* Preserve flow height so scroll anchoring cannot undo the first scroll movement. */
-    margin-block-end: calc(var(--sl-size-700) - var(--sl-size-600));
+    margin-block-end: var(--sl-size-100);
   }
 
   :host(:state(scrolled)) [part='bar'] {
-    block-size: var(--sl-size-600);
+    block-size: var(--sl-size-800);
+    /* stylelint-disable custom-property-pattern -- Theme tokens use camelCase. */
+    padding-block: var(--sl-space-125) calc(var(--sl-space-125) - var(--sl-size-borderWidth-subtle));
+    /* stylelint-enable custom-property-pattern */
   }
 
   slot[name='menu'][data-filled] {

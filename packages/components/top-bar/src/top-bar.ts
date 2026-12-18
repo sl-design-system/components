@@ -16,8 +16,8 @@ declare global {
  * The shell has a banner role. Its slots contain consumer-supplied components; the shell does not
  * implement their actions. At viewport widths of 900px or less, the menu slot is shown and the
  * navigation and school-selector slots are hidden. Empty slots do not reserve space. The bar sticks
- * to the top of its nearest scroll area. On mobile and tablet it is 56px high at the top of that
- * area and 48px high after scrolling; desktop stays 64px high. Its original space in the page is
+ * to the top of its nearest scroll area. On mobile and tablet it is 72px high at the top of that
+ * area and 64px high after scrolling; desktop stays 72px high. Its original space in the page is
  * preserved to avoid moving the content when the bar shrinks. Consumers should set scroll padding
  * on the scroll area so in-page targets are not hidden behind the sticky bar.
  *

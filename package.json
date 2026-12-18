@@ -91,21 +91,20 @@
       "dependencies": [
         "build:themes:setup",
         "build:themes:code",
-        "build:themes:styles",
-        "build:themes:types"
+        "build:themes:styles"
       ]
     },
     "build:themes:code": {
-      "command": "node scripts/build-packages/build-packages.js themes",
-      "clean": "if-file-deleted",
+      "command": "tsdown --config packages/themes/tsdown.config.js",
       "files": [
-        "scripts/build-packages/build-packages.js",
-        "packages/themes/**/*.ts",
-        "!packages/themes/**/*.d.ts"
+        "tsconfig.base.json",
+        "packages/themes/tsdown.config.js",
+        "packages/themes/*/index.ts",
+        "packages/themes/*/icons.ts",
+        "packages/themes/*/tsconfig.json"
       ],
       "output": [
-        "packages/themes/**/*.js",
-        "packages/themes/**/*.js.map"
+        "packages/themes/*/dist/**"
       ]
     },
     "build:themes:setup": {
@@ -139,30 +138,12 @@
         "!packages/themes/*/theme.css"
       ]
     },
-    "build:themes:types": {
-      "command": "tsgo -p packages/themes/tsconfig.json",
-      "clean": "if-file-deleted",
-      "dependencies": [
-        "build:components"
-      ],
-      "files": [
-        "tsconfig.base.json",
-        "packages/themes/**/tsconfig.json",
-        "packages/themes/**/*.ts",
-        "!packages/themes/**/*.d.ts"
-      ],
-      "output": [
-        "packages/themes/**/*.d.ts",
-        "packages/themes/tsconfig.tsbuildinfo"
-      ]
-    },
     "dist": {
       "dependencies": [
         "build:components",
         "build:locales",
         "build:themes:setup",
         "build:themes:code",
-        "build:themes:types",
         "dist:angular",
         "dist:components",
         "dist:themes"

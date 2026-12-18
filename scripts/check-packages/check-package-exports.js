@@ -24,7 +24,11 @@ let packages = 0;
 
 try {
   for (const relative of globSync(
-    ['packages/components/*/package.json', 'packages/locales/package.json'],
+    [
+      'packages/components/*/package.json',
+      'packages/locales/package.json',
+      'packages/themes/*/package.json'
+    ],
     { cwd: root }
   )) {
     const manifestPath = join(root, relative);
@@ -53,6 +57,12 @@ try {
     const packed = JSON.parse(readFileSync(join(destination, 'package.json'), 'utf8'));
     assert.deepEqual(packed.exports, manifest.exports, 'npm must not need to rewrite exports');
     for (const [key, entry] of Object.entries(packed.exports)) {
+      // Theme stylesheets come from `build-themes.js`, not tsdown, and the minified ones only
+      // exist after `yarn dist`; subpath patterns such as `./css/*.css` have no single file
+      if (key.includes('*') || key.endsWith('.css')) {
+        continue;
+      }
+
       const target = typeof entry === 'string' ? entry : entry.default;
       assert.equal(typeof target, 'string', `${manifest.name}${key}: missing default export`);
       assert.ok(

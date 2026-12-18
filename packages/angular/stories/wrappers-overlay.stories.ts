@@ -35,7 +35,6 @@ export const Dialog: StoryObj = {
         <sl-button (click)="onClick($event)">Open dialog</sl-button>
         <sl-dialog>
           <h1 slot="title">Title</h1>
-          <span slot="subtitle">Subtitle</span>
           <p>Proident nulla enim est excepteur exercitation minim ea proident nisi.</p>
           <sl-button slot="primary-actions" sl-dialog-cancel>Cancel</sl-button>
           <sl-button slot="primary-actions" variant="primary" sl-dialog-close>Action</sl-button>

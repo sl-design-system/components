@@ -790,6 +790,9 @@ describe('sl-month-view', () => {
       expect(getDayButton(new Date(2023, 2, 22)))
         .to.have.attribute('part')
         .that.contains('range-end');
+      expect(getDayButton(new Date(2023, 2, 17))).to.have.attribute('aria-pressed', 'true');
+      expect(getDayButton(new Date(2023, 2, 18))).to.have.attribute('aria-pressed', 'false');
+      expect(getDayButton(new Date(2023, 2, 22))).to.have.attribute('aria-pressed', 'true');
     });
 
     it('should not mark range boundaries with a time component as in-range', async () => {
@@ -978,7 +981,7 @@ describe('sl-month-view', () => {
       expect(bridgeStart).to.be.at.most((tileBounds.left + tileBounds.right) / 2);
     });
 
-    it('should ignore hover after keyboard navigation takes over a pointer preview', async () => {
+    it('should ignore incidental hover after keyboard navigation takes over a pointer preview', async () => {
       el.rangeStart = new Date(2023, 2, 17);
       await el.updateComplete;
 
@@ -989,8 +992,8 @@ describe('sl-month-view', () => {
       await userEvent.hover(hovered);
       await userEvent.keyboard('{ArrowRight}');
       await el.updateComplete;
-      await userEvent.unhover(hovered);
-      await userEvent.hover(hovered);
+      hovered.dispatchEvent(new PointerEvent('pointerleave'));
+      hovered.dispatchEvent(new PointerEvent('pointerenter'));
       await el.updateComplete;
 
       expect(getDayButton(new Date(2023, 2, 21)))
@@ -1419,6 +1422,29 @@ describe('sl-month-view', () => {
       expect(el.shadowRoot?.activeElement).to.have.attribute('autofocus');
       expect(el.shadowRoot?.activeElement).to.have.trimmed.text('14');
       expect(el.shadowRoot?.activeElement).to.match('button[part~="today"]');
+    });
+
+    it('should focus the first day of the month on initial focus when today is in another month', async () => {
+      el.showToday = true;
+      el.month = new Date(2023, 3, 1);
+      await el.updateComplete;
+
+      el.focus();
+
+      expect(el.shadowRoot?.activeElement).to.have.attribute('autofocus');
+      expect(el.shadowRoot?.activeElement).to.have.trimmed.text('1');
+      expect(el.shadowRoot?.activeElement).not.to.match('button[part~="previous-month"]');
+    });
+
+    it('should focus the first day of the month on initial focus when the selected day is in another month', async () => {
+      el.selected = new Date(2023, 1, 20);
+      await el.updateComplete;
+
+      el.focus();
+
+      expect(el.shadowRoot?.activeElement).to.have.attribute('autofocus');
+      expect(el.shadowRoot?.activeElement).to.have.trimmed.text('1');
+      expect(el.shadowRoot?.activeElement).not.to.match('button[part~="previous-month"]');
     });
 
     it('should focus the selected day on initial focus if set', async () => {

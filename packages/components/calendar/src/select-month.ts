@@ -484,7 +484,9 @@ export class SelectMonth extends LocaleMixin(ScopedElementsMixin(LitElement)) {
             id: 'sl.calendar.announceMonthsOfYear'
           }
         ),
-        'polite'
+        'polite',
+        false,
+        this
       );
 
       this.#announceTimeoutId = undefined;

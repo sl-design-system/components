@@ -196,4 +196,55 @@ describe('sl-label', () => {
       expect(el.renderRoot.querySelector('.required')).to.have.trimmed.text('(required)');
     });
   });
+
+  describe('emphasis', () => {
+    const fontWeight = (label: Element | null): number =>
+      Number(getComputedStyle(label!.querySelector('label')!).fontWeight);
+
+    it('should render a subtle label in a lighter weight than the default', async () => {
+      const el = await fixture(html`
+        <div>
+          <sl-label id="default">Default</sl-label>
+          <sl-label emphasis="subtle" id="subtle">Subtle</sl-label>
+        </div>
+      `);
+
+      // The label elements are created once the slotted text has been assigned
+      await expect.poll(() => el.querySelectorAll('label')).toHaveLength(2);
+
+      expect(el.querySelector('#default')).not.to.have.attribute('emphasis');
+      expect(fontWeight(el.querySelector('#subtle'))).to.be.lessThan(
+        fontWeight(el.querySelector('#default'))
+      );
+    });
+
+    it('should adopt the emphasis the form control asks for', async () => {
+      const el = await fixture(html`
+          <sl-form-field>
+            <sl-label for="input">My label</sl-label>
+            <sl-text-field id="input" .labelEmphasis=${'subtle'}></sl-text-field>
+          </sl-form-field>
+        `),
+        label = el.querySelector('sl-label') as Label;
+
+      await label.updateComplete;
+
+      expect(label).to.have.attribute('emphasis', 'subtle');
+    });
+
+    it('should keep its own emphasis when the form control does not ask for one', async () => {
+      const el = await fixture(html`
+          <sl-form-field>
+            <sl-label emphasis="subtle" for="input">My label</sl-label>
+            <sl-text-field id="input"></sl-text-field>
+          </sl-form-field>
+        `),
+        label = el.querySelector('sl-label') as Label;
+
+      await label.updateComplete;
+
+      expect(label.formControl).to.equal(el.querySelector('sl-text-field'));
+      expect(label).to.have.attribute('emphasis', 'subtle');
+    });
+  });
 });

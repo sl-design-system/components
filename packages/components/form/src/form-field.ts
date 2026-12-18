@@ -293,25 +293,32 @@ export class FormField extends ScopedElementsMixin(LitElement) {
 
   #onSlotchange(event: Event & { target: HTMLSlotElement }): void {
     const assignedElements = event.target.assignedElements({ flatten: true }),
-      formControls = assignedElements.filter(el => 'extendsFormControlMixin' in el.constructor);
+      formControls = assignedElements.filter(
+        (el): el is HTMLElement & FormControl => 'extendsFormControlMixin' in el.constructor
+      );
 
     formControls.forEach(control => {
       control.id ||= `sl-form-field-control-${nextUniqueId++}`;
     });
 
+    if (!this.#customError) {
+      // A control can report its initial validity before it has an ID for the error entry.
+      this.errors = Object.fromEntries(
+        formControls
+          .filter(control => control.showValidity === 'invalid')
+          .map(control => [control.id, control.getLocalizedValidationMessage()])
+      );
+    }
+
     if (formControls.length) {
       // The first form control is considered the "primary" control
-      this.control = formControls[0] as HTMLElement & FormControl;
+      this.control = formControls[0];
 
       // Set the form control name as attribute for styling purposes
       if (this.control.name) {
         this.setAttribute('name', this.control.name);
       } else {
         this.removeAttribute('name');
-      }
-
-      if (this.control.showValidity) {
-        this.error = this.control.getLocalizedValidationMessage();
       }
 
       // Always add hint to aria-describedby so it's read when focusing the field

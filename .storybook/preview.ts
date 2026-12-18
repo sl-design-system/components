@@ -135,18 +135,19 @@ export default definePreview({
   addons: [addonA11y(), addonDocs(), addonVitest()],
   decorators: [
     (story, { globals }) => {
-      const { locale = sourceLocale } = globals as Globals;
+      const { locale: selectedLocale } = globals as Globals,
+        locale = typeof selectedLocale === 'string' ? selectedLocale : sourceLocale,
+        [language] = locale.split('-'),
+        translationLocale =
+          targetLocales.find(code => code === locale) ??
+          targetLocales.find(code => code === language) ??
+          sourceLocale;
 
+      // Intl formatting uses the regional locale, even when messages share a language bundle.
       document.documentElement.lang = locale;
-
-      try {
-        // Try and set the @lit/localize locale; will throw an error if the
-        // locale is not available. Ignore those errors since the locale can
-        // still be valid for components that use the Intl APIs.
-        void setLocale(locale);
-      } catch {
-        // empty
-      }
+      void setLocale(translationLocale).catch(error => {
+        console.error(`Failed to load Storybook translations for ${translationLocale}.`, error);
+      });
 
       return story();
     },

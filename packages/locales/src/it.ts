@@ -164,5 +164,7 @@ export const templates = {
   'sl.toggleGroup.selectOne': 'Seleziona una voce.',
   'sl.toggleGroup.selectOneOrMore': 'Seleziona una o più voci.',
   'sl.toolBar.showMore': 'Mostra altro',
-  'sl.tree.loadingMessage': 'Caricamento'
+  'sl.tree.loadingFinished': str`Caricamento degli elementi di ${0} completato`,
+  'sl.tree.loadingMessage': 'Caricamento',
+  'sl.tree.loadingStarted': str`Caricamento degli elementi di ${0} in corso`
 };

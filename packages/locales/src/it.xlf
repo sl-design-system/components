@@ -638,6 +638,14 @@
   <source>Remove sorting for <x id="0" equiv-text="${columnName}"/></source>
   <target>Rimuovi l'ordinamento per <x id="0" equiv-text="${columnName}"/></target>
 </trans-unit>
+<trans-unit id="sl.tree.loadingStarted">
+  <source><x id="0" equiv-text="${names}"/> items are being loaded</source>
+  <target>Caricamento degli elementi di <x id="0" equiv-text="${names}"/> in corso</target>
+</trans-unit>
+<trans-unit id="sl.tree.loadingFinished">
+  <source><x id="0" equiv-text="${names}"/> item loading finished</source>
+  <target>Caricamento degli elementi di <x id="0" equiv-text="${names}"/> completato</target>
+</trans-unit>
 </body>
 </file>
 </xliff>

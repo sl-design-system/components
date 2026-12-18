@@ -165,5 +165,7 @@ export const templates = {
   'sl.toggleGroup.selectOne': 'Wybierz jedną opcję.',
   'sl.toggleGroup.selectOneOrMore': 'Wybierz jedną lub więcej opcji.',
   'sl.toolBar.showMore': 'Pokaż więcej',
-  'sl.tree.loadingMessage': 'Ładowanie'
+  'sl.tree.loadingFinished': str`Zakończono ładowanie elementów: ${0}`,
+  'sl.tree.loadingMessage': 'Ładowanie',
+  'sl.tree.loadingStarted': str`Trwa ładowanie elementów: ${0}`
 };

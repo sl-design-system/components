@@ -1,12 +1,13 @@
 import { type Icon } from '@sl-design-system/icon';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { FlatTreeDataSource } from './flat-tree-data-source.js';
 import { NestedTreeDataSource } from './nested-tree-data-source.js';
 import './register.js';
 import { type TreeDataSourceNode } from './tree-data-source.js';
+import { type TreeNode } from './tree-node.js';
 import { type Tree } from './tree.js';
 import { Basic, Selectable } from './tree.stories.js';
 
@@ -791,6 +792,224 @@ describe('sl-tree', () => {
 
       expect(activeElement?.dataset?.index).to.equal('0');
       expect(activeElement?.ariaLabel).to.equal('Actions');
+    });
+  });
+  describe('loading children', () => {
+    interface LazyItem {
+      id: string;
+      name: string;
+      expandable?: boolean;
+    }
+
+    const children = (parent: string, count = 2): LazyItem[] =>
+      Array.from({ length: count }, (_, i) => ({ id: `${parent}-${i}`, name: `${parent} ${i}` }));
+
+    let ds: NestedTreeDataSource<LazyItem>;
+    let messages: string[];
+    let resolvers: Map<string, (children: LazyItem[]) => void>;
+
+    const onAnnounce = (event: Event): void => {
+      messages.push((event as CustomEvent<{ message: string }>).detail.message);
+    };
+
+    const rowByLabel = (label: string): TreeNode | undefined =>
+      Array.from(el.renderRoot.querySelectorAll<TreeNode>('sl-tree-node')).find(
+        node => node.ariaLabel === label
+      );
+
+    const loadingRows = (): TreeNode[] =>
+      Array.from(el.renderRoot.querySelectorAll<TreeNode>('sl-tree-node')).filter(
+        node => node.type === 'placeholder' || node.type === 'skeleton'
+      );
+
+    const setup = async (getChildrenCount?: (item: LazyItem) => number | undefined) => {
+      ds = new NestedTreeDataSource<LazyItem>(
+        [
+          { id: 'fruits', name: 'Fruits', expandable: true },
+          { id: 'nuts', name: 'Nuts' },
+          { id: 'vegetables', name: 'Vegetables', expandable: true }
+        ],
+        {
+          loadChildren: item => new Promise(resolve => resolvers.set(item.id, resolve)),
+          getChildren: () => undefined,
+          getChildrenCount,
+          getId: ({ id }) => id,
+          getLabel: ({ name }) => name,
+          isExpandable: ({ expandable }) => !!expandable
+        }
+      );
+
+      el = await fixture(html`<sl-tree .dataSource=${ds}></sl-tree>`);
+    };
+
+    beforeEach(async () => {
+      messages = [];
+      resolvers = new Map();
+      document.body.addEventListener('sl-announce', onAnnounce);
+
+      await setup();
+    });
+
+    afterEach(() => {
+      document.body.removeEventListener('sl-announce', onAnnounce);
+    });
+
+    it('should not let the loading row be focused', async () => {
+      ds.expand(ds.nodes[0]);
+      await el.updateComplete;
+
+      const [placeholder] = loadingRows();
+
+      expect(placeholder).to.exist;
+      expect(placeholder).not.to.have.attribute('tabindex');
+      expect(placeholder.inert).to.be.true;
+    });
+
+    it('should not let the skeleton rows be focused', async () => {
+      await setup(({ expandable }) => (expandable ? 2 : undefined));
+
+      ds.expand(ds.nodes[0]);
+      await el.updateComplete;
+
+      const skeletons = loadingRows();
+
+      expect(skeletons).to.have.length(2);
+      expect(skeletons.map(node => node.id)).to.deep.equal([
+        'fruits-skeleton-0',
+        'fruits-skeleton-1'
+      ]);
+      skeletons.forEach(node => {
+        expect(node).not.to.have.attribute('tabindex');
+        expect(node).not.to.have.attribute('aria-rowindex');
+        expect(node.inert).to.be.true;
+      });
+    });
+
+    it('should leave the loading rows out of the row count and indices', async () => {
+      ds.expand(ds.nodes[0]);
+      await el.updateComplete;
+
+      expect(el.wrapper).to.have.attribute('aria-rowcount', '3');
+      expect(rowByLabel('Nuts')).to.have.attribute('aria-rowindex', '2');
+
+      resolvers.get('fruits')!(children('Fruits'));
+
+      await expect.poll(() => el.wrapper.getAttribute('aria-rowcount')).to.equal('5');
+      expect(rowByLabel('Nuts')).to.have.attribute('aria-rowindex', '4');
+    });
+
+    it('should skip the loading row when pressing the down arrow on a loading node', async () => {
+      el.focus();
+
+      await userEvent.keyboard('{ArrowRight}');
+      await expect.poll(() => loadingRows().length).to.equal(1);
+
+      await userEvent.keyboard('{ArrowDown}');
+
+      await expect.poll(() => el.shadowRoot?.activeElement).to.equal(rowByLabel('Nuts'));
+    });
+
+    it('should skip the loading row when pressing the up arrow', async () => {
+      ds.expand(ds.nodes[0]);
+      await el.updateComplete;
+
+      rowByLabel('Nuts')!.focus();
+      await userEvent.keyboard('{ArrowUp}');
+
+      await expect.poll(() => el.shadowRoot?.activeElement).to.equal(rowByLabel('Fruits'));
+    });
+
+    it('should stay on a loading node when pressing the right arrow', async () => {
+      ds.expand(ds.nodes[0]);
+      await el.updateComplete;
+
+      el.focus();
+      await userEvent.keyboard('{ArrowRight}');
+      await new Promise(resolve => requestAnimationFrame(resolve));
+
+      expect(el.shadowRoot?.activeElement).to.equal(rowByLabel('Fruits'));
+    });
+
+    it('should skip a trailing loading row when pressing End', async () => {
+      ds.expand(ds.nodes[2]);
+      await el.updateComplete;
+
+      el.focus();
+      await userEvent.keyboard('{End}');
+
+      await expect.poll(() => el.shadowRoot?.activeElement).to.equal(rowByLabel('Vegetables'));
+    });
+
+    it('should keep focus on the same node when children above it finish loading', async () => {
+      ds.expand(ds.nodes[0]);
+      await el.updateComplete;
+
+      el.focus();
+      await userEvent.keyboard('{End}');
+      await expect.poll(() => el.shadowRoot?.activeElement).to.equal(rowByLabel('Vegetables'));
+
+      resolvers.get('fruits')!(children('Fruits', 3));
+
+      await expect.poll(() => loadingRows().length).to.equal(0);
+      await new Promise(resolve => requestAnimationFrame(resolve));
+
+      const vegetables = rowByLabel('Vegetables');
+
+      expect(el.shadowRoot?.activeElement).to.equal(vegetables);
+      expect(vegetables).to.have.attribute('tabindex', '0');
+      expect(
+        Array.from(el.renderRoot.querySelectorAll('sl-tree-node[tabindex="0"]'))
+      ).to.have.length(1);
+    });
+
+    it('should announce when a node starts and finishes loading', async () => {
+      ds.expand(ds.nodes[0]);
+
+      await expect.poll(() => messages).to.deep.equal(['Fruits items are being loaded']);
+
+      resolvers.get('fruits')!(children('Fruits'));
+
+      await expect
+        .poll(() => messages)
+        .to.deep.equal(['Fruits items are being loaded', 'Fruits item loading finished']);
+    });
+
+    it('should announce nodes that load at the same time together', async () => {
+      ds.expand(ds.nodes[0]);
+      ds.expand(ds.nodes[2]);
+
+      await expect
+        .poll(() => messages)
+        .to.deep.equal(['Fruits and Vegetables items are being loaded']);
+
+      resolvers.get('fruits')!(children('Fruits'));
+      resolvers.get('vegetables')!(children('Vegetables'));
+
+      await expect
+        .poll(() => messages)
+        .to.deep.equal([
+          'Fruits and Vegetables items are being loaded',
+          'Fruits and Vegetables item loading finished'
+        ]);
+    });
+
+    it('should not announce that loading finished for a node collapsed while loading', async () => {
+      ds.expand(ds.nodes[0]);
+      await expect.poll(() => messages).to.have.length(1);
+
+      ds.collapse(ds.nodes[0]);
+      resolvers.get('fruits')!(children('Fruits'));
+      await new Promise(resolve => setTimeout(resolve, 200));
+
+      expect(messages).to.deep.equal(['Fruits items are being loaded']);
+    });
+
+    it('should not announce a node that loads within the same moment', async () => {
+      ds.expand(ds.nodes[0]);
+      resolvers.get('fruits')!(children('Fruits'));
+      await new Promise(resolve => setTimeout(resolve, 200));
+
+      expect(messages).to.deep.equal([]);
     });
   });
 });

@@ -1,7 +1,9 @@
+import { msg, str } from '@lit/localize';
 import {
   type ScopedElementsMap,
   ScopedElementsMixin
 } from '@open-wc/scoped-elements/lit-element.js';
+import { announce } from '@sl-design-system/announcer';
 import { Icon } from '@sl-design-system/icon';
 import { type EventEmitter, event } from '@sl-design-system/shared';
 import { type SlChangeEvent, type SlSelectEvent } from '@sl-design-system/shared/events.js';
@@ -34,6 +36,17 @@ declare global {
 // oxlint-disable-next-line typescript/no-explicit-any
 export type TreeItemRenderer<T = any> = (item: TreeDataSourceNode<T>) => TemplateResult | undefined;
 
+/**
+ * How long the tree collects loading changes before it announces them, so that nodes that start or
+ * finish loading together share a single announcement.
+ */
+const LOADING_ANNOUNCEMENT_DELAY = 100;
+
+/** Rows that stand in for children that are still loading. */
+// oxlint-disable-next-line typescript/no-explicit-any
+const isLoadingRow = (item?: TreeDataSourceNode<any>): boolean =>
+  item?.type === 'placeholder' || item?.type === 'skeleton';
+
 /** A tree component. Use this if you have hierarchical data that you want to visualize. */
 // oxlint-disable-next-line typescript/no-explicit-any
 export class Tree<T = any> extends ObserveAttributesMixin(ScopedElementsMixin(LitElement), [
@@ -60,11 +73,38 @@ export class Tree<T = any> extends ObserveAttributesMixin(ScopedElementsMixin(Li
   /** @internal */
   static override styles: CSSResultGroup = styles;
 
+  /** Timer for the next loading announcement. */
+  #announceTimer?: ReturnType<typeof setTimeout>;
+
   /** The data model for the tree. */
   #dataSource?: TreeDataSource<T>;
 
-  /** The index of the currently focused node. */
-  #indexOfFocusedNode: number = 0;
+  /**
+   * The node that has the roving tabindex. This is tracked by node instead of by index, because the
+   * index of a node changes when children above it finish loading.
+   */
+  #focusedNode?: TreeDataSourceNode<T>;
+
+  /** The index of the row with the roving tabindex at the last update. */
+  #lastFocusedIndex?: number;
+
+  /** Expanded nodes whose children were loading at the last update. */
+  #loadingNodes = new Set<TreeDataSourceNode<T>>();
+
+  /** Nodes that finished loading their children since the last announcement. */
+  #loadingFinished = new Set<TreeDataSourceNode<T>>();
+
+  /** Nodes that started loading their children since the last announcement. */
+  #loadingStarted = new Set<TreeDataSourceNode<T>>();
+
+  /** The number of rows exposed to assistive technology; loading rows are hidden. */
+  #rowCount = 0;
+
+  /** The `aria-rowindex` of each item, or undefined for loading rows. */
+  #rowIndices: Array<number | undefined> = [];
+
+  /** The items that `#rowCount` and `#rowIndices` were calculated for. */
+  #rowIndicesItems?: Array<TreeDataSourceNode<T>>;
 
   /** Manages the virtual list of tree nodes. */
   #virtualizer = new VirtualizerController(this, {
@@ -94,6 +134,8 @@ export class Tree<T = any> extends ObserveAttributesMixin(ScopedElementsMixin(Li
     }
 
     this.#dataSource = dataSource;
+    this.#focusedNode = undefined;
+    this.#resetLoading();
     this.#dataSource?.addEventListener('sl-update', this.#onUpdate);
     this.#dataSource?.addEventListener('sl-selection-change', this.#onSelectionChange);
     this.#dataSource?.update();
@@ -124,8 +166,14 @@ export class Tree<T = any> extends ObserveAttributesMixin(ScopedElementsMixin(Li
 
     const selected = this.dataSource?.items.find(item => item.selected);
     if (selected) {
-      this.#indexOfFocusedNode = this.dataSource?.items.indexOf(selected) ?? 0;
+      this.#focusedNode = selected;
     }
+  }
+
+  override disconnectedCallback(): void {
+    this.#resetLoading();
+
+    super.disconnectedCallback();
   }
 
   override firstUpdated(changes: PropertyValues<this>): void {
@@ -145,6 +193,9 @@ export class Tree<T = any> extends ObserveAttributesMixin(ScopedElementsMixin(Li
       }
     }
 
+    this.#lastFocusedIndex = this.#focusedIndex();
+    this.#updateRowIndices(this.dataSource?.items ?? []);
+
     if (changes.has('scopedElements') && this.scopedElements) {
       for (const [tagName, klass] of Object.entries(this.scopedElements)) {
         if (!this.registry?.get(tagName)) {
@@ -155,7 +206,9 @@ export class Tree<T = any> extends ObserveAttributesMixin(ScopedElementsMixin(Li
   }
 
   override render(): TemplateResult {
-    const rootIds = this.dataSource?.nodes.map(child => String(child.id)).join(' '),
+    const items = this.dataSource?.items ?? [],
+      focusedIndex = this.#focusedIndex(),
+      rootIds = this.dataSource?.nodes.map(child => String(child.id)).join(' '),
       virtualizer = this.#virtualizer.instance,
       virtualItems = virtualizer.getVirtualItems();
 
@@ -166,7 +219,7 @@ export class Tree<T = any> extends ObserveAttributesMixin(ScopedElementsMixin(Li
     return html`
       <div
         aria-colcount="1"
-        aria-rowcount=${this.dataSource?.items.length ?? 0}
+        aria-rowcount=${this.#rowCount}
         aria-controls=${ifDefined(rootIds)}
         aria-owns=${ifDefined(rootIds)}
         part="wrapper"
@@ -181,8 +234,13 @@ export class Tree<T = any> extends ObserveAttributesMixin(ScopedElementsMixin(Li
             virtualItems,
             virtualItem => virtualItem.key,
             virtualItem => {
-              const item = this.dataSource!.items[virtualItem.index],
+              const item = items[virtualItem.index],
                 icon = item.expanded ? item.expandedIcon : item.icon;
+
+              let tabIndex: string | undefined;
+              if (!isLoadingRow(item)) {
+                tabIndex = virtualItem.index === focusedIndex ? '0' : '-1';
+              }
 
               /**
                * Aria-label is added to improve a11y for Safari and VO - without it the content of
@@ -228,12 +286,12 @@ export class Tree<T = any> extends ObserveAttributesMixin(ScopedElementsMixin(Li
                       ? (item.parent.children?.indexOf(item) ?? -1) + 1
                       : (this.dataSource?.nodes.indexOf(item) ?? -1) + 1
                   }
-                  aria-rowindex=${virtualItem.index + 1}
+                  aria-rowindex=${ifDefined(this.#rowIndices[virtualItem.index])}
                   aria-setsize=${ifDefined(
                     item.parent ? item.parent.children?.length : this.dataSource?.size
                   )}
                   id=${item.id}
-                  tabindex=${virtualItem.index === this.#indexOfFocusedNode ? '0' : '-1'}>
+                  tabindex=${ifDefined(tabIndex)}>
                   ${
                     this.renderer?.(item) ??
                     html`
@@ -281,37 +339,43 @@ export class Tree<T = any> extends ObserveAttributesMixin(ScopedElementsMixin(Li
     } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
 
-      const direction = event.key === 'ArrowDown' ? 1 : -1;
+      const index = this.#nextFocusableIndex(
+        parseInt(target.dataset['index'] ?? '0'),
+        event.key === 'ArrowDown' ? 1 : -1
+      );
 
-      let nextIndex = parseInt(target.dataset['index'] ?? '0') + direction;
-      if (nextIndex < 0) {
-        nextIndex = this.dataSource!.items.length - 1;
-      } else if (nextIndex >= this.dataSource!.items.length) {
-        nextIndex = 0;
+      if (index !== undefined) {
+        this.#scrollAndFocusNode(index);
       }
-
-      this.#scrollAndFocusNode(nextIndex);
     } else if (event.key === 'Home' || event.key === 'End') {
       event.preventDefault();
 
-      this.#scrollAndFocusNode(event.key === 'Home' ? 0 : this.dataSource!.items.length - 1);
+      // Start from the other end, so the search wraps around to the first or last row
+      const count = this.dataSource?.items.length ?? 0,
+        index =
+          event.key === 'Home'
+            ? this.#nextFocusableIndex(count - 1, 1)
+            : this.#nextFocusableIndex(0, -1);
+
+      if (index !== undefined) {
+        this.#scrollAndFocusNode(index);
+      }
     } else if (event.key === 'ArrowLeft' && !target.expanded) {
       event.preventDefault();
 
-      let parent = target.previousElementSibling as TreeNode<T> | null;
-      while (parent && parent.level === target.level) {
-        parent = parent.previousElementSibling as TreeNode<T> | null;
-      }
-
-      if (parent) {
-        this.#scrollAndFocusNode(parseInt(parent.dataset['index'] ?? '0'));
+      const index = target.node?.parent ? this.dataSource?.items.indexOf(target.node.parent) : -1;
+      if (index !== undefined && index !== -1) {
+        this.#scrollAndFocusNode(index);
       }
     } else if (event.key === 'ArrowRight') {
       event.preventDefault();
 
-      const nextElement = target.nextElementSibling as TreeNode<T> | null;
-      if (nextElement && nextElement.level > target.level) {
-        this.#scrollAndFocusNode(parseInt(nextElement.dataset['index'] ?? '0'));
+      // Don't move into the children while they are still loading
+      const index = parseInt(target.dataset['index'] ?? '0') + 1,
+        next = this.dataSource?.items[index];
+
+      if (next && !isLoadingRow(next) && next.level > target.level) {
+        this.#scrollAndFocusNode(index);
       }
     }
   }
@@ -335,26 +399,120 @@ export class Tree<T = any> extends ObserveAttributesMixin(ScopedElementsMixin(Li
   }
 
   #onUpdate = (): void => {
-    const count = this.dataSource?.items.length ?? 0;
+    const items = this.dataSource?.items ?? [],
+      active = this.shadowRoot?.activeElement,
+      rowHasFocus = active instanceof TreeNode && active.node === this.#focusedNode;
 
-    this.#virtualizer.updateOptions({ count });
+    this.#virtualizer.updateOptions({ count: items.length });
 
-    if (this.#indexOfFocusedNode >= count) {
-      this.#indexOfFocusedNode = 0;
+    // When the focused node is no longer visible (for example because its parent collapsed),
+    // move the roving tabindex to the nearest visible ancestor.
+    let focusedNode = this.#focusedNode;
+    while (focusedNode && !items.includes(focusedNode)) {
+      focusedNode = focusedNode.parent;
+    }
+    this.#focusedNode = focusedNode;
+
+    this.#trackLoading(items);
+    this.requestUpdate();
+
+    // When children above the focused row finish loading, the row moves down. Scroll it into
+    // view again, so the virtualizer keeps it rendered and the row keeps focus.
+    const index = this.#focusedIndex();
+    if (rowHasFocus && index !== this.#lastFocusedIndex && index !== undefined) {
+      this.#scrollAndFocusNode(index);
+    }
+  };
+
+  #announceLoading = (): void => {
+    this.#announceTimer = undefined;
+
+    const started = Array.from(this.#loadingStarted, node => node.label),
+      finished = Array.from(this.#loadingFinished, node => node.label);
+
+    this.#loadingStarted.clear();
+    this.#loadingFinished.clear();
+
+    if (started.length) {
+      const names = this.#formatList(started);
+
+      announce(msg(str`${names} items are being loaded`, { id: 'sl.tree.loadingStarted' }));
     }
 
-    this.requestUpdate();
+    if (finished.length) {
+      const names = this.#formatList(finished);
+
+      announce(msg(str`${names} item loading finished`, { id: 'sl.tree.loadingFinished' }));
+    }
   };
+
+  /** Returns the index of the row with the roving tabindex. */
+  #focusedIndex(): number | undefined {
+    const items = this.dataSource?.items ?? [];
+
+    if (this.#focusedNode) {
+      const index = items.indexOf(this.#focusedNode);
+      if (index !== -1) {
+        return index;
+      }
+    }
+
+    const index = items.findIndex(item => !isLoadingRow(item));
+
+    return index === -1 ? undefined : index;
+  }
+
+  #formatList(names: string[]): string {
+    try {
+      return new Intl.ListFormat(document.documentElement.lang || undefined, {
+        type: 'conjunction'
+      }).format(names);
+    } catch {
+      return names.join(', ');
+    }
+  }
+
+  /**
+   * Returns the index of the next row in the given direction that can receive focus, wrapping
+   * around at either end. Rows for children that are still loading are skipped.
+   */
+  #nextFocusableIndex(from: number, direction: 1 | -1): number | undefined {
+    const items = this.dataSource?.items ?? [],
+      count = items.length;
+
+    for (let step = 1; step <= count; step++) {
+      const index = (((from + step * direction) % count) + count) % count;
+
+      if (!isLoadingRow(items[index])) {
+        return index;
+      }
+    }
+
+    return undefined;
+  }
+
+  #resetLoading(): void {
+    clearTimeout(this.#announceTimer);
+
+    this.#announceTimer = undefined;
+    this.#loadingNodes.clear();
+    this.#loadingStarted.clear();
+    this.#loadingFinished.clear();
+  }
 
   #scrollAndFocusNode(index: number): void {
     this.#virtualizer.instance.scrollToIndex(index);
 
-    const currentlyFocusedNode = this.renderRoot.querySelector<HTMLElement>(
-      `[data-index="${this.#indexOfFocusedNode}"]`
-    );
-    if (currentlyFocusedNode) {
+    const focusedIndex = this.#focusedIndex(),
+      currentlyFocusedNode = this.renderRoot.querySelector<HTMLElement>(
+        `[data-index="${focusedIndex}"]`
+      );
+
+    if (currentlyFocusedNode && focusedIndex !== index) {
       currentlyFocusedNode.tabIndex = -1;
     }
+
+    const node = this.dataSource?.items[index];
 
     // Wait for the next frame, so the node is rendered and can be focused
     requestAnimationFrame(() => {
@@ -363,8 +521,53 @@ export class Tree<T = any> extends ObserveAttributesMixin(ScopedElementsMixin(Li
         nodeToFocus.tabIndex = 0;
         nodeToFocus.focus();
 
-        this.#indexOfFocusedNode = index;
+        this.#focusedNode = node;
       }
     });
+  }
+
+  /**
+   * Compares the expanded nodes whose children are loading with the previous update, and queues an
+   * announcement for the nodes that started or finished loading.
+   */
+  #trackLoading(items: Array<TreeDataSourceNode<T>>): void {
+    const loading = new Set(items.filter(item => item.expanded && !!item.childrenLoading));
+
+    for (const node of loading) {
+      if (!this.#loadingNodes.has(node)) {
+        this.#loadingStarted.add(node);
+      }
+    }
+
+    for (const node of this.#loadingNodes) {
+      // A node that was collapsed while loading has not finished; say nothing about it.
+      if (!loading.has(node) && !node.childrenLoading) {
+        if (this.#loadingStarted.has(node)) {
+          // Started and finished before anything was announced, so there is nothing to report
+          this.#loadingStarted.delete(node);
+        } else {
+          this.#loadingFinished.add(node);
+        }
+      }
+    }
+
+    this.#loadingNodes = loading;
+
+    if ((this.#loadingStarted.size || this.#loadingFinished.size) && !this.#announceTimer) {
+      this.#announceTimer = setTimeout(this.#announceLoading, LOADING_ANNOUNCEMENT_DELAY);
+    }
+  }
+
+  /** Numbers the rows for assistive technology, leaving out the hidden loading rows. */
+  #updateRowIndices(items: Array<TreeDataSourceNode<T>>): void {
+    if (items === this.#rowIndicesItems) {
+      return;
+    }
+
+    let rowIndex = 0;
+
+    this.#rowIndices = items.map(item => (isLoadingRow(item) ? undefined : ++rowIndex));
+    this.#rowCount = rowIndex;
+    this.#rowIndicesItems = items;
   }
 }

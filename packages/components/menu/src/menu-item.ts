@@ -323,7 +323,10 @@ export class MenuItem extends ScopedElementsMixin(LitElement) {
       });
     }
 
-    // Let the menu or group containing this item own the submenu (see `ownSubmenus`)
+    /**
+     * @internal Lets the menu or group containing this item own the submenu (see
+     * `ownSubmenus`). Not part of the public API.
+     */
     this.dispatchEvent(new Event('sl-submenu-change', { bubbles: true }));
   }
 

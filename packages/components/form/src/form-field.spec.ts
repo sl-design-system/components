@@ -286,6 +286,61 @@ describe('sl-form-field', () => {
       expect(el.querySelector('sl-error')).to.have.text('Please fill in this field.');
     });
 
+    it('should add the error-text slot to the error before the message', async () => {
+      const addedNodes: Node[] = [],
+        observer = new MutationObserver(records => {
+          records
+            .filter(
+              record => record.target instanceof HTMLElement && record.target.matches('sl-error')
+            )
+            .forEach(record => addedNodes.push(...record.addedNodes));
+        });
+
+      observer.observe(el, { childList: true, subtree: true });
+
+      el.querySelector('sl-text-field')?.reportValidity();
+      await el.updateComplete;
+      await waitForAnnouncement();
+
+      observer.disconnect();
+
+      expect(addedNodes).to.have.lengthOf(2);
+      expect(addedNodes[0]).to.match('slot[name="error-text"]');
+      expect(addedNodes[1].textContent).to.equal('Please fill in this field.');
+    });
+
+    it('should keep the error-text slot when the message changes', async () => {
+      const textField = el.querySelector('sl-text-field');
+
+      textField?.setCustomValidity('Custom error');
+      textField?.reportValidity();
+      await el.updateComplete;
+      await waitForAnnouncement();
+
+      textField?.setCustomValidity('');
+      await el.updateComplete;
+
+      const error = el.querySelector('sl-error');
+
+      expect(error).to.have.text('Please fill in this field.');
+      expect(error?.querySelectorAll('slot[name="error-text"]')).to.have.lengthOf(1);
+      expect(error?.firstChild).to.match('slot[name="error-text"]');
+    });
+
+    it('should show line breaks in the message', async () => {
+      const textField = el.querySelector('sl-text-field');
+
+      textField?.setCustomValidity('Line 1\nLine 2');
+      textField?.reportValidity();
+      await el.updateComplete;
+      await waitForAnnouncement();
+
+      const error = el.querySelector('sl-error');
+
+      expect(error?.querySelectorAll('br')).to.have.lengthOf(1);
+      expect(error).to.have.text('Line 1Line 2');
+    });
+
     it('should link the error to the form control when the invalid field is focused again', async () => {
       const input = el.querySelector('input');
 

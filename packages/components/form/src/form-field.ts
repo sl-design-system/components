@@ -169,11 +169,15 @@ export class FormField extends ScopedElementsMixin(LitElement) {
       errors.forEach(([id, message]) => {
         const error = (this.#errors[id] ??= this.shadowRoot!.createElement('sl-error'));
         error.for = id;
-        error.innerText = message;
 
+        // Insert the error before setting the message, so the error-text slot it adds
+        // to its light DOM comes first. The other order was reported to crash Chrome
+        // when DevTools has the form field expanded (#3872).
         if (!error.parentElement) {
           this.prepend(error);
         }
+
+        this.#setErrorMessage(error, message);
       });
     }
 
@@ -472,5 +476,23 @@ export class FormField extends ScopedElementsMixin(LitElement) {
     const normalized = value?.replace(/\s+/g, ' ').trim();
 
     return normalized ? normalized : undefined;
+  }
+
+  /**
+   * Replaces the message of the error, keeping the error-text slot the error adds to its light DOM.
+   * Line breaks become `<br>` elements, like they do with `innerText`.
+   */
+  #setErrorMessage(error: Error, message: string): void {
+    Array.from(error.childNodes)
+      .filter(node => !(node instanceof HTMLSlotElement && node.name === 'error-text'))
+      .forEach(node => node.remove());
+
+    message.split('\n').forEach((line, index) => {
+      if (index > 0) {
+        error.append(document.createElement('br'));
+      }
+
+      error.append(line);
+    });
   }
 }

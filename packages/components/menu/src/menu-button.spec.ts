@@ -428,6 +428,33 @@ describe('sl-menu-button', () => {
     });
   });
 
+  it('should close the menu without reopening it on the switch', async () => {
+    el = await fixture(html`
+      <sl-menu-button>
+        <span slot="button">Display options</span>
+        <sl-menu-item switch>Show only PTA</sl-menu-item>
+      </sl-menu-button>
+    `);
+
+    button = el.renderRoot.querySelector('sl-button')!;
+    menu = el.renderRoot.querySelector('sl-menu')!;
+
+    const item = el.querySelector('sl-menu-item')!,
+      toggle = item.renderRoot
+        .querySelector('sl-switch')!
+        .renderRoot.querySelector<HTMLElement>('#toggle')!,
+      states: string[] = [];
+
+    menu.addEventListener('beforetoggle', event => states.push(event.newState));
+
+    await userEvent.click(button);
+    await userEvent.click(toggle);
+
+    expect(item.selected).to.be.true;
+    expect(states).to.deep.equal(['open', 'closed']);
+    expect(menu).not.to.match(':popover-open');
+  });
+
   describe('deeply nested submenus', () => {
     beforeEach(async () => {
       el = await fixture(html`
@@ -464,6 +491,31 @@ describe('sl-menu-button', () => {
       const treeItem = el.querySelector('sl-menu-item')!;
 
       expect(menu.ariaOwnsElements).to.deep.equal([treeItem, treeItem.submenu]);
+    });
+
+    it('should close one submenu at a time and restore focus on Escape', async () => {
+      const tree = el.querySelector('sl-menu-item')!,
+        first = tree.querySelector('sl-menu')!,
+        coniferous = first.querySelector('sl-menu-item')!,
+        second = coniferous.querySelector('sl-menu')!;
+
+      button.focus();
+      await userEvent.keyboard('{ArrowDown}{ArrowRight}{ArrowRight}');
+
+      expect(second).to.match(':popover-open');
+      expect(document.activeElement).to.equal(second.querySelector('sl-menu-item'));
+
+      await userEvent.keyboard('{Escape}');
+
+      expect(second).not.to.match(':popover-open');
+      expect(first).to.match(':popover-open');
+      expect(document.activeElement).to.equal(coniferous);
+
+      await userEvent.keyboard('{Escape}');
+
+      expect(first).not.to.match(':popover-open');
+      expect(menu).to.match(':popover-open');
+      expect(document.activeElement).to.equal(tree);
     });
 
     it('should focus the deepest submenu item and keep every level open when navigating in with ArrowRight', async () => {

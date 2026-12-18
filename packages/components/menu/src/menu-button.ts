@@ -264,8 +264,8 @@ export class MenuButton extends ForwardAriaMixin(ScopedElementsMixin(LitElement)
     if (menuItem && !menuItem.selectable) {
       const focusVisible = menuItem.matches(':focus-visible');
 
-      // Pass the source, so we know if we need to focus the button in #onToggle
-      this.menu.togglePopover({ source: menuItem });
+      // A switch can already have closed the menu via sl-select.
+      this.menu.hidePopover();
 
       // Focus the button again after clicking a menu item
       this.button.focus({ focusVisible });

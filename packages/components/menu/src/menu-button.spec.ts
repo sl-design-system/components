@@ -460,6 +460,12 @@ describe('sl-menu-button', () => {
       menu = el.renderRoot.querySelector('sl-menu') as Menu;
     });
 
+    it('should own the submenu of a slotted menu item from the menu in the shadow root', () => {
+      const treeItem = el.querySelector('sl-menu-item')!;
+
+      expect(menu.ariaOwnsElements).to.deep.equal([treeItem, treeItem.submenu]);
+    });
+
     it('should focus the deepest submenu item and keep every level open when navigating in with ArrowRight', async () => {
       const treeItem = el.querySelector('sl-menu-item')!,
         level2Menu = treeItem.querySelector('sl-menu')!,
@@ -517,6 +523,14 @@ describe('sl-menu-button', () => {
       level3Menu = coniferousItem.querySelector('sl-menu')!;
 
       await new Promise(resolve => setTimeout(resolve, 50));
+    });
+
+    it('should own each submenu from the group or menu containing its menu item', () => {
+      const group = el.querySelector('sl-menu-item-group')!;
+
+      expect(group.ariaOwnsElements).to.deep.equal([treeItem, level2Menu]);
+      expect(level2Menu.ariaOwnsElements).to.deep.equal([coniferousItem, level3Menu]);
+      expect(menu.ariaOwnsElements).not.to.exist;
     });
 
     it('should only treat the menu items of the group as items of the menu', () => {

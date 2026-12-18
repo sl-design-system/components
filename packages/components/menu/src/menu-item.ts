@@ -317,6 +317,9 @@ export class MenuItem extends ScopedElementsMixin(LitElement) {
         this.setAttribute('aria-expanded', (!this.submenu?.matches(':popover-open')).toString());
       });
     }
+
+    // Let the menu or group containing this item own the submenu (see `ownSubmenus`)
+    this.dispatchEvent(new Event('sl-submenu-change', { bubbles: true }));
   }
 
   #showSubMenu(focus?: boolean): void {

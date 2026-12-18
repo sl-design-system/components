@@ -19,6 +19,7 @@ import { property, state } from 'lit/decorators.js';
 import { MenuItemGroup } from './menu-item-group.js';
 import { MenuItem } from './menu-item.js';
 import styles from './menu.css' with { type: 'css' };
+import { ownSubmenus } from './own-submenus.js';
 
 declare global {
   interface HTMLElementTagNameMap {
@@ -160,6 +161,7 @@ export class Menu extends LitElement {
       <slot
         @slotchange=${this.#onSlotchange}
         @sl-select=${this.#onSelect}
+        @sl-submenu-change=${this.#onSubmenuChange}
         style="--sl-menu-item-indent: ${
           this.selects || this.selectableChildren ? '1' : '0'
         }"></slot>
@@ -521,8 +523,12 @@ export class Menu extends LitElement {
   }
 
   #onSlotchange(event: Event & { target: HTMLSlotElement }): void {
+    const elements = event.target.assignedElements({ flatten: true });
+
+    ownSubmenus(this, elements);
+
     // Separators are decorative and should not be announced by screen readers.
-    event.target.assignedElements({ flatten: true }).forEach(element => {
+    elements.forEach(element => {
       if (element instanceof HTMLHRElement) {
         element.setAttribute('aria-hidden', 'true');
       }
@@ -569,6 +575,12 @@ export class Menu extends LitElement {
 
     this.#rovingTabindexController.clearElementCache();
     this.#updatePosition();
+  }
+
+  #onSubmenuChange(event: Event & { currentTarget: HTMLSlotElement }): void {
+    event.stopPropagation();
+
+    ownSubmenus(this, event.currentTarget.assignedElements({ flatten: true }));
   }
 
   /** Check if a menu is a direct submenu of any menu item in this menu. */

@@ -28,7 +28,6 @@ type Props = Pick<Dialog, 'closeButton' | 'closedBy'> & {
   maxWidth: string;
   primaryActions?(): TemplateResult;
   secondaryActions?(): TemplateResult;
-  subtitle: string;
   title: string;
 };
 type Story = StoryObj<Props>;
@@ -58,7 +57,6 @@ export default {
       maxWidth,
       primaryActions,
       secondaryActions,
-      subtitle,
       title
     } = args;
 
@@ -81,8 +79,7 @@ export default {
       <sl-button @click=${onClick}>Show Dialog</sl-button>
       <sl-dialog ?close-button=${closeButton} closedby=${ifDefined(closedBy)}>
         <h1 slot="title">${title}</h1>
-        ${subtitle ? html`<span slot="subtitle">${subtitle}</span>` : nothing} ${body?.()}
-        ${headerButtons ? headerButtons(args) : nothing}
+        ${body?.()} ${headerButtons ? headerButtons(args) : nothing}
         ${primaryActions ? primaryActions() : nothing}
         ${secondaryActions ? secondaryActions() : nothing}
         ${footerButtons ? footerButtons(args) : nothing}

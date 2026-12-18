@@ -404,6 +404,12 @@ export class Dialog extends ScopedElementsMixin(ElementInternalsMixin(LitElement
     // The previous close may still be waiting for its animations; make sure `close()` works again
     this.dialog?.classList.remove('closing');
 
+    // The native dialog keeps the return value of the previous close; start without one, so a
+    // cancel without a value does not return the value of an earlier close
+    if (this.dialog) {
+      this.dialog.returnValue = '';
+    }
+
     this.inert = false;
     this.dialog?.showModal();
     this.#shown = true;
@@ -564,13 +570,17 @@ export class Dialog extends ScopedElementsMixin(ElementInternalsMixin(LitElement
 
   async #onPrimaryActionsChange(): Promise<void> {
     const change = ++this.#primaryActionsChanges,
-      actions =
-        this.renderRoot
-          .querySelector<HTMLSlotElement>('slot[name="primary-actions"]')
-          ?.assignedElements({ flatten: true }) ?? [],
+      slot = this.renderRoot.querySelector<HTMLSlotElement>('slot[name="primary-actions"]'),
+      actions = slot?.assignedElements({ flatten: true }) ?? [],
       [first] = actions,
+      // Without slotted actions, `flatten` returns the fallback content of `renderPrimaryActions()`,
+      // which gets no ✕ (and is not hidden for one)
       cancelButton =
-        first instanceof Button && first.hasAttribute('sl-dialog-cancel') ? first : undefined;
+        first instanceof Button &&
+        first.parentElement !== slot &&
+        first.hasAttribute('sl-dialog-cancel')
+          ? first
+          : undefined;
 
     this.#primaryActionsObserver.disconnect();
     actions.forEach(action =>

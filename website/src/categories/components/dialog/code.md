@@ -118,6 +118,33 @@ The button-bar component in the footer will automatically stack the buttons vert
 
 <section>
 
+## Closing and cancelling
+
+Add `sl-dialog-close` to a button that completes the task, and `sl-dialog-cancel` to a button that cancels it. The value of either attribute becomes the return value of the dialog.
+
+```html
+<sl-button slot="primary-actions" sl-dialog-cancel>Cancel</sl-button>
+<sl-button slot="primary-actions" variant="primary" sl-dialog-close="saved">Save</sl-button>
+```
+
+Cancelling emits an `sl-cancel` event first; call `preventDefault()` on it to keep the dialog open, for example to confirm discarding changes. The dialog is cancelled by a button with `sl-dialog-cancel`, the close button, `requestClose()`, and by the user, as set with `closedby`:
+
+| `closedby` | The user can cancel the dialog by |
+| --- | --- |
+| `any` (default) | Pressing Escape, or clicking outside the dialog |
+| `closerequest` | Pressing Escape |
+| `none` | Only an action in the dialog |
+
+{.ds-table .ds-table-align-top}
+
+Browsers that do not support `closedby` yet, such as Safari, need the `dialog-closedby-polyfill`, see [add polyfills](/categories/getting-started/developers/#add-polyfills). Without it, clicking outside the dialog does not cancel it in those browsers.
+
+On mobile, a first primary action with `sl-dialog-cancel` is shown as an icon-only ✕ button at the start of the header, named after the label of the button.
+
+</section>
+
+<section>
+
 ## Commands
 
 The `<sl-dialog>` component supports the [Invoker Commands API](https://developer.mozilla.org/en-US/docs/Web/API/Invoker_Commands_API). This allows you to open and close dialogs declaratively using `<sl-button>`, without needing any JavaScript.
@@ -128,7 +155,7 @@ Set the `command` attribute on an `<sl-button>` to specify the action, and the `
 | --- | --- |
 | `--show-modal` | Opens the dialog as a modal |
 | `--close` | Closes the dialog |
-| `--request-close` | Requests the dialog to close, firing a `cancel` event that can be prevented |
+| `--request-close` | Cancels the dialog, emitting an `sl-cancel` event that can be prevented |
 
 {.ds-table .ds-table-align-top}
 

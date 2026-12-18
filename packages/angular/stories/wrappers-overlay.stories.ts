@@ -37,8 +37,8 @@ export const Dialog: StoryObj = {
           <h1 slot="title">Title</h1>
           <span slot="subtitle">Subtitle</span>
           <p>Proident nulla enim est excepteur exercitation minim ea proident nisi.</p>
-          <sl-button sl-dialog-cancel fill="ghost" slot="actions">Cancel</sl-button>
-          <sl-button sl-dialog-close slot="actions" variant="primary">Action</sl-button>
+          <sl-button slot="primary-actions" sl-dialog-cancel>Cancel</sl-button>
+          <sl-button slot="primary-actions" variant="primary" sl-dialog-close>Action</sl-button>
         </sl-dialog>
       `
   })

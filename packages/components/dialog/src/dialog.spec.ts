@@ -155,7 +155,7 @@ describe('sl-dialog', () => {
         <sl-dialog close-button>
           <h1 slot="title">Dialog title</h1>
           <p>The dialog content</p>
-          <sl-button slot="actions" sl-dialog-close>Close</sl-button>
+          <sl-button slot="primary-actions" sl-dialog-close>Close</sl-button>
         </sl-dialog>
       `);
 

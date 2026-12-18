@@ -14,12 +14,13 @@ declare global {
  * A responsive shell for product navigation and account actions.
  *
  * The shell has a banner role. Its slots contain consumer-supplied components; the shell does not
- * implement their actions. At viewport widths of 900px or less, the menu slot is shown and the
- * navigation and school-selector slots are hidden. Empty slots do not reserve space. The bar sticks
- * to the top of its nearest scroll area. On mobile and tablet it is 72px high at the top of that
- * area and 64px high after scrolling; desktop stays 72px high. Its original space in the page is
- * preserved to avoid moving the content when the bar shrinks. Consumers should set scroll padding
- * on the scroll area so in-page targets are not hidden behind the sticky bar.
+ * implement their actions. When the desktop content no longer fits in the available width, the menu
+ * slot is shown and the navigation and school-selector slots are hidden. There is no viewport
+ * breakpoint. Empty slots do not reserve space. The bar sticks to the top of its nearest scroll
+ * area. The compact layout is 72px high at the top of that area and 64px high after scrolling; the
+ * desktop layout stays 72px high. Its original space in the page is preserved to avoid moving the
+ * content when the bar shrinks. Consumers should set scroll padding on the scroll area so in-page
+ * targets are not hidden behind the sticky bar.
  *
  * Use one top bar as the page banner, outside other landmarks. Tab and Shift+Tab follow the visible
  * slot order: menu, logo, navigation, school-selector, search, notifications, profile. Hidden slots
@@ -40,12 +41,17 @@ declare global {
  *
  * @csspart bar - The bar containing all slots.
  * @csspart navigation - The navigation landmark containing the navigation links.
+ * @cssState compact - The desktop content does not fit in the available width.
  * @cssState scrolled - The nearest scroll area has been scrolled down.
  */
 @localized()
 export class TopBar extends ElementInternalsMixin(LitElement) {
   static override styles: CSSResultGroup = styles;
 
+  #layoutFrame?: number;
+  #mutationObserver = new MutationObserver(() => this.#scheduleLayout());
+  #observedElements = new Set<Element>();
+  #resizeObserver = new ResizeObserver(() => this.#scheduleLayout());
   #scrollElement?: Element;
   #scrollTarget?: Element | Document;
 
@@ -63,6 +69,15 @@ export class TopBar extends ElementInternalsMixin(LitElement) {
     void this.updateComplete.then(() => {
       if (this.isConnected) {
         this.#observeScroll();
+        this.#observeSizes();
+        this.#mutationObserver.observe(this, {
+          attributes: true,
+          characterData: true,
+          childList: true,
+          subtree: true
+        });
+        this.ownerDocument.fonts.addEventListener('loadingdone', this.#onResize);
+        this.#updateLayout();
       }
     });
   }
@@ -73,6 +88,15 @@ export class TopBar extends ElementInternalsMixin(LitElement) {
     this.#scrollTarget?.removeEventListener('scroll', this.#onScroll);
     this.#scrollElement = undefined;
     this.#scrollTarget = undefined;
+    this.#mutationObserver.disconnect();
+    this.#resizeObserver.disconnect();
+    this.#observedElements.clear();
+    this.ownerDocument.fonts.removeEventListener('loadingdone', this.#onResize);
+
+    if (this.#layoutFrame !== undefined) {
+      cancelAnimationFrame(this.#layoutFrame);
+      this.#layoutFrame = undefined;
+    }
   }
 
   override render(): TemplateResult {
@@ -95,6 +119,10 @@ export class TopBar extends ElementInternalsMixin(LitElement) {
     `;
   }
 
+  #onResize = (): void => {
+    this.#scheduleLayout();
+  };
+
   #onScroll = (): void => {
     if (this.#scrollElement && this.#scrollElement.scrollTop > 0) {
       this.elementInternals.states.add('scrolled');
@@ -116,6 +144,75 @@ export class TopBar extends ElementInternalsMixin(LitElement) {
       if (slot.name === 'navigation') {
         this.hasNavigation = filled;
       }
+
+      this.#scheduleLayout();
+    }
+  }
+
+  #observeSizes(): void {
+    const elements = new Set<Element>([
+      this,
+      ...Array.from(this.renderRoot.querySelectorAll('slot')).flatMap(slot =>
+        slot.assignedElements({ flatten: true })
+      )
+    ]);
+
+    for (const element of this.#observedElements) {
+      if (!elements.has(element)) {
+        this.#resizeObserver.unobserve(element);
+      }
+    }
+
+    for (const element of elements) {
+      if (!this.#observedElements.has(element)) {
+        this.#resizeObserver.observe(element);
+      }
+    }
+
+    this.#observedElements = elements;
+  }
+
+  #scheduleLayout(): void {
+    if (!this.isConnected || this.#layoutFrame !== undefined) {
+      return;
+    }
+
+    this.#layoutFrame = requestAnimationFrame(() => {
+      this.#layoutFrame = undefined;
+      this.#observeSizes();
+      this.#updateLayout();
+    });
+  }
+
+  #updateLayout(): void {
+    const bar = this.renderRoot.querySelector<HTMLElement>('[part="bar"]');
+
+    if (!bar || !bar.getBoundingClientRect().width) {
+      return;
+    }
+
+    // Measure the real desktop content, including currently hidden slots, without cloning controls.
+    // Restore the final layout synchronously so the measurement layout is never painted.
+    this.elementInternals.states.delete('compact');
+
+    const style = getComputedStyle(bar),
+      items = Array.from(bar.children).filter(item => getComputedStyle(item).display !== 'none'),
+      requiredWidth =
+        parseFloat(style.paddingLeft) +
+        parseFloat(style.paddingRight) +
+        parseFloat(style.columnGap) * Math.max(0, items.length - 1) +
+        items.reduce((width, item) => {
+          const itemStyle = getComputedStyle(item);
+          return (
+            width +
+            (item.classList.contains('spacer') ? 0 : item.getBoundingClientRect().width) +
+            parseFloat(itemStyle.marginLeft) +
+            parseFloat(itemStyle.marginRight)
+          );
+        }, 0);
+
+    if (requiredWidth > bar.getBoundingClientRect().width) {
+      this.elementInternals.states.add('compact');
     }
   }
 

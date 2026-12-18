@@ -106,34 +106,34 @@ const styles = html`
       margin: var(--sl-space-new-lg);
     }
 
-    @media (width <= 900px) {
-      .top-bar-example .action,
-      .top-bar-example .action::part(button) {
-        block-size: 44px;
-        box-sizing: border-box;
-        inline-size: 44px;
-      }
+    .top-bar-example sl-top-bar:state(compact) .action,
+    .top-bar-example sl-top-bar:state(compact) .action::part(button) {
+      block-size: 44px;
+      box-sizing: border-box;
+      inline-size: 44px;
+    }
 
-      .top-bar-example .action:is([slot='search'], [slot='profile']),
-      .top-bar-example .action:is([slot='search'], [slot='profile'])::part(button) {
-        block-size: 36px;
-        min-block-size: 36px;
-      }
+    .top-bar-example sl-top-bar:state(compact) .action:is([slot='search'], [slot='profile']),
+    .top-bar-example
+      sl-top-bar:state(compact)
+      .action:is([slot='search'], [slot='profile'])::part(button) {
+      block-size: 36px;
+      min-block-size: 36px;
+    }
 
-      .top-bar-example .action[slot='search'],
-      .top-bar-example .action[slot='search']::part(button) {
-        inline-size: 36px;
-        min-inline-size: 36px;
-      }
+    .top-bar-example sl-top-bar:state(compact) .action[slot='search'],
+    .top-bar-example sl-top-bar:state(compact) .action[slot='search']::part(button) {
+      inline-size: 36px;
+      min-inline-size: 36px;
+    }
 
-      .top-bar-example .action[slot='profile'],
-      .top-bar-example .action[slot='profile']::part(button) {
-        inline-size: 72px;
-      }
+    .top-bar-example sl-top-bar:state(compact) .action[slot='profile'],
+    .top-bar-example sl-top-bar:state(compact) .action[slot='profile']::part(button) {
+      inline-size: 72px;
+    }
 
-      .top-bar-example .action[slot='profile']::part(button) {
-        padding: 0 2px;
-      }
+    .top-bar-example sl-top-bar:state(compact) .action[slot='profile']::part(button) {
+      padding: 0 2px;
     }
   </style>
 `;
@@ -255,7 +255,7 @@ const renderExample = (
             <main style="padding: var(--sl-space-new-lg)">
               <h1>Scroll the page</h1>
               <p>
-                The top bar stays at the top. On mobile and tablet, it becomes smaller after
+                The top bar stays at the top. In the compact layout, it becomes smaller after
                 scrolling. Scroll back to the top to restore its full height.
               </p>
               ${Array.from(
@@ -370,12 +370,12 @@ export const Basic: Story = {
           space.
         </p>
         <p>
-          At 900px and below, the menu appears and navigation and the school selector are hidden.
-          Resize the window to see the change.
+          When the content no longer fits, the menu appears and navigation and the school selector
+          are hidden. Resize the window to see the change.
         </p>
         <dl>
           <dt><code>slot="menu"</code></dt>
-          <dd>Menu button for mobile and tablet.</dd>
+          <dd>Menu button when the content does not fit.</dd>
           <dt><code>slot="logo"</code></dt>
           <dd>Application logo.</dd>
           <dt><code>slot="navigation"</code></dt>
@@ -402,10 +402,23 @@ export const WithComponents: Story = {
   render: ({ navigationLabel, description }) => renderExample(navigationLabel, description)
 };
 
+export const Responsive: Story = {
+  args: {
+    description:
+      'Drag the bottom-right corner of this box to resize it. The menu replaces navigation and the school selector only when the desktop content no longer fits. Widen the box to show them again.'
+  },
+  render: ({ navigationLabel, description }) => html`
+    <div
+      style="inline-size: 100%; max-inline-size: 100%; min-inline-size: 320px; overflow: auto; resize: horizontal">
+      ${renderExample(navigationLabel, description)}
+    </div>
+  `
+};
+
 export const Mobile: Story = {
   args: {
     description:
-      'On mobile, the menu button is visible, but navigation links and the school selector are hidden. The logo, search, notifications and profile remain visible. Click an element to see its slot name.'
+      'In this narrow viewport, the content does not fit, so the menu replaces navigation links and the school selector. The logo, search, notifications and profile remain visible. Click an element to see its slot name.'
   },
   globals: { viewport: { value: 'mobile', isRotated: false } },
   render: ({ navigationLabel, description }) => renderExample(navigationLabel, description)
@@ -414,7 +427,7 @@ export const Mobile: Story = {
 export const Tablet: Story = {
   args: {
     description:
-      'At 900px and below, tablets use the mobile layout. You can add navigation to the menu and school selector to the profile menu. The top bar does not move this content for you.'
+      'The bar keeps the desktop layout while all content fits. If it runs out of space, it shows the menu instead of navigation links and the school selector. Resize the window to see the change.'
   },
   globals: { viewport: { value: 'tablet', isRotated: false } },
   render: ({ navigationLabel, description }) => renderExample(navigationLabel, description)
@@ -423,7 +436,7 @@ export const Tablet: Story = {
 export const Scrolling: Story = {
   args: {
     description:
-      'Scroll down to see the sticky top bar. On mobile and tablet, its height changes from 72px to 64px. On desktop, it stays 72px high.'
+      'Scroll down to see the sticky top bar. In the compact layout, its height changes from 72px to 64px. When all desktop content fits, it stays 72px high.'
   },
   globals: { viewport: { value: 'mobile', isRotated: false } },
   render: ({ navigationLabel, description }) =>
@@ -433,7 +446,7 @@ export const Scrolling: Story = {
 export const ScrollingInContainer: Story = {
   args: {
     description:
-      'Scroll inside this box to see the sticky top bar. Resize the window to see the mobile and tablet layout, where the bar becomes smaller after scrolling.'
+      'Scroll inside this box to see the sticky top bar. When there is not enough room for all content, the bar uses the compact layout and becomes smaller after scrolling.'
   },
   render: ({ navigationLabel, description }) => html`
     <div style="block-size: 400px; overflow-y: auto">

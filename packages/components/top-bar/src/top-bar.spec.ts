@@ -44,7 +44,17 @@ describe('sl-top-bar', () => {
     expect(nav).to.have.attribute('aria-label', 'Product');
   });
 
-  it('should use the desktop layout above the breakpoint', async () => {
+  it('should keep the desktop layout when the content fits in a smaller viewport', async () => {
+    await page.viewport(768, 800);
+
+    await expect
+      .poll(() => el.querySelector('[slot="navigation"]')!.getClientRects().length)
+      .to.equal(1);
+    expect(el.querySelector('[slot="menu"]')!.getClientRects()).to.have.length(0);
+    expect(el.querySelector('[slot="school-selector"]')!.getClientRects()).not.to.have.length(0);
+  });
+
+  it('should use the desktop layout when all content fits', async () => {
     await page.viewport(901, 800);
 
     expect(el.getBoundingClientRect().height).to.equal(72);
@@ -53,14 +63,77 @@ describe('sl-top-bar', () => {
     expect(el.querySelector('[slot="school-selector"]')!.getClientRects()).not.to.have.length(0);
   });
 
-  it.each([320, 360, 768, 900])('should use the compact layout at %i pixels', async width => {
-    await page.viewport(width, 800);
+  it.each([320, 360])(
+    'should use the compact layout when content does not fit at %i pixels',
+    async width => {
+      await page.viewport(width, 800);
+      await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(true);
 
-    expect(el.getBoundingClientRect().height).to.equal(72);
-    expect(el.querySelector('[slot="menu"]')!.getClientRects()).not.to.have.length(0);
-    expect(el.querySelector('[slot="navigation"]')!.getClientRects()).to.have.length(0);
-    expect(el.querySelector('[slot="school-selector"]')!.getClientRects()).to.have.length(0);
-    expect(el.querySelector('[slot="profile"]')!.getClientRects()).not.to.have.length(0);
+      expect(el.getBoundingClientRect().height).to.equal(72);
+      expect(el.querySelector('[slot="menu"]')!.getClientRects()).not.to.have.length(0);
+      expect(el.querySelector('[slot="navigation"]')!.getClientRects()).to.have.length(0);
+      expect(el.querySelector('[slot="school-selector"]')!.getClientRects()).to.have.length(0);
+      expect(el.querySelector('[slot="profile"]')!.getClientRects()).not.to.have.length(0);
+    }
+  );
+
+  it('should switch at the content width and restore desktop at an exact fit', async () => {
+    el.style.inlineSize = 'max-content';
+    const requiredWidth = Math.ceil(el.getBoundingClientRect().width);
+
+    el.style.inlineSize = `${requiredWidth - 1}px`;
+    await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(true);
+
+    el.style.inlineSize = `${requiredWidth}px`;
+    await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(false);
+    expect(el.querySelector('[slot="navigation"]')!.getClientRects()).not.to.have.length(0);
+  });
+
+  it('should respond to container width independently of the viewport', async () => {
+    el.style.inlineSize = '300px';
+    await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(true);
+
+    el.style.inlineSize = '1100px';
+    await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(false);
+  });
+
+  it('should not show the compact menu for sparse content in a narrow viewport', async () => {
+    await page.viewport(360, 800);
+    el = await fixture(html`
+      <sl-top-bar>
+        <button slot="menu">Menu</button>
+        <a slot="navigation" href="#home">Home</a>
+        <button slot="profile">Profile</button>
+      </sl-top-bar>
+    `);
+    await el.updateComplete;
+
+    expect(el.elementInternals.states.has('compact')).to.be.false;
+    expect(el.querySelector('[slot="navigation"]')!.getClientRects()).not.to.have.length(0);
+    expect(el.querySelector('[slot="menu"]')!.getClientRects()).to.have.length(0);
+  });
+
+  it('should recalculate when hidden navigation content grows and shrinks', async () => {
+    const link = el.querySelector<HTMLAnchorElement>('[slot="navigation"]')!;
+    link.textContent = 'W'.repeat(200);
+    await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(true);
+
+    el.style.inlineSize = '800px';
+    await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(true);
+    link.textContent = 'Classes';
+    await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(false);
+  });
+
+  it('should recalculate when slotted content is added and removed', async () => {
+    const action = document.createElement('button');
+    action.slot = 'school-selector';
+    action.style.inlineSize = '1000px';
+    action.textContent = 'Additional school';
+    el.append(action);
+    await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(true);
+
+    action.remove();
+    await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(false);
   });
 
   it('should match the desktop spacing between slots', () => {
@@ -85,6 +158,7 @@ describe('sl-top-bar', () => {
 
   it('should match the compact spacing between slots', async () => {
     await page.viewport(360, 800);
+    await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(true);
 
     const menu = el.querySelector('[slot="menu"]')!.getBoundingClientRect(),
       logo = el.querySelector('[slot="logo"]')!.getBoundingClientRect(),
@@ -170,15 +244,15 @@ describe('sl-top-bar', () => {
     expect(document.activeElement).to.equal(el.querySelector('[slot="navigation"]'));
   });
 
-  it('should scroll long navigation without pushing actions outside the bar', () => {
-    const nav = el.renderRoot.querySelector('nav')!,
-      link = el.querySelector<HTMLAnchorElement>('[slot="navigation"]')!,
+  it('should switch to compact instead of squeezing long navigation', async () => {
+    const link = el.querySelector<HTMLAnchorElement>('[slot="navigation"]')!,
       profile = el.querySelector<HTMLButtonElement>('[slot="profile"]')!;
     el.style.inlineSize = '901px';
     link.style.inlineSize = '1200px';
     link.style.flexShrink = '0';
 
-    expect(nav.scrollWidth).to.be.greaterThan(nav.clientWidth);
+    await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(true);
+    expect(el.querySelector('[slot="navigation"]')!.getClientRects()).to.have.length(0);
     expect(profile.getBoundingClientRect().right).to.be.at.most(el.getBoundingClientRect().right);
   });
 
@@ -238,6 +312,7 @@ describe('sl-top-bar', () => {
 
   it('should skip hidden navigation and school controls in compact keyboard navigation', async () => {
     await page.viewport(360, 800);
+    await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(true);
     const menu = el.querySelector<HTMLButtonElement>('[slot="menu"]')!;
     menu.focus();
 
@@ -264,13 +339,23 @@ describe('sl-top-bar', () => {
   });
 
   describe('sticky scrolling', () => {
-    it.each([360, 768, 1232])(
-      'should stick to a scrollable parent and use the scrolled height at %i pixels',
-      async width => {
+    it.each([
+      { width: 360, compact: true },
+      { width: 768, compact: true },
+      { width: 1232, compact: false }
+    ])(
+      'should stick to a scrollable parent and use the scrolled height at $width pixels',
+      async ({ width, compact }) => {
         await page.viewport(width, 800);
         const container = await fixture<HTMLDivElement>(html`
             <div style="block-size: 300px; overflow-y: auto">
               <sl-top-bar>
+                <a
+                  slot="navigation"
+                  href="#classes"
+                  style="display: inline-block; inline-size: 800px"
+                  >Classes</a
+                >
                 <button slot="profile" style="block-size: 44px">Profile</button>
               </sl-top-bar>
               <div style="block-size: 1500px">Page content</div>
@@ -285,6 +370,7 @@ describe('sl-top-bar', () => {
         profile.addEventListener('click', onClick);
         profile.focus({ preventScroll: true });
 
+        await expect.poll(() => topBar.elementInternals.states.has('compact')).to.equal(compact);
         expect(topBar.getBoundingClientRect().height).to.equal(72);
         expect(profile.getBoundingClientRect().top - topBar.getBoundingClientRect().top).to.equal(
           14
@@ -297,9 +383,7 @@ describe('sl-top-bar', () => {
         ).to.equal(16);
 
         container.scrollTop = 1;
-        await expect
-          .poll(() => topBar.getBoundingClientRect().height)
-          .to.equal(width > 900 ? 72 : 64);
+        await expect.poll(() => topBar.getBoundingClientRect().height).to.equal(compact ? 64 : 72);
 
         container.scrollTop = 100;
         await expect
@@ -308,11 +392,11 @@ describe('sl-top-bar', () => {
 
         await expect.poll(() => topBar.elementInternals.states.has('scrolled')).to.equal(true);
         expect(profile.getBoundingClientRect().top - topBar.getBoundingClientRect().top).to.equal(
-          width > 900 ? 14 : 10
+          compact ? 10 : 14
         );
         expect(
           topBar.getBoundingClientRect().bottom - profile.getBoundingClientRect().bottom
-        ).to.equal(width > 900 ? 14 : 10);
+        ).to.equal(compact ? 10 : 14);
         expect(
           topBar.getBoundingClientRect().right - profile.getBoundingClientRect().right
         ).to.equal(16);
@@ -349,7 +433,12 @@ describe('sl-top-bar', () => {
       await page.viewport(360, 800);
       const container = await fixture<HTMLDivElement>(html`
           <div style="block-size: 300px; overflow-y: auto">
-            <sl-top-bar><button slot="profile">Profile</button></sl-top-bar>
+            <sl-top-bar>
+              <a slot="navigation" href="#classes" style="display: inline-block; inline-size: 800px"
+                >Classes</a
+              >
+              <button slot="profile">Profile</button>
+            </sl-top-bar>
             <div style="block-size: 1500px">Page content</div>
           </div>
         `),
@@ -389,7 +478,13 @@ describe('sl-top-bar', () => {
         `),
         shadow = container.querySelector('.host')!.attachShadow({ mode: 'open' }),
         topBar = document.createElement('sl-top-bar'),
+        link = document.createElement('a'),
         content = document.createElement('div');
+      link.slot = 'navigation';
+      link.href = '#classes';
+      link.textContent = 'Classes';
+      link.style.cssText = 'display: inline-block; inline-size: 800px';
+      topBar.append(link);
       content.style.blockSize = '1500px';
       shadow.append(topBar, content);
       await topBar.updateComplete;

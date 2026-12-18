@@ -50,7 +50,9 @@
   "dependencies": {
     "@sl-design-system/button": "^2.3.1",
     "@sl-design-system/dialog": "^2.1.4",
-    "@sl-design-system/shared": "^0.14.1"
+    "@sl-design-system/form": "^1.7.1",
+    "@sl-design-system/shared": "^0.14.1",
+    "@sl-design-system/text-field": "^1.7.2"
   },
   "devDependencies": {
     "@lit/localize": "^0.12.2",

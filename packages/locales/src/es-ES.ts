@@ -98,6 +98,8 @@ export const templates = {
   'sl.messageDialog.cancelButton': 'Cancelar',
   'sl.messageDialog.confirmTitle': 'Confirmar',
   'sl.messageDialog.okButton': 'Aceptar',
+  'sl.messageDialog.typeToConfirm': str`Escribe "${0}" para confirmar`,
+  'sl.messageDialog.typeToConfirmError': str`Escribe "${0}" exactamente como se muestra`,
   'sl.monthView.week': str`Semana ${0}`,
   'sl.numberField.stepDown': 'Disminuir',
   'sl.numberField.stepUp': 'Aumentar',

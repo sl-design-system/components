@@ -139,6 +139,28 @@ describe('sl-message-dialog', () => {
       expect(onResolve).to.have.been.calledWith(undefined);
     });
 
+    it('should resolve the promise with undefined when the backdrop is clicked', async () => {
+      const onResolve = spy();
+
+      void promise.then(onResolve);
+
+      await userEvent.click(dialog, { position: { x: -20, y: -20 } });
+      await new Promise(resolve => setTimeout(resolve, 50));
+
+      expect(onResolve).to.have.been.calledWith(undefined);
+    });
+
+    it('should not resolve the promise when clicking inside the dialog', async () => {
+      const onResolve = spy();
+
+      void promise.then(onResolve);
+
+      await userEvent.click(dialog, { position: { x: 5, y: 5 } });
+      await new Promise(resolve => setTimeout(resolve, 50));
+
+      expect(onResolve).not.to.have.been.called;
+    });
+
     it('should resolve the promise with false when the Cancel button is clicked', async () => {
       const onResolve = spy();
 
@@ -254,6 +276,255 @@ describe('sl-message-dialog', () => {
       await new Promise(resolve => setTimeout(resolve, 50));
 
       expect(onResolve).to.have.been.calledWith('YES');
+    });
+  });
+
+  describe('confirm with typeToConfirm', () => {
+    let formField: HTMLElement,
+      input: HTMLInputElement,
+      okButton: HTMLElement,
+      textField: HTMLElement;
+
+    const waitForUpdate = () => new Promise(resolve => setTimeout(resolve, 50));
+
+    beforeEach(async () => {
+      promise = MessageDialog.confirm('This deletes the account.', 'Delete account', {
+        typeToConfirm: 'jane.doe'
+      });
+
+      const messageDialog = document.querySelector('sl-message-dialog')!;
+      await messageDialog.updateComplete;
+
+      dialog = messageDialog.renderRoot.querySelector('dialog')!;
+      okButton = dialog.querySelectorAll<HTMLElement>('sl-button')[1];
+      formField = dialog.querySelector('sl-form-field')!;
+      textField = dialog.querySelector('sl-text-field')!;
+
+      // Wait for the text field to render its input
+      await new Promise(resolve => setTimeout(resolve));
+
+      input = textField.querySelector('input')!;
+    });
+
+    it('should have a text field', () => {
+      expect(textField).to.exist;
+    });
+
+    it('should have a default label', () => {
+      expect(formField).to.have.attribute('label', 'Type "jane.doe" to confirm');
+    });
+
+    it('should focus the text field', () => {
+      expect((dialog.getRootNode() as ShadowRoot).activeElement).to.equal(input);
+    });
+
+    it('should not disable the OK button', () => {
+      expect(okButton).not.to.have.attribute('disabled');
+    });
+
+    it('should not show an error before the OK button is clicked', async () => {
+      await userEvent.type(input, 'jane');
+      await waitForUpdate();
+
+      expect(textField).not.to.have.attribute('show-validity');
+      expect(formField.querySelector('sl-error')).not.to.exist;
+    });
+
+    it('should show an error when the OK button is clicked before typing the text', async () => {
+      await userEvent.click(okButton);
+      await waitForUpdate();
+
+      expect(textField).to.have.attribute('show-validity', 'invalid');
+      expect(formField.querySelector('sl-error')).to.have.trimmed.text(
+        'Type "jane.doe" exactly as shown'
+      );
+    });
+
+    it('should show an error when the OK button is clicked and the case does not match', async () => {
+      await userEvent.type(input, 'Jane.Doe');
+      await userEvent.click(okButton);
+      await waitForUpdate();
+
+      expect(textField).to.have.attribute('show-validity', 'invalid');
+    });
+
+    it('should keep the dialog open when the OK button is clicked before typing the text', async () => {
+      const onResolve = spy();
+
+      void promise.then(onResolve);
+
+      await userEvent.click(okButton);
+      await waitForUpdate();
+
+      expect(onResolve).not.to.have.been.called;
+      expect(dialog).to.have.attribute('open');
+    });
+
+    it('should keep the dialog open when the OK button is activated with the keyboard before typing the text', async () => {
+      const onResolve = spy();
+
+      void promise.then(onResolve);
+
+      okButton.focus();
+      await userEvent.keyboard('{Enter}');
+      await waitForUpdate();
+
+      expect(onResolve).not.to.have.been.called;
+      expect(dialog).to.have.attribute('open');
+      expect(textField).to.have.attribute('show-validity', 'invalid');
+    });
+
+    it('should focus the text field when the OK button is clicked before typing the text', async () => {
+      await userEvent.click(okButton);
+      await waitForUpdate();
+
+      expect((dialog.getRootNode() as ShadowRoot).activeElement).to.equal(input);
+    });
+
+    it('should remove the error once the text matches', async () => {
+      await userEvent.click(okButton);
+      await waitForUpdate();
+
+      await userEvent.type(input, 'jane.doe');
+      await waitForUpdate();
+
+      expect(textField).not.to.have.attribute('show-validity', 'invalid');
+      expect(formField.querySelector('sl-error')).not.to.exist;
+    });
+
+    it('should resolve the promise with true when the OK button is clicked after typing the text', async () => {
+      const onResolve = spy();
+
+      void promise.then(onResolve);
+
+      await userEvent.type(input, 'jane.doe');
+      await userEvent.click(okButton);
+      await waitForUpdate();
+
+      expect(onResolve).to.have.been.calledWith(true);
+    });
+
+    it('should resolve the promise with false when the Cancel button is clicked without typing', async () => {
+      const onResolve = spy();
+
+      void promise.then(onResolve);
+
+      dialog.querySelector<HTMLElement>('sl-button')?.click();
+      await waitForUpdate();
+
+      expect(onResolve).to.have.been.calledWith(false);
+    });
+
+    it('should resolve the promise with true when pressing Enter after typing the text', async () => {
+      const onResolve = spy();
+
+      void promise.then(onResolve);
+
+      await userEvent.type(input, 'jane.doe{Enter}');
+      await waitForUpdate();
+
+      expect(onResolve).to.have.been.calledWith(true);
+    });
+
+    it('should show an error when pressing Enter before the text matches', async () => {
+      const onResolve = spy();
+
+      void promise.then(onResolve);
+
+      await userEvent.type(input, 'jane{Enter}');
+      await waitForUpdate();
+
+      expect(onResolve).not.to.have.been.called;
+      expect(textField).to.have.attribute('show-validity', 'invalid');
+    });
+
+    it('should not resolve the promise when pressing Enter to commit an IME composition', async () => {
+      const onResolve = spy();
+
+      void promise.then(onResolve);
+
+      await userEvent.type(input, 'jane.doe');
+      input.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'Enter',
+          isComposing: true,
+          bubbles: true,
+          composed: true
+        })
+      );
+      await waitForUpdate();
+
+      expect(onResolve).not.to.have.been.called;
+    });
+  });
+
+  describe('show with typeToConfirm', () => {
+    beforeEach(async () => {
+      promise = MessageDialog.show({
+        title: 'Delete account',
+        message: 'This cannot be undone.',
+        buttons: [
+          { text: 'Keep account', value: false, autofocus: true },
+          { text: 'Delete account', value: true, variant: 'danger', requiresConfirmation: true }
+        ],
+        typeToConfirm: { text: 'delete my account', label: 'To confirm, type "delete my account"' }
+      });
+
+      const messageDialog = document.querySelector('sl-message-dialog')!;
+      await messageDialog.updateComplete;
+
+      dialog = messageDialog.renderRoot.querySelector('dialog')!;
+    });
+
+    it('should have a custom label', () => {
+      expect(dialog.querySelector('sl-form-field')).to.have.attribute(
+        'label',
+        'To confirm, type "delete my account"'
+      );
+    });
+
+    it('should not autofocus a button', () => {
+      expect(dialog.querySelector('sl-button')).not.to.have.attribute('autofocus');
+    });
+
+    it('should close the dialog with a button that does not require confirmation', async () => {
+      const onResolve = spy();
+
+      void promise.then(onResolve);
+
+      dialog.querySelector<HTMLElement>('sl-button')?.click();
+      await new Promise(resolve => setTimeout(resolve, 50));
+
+      expect(onResolve).to.have.been.calledWith(false);
+    });
+  });
+
+  describe('show without typeToConfirm', () => {
+    beforeEach(async () => {
+      promise = MessageDialog.show({
+        message: 'Are you sure?',
+        buttons: [{ text: 'Delete', value: true, requiresConfirmation: true }]
+      });
+
+      const messageDialog = document.querySelector('sl-message-dialog')!;
+      await messageDialog.updateComplete;
+
+      dialog = messageDialog.renderRoot.querySelector('dialog')!;
+    });
+
+    it('should not have a text field', () => {
+      expect(dialog.querySelector('sl-text-field')).not.to.exist;
+    });
+
+    it('should resolve the promise when a button that requires confirmation is clicked', async () => {
+      const onResolve = spy();
+
+      void promise.then(onResolve);
+
+      dialog.querySelector<HTMLElement>('sl-button')?.click();
+      await new Promise(resolve => setTimeout(resolve, 50));
+
+      expect(onResolve).to.have.been.calledWith(true);
     });
   });
 });

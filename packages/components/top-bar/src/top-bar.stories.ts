@@ -135,6 +135,25 @@ const styles = html`
     .top-bar-example sl-top-bar:state(compact) .action[slot='profile']::part(button) {
       padding: 0 2px;
     }
+
+    .top-bar-example
+      sl-top-bar:state(compact)
+      .action:is([slot='search'], [slot='profile'])::part(button) {
+      position: relative;
+    }
+
+    /* Extend the native button's hit area without changing its visible size. */
+    .top-bar-example
+      sl-top-bar:state(compact)
+      .action:is([slot='search'], [slot='profile'])::part(button)::after {
+      content: '';
+      inset: calc(-1 * (var(--sl-space-new-xs) + var(--sl-size-borderWidth-action)));
+      position: absolute;
+    }
+
+    .top-bar-example sl-top-bar:state(compact) .action[slot='profile']::part(button)::after {
+      inset-inline: calc(-1 * var(--sl-size-borderWidth-action));
+    }
   </style>
 `;
 
@@ -402,19 +421,6 @@ export const WithComponents: Story = {
   render: ({ navigationLabel, description }) => renderExample(navigationLabel, description)
 };
 
-export const Responsive: Story = {
-  args: {
-    description:
-      'Drag the bottom-right corner of this box to resize it. The menu replaces navigation and the school selector only when the desktop content no longer fits. Widen the box to show them again.'
-  },
-  render: ({ navigationLabel, description }) => html`
-    <div
-      style="inline-size: 100%; max-inline-size: 100%; min-inline-size: 320px; overflow: auto; resize: horizontal">
-      ${renderExample(navigationLabel, description)}
-    </div>
-  `
-};
-
 export const Mobile: Story = {
   args: {
     description:
@@ -424,33 +430,11 @@ export const Mobile: Story = {
   render: ({ navigationLabel, description }) => renderExample(navigationLabel, description)
 };
 
-export const Tablet: Story = {
-  args: {
-    description:
-      'The bar keeps the desktop layout while all content fits. If it runs out of space, it shows the menu instead of navigation links and the school selector. Resize the window to see the change.'
-  },
-  globals: { viewport: { value: 'tablet', isRotated: false } },
-  render: ({ navigationLabel, description }) => renderExample(navigationLabel, description)
-};
-
 export const Scrolling: Story = {
   args: {
     description:
       'Scroll down to see the sticky top bar. In the compact layout, its height changes from 72px to 64px. When all desktop content fits, it stays 72px high.'
   },
-  globals: { viewport: { value: 'mobile', isRotated: false } },
   render: ({ navigationLabel, description }) =>
     renderExample(navigationLabel, description, false, true)
-};
-
-export const ScrollingInContainer: Story = {
-  args: {
-    description:
-      'Scroll inside this box to see the sticky top bar. When there is not enough room for all content, the bar uses the compact layout and becomes smaller after scrolling.'
-  },
-  render: ({ navigationLabel, description }) => html`
-    <div style="block-size: 400px; overflow-y: auto">
-      ${renderExample(navigationLabel, description, false, true)}
-    </div>
-  `
 };

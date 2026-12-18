@@ -17,11 +17,8 @@ declare global {
  * implement their actions. When the desktop content no longer fits in the available width, the menu
  * slot is shown and the navigation and school-selector slots are hidden. There is no viewport
  * breakpoint. Empty slots do not reserve space. The bar sticks to the top of its nearest scroll
- * area. The visible compact bar is 72px high at the top of that area and 64px high after scrolling;
- * the desktop layout stays 72px high. Height and padding transition smoothly unless reduced motion
- * is preferred. The host preserves its original space in the page to avoid moving content when the
- * bar shrinks. Consumers should set scroll padding on the scroll area so in-page targets are not
- * hidden behind the sticky bar.
+ * area. Consumers should set scroll padding on the scroll area so in-page targets are not hidden
+ * behind the sticky bar.
  *
  * Use one top bar as the page banner, outside other landmarks. Tab and Shift+Tab follow the visible
  * slot order: menu, logo, navigation, school-selector, search, notifications, profile. Hidden slots
@@ -49,9 +46,16 @@ declare global {
 export class TopBar extends ElementInternalsMixin(LitElement) {
   static override styles: CSSResultGroup = styles;
 
+  /** Pending animation frame used to batch layout measurements and cancel them on disconnect. */
   #layoutFrame?: number;
+
+  /** Watches slotted content for changes that can affect its required width. */
   #mutationObserver = new MutationObserver(() => this.#scheduleLayout());
+
+  /** Observed elements and their last inline sizes; undefined means no size has been reported yet. */
   #observedElements = new Map<Element, number | undefined>();
+
+  /** Schedules content-fit checks on width changes, ignoring animated height changes. */
   #resizeObserver = new ResizeObserver(entries => {
     let widthChanged = false;
 
@@ -64,20 +68,24 @@ export class TopBar extends ElementInternalsMixin(LitElement) {
       }
     }
 
-    // Height-only changes during the sticky transition do not affect the content fit.
     if (widthChanged) {
       this.#scheduleLayout();
     }
   });
+
+  /** The nearest sticky scroll container, whose scrollTop determines the scrolled state. */
   #scrollElement?: Element;
+
+  /** Scroll event source: the document for page scrolling, otherwise the scroll container itself. */
   #scrollTarget?: Element | Document;
 
-  /** @internal Whether the navigation slot has content. */
+  /** @internal Whether navigation contains elements or non-whitespace text and needs a landmark. */
   @state() private hasNavigation = false;
 
-  /** The accessible name of the navigation landmark. */
+  /** The navigation landmark's accessible name; defaults to the localized "Primary navigation". */
   @property({ attribute: 'navigation-label' }) navigationLabel?: string;
 
+  /** Initializes banner semantics and starts observing layout and scrolling after slots render. */
   override connectedCallback(): void {
     super.connectedCallback();
 
@@ -99,6 +107,7 @@ export class TopBar extends ElementInternalsMixin(LitElement) {
     });
   }
 
+  /** Cancels pending measurements and releases observers and listeners when the bar is detached. */
   override disconnectedCallback(): void {
     super.disconnectedCallback();
 
@@ -116,6 +125,7 @@ export class TopBar extends ElementInternalsMixin(LitElement) {
     }
   }
 
+  /** Keeps all slotted controls mounted so responsive changes preserve their state and listeners. */
   override render(): TemplateResult {
     return html`
       <div part="bar">
@@ -136,10 +146,12 @@ export class TopBar extends ElementInternalsMixin(LitElement) {
     `;
   }
 
+  /** Rechecks content fit when font loading can change the width of slotted text. */
   #onResize = (): void => {
     this.#scheduleLayout();
   };
 
+  /** Updates the scrolled state from the first scroll pixel, independently of the bar's position. */
   #onScroll = (): void => {
     if (this.#scrollElement && this.#scrollElement.scrollTop > 0) {
       this.elementInternals.states.add('scrolled');
@@ -148,6 +160,7 @@ export class TopBar extends ElementInternalsMixin(LitElement) {
     }
   };
 
+  /** Marks populated slots for layout and updates the navigation landmark, ignoring whitespace. */
   #onSlotchange(event: Event): void {
     const slot = event.currentTarget;
 
@@ -166,6 +179,7 @@ export class TopBar extends ElementInternalsMixin(LitElement) {
     }
   }
 
+  /** Keeps resize observations in sync with the host and currently assigned slot elements. */
   #observeSizes(): void {
     const elements = new Set<Element>([
       this,
@@ -189,6 +203,7 @@ export class TopBar extends ElementInternalsMixin(LitElement) {
     }
   }
 
+  /** Coalesces content and size changes into one layout measurement per animation frame. */
   #scheduleLayout(): void {
     if (!this.isConnected || this.#layoutFrame !== undefined) {
       return;
@@ -201,6 +216,12 @@ export class TopBar extends ElementInternalsMixin(LitElement) {
     });
   }
 
+  /**
+   * Chooses the compact layout when desktop controls, padding, margins and gaps no longer fit. The
+   * flexible spacer contributes only its surrounding gaps, not its expanded width. Temporarily
+   * measures the real desktop controls, including hidden ones, without cloning them. Restores the
+   * final layout synchronously so the measurement layout is never painted.
+   */
   #updateLayout(): void {
     const bar = this.renderRoot.querySelector<HTMLElement>('[part="bar"]');
 
@@ -208,8 +229,6 @@ export class TopBar extends ElementInternalsMixin(LitElement) {
       return;
     }
 
-    // Measure the real desktop content, including currently hidden slots, without cloning controls.
-    // Restore the final layout synchronously so the measurement layout is never painted.
     this.elementInternals.states.delete('compact');
 
     const style = getComputedStyle(bar),
@@ -233,13 +252,16 @@ export class TopBar extends ElementInternalsMixin(LitElement) {
     }
   }
 
+  /**
+   * Finds the sticky scroll container across assigned slots and shadow roots, falling back to page
+   * scrolling. Reads scrollTop from the container but listens on the document for root scrolls.
+   */
   #observeScroll(): void {
     const document = this.ownerDocument,
       root = this.getRootNode();
     let parent: Element | null =
       this.assignedSlot ?? this.parentElement ?? (root instanceof ShadowRoot ? root.host : null);
 
-    // Match the sticky containing block, including ancestors outside shadow roots.
     while (parent && parent !== document.body && parent !== document.documentElement) {
       if (/(auto|scroll|hidden|overlay)/.test(getComputedStyle(parent).overflowY)) {
         break;

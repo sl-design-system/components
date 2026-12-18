@@ -1,18 +1,27 @@
 import { configureLocalization } from '@lit/localize';
 import { type Button } from '@sl-design-system/button';
-import { type Select } from '@sl-design-system/select';
+import { Select } from '@sl-design-system/select';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { type Grid } from './grid.js';
 import './register.js';
-import { waitForAriaForwarding, waitForGridToRenderData } from './utils.js';
+import {
+  getSelectControl,
+  isSelectOpen,
+  selectImplementations,
+  waitForAriaForwarding,
+  waitForGridToRenderData
+} from './utils.js';
 
 type Person = { firstName: string; lastName: string; status: string };
 
 describe('sl-grid-select-column', () => {
+  const { native } = Select;
+
   let el: Grid;
+
   const personLabel = ({ firstName, lastName }: Person): string => `${firstName} ${lastName}`;
 
   beforeEach(async () => {
@@ -34,6 +43,10 @@ describe('sl-grid-select-column', () => {
     await waitForGridToRenderData(el);
   });
 
+  afterEach(() => {
+    Select.native = native;
+  });
+
   it('should add an accessible name to the select button', async () => {
     const select = el.renderRoot.querySelector<Select>('tbody tr:first-of-type sl-select');
 
@@ -41,12 +54,23 @@ describe('sl-grid-select-column', () => {
     await select!.updateComplete;
     await waitForAriaForwarding();
 
-    expect(select!.button).to.have.attribute('aria-label', 'Status John Doe');
+    // The label is forwarded to the native select, or to the button in the fallback
+    expect(select!.nativeSelect ?? select!.button).to.have.attribute(
+      'aria-label',
+      'Status John Doe'
+    );
   });
 
-  it.each(['keyboard', 'pointer'])(
-    'should show the selected option as a value button after %s selection',
-    async action => {
+  it.each(
+    selectImplementations.flatMap(implementation => [
+      [implementation, 'keyboard'],
+      [implementation, 'pointer']
+    ])
+  )(
+    'should show the selected option of a %s select as a value button after %s selection',
+    async (implementation, action) => {
+      Select.native = implementation === 'native';
+
       el = await fixture<Grid>(html`
         <sl-grid arrow-navigation .items=${[{ status: 1 }]}>
           <sl-grid-select-column
@@ -73,19 +97,19 @@ describe('sl-grid-select-column', () => {
 
       expect(entry.textContent?.trim()).toBe('Needs review');
       expect(entry.fill).toBe('ghost');
-      expect(select.button.checkVisibility({ visibilityProperty: true })).toBe(false);
+      expect(getSelectControl(select).checkVisibility({ visibilityProperty: true })).toBe(false);
 
       entry.focus();
 
       await userEvent.keyboard('{Enter}');
 
-      expect(el.shadowRoot!.activeElement).toBe(select.button);
-      expect(select.button.checkVisibility({ visibilityProperty: true })).toBe(true);
+      expect(el.shadowRoot!.activeElement).toBe(select.button ?? select);
+      expect(getSelectControl(select).checkVisibility({ visibilityProperty: true })).toBe(true);
       expect(entry.hidden).toBe(true);
 
       await userEvent.keyboard('{ArrowDown}');
 
-      await expect.poll(() => select.listbox?.matches(':popover-open')).toBe(true);
+      await expect.poll(() => isSelectOpen(select)).toBe(true);
 
       if (action === 'keyboard') {
         await userEvent.keyboard('{ArrowDown}{Enter}');
@@ -94,7 +118,7 @@ describe('sl-grid-select-column', () => {
       }
 
       await expect.poll(() => select.value).toBe(2);
-      await expect.poll(() => el.shadowRoot!.activeElement).toBe(select.button);
+      await expect.poll(() => el.shadowRoot!.activeElement).toBe(select.button ?? select);
 
       await userEvent.keyboard('{Escape}');
 
@@ -102,7 +126,7 @@ describe('sl-grid-select-column', () => {
 
       expect(entry.textContent?.trim()).toBe('Complete');
       expect(el.shadowRoot!.activeElement).toBe(entry);
-      expect(select.button.checkVisibility({ visibilityProperty: true })).toBe(false);
+      expect(getSelectControl(select).checkVisibility({ visibilityProperty: true })).toBe(false);
     }
   );
 

@@ -67,6 +67,29 @@ function eventControl(event: Event, controls: HTMLElement[]): HTMLElement | unde
     .find((node): node is HTMLElement => node instanceof HTMLElement && controls.includes(node));
 }
 
+/**
+ * Returns the `<sl-select>` a control belongs to, also when it is the native select in its shadow
+ * root.
+ */
+function getSelect(control?: HTMLElement): Select | undefined {
+  const root = control?.getRootNode(),
+    host = root instanceof ShadowRoot ? root.host : undefined;
+
+  return (control?.closest('sl-select') ?? (host?.localName === 'sl-select' ? host : undefined)) as
+    | Select
+    | undefined;
+}
+
+/** Hides or shows a control which is only available while interacting with its cell. */
+function toggleInactive(control: HTMLElement, inactive: boolean): void {
+  control.toggleAttribute('data-grid-inactive-input', inactive);
+
+  // The styles of the grid cannot reach a native select in the shadow root of `<sl-select>`
+  if (control instanceof HTMLSelectElement) {
+    getSelect(control)?.toggleAttribute('data-grid-inactive-input', inactive);
+  }
+}
+
 /** Returns the visible text of an element, ignoring the contents of `<style>` and hidden elements. */
 function visibleText(element: Element): string {
   return ((element as HTMLElement).innerText ?? '').replace(/\s+/g, ' ').trim();
@@ -357,9 +380,9 @@ export class GridKeyboardNavigation {
       input = controls[0],
       selectControl =
         singleEditable && input.matches('select, sl-select-button') ? input : undefined,
-      select = selectControl?.closest('sl-select') as Select | null,
+      select = getSelect(selectControl),
       selectValue =
-        selectControl instanceof HTMLSelectElement
+        selectControl instanceof HTMLSelectElement && !select
           ? (selectControl.selectedOptions[0]?.label ?? '')
           : selectControl
             ? select?.selectedOption?.textContent?.trim() || select?.placeholder || ''
@@ -384,8 +407,8 @@ export class GridKeyboardNavigation {
     }
 
     controls.forEach(control => {
-      control.toggleAttribute(
-        'data-grid-inactive-input',
+      toggleInactive(
+        control,
         !filterCell &&
           (control === nativeEditor || control === selectControl) &&
           this.#session?.cell.element !== element
@@ -915,7 +938,11 @@ export class GridKeyboardNavigation {
         if (isControl(node)) {
           controls.push(node);
         }
-        Array.from(node.children).forEach(walk);
+
+        // The button inside a customizable select is not a control of its own
+        if (!(node instanceof HTMLSelectElement)) {
+          Array.from(node.children).forEach(walk);
+        }
       }
     };
     Array.from(cell.children).forEach(walk);
@@ -1062,7 +1089,7 @@ export class GridKeyboardNavigation {
       }
       cell.editor.focus();
     } else {
-      cell.controls.forEach(control => control.removeAttribute('data-grid-inactive-input'));
+      cell.controls.forEach(control => toggleInactive(control, false));
       this.#prepareDisabledControls(cell);
       cell.controls.find(control => !isDisabled(control))?.focus();
     }
@@ -1206,6 +1233,9 @@ export class GridKeyboardNavigation {
           (node.matches(
             ':popover-open, [aria-expanded="true"][aria-haspopup], [role="combobox"][aria-expanded="true"]'
           ) ||
+            (node instanceof HTMLSelectElement &&
+              CSS.supports('selector(:open)') &&
+              node.matches(':open')) ||
             !!node.shadowRoot?.querySelector(':popover-open'))
       );
   }
@@ -1244,7 +1274,7 @@ export class GridKeyboardNavigation {
     }
 
     this.#appliedTabIndices.delete(element);
-    element.removeAttribute('data-grid-inactive-input');
+    toggleInactive(element, false);
 
     if (value === null) {
       element.removeAttribute('tabindex');

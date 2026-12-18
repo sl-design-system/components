@@ -8,14 +8,29 @@ import { Icon } from '@sl-design-system/icon';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { LitElement, type TemplateResult, html } from 'lit';
 import { spy } from 'sinon';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import './register.js';
 import { SelectButton } from './select-button.js';
 import { Select } from './select.js';
 import { Listbox, Option, OptionGroup } from './index.js';
 
+/**
+ * These tests cover the fallback implementation (a custom button and listbox), which is used in
+ * browsers without support for customizable selects. See `select-native.spec.ts` for the native
+ * one.
+ */
 describe('sl-select', () => {
+  const native = Select.native;
+
+  beforeAll(() => {
+    Select.native = false;
+  });
+
+  afterAll(() => {
+    Select.native = native;
+  });
+
   it('should export and register listbox option components', () => {
     expect(Listbox).to.exist;
     expect(Option).to.exist;
@@ -158,7 +173,7 @@ describe('sl-select', () => {
     it('should set ariaControlsElements on the button pointing to the listbox', async () => {
       await new Promise(resolve => requestAnimationFrame(() => resolve(undefined)));
 
-      expect(el.button.elementInternals.ariaControlsElements).to.deep.equal([el.listbox]);
+      expect(el.button!.elementInternals.ariaControlsElements).to.deep.equal([el.listbox]);
     });
 
     it('should have set aria-selected to false on all options', () => {
@@ -1871,14 +1886,14 @@ describe('sl-select', () => {
       await new Promise(resolve => setTimeout(resolve, 50));
 
       expect(select.listbox?.ariaLabelledByElements).to.deep.equal([label1]);
-      expect(select.button.ariaLabelledByElements).to.deep.equal([label1]);
+      expect(select.button!.ariaLabelledByElements).to.deep.equal([label1]);
 
       select.setAttribute('aria-labelledby', 'label-2');
 
       await new Promise(resolve => setTimeout(resolve, 50));
 
       expect(select.listbox?.ariaLabelledByElements).to.deep.equal([label2]);
-      expect(select.button.ariaLabelledByElements).to.deep.equal([label2]);
+      expect(select.button!.ariaLabelledByElements).to.deep.equal([label2]);
     });
 
     it('should switch from associated labels to explicit aria-label', async () => {
@@ -1973,7 +1988,7 @@ describe('sl-select', () => {
 
       await new Promise(resolve => requestAnimationFrame(() => resolve(undefined)));
 
-      select.button.setAttribute('aria-label', 'Button label');
+      select.button!.setAttribute('aria-label', 'Button label');
 
       await new Promise(resolve => setTimeout(resolve, 50));
 
@@ -1994,7 +2009,7 @@ describe('sl-select', () => {
 
       await new Promise(resolve => requestAnimationFrame(() => resolve(undefined)));
 
-      select.button.setAttribute('aria-label', 'Button label');
+      select.button!.setAttribute('aria-label', 'Button label');
 
       await new Promise(resolve => setTimeout(resolve, 50));
 

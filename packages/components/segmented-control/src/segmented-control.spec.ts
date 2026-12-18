@@ -54,9 +54,7 @@ describe('sl-segmented-control', () => {
     list = (): HTMLElement | null => el.renderRoot.querySelector<HTMLElement>('.list'),
     select = (): Select | null => el.renderRoot.querySelector<Select>('sl-select'),
     selectButton = (): HTMLElement | null =>
-      select()?.querySelector<HTMLElement>('sl-select-button') ??
-      select()?.renderRoot.querySelector<HTMLElement>('sl-select-button') ??
-      null,
+      select()?.querySelector<HTMLElement>('sl-select-button') ?? select()?.nativeSelect ?? null,
     settle = async (): Promise<void> => {
       await new Promise(resolve => setTimeout(resolve, 100));
       await el.updateComplete;

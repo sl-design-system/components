@@ -1,3 +1,4 @@
+import { type Select } from '@sl-design-system/select';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -152,24 +153,24 @@ describe('sl-grid-filter-column', () => {
       const filter = el.renderRoot.querySelector<GridFilter>(
           'thead tr:last-of-type th:last-of-type sl-grid-filter'
         )!,
-        selectButton = filter.renderRoot.querySelector('sl-select-button');
+        select = filter.renderRoot.querySelector('sl-select');
 
-      expect(selectButton).to.have.trimmed.text('Premium');
+      expect(select?.querySelector('[slot="selected-content"]')).to.have.trimmed.text('Premium');
     });
 
     it('should remove the filter when the select field is cleared', async () => {
       const filter = el.renderRoot.querySelector<GridFilter>(
           'thead tr:last-of-type th:last-of-type sl-grid-filter'
         )!,
-        selectButton = filter.renderRoot.querySelector<HTMLElement>('sl-select-button')!;
+        select = filter.renderRoot.querySelector<Select>('sl-select')!;
 
       expect(filter.value).to.equal('Premium');
 
       // Rendered rows can exist while initial column sizing still hides the table.
       // A hidden select cannot receive focus or keyboard input.
-      await expect.poll(() => getComputedStyle(selectButton).visibility).toBe('visible');
-      selectButton.focus();
-      expect(selectButton.matches(':focus')).to.be.true;
+      await expect.poll(() => getComputedStyle(select).visibility).toBe('visible');
+      select.focus();
+      expect(select.matches(':focus-within')).to.be.true;
       await userEvent.keyboard('{Backspace}');
       await expect.poll(() => filter.value).toBeUndefined();
       await expect.poll(() => el.renderRoot.querySelectorAll('tbody tr').length).toBe(2);

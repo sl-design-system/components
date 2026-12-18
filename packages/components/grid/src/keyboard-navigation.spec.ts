@@ -6,11 +6,16 @@ import { Select } from '@sl-design-system/select';
 import { type TextField } from '@sl-design-system/text-field';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html, nothing } from 'lit';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { server, userEvent } from 'vitest/browser';
 import { type Grid } from './grid.js';
 import './register.js';
-import { waitForGridToRenderData } from './utils.js';
+import {
+  getSelectControl,
+  isSelectOpen,
+  selectImplementations,
+  waitForGridToRenderData
+} from './utils.js';
 
 async function tab(options?: { shift?: boolean }): Promise<void> {
   // WebKit on macOS skips ordinary buttons with Tab by default. Option+Tab includes
@@ -61,6 +66,12 @@ async function mount(
 }
 
 describe('sl-grid arrow navigation', () => {
+  const { native } = Select;
+
+  afterEach(() => {
+    Select.native = native;
+  });
+
   it.each([
     { editable: '', tabIndex: undefined },
     { editable: 'plaintext-only', tabIndex: undefined },
@@ -125,47 +136,52 @@ describe('sl-grid arrow navigation', () => {
     }
   );
 
-  it('should keep an initially disabled select reachable after enabling and restore its current tabindex', async () => {
-    const grid = await fixture<Grid>(html`
-      <sl-grid arrow-navigation .items=${[{}]}>
-        <sl-grid-column
-          header="Status"
-          width="240"
-          .scopedElements=${{ 'sl-select': Select }}
-          .renderer=${() => html`<sl-select disabled aria-label="Status"></sl-select>`}>
-        </sl-grid-column>
-      </sl-grid>
-    `);
+  it.each(selectImplementations)(
+    'should keep an initially disabled select reachable after enabling and restore its current tabindex (%s select)',
+    async implementation => {
+      Select.native = implementation === 'native';
 
-    await waitForGridToRenderData(grid);
+      const grid = await fixture<Grid>(html`
+        <sl-grid arrow-navigation .items=${[{}]}>
+          <sl-grid-column
+            header="Status"
+            width="240"
+            .scopedElements=${{ 'sl-select': Select }}
+            .renderer=${() => html`<sl-select disabled aria-label="Status"></sl-select>`}>
+          </sl-grid-column>
+        </sl-grid>
+      `);
 
-    const select = grid.tbody.querySelector('sl-select')!;
-    await select.updateComplete;
+      await waitForGridToRenderData(grid);
 
-    const entry = grid.tbody.querySelector<Button>('[data-grid-access]')!;
-    await entry.updateComplete;
+      const select = grid.tbody.querySelector('sl-select')!;
+      await select.updateComplete;
 
-    await expect.poll(() => entry.button.ariaDisabled).toBe('true');
+      const entry = grid.tbody.querySelector<Button>('[data-grid-access]')!;
+      await entry.updateComplete;
 
-    select.disabled = false;
-    await select.updateComplete;
+      await expect.poll(() => entry.button.ariaDisabled).toBe('true');
 
-    await expect.poll(() => entry.button.ariaDisabled).toBeNull();
+      select.disabled = false;
+      await select.updateComplete;
 
-    entry.focus();
+      await expect.poll(() => entry.button.ariaDisabled).toBeNull();
 
-    await userEvent.keyboard('{Enter}');
+      entry.focus();
 
-    expect(grid.shadowRoot!.activeElement).toBe(select.button);
+      await userEvent.keyboard('{Enter}');
 
-    await userEvent.keyboard('{Escape}');
+      expect(grid.shadowRoot!.activeElement).toBe(select.button ?? select);
 
-    grid.arrowNavigation = false;
-    await grid.updateComplete;
+      await userEvent.keyboard('{Escape}');
 
-    expect(select.button.tabIndex).toBe(0);
-    expect(grid.tbody.querySelector('[data-grid-access]')).toBeNull();
-  });
+      grid.arrowNavigation = false;
+      await grid.updateComplete;
+
+      expect(getSelectControl(select).tabIndex).toBe(0);
+      expect(grid.tbody.querySelector('[data-grid-access]')).toBeNull();
+    }
+  );
 
   it('should forward the grid label to the table and update it through the ARIA mixin', async () => {
     const { grid } = await mount();
@@ -650,63 +666,68 @@ describe('sl-grid arrow navigation', () => {
     expect(grid.shadowRoot!.activeElement).toBe(openButton);
   });
 
-  it('should manage sl-grid-select-column controls and lets the select consume the first Escape', async () => {
-    const wrapper = await fixture<HTMLDivElement>(html`
-      <div>
-        <button id="before" type="button">Before</button>
-        <sl-grid arrow-navigation .items=${[{ status: 'Open' }]}>
-          <sl-grid-select-column
-            header="Status"
-            path="status"
-            width="200"
-            .options=${['Open', 'Closed']}></sl-grid-select-column>
-        </sl-grid>
-        <button id="after" type="button">After</button>
-      </div>
-    `);
+  it.each(selectImplementations)(
+    'should manage sl-grid-select-column controls and lets the select consume the first Escape (%s select)',
+    async implementation => {
+      Select.native = implementation === 'native';
 
-    const grid = wrapper.querySelector('sl-grid')!;
-    await waitForGridToRenderData(grid);
+      const wrapper = await fixture<HTMLDivElement>(html`
+        <div>
+          <button id="before" type="button">Before</button>
+          <sl-grid arrow-navigation .items=${[{ status: 'Open' }]}>
+            <sl-grid-select-column
+              header="Status"
+              path="status"
+              width="200"
+              .options=${['Open', 'Closed']}></sl-grid-select-column>
+          </sl-grid>
+          <button id="after" type="button">After</button>
+        </div>
+      `);
 
-    const select = grid.tbody.querySelector('sl-select')!;
-    await select.updateComplete;
-    grid.requestUpdate();
-    await grid.updateComplete;
+      const grid = wrapper.querySelector('sl-grid')!;
+      await waitForGridToRenderData(grid);
 
-    wrapper.querySelector<HTMLButtonElement>('#before')!.focus();
-    await tab();
-    await userEvent.keyboard('{ArrowDown}');
+      const select = grid.tbody.querySelector('sl-select')!;
+      await select.updateComplete;
+      grid.requestUpdate();
+      await grid.updateComplete;
 
-    const access = grid.tbody.rows[0].querySelector<Button>('[data-grid-access]')!;
+      wrapper.querySelector<HTMLButtonElement>('#before')!.focus();
+      await tab();
+      await userEvent.keyboard('{ArrowDown}');
 
-    expect(grid.shadowRoot!.activeElement).toBe(access);
-    expect(access.button.getAttribute('aria-label')).toBe('Open');
+      const access = grid.tbody.rows[0].querySelector<Button>('[data-grid-access]')!;
 
-    await tab();
+      expect(grid.shadowRoot!.activeElement).toBe(access);
+      expect(access.button.getAttribute('aria-label')).toBe('Open');
 
-    expect(document.activeElement?.id).toBe('after');
+      await tab();
 
-    await tab({ shift: true });
+      expect(document.activeElement?.id).toBe('after');
 
-    expect(grid.shadowRoot!.activeElement).toBe(access);
+      await tab({ shift: true });
 
-    await userEvent.keyboard('{Enter}');
+      expect(grid.shadowRoot!.activeElement).toBe(access);
 
-    expect(grid.shadowRoot!.activeElement).toBe(select.button);
+      await userEvent.keyboard('{Enter}');
 
-    await userEvent.keyboard('{ArrowDown}');
+      expect(grid.shadowRoot!.activeElement).toBe(select.button ?? select);
 
-    await expect.poll(() => select.listbox?.matches(':popover-open')).toBe(true);
+      await userEvent.keyboard('{ArrowDown}');
 
-    await userEvent.keyboard('{Escape}');
+      await expect.poll(() => isSelectOpen(select)).toBe(true);
 
-    await expect.poll(() => select.listbox?.matches(':popover-open')).toBe(false);
-    expect(grid.shadowRoot!.activeElement).toBe(select.button);
+      await userEvent.keyboard('{Escape}');
 
-    await userEvent.keyboard('{Escape}');
+      await expect.poll(() => isSelectOpen(select)).toBe(false);
+      expect(grid.shadowRoot!.activeElement).toBe(select.button ?? select);
 
-    expect(grid.shadowRoot!.activeElement).toBe(access);
-  });
+      await userEvent.keyboard('{Escape}');
+
+      expect(grid.shadowRoot!.activeElement).toBe(access);
+    }
+  );
 
   it('should focus the cell and preserves native disabled on a single disabled button while adding aria-disabled', async () => {
     let clicked = false;
@@ -1029,47 +1050,52 @@ describe('sl-grid arrow navigation', () => {
     expect(cell.querySelector('[data-grid-access]')).toBeNull();
   });
 
-  it('should enter a select filter from its header cell without an edit button', async () => {
-    const grid = await fixture<Grid>(html`
-      <sl-grid arrow-navigation .items=${[{ name: 'Sophie' }, { name: 'Noah' }]}>
-        <sl-grid-filter-column
-          header="Student"
-          mode="select"
-          path="name"
-          width="240"></sl-grid-filter-column>
-      </sl-grid>
-    `);
+  it.each(selectImplementations)(
+    'should enter a select filter from its header cell without an edit button (%s select)',
+    async implementation => {
+      Select.native = implementation === 'native';
 
-    await waitForGridToRenderData(grid);
-    grid.thead.rows[0].cells[0].focus();
+      const grid = await fixture<Grid>(html`
+        <sl-grid arrow-navigation .items=${[{ name: 'Sophie' }, { name: 'Noah' }]}>
+          <sl-grid-filter-column
+            header="Student"
+            mode="select"
+            path="name"
+            width="240"></sl-grid-filter-column>
+        </sl-grid>
+      `);
 
-    await userEvent.keyboard('{ArrowDown}');
+      await waitForGridToRenderData(grid);
+      grid.thead.rows[0].cells[0].focus();
 
-    const cell = grid.thead.rows[1].cells[0],
-      select = grid
-        .querySelector('sl-grid-filter-column')!
-        .filterElement!.shadowRoot!.querySelector('sl-select')!;
+      await userEvent.keyboard('{ArrowDown}');
 
-    expect(grid.shadowRoot!.activeElement).toBe(cell);
-    expect(cell.querySelector('[data-grid-access]')).toBeNull();
-    expect(select.button.checkVisibility({ visibilityProperty: true })).toBe(true);
+      const cell = grid.thead.rows[1].cells[0],
+        select = grid
+          .querySelector('sl-grid-filter-column')!
+          .filterElement!.shadowRoot!.querySelector('sl-select')!;
 
-    await userEvent.keyboard('{Enter}');
+      expect(grid.shadowRoot!.activeElement).toBe(cell);
+      expect(cell.querySelector('[data-grid-access]')).toBeNull();
+      expect(getSelectControl(select).checkVisibility({ visibilityProperty: true })).toBe(true);
 
-    expect(select.button.matches(':focus')).toBe(true);
+      await userEvent.keyboard('{Enter}');
 
-    await userEvent.keyboard('{ArrowDown}');
+      expect(getSelectControl(select).matches(':focus')).toBe(true);
 
-    await expect.poll(() => select.listbox?.matches(':popover-open')).toBe(true);
+      await userEvent.keyboard('{ArrowDown}');
 
-    await userEvent.keyboard('{Escape}');
+      await expect.poll(() => isSelectOpen(select)).toBe(true);
 
-    await expect.poll(() => select.button.matches(':focus')).toBe(true);
+      await userEvent.keyboard('{Escape}');
 
-    await userEvent.keyboard('{Escape}');
+      await expect.poll(() => getSelectControl(select).matches(':focus')).toBe(true);
 
-    expect(grid.shadowRoot!.activeElement).toBe(cell);
-  });
+      await userEvent.keyboard('{Escape}');
+
+      expect(grid.shadowRoot!.activeElement).toBe(cell);
+    }
+  );
 
   it('should include a sticky group header in arrow navigation without an extra tab stop', async () => {
     const dataSource = new ArrayListDataSource(

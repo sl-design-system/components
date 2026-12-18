@@ -335,6 +335,25 @@ describe('sl-message-dialog', () => {
       expect(onResolve).to.have.been.calledWith(true);
     });
 
+    it('should not resolve the promise when pressing Enter to commit an IME composition', async () => {
+      const onResolve = spy();
+
+      void promise.then(onResolve);
+
+      await userEvent.type(input, 'Math');
+      input.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'Enter',
+          isComposing: true,
+          bubbles: true,
+          composed: true
+        })
+      );
+      await new Promise(resolve => setTimeout(resolve, 50));
+
+      expect(onResolve).not.to.have.been.called;
+    });
+
     it('should not resolve the promise when pressing Enter before the text matches', async () => {
       const onResolve = spy();
 

@@ -321,7 +321,8 @@ export class MessageDialog<T = any> extends ScopedElementsMixin(LitElement) {
   }
 
   #onTextFieldKeydown(event: KeyboardEvent): void {
-    if (event.key !== 'Enter' || !this.#confirmed) {
+    // Ignore the Enter that commits an IME candidate; the user is still typing
+    if (event.key !== 'Enter' || event.isComposing || !this.#confirmed) {
       return;
     }
 

@@ -137,12 +137,16 @@ export class Menu extends LitElement {
    * any of the menu items in the light DOM into account.
    */
   override focus(): void {
-    this.#rovingTabindexController.focus();
+    if (this.#menuItems.length) {
+      this.#rovingTabindexController.focus();
+    }
   }
 
   /** @internal */
   focusLastItem(): void {
-    this.#rovingTabindexController.focusToElement(this.#menuItems.length - 1);
+    if (this.#menuItems.length) {
+      this.#rovingTabindexController.focusToElement(this.#menuItems.length - 1);
+    }
   }
 
   #onFocusout(event: FocusEvent): void {
@@ -215,9 +219,9 @@ export class Menu extends LitElement {
     }
   }
 
-  #onSlotchange(event: Event & { target: HTMLSlotElement }): void {
+  #onSlotchange(event: Event & { currentTarget: HTMLSlotElement }): void {
     // Separators are decorative and should not be announced by screen readers.
-    event.target.assignedElements({ flatten: true }).forEach(element => {
+    event.currentTarget.assignedElements({ flatten: true }).forEach(element => {
       if (element instanceof HTMLHRElement) {
         element.setAttribute('aria-hidden', 'true');
       }
@@ -227,13 +231,18 @@ export class Menu extends LitElement {
 
     if (this.querySelector('slot:not([name])')) {
       // Find all slotted nested menu items
-      menuItems = event.target
+      menuItems = event.currentTarget
         .assignedElements({ flatten: true })
         .map(element => {
           if (element instanceof MenuItem) {
             return [element];
           } else {
-            return Array.from(element.querySelectorAll('sl-menu-item'));
+            // A group can contain items with submenus; those descendants belong to the
+            // nested menu, not to the menu receiving this flattened slot.
+            const containingMenu = element.closest('sl-menu');
+            return Array.from(element.querySelectorAll('sl-menu-item')).filter(
+              item => item.closest('sl-menu') === containingMenu
+            );
           }
         })
         .flat(2);
@@ -260,6 +269,12 @@ export class Menu extends LitElement {
     this.#propagateEmphasis();
 
     this.#rovingTabindexController.clearElementCache();
+
+    const focusedIndex = menuItems.findIndex(item => item.matches(':focus-within'));
+
+    if (focusedIndex !== -1) {
+      this.#rovingTabindexController.currentIndex = focusedIndex;
+    }
   }
 
   /** Check if a menu is a direct submenu of any menu item in this menu. */

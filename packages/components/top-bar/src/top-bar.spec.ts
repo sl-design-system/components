@@ -124,6 +124,46 @@ describe('sl-top-bar', () => {
     await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(false);
   });
 
+  it('should refresh hidden open shadow content without resizing', async () => {
+    const school = document.createElement('span'),
+      shadow = school.attachShadow({ mode: 'open' });
+    school.slot = 'school-selector';
+    shadow.textContent = 'W'.repeat(200);
+    el = await fixture(html`<sl-top-bar style="inline-size: 300px">${school}</sl-top-bar>`);
+
+    await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(true);
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    expect(school.getClientRects()).to.have.length(0);
+
+    shadow.textContent = 'School';
+    el.refresh();
+
+    await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(false);
+    expect(school.getClientRects()).to.have.length(1);
+    expect(el.querySelector('[slot="school-selector"]')).to.equal(school);
+    expect(el.getBoundingClientRect().width).to.equal(300);
+  });
+
+  it('should refresh hidden closed shadow content without resizing', async () => {
+    const school = document.createElement('span'),
+      shadow = school.attachShadow({ mode: 'closed' });
+    school.slot = 'school-selector';
+    shadow.textContent = 'W'.repeat(200);
+    el = await fixture(html`<sl-top-bar style="inline-size: 300px">${school}</sl-top-bar>`);
+
+    await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(true);
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    expect(school.getClientRects()).to.have.length(0);
+
+    shadow.textContent = 'School';
+    el.refresh();
+
+    await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(false);
+    expect(school.getClientRects()).to.have.length(1);
+    expect(el.querySelector('[slot="school-selector"]')).to.equal(school);
+    expect(el.getBoundingClientRect().width).to.equal(300);
+  });
+
   it('should recalculate when slotted content is added and removed', async () => {
     const action = document.createElement('button');
     action.slot = 'school-selector';

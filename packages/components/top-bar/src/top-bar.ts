@@ -20,6 +20,10 @@ declare global {
  * area. Consumers should set scroll padding on the scroll area so in-page targets are not hidden
  * behind the sticky bar.
  *
+ * Content and size changes update the layout automatically. Changes inside a hidden slotted
+ * component's shadow root cannot be observed; call refresh() after that component finishes
+ * rendering.
+ *
  * Use one top bar as the page banner, outside other landmarks. Tab and Shift+Tab follow the visible
  * slot order: menu, logo, navigation, school-selector, search, notifications, profile. Hidden slots
  * are excluded from keyboard navigation and the accessibility tree. The shell does not use toolbar
@@ -144,6 +148,19 @@ export class TopBar extends ElementInternalsMixin(LitElement) {
         <slot name="profile" @slotchange=${this.#onSlotchange}></slot>
       </div>
     `;
+  }
+
+  /**
+   * Schedules a content-fit check for the next animation frame. Call after a hidden slotted
+   * component finishes rendering changes inside its shadow root, which the bar cannot observe.
+   *
+   * @example
+   *   schoolAvatar.displayName = 'New school';
+   *   await schoolAvatar.updateComplete;
+   *   topBar.refresh();
+   */
+  refresh(): void {
+    this.#scheduleLayout();
   }
 
   /** Rechecks content fit when font loading can change the width of slotted text. */

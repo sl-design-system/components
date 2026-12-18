@@ -1,5 +1,17 @@
 # @sl-design-system/combobox
 
+## 0.3.3
+
+### Patch Changes
+
+- Updated dependencies [[`8027fb2`](https://github.com/sl-design-system/components/commit/8027fb262aeb53b743b6dc62e6e4b60403b21c45), [`bffe27f`](https://github.com/sl-design-system/components/commit/bffe27f68ed1ac39d56d6b7abbdbbf95cedf676c)]:
+  - @sl-design-system/shared@0.15.0
+  - @sl-design-system/form@1.7.2
+  - @sl-design-system/icon@1.4.7
+  - @sl-design-system/listbox@0.2.4
+  - @sl-design-system/tag@1.0.2
+  - @sl-design-system/text-field@1.7.3
+
 ## 0.3.2
 
 ### Patch Changes

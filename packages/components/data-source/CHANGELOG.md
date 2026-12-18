@@ -1,5 +1,20 @@
 # @sl-design-system/data-source
 
+## 0.4.7
+
+### Patch Changes
+
+- [#3980](https://github.com/sl-design-system/components/pull/3980) [`bffe27f`](https://github.com/sl-design-system/components/commit/bffe27f68ed1ac39d56d6b7abbdbbf95cedf676c) - Fixed sorting of dates in `ArrayListDataSource`:
+
+  - `Date` values are compared by time; they were compared by their string representation, which starts with the weekday
+  - ISO 8601 date strings are compared by time, so strings with different offsets sort correctly
+  - invalid dates sort before valid dates, like empty values
+
+- [#3894](https://github.com/sl-design-system/components/pull/3894) [`178ca0a`](https://github.com/sl-design-system/components/commit/178ca0a0d52ed602011566fd0f2e4cd02b6f70f2) - Keep the current grid group header below the sticky column header while scrolling vertically, including when its rows are virtualized or loading. Preserve sticky columns and group controls.
+
+- Updated dependencies [[`8027fb2`](https://github.com/sl-design-system/components/commit/8027fb262aeb53b743b6dc62e6e4b60403b21c45), [`bffe27f`](https://github.com/sl-design-system/components/commit/bffe27f68ed1ac39d56d6b7abbdbbf95cedf676c)]:
+  - @sl-design-system/shared@0.15.0
+
 ## 0.4.6
 
 ### Patch Changes

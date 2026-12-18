@@ -1,5 +1,13 @@
 # @sl-design-system/shared
 
+## 0.15.0
+
+### Minor Changes
+
+- [#4012](https://github.com/sl-design-system/components/pull/4012) [`8027fb2`](https://github.com/sl-design-system/components/commit/8027fb262aeb53b743b6dc62e6e4b60403b21c45) - New `VisualViewportController`, imported from `@sl-design-system/shared/controllers/visual-viewport.js`: while it observes, it sets `--_visual-viewport-block-start` and `--_visual-viewport-block-end` on the host, or on a target you pass, so an element can stay within the visible part of the page, for example above the iOS on-screen keyboard. It ignores pinch zoom.
+
+- [#3980](https://github.com/sl-design-system/components/pull/3980) [`bffe27f`](https://github.com/sl-design-system/components/commit/bffe27f68ed1ac39d56d6b7abbdbbf95cedf676c) - Added `parseISODate()` for parsing ISO 8601 date and date-time strings; date-only strings are parsed as local dates, so their calendar day is preserved in every time zone
+
 ## 0.14.2
 
 ### Patch Changes

@@ -323,6 +323,7 @@ export class Combobox<T = any, U = T> extends ObserveAttributesMixin(
 
     this.#events.listen(this.input, 'click', this.#onInputClick);
     this.#events.listen(this.input, 'focus', this.#onFocus);
+    this.#events.listen(this.input, 'keydown', this.#onInputKeydown);
     this.#events.listen(this.input, 'pointerdown', this.#onPointerDown);
     this.#events.listen(this.input, 'pointerup', this.#onPointerUp);
 
@@ -752,6 +753,17 @@ export class Combobox<T = any, U = T> extends ObserveAttributesMixin(
     }
   }
 
+  /**
+   * Runs on the input itself, before the text field's listener that submits the form on Enter.
+   * While the listbox is open with a current option, Enter (de)selects that option (or does nothing
+   * when it is disabled), so it must not submit the form as well.
+   */
+  #onInputKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Enter' && this.currentItem && this.wrapper?.matches(':popover-open')) {
+      event.preventDefault();
+    }
+  }
+
   #onKeydown(event: KeyboardEvent): void {
     if (!event.composedPath().includes(this.input)) {
       return;
@@ -768,7 +780,7 @@ export class Combobox<T = any, U = T> extends ObserveAttributesMixin(
         this.#addCustomOption(this.input.value);
       } else if (this.currentItem?.custom && this.currentItem?.option) {
         this.#removeCustomOption(this.currentItem);
-      } else if (this.currentItem) {
+      } else if (this.currentItem && !this.currentItem.disabled) {
         this.#toggleSelectedOption(this.currentItem);
         this.#updateFilteredOptions();
         this.#updateCreateCustomOption();
@@ -787,8 +799,9 @@ export class Combobox<T = any, U = T> extends ObserveAttributesMixin(
       event.preventDefault();
       event.stopPropagation();
 
-      // Limit navigation to the visible options
-      const items = this.items.filter(i => i.type === 'option' && i.visible && !i.disabled);
+      // Limit navigation to the visible options; disabled options stay reachable so assistive
+      // technology users can discover them, but they cannot be selected.
+      const items = this.items.filter(i => i.type === 'option' && i.visible);
 
       if (items.length === 0) {
         return;

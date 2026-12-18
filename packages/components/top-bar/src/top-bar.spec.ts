@@ -57,7 +57,7 @@ describe('sl-top-bar', () => {
   it('should use the desktop layout when all content fits', async () => {
     await page.viewport(901, 800);
 
-    expect(el.getBoundingClientRect().height).to.equal(72);
+    expect(el.getBoundingClientRect().height).to.equal(64);
     expect(el.querySelector('[slot="menu"]')!.getClientRects()).to.have.length(0);
     expect(el.querySelector('[slot="navigation"]')!.getClientRects()).not.to.have.length(0);
     expect(el.querySelector('[slot="school-selector"]')!.getClientRects()).not.to.have.length(0);
@@ -69,7 +69,7 @@ describe('sl-top-bar', () => {
       await page.viewport(width, 800);
       await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(true);
 
-      expect(el.getBoundingClientRect().height).to.equal(72);
+      expect(el.getBoundingClientRect().height).to.equal(56);
       expect(el.querySelector('[slot="menu"]')!.getClientRects()).not.to.have.length(0);
       expect(el.querySelector('[slot="navigation"]')!.getClientRects()).to.have.length(0);
       expect(el.querySelector('[slot="school-selector"]')!.getClientRects()).to.have.length(0);
@@ -187,13 +187,13 @@ describe('sl-top-bar', () => {
       profile = el.querySelector('[slot="profile"]')!.getBoundingClientRect(),
       bar = el.getBoundingClientRect();
 
-    expect(logo.left - bar.left).to.equal(16);
+    expect(logo.left - bar.left).to.equal(12);
     expect(navigation[0].left - logo.right).to.equal(16);
     expect(navigation[1].left - navigation[0].right).to.equal(8);
     expect(search.left - school.right).to.equal(16);
     expect(notifications.left - search.right).to.equal(8);
     expect(profile.left - notifications.right).to.equal(16);
-    expect(bar.right - profile.right).to.equal(16);
+    expect(bar.right - profile.right).to.equal(12);
   });
 
   it('should match the compact spacing between slots', async () => {
@@ -207,11 +207,11 @@ describe('sl-top-bar', () => {
       profile = el.querySelector('[slot="profile"]')!.getBoundingClientRect(),
       bar = el.getBoundingClientRect();
 
-    expect(menu.left - bar.left).to.equal(16);
+    expect(menu.left - bar.left).to.equal(6);
     expect(logo.left - menu.right).to.equal(8);
     expect(notifications.left - search.right).to.equal(8);
     expect(profile.left - notifications.right).to.equal(8);
-    expect(bar.right - profile.right).to.equal(16);
+    expect(bar.right - profile.right).to.equal(6);
   });
 
   it('should keep one group gap when icon slots are empty and no trailing gap without a profile', async () => {
@@ -234,7 +234,7 @@ describe('sl-top-bar', () => {
           el.getBoundingClientRect().right -
           el.querySelector('[slot="school-selector"]')!.getBoundingClientRect().right
       )
-      .to.equal(16);
+      .to.equal(12);
   });
 
   it('should remove empty slots and the empty navigation landmark from layout', async () => {
@@ -405,27 +405,28 @@ describe('sl-top-bar', () => {
           bar = topBar.renderRoot.querySelector('[part="bar"]')!,
           profile = topBar.querySelector<HTMLButtonElement>('button')!,
           content = container.lastElementChild!,
-          onClick = spy(),
-          contentTop = content.getBoundingClientRect().top;
+          onClick = spy();
         await topBar.updateComplete;
         profile.addEventListener('click', onClick);
         profile.focus({ preventScroll: true });
 
         await expect.poll(() => topBar.elementInternals.states.has('compact')).to.equal(compact);
-        expect(topBar.getBoundingClientRect().height).to.equal(72);
+        const contentTop = content.getBoundingClientRect().top;
+
+        expect(topBar.getBoundingClientRect().height).to.equal(compact ? 56 : 64);
         expect(profile.getBoundingClientRect().top - topBar.getBoundingClientRect().top).to.equal(
-          14
+          compact ? 6 : 10
         );
         expect(
           topBar.getBoundingClientRect().bottom - profile.getBoundingClientRect().bottom
-        ).to.equal(14);
+        ).to.equal(compact ? 6 : 10);
         expect(
           topBar.getBoundingClientRect().right - profile.getBoundingClientRect().right
-        ).to.equal(16);
+        ).to.equal(compact ? 6 : 12);
 
         container.scrollTop = 1;
-        await expect.poll(() => bar.getBoundingClientRect().height).to.equal(compact ? 64 : 72);
-        expect(topBar.getBoundingClientRect().height).to.equal(72);
+        await expect.poll(() => bar.getBoundingClientRect().height).to.equal(compact ? 48 : 64);
+        expect(topBar.getBoundingClientRect().height).to.equal(compact ? 48 : 64);
 
         container.scrollTop = 100;
         await expect
@@ -434,21 +435,21 @@ describe('sl-top-bar', () => {
 
         await expect.poll(() => topBar.elementInternals.states.has('scrolled')).to.equal(true);
         expect(profile.getBoundingClientRect().top - topBar.getBoundingClientRect().top).to.equal(
-          compact ? 10 : 14
+          compact ? 2 : 10
         );
         expect(
           bar.getBoundingClientRect().bottom - profile.getBoundingClientRect().bottom
-        ).to.equal(compact ? 10 : 14);
+        ).to.equal(compact ? 2 : 10);
         expect(
           topBar.getBoundingClientRect().right - profile.getBoundingClientRect().right
-        ).to.equal(16);
+        ).to.equal(compact ? 6 : 12);
         expect(content.getBoundingClientRect().top + container.scrollTop).to.equal(contentTop);
         expect(document.activeElement).to.equal(profile);
         profile.click();
         expect(onClick).to.have.been.calledOnce;
 
         container.scrollTop = 0;
-        await expect.poll(() => topBar.getBoundingClientRect().height).to.equal(72);
+        await expect.poll(() => bar.getBoundingClientRect().height).to.equal(compact ? 56 : 64);
         await expect.poll(() => topBar.elementInternals.states.has('scrolled')).to.equal(false);
       }
     );
@@ -463,13 +464,43 @@ describe('sl-top-bar', () => {
 
       document.scrollingElement!.scrollTop = 100;
 
-      await expect.poll(() => bar.getBoundingClientRect().height).to.equal(64);
+      await expect.poll(() => bar.getBoundingClientRect().height).to.equal(48);
       await expect.poll(() => el.getBoundingClientRect().top).to.equal(0);
       expect(document.activeElement).to.equal(profile);
 
       document.scrollingElement!.scrollTop = 0;
 
-      await expect.poll(() => bar.getBoundingClientRect().height).to.equal(72);
+      await expect.poll(() => bar.getBoundingClientRect().height).to.equal(56);
+    });
+
+    it('should keep the host and bar edges aligned throughout the compact height animation', async () => {
+      await page.viewport(360, 800);
+      await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(true);
+
+      const container = el.parentElement!,
+        bar = el.renderRoot.querySelector<HTMLElement>('[part="bar"]')!;
+      container.style.minBlockSize = '2000px';
+
+      document.scrollingElement!.scrollTop = 1;
+      await expect.poll(() => bar.getBoundingClientRect().height).to.equal(48);
+
+      // Sample the height animation deterministically, even when reduced motion is enabled.
+      const animation = bar.animate([{ blockSize: '56px' }, { blockSize: '48px' }], {
+        duration: 200,
+        fill: 'both'
+      });
+      animation.pause();
+
+      try {
+        for (const time of [0, 50, 100, 150, 200, 150, 100, 50, 0]) {
+          animation.currentTime = time;
+
+          expect(el.getBoundingClientRect().height).to.equal(bar.getBoundingClientRect().height);
+          expect(el.getBoundingClientRect().bottom).to.equal(bar.getBoundingClientRect().bottom);
+        }
+      } finally {
+        animation.cancel();
+      }
     });
 
     it.each([false, true])(
@@ -489,20 +520,21 @@ describe('sl-top-bar', () => {
           topBar = container.querySelector<TopBar>('sl-top-bar')!,
           bar = topBar.renderRoot.querySelector('[part="bar"]')!,
           content = container.lastElementChild!,
-          scrollArea = pageScroll ? document.scrollingElement! : container,
-          contentTop = content.getBoundingClientRect().top + scrollArea.scrollTop;
+          scrollArea = pageScroll ? document.scrollingElement! : container;
 
         await expect.poll(() => topBar.elementInternals.states.has('compact')).to.equal(true);
+        const contentTop = content.getBoundingClientRect().top + scrollArea.scrollTop;
+
         scrollArea.scrollTop = 1;
 
-        await expect.poll(() => bar.getBoundingClientRect().height).to.equal(64);
+        await expect.poll(() => bar.getBoundingClientRect().height).to.equal(48);
         expect(scrollArea.scrollTop).to.equal(1);
-        expect(topBar.getBoundingClientRect().height).to.equal(72);
+        expect(topBar.getBoundingClientRect().height).to.equal(48);
         expect(content.getBoundingClientRect().top + scrollArea.scrollTop).to.equal(contentTop);
 
         scrollArea.scrollTop = 0;
 
-        await expect.poll(() => bar.getBoundingClientRect().height).to.equal(72);
+        await expect.poll(() => bar.getBoundingClientRect().height).to.equal(56);
         expect(content.getBoundingClientRect().top).to.equal(contentTop);
       }
     );
@@ -539,7 +571,7 @@ describe('sl-top-bar', () => {
 
       await expect
         .poll(() => topBar.renderRoot.querySelector('[part="bar"]')!.getBoundingClientRect().height)
-        .to.equal(64);
+        .to.equal(48);
 
       container.scrollTop = 0;
       container.dispatchEvent(new Event('scroll'));
@@ -548,7 +580,7 @@ describe('sl-top-bar', () => {
       other.scrollTop = 0;
       await expect
         .poll(() => topBar.renderRoot.querySelector('[part="bar"]')!.getBoundingClientRect().height)
-        .to.equal(72);
+        .to.equal(56);
     });
 
     it('should find a scroll area outside a shadow root', async () => {
@@ -575,7 +607,7 @@ describe('sl-top-bar', () => {
 
       await expect
         .poll(() => topBar.renderRoot.querySelector('[part="bar"]')!.getBoundingClientRect().height)
-        .to.equal(64);
+        .to.equal(48);
       await expect
         .poll(() => topBar.getBoundingClientRect().top - container.getBoundingClientRect().top)
         .to.equal(0);

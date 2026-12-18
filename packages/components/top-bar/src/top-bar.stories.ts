@@ -433,7 +433,7 @@ export const Mobile: Story = {
 export const Scrolling: Story = {
   args: {
     description:
-      'Scroll down to see the sticky top bar. In the compact layout, its height changes from 72px to 64px. When all desktop content fits, it stays 72px high.'
+      'Scroll down to see the sticky top bar. In the compact layout, its height changes from 56px to 48px. When all desktop content fits, it stays 64px high.'
   },
   render: ({ navigationLabel, description }) =>
     renderExample(navigationLabel, description, false, true)

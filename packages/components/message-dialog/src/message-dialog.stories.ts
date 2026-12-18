@@ -99,6 +99,42 @@ export const CustomMessage: Story = {
   }
 };
 
+export const TypeToConfirm: Story = {
+  args: {
+    onClick: async ({ message, title }) => {
+      const result = await MessageDialog.confirm(message() as string, title, {
+        typeToConfirm: 'Math'
+      });
+
+      void MessageDialog.alert(`The result was: ${result}`);
+    },
+    title: 'Delete subject',
+    message: () =>
+      'This deletes the subject "Math" and all of its grades. This cannot be undone. Use typeToConfirm for destructive actions that are hard to undo.'
+  }
+};
+
+export const TypeToConfirmCustom: Story = {
+  args: {
+    buttons: [
+      { text: 'Keep subject', fill: 'outline', value: false, variant: 'primary' },
+      { text: 'Delete subject', value: true, variant: 'danger', requiresConfirmation: true }
+    ],
+    onClick: async ({ buttons, message, title }) => {
+      const result = await MessageDialog.show<boolean>({
+        buttons,
+        message: message(),
+        title,
+        typeToConfirm: { text: 'Math', label: 'Type the name of the subject to delete it' }
+      });
+
+      void MessageDialog.alert(`The result was: ${result}`);
+    },
+    title: 'Delete subject',
+    message: () => 'This deletes the subject "Math" and all of its grades.'
+  }
+};
+
 export const All: Story = {
   parameters: { chromatic: { delay: 300 } },
   render: () => {

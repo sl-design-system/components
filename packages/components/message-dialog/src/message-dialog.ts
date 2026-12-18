@@ -1,4 +1,4 @@
-import { localized, msg } from '@lit/localize';
+import { localized, msg, str } from '@lit/localize';
 import {
   type ScopedElementsMap,
   ScopedElementsMixin
@@ -6,10 +6,12 @@ import {
 import { Button, type ButtonFill, type ButtonVariant } from '@sl-design-system/button';
 import { ButtonBar } from '@sl-design-system/button-bar';
 import { Dialog } from '@sl-design-system/dialog';
+import { FormField } from '@sl-design-system/form';
 import { type EventEmitter, event } from '@sl-design-system/shared';
-import { type SlCancelEvent } from '@sl-design-system/shared/events.js';
-import { type CSSResultGroup, LitElement, type TemplateResult, html } from 'lit';
-import { property, query } from 'lit/decorators.js';
+import { type SlCancelEvent, type SlChangeEvent } from '@sl-design-system/shared/events.js';
+import { TextField } from '@sl-design-system/text-field';
+import { type CSSResultGroup, LitElement, type TemplateResult, html, nothing } from 'lit';
+import { property, query, state } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import styles from './message-dialog.css' with { type: 'css' };
 
@@ -25,6 +27,22 @@ export interface MessageDialogConfig<T = any> {
   message: string | TemplateResult;
   buttons?: Array<MessageDialogButton<T>>;
   disableCancel?: boolean;
+
+  /**
+   * Asks the user to type this text before they can continue. Use this for destructive actions that
+   * are hard to undo. The buttons marked with `requiresConfirmation` stay disabled until the text
+   * field contains exactly this text. You can also pass an object with a custom label for the text
+   * field.
+   */
+  typeToConfirm?: string | MessageDialogTypeToConfirm;
+}
+
+export interface MessageDialogTypeToConfirm {
+  /** The label of the text field. Defaults to "Type "{text}" to confirm". */
+  label?: string;
+
+  /** The text the user has to type; it is case-sensitive. */
+  text: string;
 }
 
 // oxlint-disable-next-line typescript/no-explicit-any
@@ -32,6 +50,10 @@ export interface MessageDialogButton<T = any> {
   action?(): void;
   autofocus?: boolean;
   fill?: ButtonFill;
+
+  /** Whether this button stays disabled until the user typed the `typeToConfirm` text. */
+  requiresConfirmation?: boolean;
+
   text: string;
   value?: T;
   variant?: ButtonVariant;
@@ -58,7 +80,9 @@ export class MessageDialog<T = any> extends ScopedElementsMixin(LitElement) {
     return {
       ...Dialog.scopedElements,
       'sl-button': Button,
-      'sl-button-bar': ButtonBar
+      'sl-button-bar': ButtonBar,
+      'sl-form-field': FormField,
+      'sl-text-field': TextField
     };
   }
 
@@ -94,12 +118,17 @@ export class MessageDialog<T = any> extends ScopedElementsMixin(LitElement) {
    * Returns a promise that resolves with `true` if the user clicks OK, `false` if the user clicks
    * Cancel, or `undefined` if the user closes the dialog.
    *
+   * Pass `typeToConfirm` in the options to make the user type a text before the OK button is
+   * enabled.
+   *
    * @param message - The message to display.
    * @param title - The title of the dialog.
+   * @param options - Extra options, such as `typeToConfirm`.
    */
   static async confirm(
     message: string,
-    title = msg('Confirm', { id: 'sl.messageDialog.confirmTitle' })
+    title = msg('Confirm', { id: 'sl.messageDialog.confirmTitle' }),
+    options: Pick<MessageDialogConfig, 'typeToConfirm'> = {}
   ): Promise<boolean | undefined> {
     return await this.show<boolean>({
       buttons: [
@@ -110,10 +139,16 @@ export class MessageDialog<T = any> extends ScopedElementsMixin(LitElement) {
           fill: 'outline',
           variant: 'primary'
         },
-        { text: msg('OK', { id: 'sl.messageDialog.okButton' }), value: true, variant: 'primary' }
+        {
+          text: msg('OK', { id: 'sl.messageDialog.okButton' }),
+          value: true,
+          variant: 'primary',
+          requiresConfirmation: !!options.typeToConfirm
+        }
       ],
       title,
-      message
+      message,
+      typeToConfirm: options.typeToConfirm
     });
   }
 
@@ -158,8 +193,13 @@ export class MessageDialog<T = any> extends ScopedElementsMixin(LitElement) {
   /** @internal */
   @query('dialog') dialog?: HTMLDialogElement;
 
+  /** @internal The text the user typed in the type-to-confirm field. */
+  @state() typedText?: string;
+
   override render(): TemplateResult {
-    const { buttons, message, title } = this.config ?? {};
+    const { buttons, message, title } = this.config ?? {},
+      typeToConfirm = this.#typeToConfirm,
+      confirmed = this.#confirmed;
 
     return html`
       <dialog
@@ -171,12 +211,32 @@ export class MessageDialog<T = any> extends ScopedElementsMixin(LitElement) {
         role="alertdialog">
         <h1 id="title">${title}</h1>
         <p>${message}</p>
+        ${
+          typeToConfirm
+            ? html`
+                <sl-form-field
+                  label=${
+                    typeToConfirm.label ??
+                    msg(str`Type "${typeToConfirm.text}" to confirm`, {
+                      id: 'sl.messageDialog.typeToConfirm'
+                    })
+                  }>
+                  <sl-text-field
+                    @keydown=${this.#onTextFieldKeydown}
+                    @sl-change=${this.#onTextFieldChange}
+                    autocomplete="off"
+                    autofocus></sl-text-field>
+                </sl-form-field>
+              `
+            : nothing
+        }
         <sl-button-bar align="end">
           ${buttons?.map(
             button => html`
               <sl-button
                 @click=${() => this.#onButtonClick(button)}
-                ?autofocus=${button.autofocus}
+                ?autofocus=${button.autofocus && !typeToConfirm}
+                ?disabled=${button.requiresConfirmation && !confirmed}
                 fill=${ifDefined(button.fill)}
                 variant=${ifDefined(button.variant)}>
                 ${button.text}
@@ -254,5 +314,35 @@ export class MessageDialog<T = any> extends ScopedElementsMixin(LitElement) {
       event.preventDefault();
       event.stopPropagation();
     }
+  }
+
+  #onTextFieldChange(event: SlChangeEvent<string | undefined>): void {
+    this.typedText = event.detail;
+  }
+
+  #onTextFieldKeydown(event: KeyboardEvent): void {
+    if (event.key !== 'Enter' || !this.#confirmed) {
+      return;
+    }
+
+    const button = this.config?.buttons?.find(b => b.requiresConfirmation);
+    if (button) {
+      event.preventDefault();
+
+      void this.#onButtonClick(button);
+    }
+  }
+
+  /** Whether the user typed the `typeToConfirm` text, or there is no text to type. */
+  get #confirmed(): boolean {
+    const typeToConfirm = this.#typeToConfirm;
+
+    return !typeToConfirm || this.typedText === typeToConfirm.text;
+  }
+
+  get #typeToConfirm(): MessageDialogTypeToConfirm | undefined {
+    const typeToConfirm = this.config?.typeToConfirm;
+
+    return typeof typeToConfirm === 'string' ? { text: typeToConfirm } : typeToConfirm;
   }
 }

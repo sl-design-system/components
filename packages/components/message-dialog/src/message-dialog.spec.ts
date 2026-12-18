@@ -256,4 +256,153 @@ describe('sl-message-dialog', () => {
       expect(onResolve).to.have.been.calledWith('YES');
     });
   });
+
+  describe('confirm with typeToConfirm', () => {
+    let input: HTMLInputElement, okButton: HTMLElement;
+
+    beforeEach(async () => {
+      promise = MessageDialog.confirm('Delete the subject?', 'Delete subject', {
+        typeToConfirm: 'Math'
+      });
+
+      const messageDialog = document.querySelector('sl-message-dialog')!;
+      await messageDialog.updateComplete;
+
+      dialog = messageDialog.renderRoot.querySelector('dialog')!;
+      okButton = dialog.querySelectorAll<HTMLElement>('sl-button')[1];
+
+      // Wait for the text field to render its input
+      await new Promise(resolve => setTimeout(resolve));
+
+      input = dialog.querySelector('sl-text-field input')!;
+    });
+
+    it('should have a text field', () => {
+      expect(dialog.querySelector('sl-text-field')).to.exist;
+    });
+
+    it('should have a default label', () => {
+      expect(dialog.querySelector('sl-form-field')).to.have.attribute(
+        'label',
+        'Type "Math" to confirm'
+      );
+    });
+
+    it('should focus the text field', () => {
+      expect((dialog.getRootNode() as ShadowRoot).activeElement).to.equal(input);
+    });
+
+    it('should have a disabled OK button', () => {
+      expect(okButton).to.have.attribute('disabled');
+    });
+
+    it('should not disable the Cancel button', () => {
+      expect(dialog.querySelector('sl-button')).not.to.have.attribute('disabled');
+    });
+
+    it('should keep the OK button disabled when the text does not match', async () => {
+      await userEvent.type(input, 'math');
+
+      expect(okButton).to.have.attribute('disabled');
+    });
+
+    it('should enable the OK button when the text matches', async () => {
+      await userEvent.type(input, 'Math');
+
+      expect(okButton).not.to.have.attribute('disabled');
+    });
+
+    it('should resolve the promise with true when the OK button is clicked', async () => {
+      const onResolve = spy();
+
+      void promise.then(onResolve);
+
+      await userEvent.type(input, 'Math');
+      okButton.click();
+      await new Promise(resolve => setTimeout(resolve, 50));
+
+      expect(onResolve).to.have.been.calledWith(true);
+    });
+
+    it('should resolve the promise with true when pressing Enter after typing the text', async () => {
+      const onResolve = spy();
+
+      void promise.then(onResolve);
+
+      await userEvent.type(input, 'Math{Enter}');
+      await new Promise(resolve => setTimeout(resolve, 50));
+
+      expect(onResolve).to.have.been.calledWith(true);
+    });
+
+    it('should not resolve the promise when pressing Enter before the text matches', async () => {
+      const onResolve = spy();
+
+      void promise.then(onResolve);
+
+      await userEvent.type(input, 'Mat{Enter}');
+      await new Promise(resolve => setTimeout(resolve, 50));
+
+      expect(onResolve).not.to.have.been.called;
+    });
+  });
+
+  describe('show with typeToConfirm', () => {
+    beforeEach(async () => {
+      promise = MessageDialog.show({
+        title: 'Delete subject',
+        message: 'This cannot be undone.',
+        buttons: [
+          { text: 'Cancel', value: false, autofocus: true },
+          { text: 'Delete', value: true, variant: 'danger', requiresConfirmation: true }
+        ],
+        typeToConfirm: { text: 'Math', label: 'Type the name of the subject' }
+      });
+
+      const messageDialog = document.querySelector('sl-message-dialog')!;
+      await messageDialog.updateComplete;
+
+      dialog = messageDialog.renderRoot.querySelector('dialog')!;
+    });
+
+    it('should have a custom label', () => {
+      expect(dialog.querySelector('sl-form-field')).to.have.attribute(
+        'label',
+        'Type the name of the subject'
+      );
+    });
+
+    it('should only disable the buttons that require confirmation', () => {
+      const buttons = dialog.querySelectorAll('sl-button');
+
+      expect(buttons[0]).not.to.have.attribute('disabled');
+      expect(buttons[1]).to.have.attribute('disabled');
+    });
+
+    it('should not autofocus a button', () => {
+      expect(dialog.querySelector('sl-button')).not.to.have.attribute('autofocus');
+    });
+  });
+
+  describe('show without typeToConfirm', () => {
+    beforeEach(async () => {
+      promise = MessageDialog.show({
+        message: 'Are you sure?',
+        buttons: [{ text: 'Delete', value: true, requiresConfirmation: true }]
+      });
+
+      const messageDialog = document.querySelector('sl-message-dialog')!;
+      await messageDialog.updateComplete;
+
+      dialog = messageDialog.renderRoot.querySelector('dialog')!;
+    });
+
+    it('should not have a text field', () => {
+      expect(dialog.querySelector('sl-text-field')).not.to.exist;
+    });
+
+    it('should not disable the button', () => {
+      expect(dialog.querySelector('sl-button')).not.to.have.attribute('disabled');
+    });
+  });
 });

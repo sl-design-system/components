@@ -2,8 +2,13 @@
   display: block;
   inset-block-start: 0;
   min-inline-size: 0;
+  padding-block-end: 0;
   position: sticky;
   z-index: 1;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: padding-block-end 0.2s ease-in-out;
+  }
 }
 
 [part='bar'] {
@@ -22,6 +27,11 @@
   padding: var(--sl-space-175) var(--sl-space-200)
     calc(var(--sl-space-175) - var(--sl-size-borderWidth-subtle));
   /* stylelint-enable custom-property-pattern */
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: 0.2s ease-in-out;
+    transition-property: block-size, padding-block-start, padding-block-end;
+  }
 }
 
 slot,
@@ -77,8 +87,8 @@ slot[name='profile'] {
 }
 
 :host(:state(compact):state(scrolled)) {
-  /* Preserve flow height so scroll anchoring cannot undo the first scroll movement. */
-  margin-block-end: var(--sl-size-100);
+  /* Padding preserves flow height without collapsing with adjacent content margins. */
+  padding-block-end: var(--sl-size-100);
 }
 
 :host(:state(compact):state(scrolled)) [part='bar'] {

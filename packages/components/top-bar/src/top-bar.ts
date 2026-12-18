@@ -17,10 +17,11 @@ declare global {
  * implement their actions. When the desktop content no longer fits in the available width, the menu
  * slot is shown and the navigation and school-selector slots are hidden. There is no viewport
  * breakpoint. Empty slots do not reserve space. The bar sticks to the top of its nearest scroll
- * area. The compact layout is 72px high at the top of that area and 64px high after scrolling; the
- * desktop layout stays 72px high. Its original space in the page is preserved to avoid moving the
- * content when the bar shrinks. Consumers should set scroll padding on the scroll area so in-page
- * targets are not hidden behind the sticky bar.
+ * area. The visible compact bar is 72px high at the top of that area and 64px high after scrolling;
+ * the desktop layout stays 72px high. Height and padding transition smoothly unless reduced motion
+ * is preferred. The host preserves its original space in the page to avoid moving content when the
+ * bar shrinks. Consumers should set scroll padding on the scroll area so in-page targets are not
+ * hidden behind the sticky bar.
  *
  * Use one top bar as the page banner, outside other landmarks. Tab and Shift+Tab follow the visible
  * slot order: menu, logo, navigation, school-selector, search, notifications, profile. Hidden slots
@@ -50,8 +51,24 @@ export class TopBar extends ElementInternalsMixin(LitElement) {
 
   #layoutFrame?: number;
   #mutationObserver = new MutationObserver(() => this.#scheduleLayout());
-  #observedElements = new Set<Element>();
-  #resizeObserver = new ResizeObserver(() => this.#scheduleLayout());
+  #observedElements = new Map<Element, number | undefined>();
+  #resizeObserver = new ResizeObserver(entries => {
+    let widthChanged = false;
+
+    for (const entry of entries) {
+      const width = entry.borderBoxSize[0]?.inlineSize ?? entry.contentRect.width;
+
+      if (this.#observedElements.get(entry.target) !== width) {
+        this.#observedElements.set(entry.target, width);
+        widthChanged = true;
+      }
+    }
+
+    // Height-only changes during the sticky transition do not affect the content fit.
+    if (widthChanged) {
+      this.#scheduleLayout();
+    }
+  });
   #scrollElement?: Element;
   #scrollTarget?: Element | Document;
 
@@ -157,19 +174,19 @@ export class TopBar extends ElementInternalsMixin(LitElement) {
       )
     ]);
 
-    for (const element of this.#observedElements) {
+    for (const element of this.#observedElements.keys()) {
       if (!elements.has(element)) {
         this.#resizeObserver.unobserve(element);
+        this.#observedElements.delete(element);
       }
     }
 
     for (const element of elements) {
       if (!this.#observedElements.has(element)) {
+        this.#observedElements.set(element, undefined);
         this.#resizeObserver.observe(element);
       }
     }
-
-    this.#observedElements = elements;
   }
 
   #scheduleLayout(): void {

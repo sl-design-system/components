@@ -362,6 +362,7 @@ describe('sl-top-bar', () => {
             </div>
           `),
           topBar = container.querySelector<TopBar>('sl-top-bar')!,
+          bar = topBar.renderRoot.querySelector('[part="bar"]')!,
           profile = topBar.querySelector<HTMLButtonElement>('button')!,
           content = container.lastElementChild!,
           onClick = spy(),
@@ -383,7 +384,8 @@ describe('sl-top-bar', () => {
         ).to.equal(16);
 
         container.scrollTop = 1;
-        await expect.poll(() => topBar.getBoundingClientRect().height).to.equal(compact ? 64 : 72);
+        await expect.poll(() => bar.getBoundingClientRect().height).to.equal(compact ? 64 : 72);
+        expect(topBar.getBoundingClientRect().height).to.equal(72);
 
         container.scrollTop = 100;
         await expect
@@ -395,7 +397,7 @@ describe('sl-top-bar', () => {
           compact ? 10 : 14
         );
         expect(
-          topBar.getBoundingClientRect().bottom - profile.getBoundingClientRect().bottom
+          bar.getBoundingClientRect().bottom - profile.getBoundingClientRect().bottom
         ).to.equal(compact ? 10 : 14);
         expect(
           topBar.getBoundingClientRect().right - profile.getBoundingClientRect().right
@@ -414,20 +416,56 @@ describe('sl-top-bar', () => {
     it('should follow page scrolling and restore the full compact height at the top', async () => {
       await page.viewport(360, 800);
       const container = el.parentElement!,
+        bar = el.renderRoot.querySelector('[part="bar"]')!,
         profile = el.querySelector<HTMLButtonElement>('[slot="profile"]')!;
       container.style.minBlockSize = '2000px';
       profile.focus({ preventScroll: true });
 
       document.scrollingElement!.scrollTop = 100;
 
-      await expect.poll(() => el.getBoundingClientRect().height).to.equal(64);
+      await expect.poll(() => bar.getBoundingClientRect().height).to.equal(64);
       await expect.poll(() => el.getBoundingClientRect().top).to.equal(0);
       expect(document.activeElement).to.equal(profile);
 
       document.scrollingElement!.scrollTop = 0;
 
-      await expect.poll(() => el.getBoundingClientRect().height).to.equal(72);
+      await expect.poll(() => bar.getBoundingClientRect().height).to.equal(72);
     });
+
+    it.each([false, true])(
+      'should preserve space next to content margins on the first scroll pixel (page: %s)',
+      async pageScroll => {
+        await page.viewport(360, 800);
+        const container = await fixture<HTMLDivElement>(html`
+            <div style=${pageScroll ? '' : 'block-size: 300px; overflow-y: auto'}>
+              <sl-top-bar>
+                <a slot="navigation" href="#home" style="display: inline-block; inline-size: 800px"
+                  >Home</a
+                >
+              </sl-top-bar>
+              <p style="margin-block: 16px; block-size: 1500px">Page content</p>
+            </div>
+          `),
+          topBar = container.querySelector<TopBar>('sl-top-bar')!,
+          bar = topBar.renderRoot.querySelector('[part="bar"]')!,
+          content = container.lastElementChild!,
+          scrollArea = pageScroll ? document.scrollingElement! : container,
+          contentTop = content.getBoundingClientRect().top + scrollArea.scrollTop;
+
+        await expect.poll(() => topBar.elementInternals.states.has('compact')).to.equal(true);
+        scrollArea.scrollTop = 1;
+
+        await expect.poll(() => bar.getBoundingClientRect().height).to.equal(64);
+        expect(scrollArea.scrollTop).to.equal(1);
+        expect(topBar.getBoundingClientRect().height).to.equal(72);
+        expect(content.getBoundingClientRect().top + scrollArea.scrollTop).to.equal(contentTop);
+
+        scrollArea.scrollTop = 0;
+
+        await expect.poll(() => bar.getBoundingClientRect().height).to.equal(72);
+        expect(content.getBoundingClientRect().top).to.equal(contentTop);
+      }
+    );
 
     it('should use the new scroll area when reconnected and ignore scrolls while disconnected', async () => {
       await page.viewport(360, 800);
@@ -459,14 +497,18 @@ describe('sl-top-bar', () => {
       other.prepend(topBar);
       await topBar.updateComplete;
 
-      await expect.poll(() => topBar.getBoundingClientRect().height).to.equal(64);
+      await expect
+        .poll(() => topBar.renderRoot.querySelector('[part="bar"]')!.getBoundingClientRect().height)
+        .to.equal(64);
 
       container.scrollTop = 0;
       container.dispatchEvent(new Event('scroll'));
       expect(topBar.elementInternals.states.has('scrolled')).to.be.true;
 
       other.scrollTop = 0;
-      await expect.poll(() => topBar.getBoundingClientRect().height).to.equal(72);
+      await expect
+        .poll(() => topBar.renderRoot.querySelector('[part="bar"]')!.getBoundingClientRect().height)
+        .to.equal(72);
     });
 
     it('should find a scroll area outside a shadow root', async () => {
@@ -491,7 +533,9 @@ describe('sl-top-bar', () => {
 
       container.scrollTop = 100;
 
-      await expect.poll(() => topBar.getBoundingClientRect().height).to.equal(64);
+      await expect
+        .poll(() => topBar.renderRoot.querySelector('[part="bar"]')!.getBoundingClientRect().height)
+        .to.equal(64);
       await expect
         .poll(() => topBar.getBoundingClientRect().top - container.getBoundingClientRect().top)
         .to.equal(0);

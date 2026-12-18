@@ -228,8 +228,9 @@ const renderExample = (
       <sl-select
         @click=${(event: Event) => showSlotClick(event, 'School selector')}
         slot="school-selector"
-        fill="ghost"
         aria-label="Select school"
+        fill="ghost"
+        shape="pill"
         value="northgate">
         <sl-option value="northgate">
           <sl-avatar

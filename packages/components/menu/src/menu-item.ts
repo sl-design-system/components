@@ -66,8 +66,7 @@ export class MenuItem extends ScopedElementsMixin(LitElement) {
       handler: this.#onKeydown,
       options: { capture: true }
     },
-    pointerenter: this.#onPointerenter,
-    pointerleave: this.#onPointerleave
+    pointerenter: this.#onPointerenter
   });
 
   /** Shortcut controller. */
@@ -282,10 +281,6 @@ export class MenuItem extends ScopedElementsMixin(LitElement) {
     this.#showSubMenu();
   }
 
-  #onPointerleave(): void {
-    this.#hideSubMenu();
-  }
-
   #onPointermove(event: PointerEvent): void {
     if (this.submenu && isPopoverOpen(this.submenu)) {
       this.#calculateSafeTriangle(event);
@@ -342,13 +337,6 @@ export class MenuItem extends ScopedElementsMixin(LitElement) {
     if (focus) {
       this.submenu?.focus();
     }
-  }
-
-  #hideSubMenu(): void {
-    if (!this.submenu) {
-      return;
-    }
-    this.submenu?.hidePopover();
   }
 
   /**

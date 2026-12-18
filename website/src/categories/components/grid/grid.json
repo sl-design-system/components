@@ -27,5 +27,15 @@
       "name": "Grid sort column",
       "selector": "sl-grid-sort-column"
     }
-  ]
+  ],
+  "componentDocumentation": {
+    "url": "/categories/components/grid/",
+    "data": {
+      "title": "Grid",
+      "description": "Display structured data with sortable columns, custom renderers and data sources.",
+      "packageName": "grid",
+      "storybookCategory": "grid",
+      "componentStatus": "draft"
+    }
+  }
 }

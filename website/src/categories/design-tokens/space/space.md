@@ -17,4 +17,6 @@ eleventyNavigation:
 
 <section class="ds-subpage-section ds-tokens__wrapper">
 {% include "./space-tokens-table.njk" %}
+
+For existing applications, see [deprecated token migration](/categories/support/upgrading/#migrate-deprecated-tokens). Match tokens by resolved size; legacy `--sl-space-sm` (8px) maps to `--sl-space-100`.
 </section>

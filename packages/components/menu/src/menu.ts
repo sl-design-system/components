@@ -467,6 +467,7 @@ export class Menu extends LitElement {
   }
 
   #unlinkAnchor(): void {
+    this.removeAttribute('data-center-cross-axis');
     this.style.removeProperty('--_menu-max-block-size');
     this.style.removeProperty('--_menu-max-inline-size');
     this.style.removeProperty('--menu-shift');
@@ -550,8 +551,19 @@ export class Menu extends LitElement {
 
     // Flipping alone cannot keep an aligned menu away from the viewport edge.
     this.style.removeProperty('--menu-shift');
-    const rect = this.getBoundingClientRect(),
-      start = vertical ? rect.left : rect.top,
+    let rect = this.getBoundingClientRect();
+
+    // When neither start nor end fits, give CSS the full cross axis so it can still flip.
+    const center = vertical
+      ? rect.width > Math.max(right, viewportWidth - left)
+      : rect.height > Math.max(bottom, viewportHeight - top);
+
+    if (center !== this.hasAttribute('data-center-cross-axis')) {
+      this.toggleAttribute('data-center-cross-axis', center);
+      rect = this.getBoundingClientRect();
+    }
+
+    const start = vertical ? rect.left : rect.top,
       end = vertical ? rect.right : rect.bottom,
       limit = vertical ? viewportWidth : viewportHeight,
       correction = Math.max(0, viewportMargin - start) - Math.max(0, end + viewportMargin - limit);

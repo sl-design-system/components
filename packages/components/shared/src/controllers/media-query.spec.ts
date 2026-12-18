@@ -158,6 +158,18 @@ describe('MediaQueryController', () => {
 
       expect(el.mqc.mobile).to.be.true;
     });
+
+    it('should set the custom state when created on a connected host', async () => {
+      await page.viewport(400, 800);
+      const el = await fixture<MqcHostNoInternals>(
+        html`<mqc-host-no-internals></mqc-host-no-internals>`
+      );
+      const internals = el.attachInternals();
+
+      new MediaQueryController(el, internals);
+
+      expect(el.matches(':state(mobile)')).to.be.true;
+    });
   });
 
   describe('change events', () => {

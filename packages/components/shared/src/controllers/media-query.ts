@@ -67,8 +67,10 @@ export class MediaQueryController implements ReactiveController {
 
   constructor(host: ReactiveControllerHost & HTMLElement, internals?: ElementInternals) {
     this.#host = host;
-    this.#host.addController(this);
     this.#internals = internals;
+
+    // Set the internals first: on a connected host, addController() calls hostConnected() right away
+    this.#host.addController(this);
   }
 
   hostConnected(): void {

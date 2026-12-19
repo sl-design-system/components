@@ -169,22 +169,37 @@ export class FormField extends ScopedElementsMixin(LitElement) {
       errors.forEach(([id, message]) => {
         const error = (this.#errors[id] ??= this.shadowRoot!.createElement('sl-error'));
         error.for = id;
-        error.innerText = message;
 
+        // Insert the error before setting the message, so the error-text slot it adds
+        // to its light DOM comes first. The other order was reported to crash Chrome
+        // when DevTools has the form field expanded (#3872).
         if (!error.parentElement) {
           this.prepend(error);
         }
+
+        // Replace the message, but keep the error-text slot
+        Array.from(error.childNodes)
+          .filter(node => !(node instanceof HTMLSlotElement))
+          .forEach(node => node.remove());
+        error.append(message);
       });
     }
 
     if (changes.has('hint')) {
       if (this.hint) {
         this.#hint ??= this.shadowRoot?.createElement('sl-hint') as Hint;
-        this.#hint.innerText = this.hint;
 
+        // Insert the hint before setting the text, for the same reason as the error above
         if (!this.#hint.parentElement) {
           this.prepend(this.#hint);
         }
+
+        // Replace the text, but keep the hint-text slot
+        Array.from(this.#hint.childNodes)
+          .filter(node => !(node instanceof HTMLSlotElement))
+          .forEach(node => node.remove());
+        this.#hint.append(this.hint);
+
         // Add to aria-describedby for programmatic hints
         this.#updateAriaDescribedBy({ add: this.#hint?.id });
       } else {

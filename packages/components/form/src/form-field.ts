@@ -188,11 +188,18 @@ export class FormField extends ScopedElementsMixin(LitElement) {
     if (changes.has('hint')) {
       if (this.hint) {
         this.#hint ??= this.shadowRoot?.createElement('sl-hint') as Hint;
-        this.#hint.innerText = this.hint;
 
+        // Insert the hint before setting the text, for the same reason as the error above
         if (!this.#hint.parentElement) {
           this.prepend(this.#hint);
         }
+
+        // Replace the text, but keep the hint-text slot
+        Array.from(this.#hint.childNodes)
+          .filter(node => !(node instanceof HTMLSlotElement))
+          .forEach(node => node.remove());
+        this.#hint.append(this.hint);
+
         // Add to aria-describedby for programmatic hints
         this.#updateAriaDescribedBy({ add: this.#hint?.id });
       } else {

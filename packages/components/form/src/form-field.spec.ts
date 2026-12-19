@@ -90,6 +90,42 @@ describe('sl-form-field', () => {
       expect(el.querySelector('sl-hint')?.id).to.equal(input?.getAttribute('aria-describedby'));
     });
 
+    it('should add the hint-text slot to the hint before the text', async () => {
+      el.hint = undefined;
+      await el.updateComplete;
+
+      const addedNodes: Node[] = [],
+        observer = new MutationObserver(records => {
+          records
+            .filter(
+              record => record.target instanceof HTMLElement && record.target.matches('sl-hint')
+            )
+            .forEach(record => addedNodes.push(...record.addedNodes));
+        });
+
+      observer.observe(el, { childList: true, subtree: true });
+
+      el.hint = 'New hint';
+      await el.updateComplete;
+
+      observer.disconnect();
+
+      expect(addedNodes).to.have.lengthOf(2);
+      expect(addedNodes[0]).to.match('slot[name="hint-text"]');
+      expect(addedNodes[1].textContent).to.equal('New hint');
+    });
+
+    it('should keep the hint-text slot when the hint changes', async () => {
+      el.hint = 'New hint';
+      await el.updateComplete;
+
+      const hint = el.querySelector('sl-hint');
+
+      expect(hint).to.have.text('New hint');
+      expect(hint?.querySelectorAll('slot[name="hint-text"]')).to.have.lengthOf(1);
+      expect(hint?.firstChild).to.match('slot[name="hint-text"]');
+    });
+
     it('should remove the hint id from aria-describedby when the hint property is cleared', async () => {
       const input = el.querySelector('input');
 

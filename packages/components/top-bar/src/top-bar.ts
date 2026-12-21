@@ -14,32 +14,28 @@ declare global {
  * A responsive shell for product navigation and account actions.
  *
  * The shell has a banner role. Its slots contain consumer-supplied components; the shell does not
- * implement their actions. When the desktop content no longer fits in the available width, the menu
- * slot is shown and the navigation and school-selector slots are hidden. There is no viewport
- * breakpoint. Empty slots do not reserve space. The bar sticks to the top of its nearest scroll
- * area. Consumers should set scroll padding on the scroll area so in-page targets are not hidden
- * behind the sticky bar.
+ * implement their actions. When the desktop content no longer fits in the available width, the
+ * compact state is set. Consumers can use it to switch navigation links for a menu and adjust
+ * identity and utilities content. There is no viewport breakpoint. Empty slots do not reserve
+ * space. The bar sticks to the top of its nearest scroll area. Consumers should set scroll padding
+ * on the scroll area so in-page targets are not hidden behind the sticky bar.
  *
  * Content and size changes update the layout automatically. Changes inside a hidden slotted
  * component's shadow root cannot be observed; call refresh() after that component finishes
  * rendering.
  *
  * Use one top bar as the page banner, outside other landmarks. Tab and Shift+Tab follow the visible
- * slot order: menu, logo, navigation, school-selector, search, notifications, profile. Hidden slots
- * are excluded from keyboard navigation and the accessibility tree. The shell does not use toolbar
- * arrow-key navigation or change the focus behavior of slotted controls. Consumers must give
- * icon-only controls accessible names, keep their focus indicators visible, and provide compact
- * navigation through the menu slot. Use navigationLabel to distinguish this navigation landmark
- * from other navigation landmarks on the page. The navigation scroll area reserves space for
- * outward focus rings using the theme's focus-ring width and default outline offset.
+ * slot order: identity, navigation, utilities on desktop; navigation, identity, utilities in
+ * compact layouts. Hidden content is excluded from keyboard navigation and the accessibility tree.
+ * The shell does not use toolbar arrow-key navigation or change the focus behavior of slotted
+ * controls. Consumers must give icon-only controls accessible names, keep their focus indicators
+ * visible. Use navigationLabel to distinguish this navigation landmark from other navigation
+ * landmarks on the page. The navigation scroll area reserves space for outward focus rings using
+ * the theme's focus-ring width and default outline offset.
  *
- * @slot logo - The product logo, optionally linked to the product home.
- * @slot menu - The menu trigger, shown only in the compact layout.
- * @slot navigation - Navigation links, shown only in the desktop layout.
- * @slot school-selector - The school selector, shown only in the desktop layout.
- * @slot search - The search action.
- * @slot notifications - The notifications action.
- * @slot profile - The profile or avatar menu.
+ * @slot identity - Identity content, such as a product logo.
+ * @slot navigation - Navigation content, such as desktop links and a compact menu.
+ * @slot utilities - Utility content, such as a school selector, search, notifications and profile.
  *
  * @csspart bar - The bar containing all slots.
  * @csspart navigation - The navigation landmark containing the navigation links.
@@ -133,8 +129,7 @@ export class TopBar extends ElementInternalsMixin(LitElement) {
   override render(): TemplateResult {
     return html`
       <div part="bar">
-        <slot name="menu" @slotchange=${this.#onSlotchange}></slot>
-        <slot name="logo" @slotchange=${this.#onSlotchange}></slot>
+        <slot name="identity" @slotchange=${this.#onSlotchange}></slot>
         <nav
           aria-label=${this.navigationLabel ?? msg('Primary navigation', { id: 'sl.topBar.navigation' })}
           ?hidden=${!this.hasNavigation}
@@ -142,10 +137,7 @@ export class TopBar extends ElementInternalsMixin(LitElement) {
           <slot name="navigation" @slotchange=${this.#onSlotchange}></slot>
         </nav>
         <div class="spacer"></div>
-        <slot name="school-selector" @slotchange=${this.#onSlotchange}></slot>
-        <slot name="search" @slotchange=${this.#onSlotchange}></slot>
-        <slot name="notifications" @slotchange=${this.#onSlotchange}></slot>
-        <slot name="profile" @slotchange=${this.#onSlotchange}></slot>
+        <slot name="utilities" @slotchange=${this.#onSlotchange}></slot>
       </div>
     `;
   }
@@ -264,8 +256,18 @@ export class TopBar extends ElementInternalsMixin(LitElement) {
           );
         }, 0);
 
-    if (requiredWidth > bar.getBoundingClientRect().width) {
+    const compact = requiredWidth > bar.getBoundingClientRect().width,
+      navigation = bar.querySelector('nav')!,
+      identity = bar.querySelector('slot[name="identity"]')!;
+
+    if (compact) {
       this.elementInternals.states.add('compact');
+    }
+
+    if (compact && navigation.previousElementSibling === identity) {
+      bar.insertBefore(navigation, identity);
+    } else if (!compact && identity.previousElementSibling === navigation) {
+      bar.insertBefore(identity, navigation);
     }
   }
 

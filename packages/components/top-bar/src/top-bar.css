@@ -50,7 +50,6 @@ slot {
 }
 
 slot:not([data-filled]),
-slot[name='menu'],
 nav[hidden] {
   display: none;
 }
@@ -70,19 +69,8 @@ nav {
   scroll-padding-inline: var(--focus-ring-space);
 }
 
-slot[name='logo'] {
+slot[name='identity'] {
   margin-inline-end: var(--sl-space-new-md);
-}
-
-slot[name='school-selector']:has(
-    ~ slot[name='search'][data-filled],
-    ~ slot[name='notifications'][data-filled]
-  ) {
-  margin-inline-end: var(--sl-space-new-md);
-}
-
-slot[name='profile'] {
-  margin-inline-start: var(--sl-space-new-md);
 }
 
 .spacer {
@@ -109,18 +97,10 @@ slot[name='profile'] {
   /* stylelint-enable custom-property-pattern */
 }
 
-:host(:state(compact)) slot[name='menu'][data-filled] {
-  display: flex;
+:host(:state(compact)) nav {
+  flex-shrink: 1;
 }
 
-:host(:state(compact)) :is(nav, slot[name='school-selector']) {
-  display: none;
-}
-
-:host(:state(compact)) slot[name='logo'] {
+:host(:state(compact)) slot[name='identity'] {
   margin-inline-end: 0;
-}
-
-:host(:state(compact)) slot[name='profile'] {
-  margin-inline-start: 0;
 }

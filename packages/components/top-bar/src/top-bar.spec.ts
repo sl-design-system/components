@@ -13,16 +13,32 @@ describe('sl-top-bar', () => {
     await page.viewport(1232, 800);
     el = await fixture(html`
       <sl-top-bar>
-        <button slot="menu">Menu</button>
-        <a slot="logo" href="#home">Logo</a>
-        <a slot="navigation" href="#classes">Classes</a>
-        <a slot="navigation" href="#materials">Materials</a>
-        <button slot="school-selector">School</button>
-        <button slot="search">Search</button>
-        <button slot="notifications">Notifications</button>
-        <button slot="profile">Profile</button>
+        <div slot="identity" style="display: inline-flex; align-items: center; gap: 8px">
+          <a class="fixture-logo" href="#home">Logo</a>
+        </div>
+        <button class="fixture-menu" slot="navigation">Menu</button>
+        <a class="fixture-link" slot="navigation" href="#classes">Classes</a>
+        <a class="fixture-link" slot="navigation" href="#materials">Materials</a>
+        <div class="fixture-utilities" slot="utilities">
+          <button class="fixture-school">School</button>
+          <button class="fixture-search">Search</button>
+          <button class="fixture-notifications">Notifications</button>
+          <button class="fixture-profile">Profile</button>
+        </div>
       </sl-top-bar>
     `);
+    const styles = document.createElement('style');
+    styles.textContent = `
+      sl-top-bar .fixture-menu { display: none; }
+      sl-top-bar:state(compact) .fixture-menu { display: inline-block; }
+      sl-top-bar:state(compact) .fixture-link { display: none; }
+      sl-top-bar .fixture-utilities { display: inline-flex; align-items: center; gap: 8px; }
+      sl-top-bar .fixture-school:has(~ .fixture-search, ~ .fixture-notifications) { margin-inline-end: 8px; }
+      sl-top-bar .fixture-profile { margin-inline-start: 8px; }
+      sl-top-bar:state(compact) .fixture-school { display: none; }
+      sl-top-bar:state(compact) .fixture-profile { margin-inline-start: 0; }
+    `;
+    el.append(styles);
     await el.updateComplete;
   });
 
@@ -47,20 +63,18 @@ describe('sl-top-bar', () => {
   it('should keep the desktop layout when the content fits in a smaller viewport', async () => {
     await page.viewport(768, 800);
 
-    await expect
-      .poll(() => el.querySelector('[slot="navigation"]')!.getClientRects().length)
-      .to.equal(1);
-    expect(el.querySelector('[slot="menu"]')!.getClientRects()).to.have.length(0);
-    expect(el.querySelector('[slot="school-selector"]')!.getClientRects()).not.to.have.length(0);
+    await expect.poll(() => el.querySelector('.fixture-link')!.getClientRects().length).to.equal(1);
+    expect(el.querySelector('.fixture-menu')!.getClientRects()).to.have.length(0);
+    expect(el.querySelector('.fixture-school')!.getClientRects()).not.to.have.length(0);
   });
 
   it('should use the desktop layout when all content fits', async () => {
     await page.viewport(901, 800);
 
     expect(el.getBoundingClientRect().height).to.equal(64);
-    expect(el.querySelector('[slot="menu"]')!.getClientRects()).to.have.length(0);
-    expect(el.querySelector('[slot="navigation"]')!.getClientRects()).not.to.have.length(0);
-    expect(el.querySelector('[slot="school-selector"]')!.getClientRects()).not.to.have.length(0);
+    expect(el.querySelector('.fixture-menu')!.getClientRects()).to.have.length(0);
+    expect(el.querySelector('.fixture-link')!.getClientRects()).not.to.have.length(0);
+    expect(el.querySelector('.fixture-school')!.getClientRects()).not.to.have.length(0);
   });
 
   it.each([320, 360])(
@@ -70,10 +84,10 @@ describe('sl-top-bar', () => {
       await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(true);
 
       expect(el.getBoundingClientRect().height).to.equal(56);
-      expect(el.querySelector('[slot="menu"]')!.getClientRects()).not.to.have.length(0);
-      expect(el.querySelector('[slot="navigation"]')!.getClientRects()).to.have.length(0);
-      expect(el.querySelector('[slot="school-selector"]')!.getClientRects()).to.have.length(0);
-      expect(el.querySelector('[slot="profile"]')!.getClientRects()).not.to.have.length(0);
+      expect(el.querySelector('.fixture-menu')!.getClientRects()).not.to.have.length(0);
+      expect(el.querySelector('.fixture-link')!.getClientRects()).to.have.length(0);
+      expect(el.querySelector('.fixture-school')!.getClientRects()).to.have.length(0);
+      expect(el.querySelector('.fixture-profile')!.getClientRects()).not.to.have.length(0);
     }
   );
 
@@ -86,7 +100,7 @@ describe('sl-top-bar', () => {
 
     el.style.inlineSize = `${requiredWidth}px`;
     await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(false);
-    expect(el.querySelector('[slot="navigation"]')!.getClientRects()).not.to.have.length(0);
+    expect(el.querySelector('.fixture-link')!.getClientRects()).not.to.have.length(0);
   });
 
   it('should respond to container width independently of the viewport', async () => {
@@ -101,20 +115,20 @@ describe('sl-top-bar', () => {
     await page.viewport(360, 800);
     el = await fixture(html`
       <sl-top-bar>
-        <button slot="menu">Menu</button>
+        <div slot="identity"><a href="#home">Logo</a></div>
         <a slot="navigation" href="#home">Home</a>
-        <button slot="profile">Profile</button>
+        <button slot="utilities">Profile</button>
       </sl-top-bar>
     `);
     await el.updateComplete;
 
     expect(el.elementInternals.states.has('compact')).to.be.false;
     expect(el.querySelector('[slot="navigation"]')!.getClientRects()).not.to.have.length(0);
-    expect(el.querySelector('[slot="menu"]')!.getClientRects()).to.have.length(0);
+    expect(el.querySelector('[slot="identity"]')!.getClientRects()).to.have.length(1);
   });
 
   it('should recalculate when hidden navigation content grows and shrinks', async () => {
-    const link = el.querySelector<HTMLAnchorElement>('[slot="navigation"]')!;
+    const link = el.querySelector<HTMLAnchorElement>('.fixture-link')!;
     link.textContent = 'W'.repeat(200);
     await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(true);
 
@@ -127,9 +141,13 @@ describe('sl-top-bar', () => {
   it('should refresh hidden open shadow content without resizing', async () => {
     const school = document.createElement('span'),
       shadow = school.attachShadow({ mode: 'open' });
-    school.slot = 'school-selector';
+    school.className = 'fixture-school';
     shadow.textContent = 'W'.repeat(200);
-    el = await fixture(html`<sl-top-bar style="inline-size: 300px">${school}</sl-top-bar>`);
+    el = await fixture(
+      html`<sl-top-bar style="inline-size: 300px"
+        ><div class="fixture-utilities" slot="utilities">${school}</div></sl-top-bar
+      >`
+    );
 
     await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(true);
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
@@ -140,16 +158,20 @@ describe('sl-top-bar', () => {
 
     await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(false);
     expect(school.getClientRects()).to.have.length(1);
-    expect(el.querySelector('[slot="school-selector"]')).to.equal(school);
+    expect(el.querySelector('.fixture-school')).to.equal(school);
     expect(el.getBoundingClientRect().width).to.equal(300);
   });
 
   it('should refresh hidden closed shadow content without resizing', async () => {
     const school = document.createElement('span'),
       shadow = school.attachShadow({ mode: 'closed' });
-    school.slot = 'school-selector';
+    school.className = 'fixture-school';
     shadow.textContent = 'W'.repeat(200);
-    el = await fixture(html`<sl-top-bar style="inline-size: 300px">${school}</sl-top-bar>`);
+    el = await fixture(
+      html`<sl-top-bar style="inline-size: 300px"
+        ><div class="fixture-utilities" slot="utilities">${school}</div></sl-top-bar
+      >`
+    );
 
     await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(true);
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
@@ -160,13 +182,13 @@ describe('sl-top-bar', () => {
 
     await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(false);
     expect(school.getClientRects()).to.have.length(1);
-    expect(el.querySelector('[slot="school-selector"]')).to.equal(school);
+    expect(el.querySelector('.fixture-school')).to.equal(school);
     expect(el.getBoundingClientRect().width).to.equal(300);
   });
 
   it('should recalculate when slotted content is added and removed', async () => {
     const action = document.createElement('button');
-    action.slot = 'school-selector';
+    action.slot = 'utilities';
     action.style.inlineSize = '1000px';
     action.textContent = 'Additional school';
     el.append(action);
@@ -176,15 +198,143 @@ describe('sl-top-bar', () => {
     await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(false);
   });
 
+  it('should keep arbitrary utilities together and let the consumer control their visibility', async () => {
+    el = await fixture(html`
+      <sl-top-bar style="inline-size: 250px">
+        <a slot="navigation" href="#home" style="inline-size: 300px">Home</a>
+        <div slot="utilities">
+          <button>School</button>
+          <button>Search</button>
+          <button>Profile</button>
+        </div>
+      </sl-top-bar>
+    `);
+    await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(true);
+
+    const buttons = el.querySelectorAll<HTMLButtonElement>('[slot="utilities"] button');
+    expect(buttons).to.have.length(3);
+    for (const button of buttons) {
+      expect(button.getClientRects()).to.have.length(1);
+    }
+
+    buttons[0].focus();
+    await userEvent.tab();
+    expect(document.activeElement).to.equal(buttons[1]);
+  });
+
+  it('should remeasure when nested utilities content changes', async () => {
+    el = await fixture(html`
+      <sl-top-bar style="inline-size: 300px">
+        <a slot="navigation" href="#home" style="inline-size: 100px">Home</a>
+        <div slot="utilities"><span>School</span></div>
+      </sl-top-bar>
+    `);
+    const label = el.querySelector<HTMLSpanElement>('[slot="utilities"] span')!;
+
+    await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(false);
+    label.textContent = 'W'.repeat(60);
+    await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(true);
+    label.textContent = 'School';
+    await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(false);
+  });
+
+  it('should show multiple controls and additional content inside the identity slot', async () => {
+    const identity = el.querySelector<HTMLElement>('[slot="identity"]')!,
+      additional = document.createElement('a'),
+      logo = identity.querySelector<HTMLAnchorElement>('.fixture-logo')!;
+    additional.href = '#product';
+    additional.textContent = 'Product';
+    identity.append(additional);
+
+    await expect.poll(() => additional.getClientRects().length).to.equal(1);
+    expect(logo.getClientRects()).to.have.length(1);
+
+    await page.viewport(360, 800);
+    await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(true);
+    expect(additional.getClientRects()).to.have.length(1);
+    expect(logo.getClientRects()).to.have.length(1);
+
+    expect(additional.getBoundingClientRect().left - logo.getBoundingClientRect().right).to.equal(
+      8
+    );
+    logo.focus();
+    await userEvent.tab();
+    expect(document.activeElement).to.equal(additional);
+
+    additional.remove();
+
+    await expect.poll(() => additional.getClientRects().length).to.equal(0);
+    expect(logo.getClientRects()).to.have.length(1);
+  });
+
+  it('should show arbitrary identity content without a logo', async () => {
+    el = await fixture(html`
+      <sl-top-bar style="inline-size: 200px">
+        <div slot="identity"><button>Menu</button><span>Identity</span></div>
+        <a slot="navigation" href="#home" style="inline-size: 300px">Home</a>
+      </sl-top-bar>
+    `);
+    await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(true);
+    expect(el.querySelector('[slot="identity"] button')!.getClientRects()).to.have.length(1);
+    expect(el.querySelector('[slot="identity"] span')!.getClientRects()).to.have.length(1);
+  });
+
+  it('should remeasure when assigned identity content changes size', async () => {
+    el = await fixture(html`
+      <sl-top-bar style="inline-size: 300px">
+        <div slot="identity" style="inline-size: 100px"></div>
+        <a slot="navigation" href="#home" style="inline-size: 100px">Home</a>
+      </sl-top-bar>
+    `);
+    await el.updateComplete;
+    const identity = el.querySelector<HTMLElement>('[slot="identity"]')!;
+
+    await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(false);
+    identity.style.inlineSize = '250px';
+    await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(true);
+    identity.style.inlineSize = '100px';
+    await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(false);
+  });
+
+  it('should remeasure when content inside the identity container changes', async () => {
+    el = await fixture(html`
+      <sl-top-bar style="inline-size: 300px">
+        <div slot="identity"><span>Product</span></div>
+        <a slot="navigation" href="#home" style="inline-size: 100px">Home</a>
+      </sl-top-bar>
+    `);
+    const label = el.querySelector<HTMLSpanElement>('[slot="identity"] span')!;
+
+    await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(false);
+    label.textContent = 'W'.repeat(60);
+    await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(true);
+    label.textContent = 'Product';
+    await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(false);
+  });
+
+  it('should not reserve an identity gap when the slot is empty', async () => {
+    el = await fixture(html`
+      <sl-top-bar>
+        <a slot="navigation" href="#home">Home</a>
+      </sl-top-bar>
+    `);
+    await el.updateComplete;
+    const navigation = el.querySelector('[slot="navigation"]')!;
+
+    await expect
+      .poll(() => navigation.getBoundingClientRect().left - el.getBoundingClientRect().left)
+      .to.equal(12);
+  });
+
   it('should match the desktop spacing between slots', () => {
-    const logo = el.querySelector('[slot="logo"]')!.getBoundingClientRect(),
-      navigation = Array.from(el.querySelectorAll('[slot="navigation"]'), link =>
+    const logo = el.querySelector('.fixture-logo')!.getBoundingClientRect(),
+      navigation = Array.from(el.querySelectorAll('.fixture-link'), link =>
         link.getBoundingClientRect()
       ),
-      school = el.querySelector('[slot="school-selector"]')!.getBoundingClientRect(),
-      search = el.querySelector('[slot="search"]')!.getBoundingClientRect(),
-      notifications = el.querySelector('[slot="notifications"]')!.getBoundingClientRect(),
-      profile = el.querySelector('[slot="profile"]')!.getBoundingClientRect(),
+      school = el.querySelector('.fixture-school')!.getBoundingClientRect(),
+      search = el.querySelector('.fixture-search')!.getBoundingClientRect(),
+      notifications = el.querySelector('.fixture-notifications')!.getBoundingClientRect(),
+      profile = el.querySelector('.fixture-profile')!.getBoundingClientRect(),
       bar = el.getBoundingClientRect();
 
     expect(logo.left - bar.left).to.equal(12);
@@ -200,11 +350,11 @@ describe('sl-top-bar', () => {
     await page.viewport(360, 800);
     await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(true);
 
-    const menu = el.querySelector('[slot="menu"]')!.getBoundingClientRect(),
-      logo = el.querySelector('[slot="logo"]')!.getBoundingClientRect(),
-      search = el.querySelector('[slot="search"]')!.getBoundingClientRect(),
-      notifications = el.querySelector('[slot="notifications"]')!.getBoundingClientRect(),
-      profile = el.querySelector('[slot="profile"]')!.getBoundingClientRect(),
+    const menu = el.querySelector('.fixture-menu')!.getBoundingClientRect(),
+      logo = el.querySelector('.fixture-logo')!.getBoundingClientRect(),
+      search = el.querySelector('.fixture-search')!.getBoundingClientRect(),
+      notifications = el.querySelector('.fixture-notifications')!.getBoundingClientRect(),
+      profile = el.querySelector('.fixture-profile')!.getBoundingClientRect(),
       bar = el.getBoundingClientRect();
 
     expect(menu.left - bar.left).to.equal(6);
@@ -214,38 +364,40 @@ describe('sl-top-bar', () => {
     expect(bar.right - profile.right).to.equal(6);
   });
 
-  it('should keep one group gap when icon slots are empty and no trailing gap without a profile', async () => {
-    el.querySelector('[slot="search"]')!.remove();
-    el.querySelector('[slot="notifications"]')!.remove();
+  it('should keep one group gap when icon controls are absent and no trailing gap without a profile', async () => {
+    el.querySelector('.fixture-search')!.remove();
+    el.querySelector('.fixture-notifications')!.remove();
 
     await expect
       .poll(() => {
-        const school = el.querySelector('[slot="school-selector"]')!.getBoundingClientRect(),
-          profile = el.querySelector('[slot="profile"]')!.getBoundingClientRect();
+        const school = el.querySelector('.fixture-school')!.getBoundingClientRect(),
+          profile = el.querySelector('.fixture-profile')!.getBoundingClientRect();
         return profile.left - school.right;
       })
       .to.equal(16);
 
-    el.querySelector('[slot="profile"]')!.remove();
+    el.querySelector('.fixture-profile')!.remove();
 
     await expect
       .poll(
         () =>
           el.getBoundingClientRect().right -
-          el.querySelector('[slot="school-selector"]')!.getBoundingClientRect().right
+          el.querySelector('.fixture-school')!.getBoundingClientRect().right
       )
       .to.equal(12);
   });
 
   it('should remove empty slots and the empty navigation landmark from layout', async () => {
-    el = await fixture(html`<sl-top-bar><a slot="logo" href="#home">Logo</a></sl-top-bar>`);
+    el = await fixture(html`<sl-top-bar><a slot="identity" href="#home">Logo</a></sl-top-bar>`);
     await el.updateComplete;
 
     expect(el.renderRoot.querySelector('nav')).to.have.attribute('hidden');
-    expect(el.renderRoot.querySelector('slot[name="search"]')!.getClientRects()).to.have.length(0);
+    expect(el.renderRoot.querySelector('slot[name="utilities"]')!.getClientRects()).to.have.length(
+      0
+    );
 
     const action = document.createElement('button');
-    action.slot = 'search';
+    action.slot = 'utilities';
     action.textContent = 'Search';
     el.append(action);
     await expect.poll(() => action.getClientRects().length).to.equal(1);
@@ -253,7 +405,7 @@ describe('sl-top-bar', () => {
     action.remove();
 
     await expect
-      .poll(() => el.renderRoot.querySelector('slot[name="search"]')!.getClientRects().length)
+      .poll(() => el.renderRoot.querySelector('slot[name="utilities"]')!.getClientRects().length)
       .to.equal(0);
   });
 
@@ -276,23 +428,23 @@ describe('sl-top-bar', () => {
   });
 
   it('should skip hidden menu content in desktop keyboard navigation', async () => {
-    const logo = el.querySelector<HTMLAnchorElement>('[slot="logo"]')!;
+    const logo = el.querySelector<HTMLAnchorElement>('.fixture-logo')!;
     logo.focus();
 
     await userEvent.tab();
 
-    expect(document.activeElement).to.equal(el.querySelector('[slot="navigation"]'));
+    expect(document.activeElement).to.equal(el.querySelector('.fixture-link'));
   });
 
   it('should switch to compact instead of squeezing long navigation', async () => {
-    const link = el.querySelector<HTMLAnchorElement>('[slot="navigation"]')!,
-      profile = el.querySelector<HTMLButtonElement>('[slot="profile"]')!;
+    const link = el.querySelector<HTMLAnchorElement>('.fixture-link')!,
+      profile = el.querySelector<HTMLButtonElement>('.fixture-profile')!;
     el.style.inlineSize = '901px';
     link.style.inlineSize = '1200px';
     link.style.flexShrink = '0';
 
     await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(true);
-    expect(el.querySelector('[slot="navigation"]')!.getClientRects()).to.have.length(0);
+    expect(el.querySelector('.fixture-link')!.getClientRects()).to.have.length(0);
     expect(profile.getBoundingClientRect().right).to.be.at.most(el.getBoundingClientRect().right);
   });
 
@@ -300,7 +452,7 @@ describe('sl-top-bar', () => {
     'should keep outward navigation focus rings inside the scrollport (overflow: %s)',
     async overflow => {
       const nav = el.renderRoot.querySelector('nav')!,
-        links = Array.from(el.querySelectorAll<HTMLAnchorElement>('[slot="navigation"]'));
+        links = Array.from(el.querySelectorAll<HTMLAnchorElement>('.fixture-link'));
 
       if (overflow) {
         nav.style.maxInlineSize = '128px';
@@ -353,20 +505,25 @@ describe('sl-top-bar', () => {
   it('should skip hidden navigation and school controls in compact keyboard navigation', async () => {
     await page.viewport(360, 800);
     await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(true);
-    const menu = el.querySelector<HTMLButtonElement>('[slot="menu"]')!;
+    const menu = el.querySelector<HTMLButtonElement>('.fixture-menu')!;
     menu.focus();
 
     await userEvent.tab();
 
-    expect(document.activeElement).to.equal(el.querySelector('[slot="logo"]'));
+    expect(document.activeElement).to.equal(el.querySelector('.fixture-logo'));
 
     await userEvent.tab();
 
-    expect(document.activeElement).to.equal(el.querySelector('[slot="search"]'));
+    expect(document.activeElement).to.equal(el.querySelector('.fixture-search'));
+
+    await userEvent.tab({ shift: true });
+    expect(document.activeElement).to.equal(el.querySelector('.fixture-logo'));
+    await userEvent.tab({ shift: true });
+    expect(document.activeElement).to.equal(menu);
   });
 
   it('should preserve slotted controls and their listeners across resizing', async () => {
-    const profile = el.querySelector<HTMLButtonElement>('[slot="profile"]')!,
+    const profile = el.querySelector<HTMLButtonElement>('.fixture-profile')!,
       onClick = spy();
     profile.addEventListener('click', onClick);
 
@@ -374,8 +531,55 @@ describe('sl-top-bar', () => {
     await page.viewport(1232, 800);
     profile.click();
 
-    expect(el.querySelector('[slot="profile"]')).to.equal(profile);
+    expect(el.querySelector('.fixture-profile')).to.equal(profile);
     expect(onClick).to.have.been.calledOnce;
+  });
+
+  it('should preserve focus and listeners on visible content while changing slot order', async () => {
+    const logo = el.querySelector<HTMLAnchorElement>('.fixture-logo')!,
+      onClick = spy();
+    logo.addEventListener('click', onClick);
+    logo.focus();
+
+    await page.viewport(360, 800);
+    await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(true);
+    expect(document.activeElement).to.equal(logo);
+    await userEvent.tab({ shift: true });
+    expect(document.activeElement).to.equal(el.querySelector('.fixture-menu'));
+
+    logo.focus();
+    await page.viewport(1232, 800);
+    await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(false);
+    expect(document.activeElement).to.equal(logo);
+    await userEvent.tab();
+    expect(document.activeElement).to.equal(el.querySelector('.fixture-link'));
+    logo.click();
+    expect(onClick).to.have.been.calledOnce;
+  });
+
+  it('should preserve focused navigation and its landmark when the layout changes', async () => {
+    el = await fixture(html`
+      <sl-top-bar style="inline-size: 800px">
+        <a slot="identity" href="#home" style="display: inline-block; inline-size: 300px">Logo</a>
+        <button slot="navigation">Menu</button>
+      </sl-top-bar>
+    `);
+    await el.updateComplete;
+    const menu = el.querySelector<HTMLButtonElement>('button')!,
+      nav = el.renderRoot.querySelector('nav')!;
+    menu.focus();
+    el.style.inlineSize = '250px';
+
+    await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(true);
+    expect(document.activeElement).to.equal(menu);
+    expect(nav).not.to.have.attribute('hidden');
+    el.navigationLabel = 'Product';
+    await el.updateComplete;
+    expect(nav).to.have.attribute('aria-label', 'Product');
+
+    el.style.inlineSize = '800px';
+    await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(false);
+    expect(document.activeElement).to.equal(menu);
   });
 
   describe('sticky scrolling', () => {
@@ -396,7 +600,7 @@ describe('sl-top-bar', () => {
                   style="display: inline-block; inline-size: 800px"
                   >Classes</a
                 >
-                <button slot="profile" style="block-size: 44px">Profile</button>
+                <button slot="utilities" style="block-size: 44px">Profile</button>
               </sl-top-bar>
               <div style="block-size: 1500px">Page content</div>
             </div>
@@ -458,7 +662,7 @@ describe('sl-top-bar', () => {
       await page.viewport(360, 800);
       const container = el.parentElement!,
         bar = el.renderRoot.querySelector('[part="bar"]')!,
-        profile = el.querySelector<HTMLButtonElement>('[slot="profile"]')!;
+        profile = el.querySelector<HTMLButtonElement>('.fixture-profile')!;
       container.style.minBlockSize = '2000px';
       profile.focus({ preventScroll: true });
 
@@ -547,7 +751,7 @@ describe('sl-top-bar', () => {
               <a slot="navigation" href="#classes" style="display: inline-block; inline-size: 800px"
                 >Classes</a
               >
-              <button slot="profile">Profile</button>
+              <button slot="utilities">Profile</button>
             </sl-top-bar>
             <div style="block-size: 1500px">Page content</div>
           </div>

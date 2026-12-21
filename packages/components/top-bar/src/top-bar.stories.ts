@@ -24,6 +24,25 @@ const styles = html`
       inline-size: 100%;
     }
 
+    .top-bar-example .identity,
+    .top-bar-example .utilities {
+      align-items: center;
+      display: inline-flex;
+      gap: var(--sl-space-new-md);
+    }
+
+    .top-bar-example .navigation-menu {
+      display: none;
+    }
+
+    .top-bar-example sl-top-bar:state(compact) .navigation-menu {
+      display: inline-flex;
+    }
+
+    .top-bar-example sl-top-bar:state(compact) .navigation-link {
+      display: none;
+    }
+
     .top-bar-example .logo,
     .top-bar-example .navigation-link {
       align-items: center;
@@ -92,11 +111,27 @@ const styles = html`
       min-inline-size: 44px;
     }
 
-    .top-bar-example sl-select[slot='school-selector'] {
+    .top-bar-example .school-selector {
       max-inline-size: 240px;
     }
 
-    .top-bar-example sl-select[slot='school-selector'] > sl-select-button {
+    .top-bar-example .school-selector:has(~ .search, ~ .notifications) {
+      margin-inline-end: var(--sl-space-new-md);
+    }
+
+    .top-bar-example .profile {
+      margin-inline-start: var(--sl-space-new-md);
+    }
+
+    .top-bar-example sl-top-bar:state(compact) .school-selector {
+      display: none;
+    }
+
+    .top-bar-example sl-top-bar:state(compact) .profile {
+      margin-inline-start: 0;
+    }
+
+    .top-bar-example sl-select.school-selector > sl-select-button {
       box-sizing: border-box;
       min-block-size: 44px;
     }
@@ -113,45 +148,39 @@ const styles = html`
       inline-size: 44px;
     }
 
-    .top-bar-example sl-top-bar:state(compact) .action:is([slot='search'], [slot='profile']),
-    .top-bar-example
-      sl-top-bar:state(compact)
-      .action:is([slot='search'], [slot='profile'])::part(button) {
+    .top-bar-example sl-top-bar:state(compact) .action:is(.search, .profile),
+    .top-bar-example sl-top-bar:state(compact) .action:is(.search, .profile)::part(button) {
       block-size: 36px;
       min-block-size: 36px;
     }
 
-    .top-bar-example sl-top-bar:state(compact) .action[slot='search'],
-    .top-bar-example sl-top-bar:state(compact) .action[slot='search']::part(button) {
+    .top-bar-example sl-top-bar:state(compact) .action.search,
+    .top-bar-example sl-top-bar:state(compact) .action.search::part(button) {
       inline-size: 36px;
       min-inline-size: 36px;
     }
 
-    .top-bar-example sl-top-bar:state(compact) .action[slot='profile'],
-    .top-bar-example sl-top-bar:state(compact) .action[slot='profile']::part(button) {
+    .top-bar-example sl-top-bar:state(compact) .action.profile,
+    .top-bar-example sl-top-bar:state(compact) .action.profile::part(button) {
       inline-size: 72px;
     }
 
-    .top-bar-example sl-top-bar:state(compact) .action[slot='profile']::part(button) {
+    .top-bar-example sl-top-bar:state(compact) .action.profile::part(button) {
       padding: 0 2px;
     }
 
-    .top-bar-example
-      sl-top-bar:state(compact)
-      .action:is([slot='search'], [slot='profile'])::part(button) {
+    .top-bar-example sl-top-bar:state(compact) .action:is(.search, .profile)::part(button) {
       position: relative;
     }
 
     /* Extend the native button's hit area without changing its visible size. */
-    .top-bar-example
-      sl-top-bar:state(compact)
-      .action:is([slot='search'], [slot='profile'])::part(button)::after {
+    .top-bar-example sl-top-bar:state(compact) .action:is(.search, .profile)::part(button)::after {
       content: '';
       inset: calc(-1 * (var(--sl-space-new-xs) + var(--sl-size-borderWidth-action)));
       position: absolute;
     }
 
-    .top-bar-example sl-top-bar:state(compact) .action[slot='profile']::part(button)::after {
+    .top-bar-example sl-top-bar:state(compact) .action.profile::part(button)::after {
       inset-inline: calc(-1 * var(--sl-size-borderWidth-action));
     }
   </style>
@@ -165,14 +194,13 @@ const showSlotClick = (event: Event, label: string): void => {
     event.preventDefault();
   }
 
-  output.textContent = `${label} clicked (element in the ${element.slot} slot).`;
+  output.textContent = `${label} clicked (element in the ${element.closest('[slot]')?.getAttribute('slot')} slot).`;
 };
 
 const logo = html`
   <a
     @click=${(event: Event) => showSlotClick(event, 'Logo')}
     class="logo"
-    slot="logo"
     href="#home"
     aria-label="Product home">
     <span>S</span>
@@ -182,8 +210,7 @@ const logo = html`
 const profile = html`
   <sl-button
     @click=${(event: Event) => showSlotClick(event, 'Profile')}
-    class="action"
-    slot="profile"
+    class="action profile"
     aria-label="Account menu, Jules Vaughan"
     shape="pill">
     <sl-avatar display-name="Jules Vaughan" image-only size="sm"></sl-avatar>
@@ -200,16 +227,16 @@ const renderExample = (
   ${styles}
   <div class="top-bar-example">
     <sl-top-bar .navigationLabel=${navigationLabel}>
+      <div class="identity" slot="identity">${logo}</div>
       <sl-button
         @click=${(event: Event) => showSlotClick(event, 'Menu')}
-        class="action"
-        slot="menu"
+        class="action navigation-menu"
+        slot="navigation"
         aria-label="Open navigation"
         fill="ghost"
         shape="pill">
         <sl-icon name="far-grid-2"></sl-icon>
       </sl-button>
-      ${logo}
       <a
         @click=${(event: Event) => showSlotClick(event, 'Classes')}
         class="navigation-link"
@@ -225,47 +252,47 @@ const renderExample = (
         href="#materials">
         ${longContent ? 'Teaching materials and resources' : 'Materials'}
       </a>
-      <sl-select
-        @click=${(event: Event) => showSlotClick(event, 'School selector')}
-        slot="school-selector"
-        aria-label="Select school"
-        fill="ghost"
-        shape="pill"
-        value="northgate">
-        <sl-option value="northgate">
-          <sl-avatar
-            display-name=${
-              longContent
-                ? 'Northgate Secondary School and Learning Community'
-                : 'Northgate Secondary'
-            }
-            display-initials="NS"
-            shape="square"
-            size="sm"></sl-avatar>
-        </sl-option>
-        <sl-option value="riverside">
-          <sl-avatar display-name="Riverside Institute" shape="square" size="sm"></sl-avatar>
-        </sl-option>
-      </sl-select>
-      <sl-button
-        @click=${(event: Event) => showSlotClick(event, 'Search')}
-        class="action"
-        slot="search"
-        aria-label="Search"
-        fill="ghost"
-        shape="pill">
-        <sl-icon name="far-magnifying-glass"></sl-icon>
-      </sl-button>
-      <sl-button
-        @click=${(event: Event) => showSlotClick(event, 'Notifications')}
-        class="action"
-        slot="notifications"
-        aria-label="Notifications"
-        fill="ghost"
-        shape="pill">
-        <sl-icon name="far-bell"></sl-icon>
-      </sl-button>
-      ${profile}
+      <div class="utilities" slot="utilities">
+        <sl-select
+          @click=${(event: Event) => showSlotClick(event, 'School selector')}
+          class="school-selector"
+          aria-label="Select school"
+          fill="ghost"
+          shape="pill"
+          value="northgate">
+          <sl-option value="northgate">
+            <sl-avatar
+              display-name=${
+                longContent
+                  ? 'Northgate Secondary School and Learning Community'
+                  : 'Northgate Secondary'
+              }
+              display-initials="NS"
+              shape="square"
+              size="sm"></sl-avatar>
+          </sl-option>
+          <sl-option value="riverside">
+            <sl-avatar display-name="Riverside Institute" shape="square" size="sm"></sl-avatar>
+          </sl-option>
+        </sl-select>
+        <sl-button
+          @click=${(event: Event) => showSlotClick(event, 'Search')}
+          class="action search"
+          aria-label="Search"
+          fill="ghost"
+          shape="pill">
+          <sl-icon name="far-magnifying-glass"></sl-icon>
+        </sl-button>
+        <sl-button
+          @click=${(event: Event) => showSlotClick(event, 'Notifications')}
+          class="action notifications"
+          aria-label="Notifications"
+          fill="ghost"
+          shape="pill">
+          <sl-icon name="far-bell"></sl-icon>
+        </sl-button>
+        ${profile}
+      </div>
     </sl-top-bar>
     ${description ? html`<p style="margin: var(--sl-space-new-lg)">${description}</p>` : ''}
     <output aria-live="polite"></output>
@@ -316,7 +343,6 @@ export const Basic: Story = {
         align-items: center;
         border-radius: var(--sl-size-borderRadius-sm);
         box-sizing: border-box;
-        display: flex;
         font-size: 12px;
         justify-content: center;
         min-block-size: 36px;
@@ -324,37 +350,65 @@ export const Basic: Story = {
         white-space: nowrap;
       }
 
-      .top-bar-slots [slot='menu'] {
+      .top-bar-slots .placeholder:not(.navigation-menu) {
+        display: flex;
+      }
+
+      .top-bar-slots sl-top-bar:state(compact) .placeholder {
+        padding-inline: 1px;
+      }
+
+      .top-bar-slots
+        sl-top-bar:state(compact)
+        :is(.placeholder, [slot='identity'], [slot='navigation'], [slot='utilities']) {
+        font-size: 11px;
+      }
+
+      .top-bar-slots sl-top-bar:state(compact) :is(.identity, .navigation, .utilities) {
+        gap: var(--sl-space-new-2xs);
+      }
+
+      .top-bar-slots .navigation-menu {
         background: var(--sl-color-background-accent-orange-subtle);
         color: var(--sl-color-foreground-accent-orange-bold);
       }
 
-      .top-bar-slots [slot='logo'] {
+      .top-bar-slots .identity-logo {
         background: var(--sl-color-background-accent-blue-subtle);
         color: var(--sl-color-foreground-accent-blue-bold);
       }
 
-      .top-bar-slots [slot='navigation'] {
+      .top-bar-slots :is([slot='identity'], [slot='navigation'], [slot='utilities']) {
+        align-items: center;
+        display: inline-flex;
+        font-size: 12px;
+        gap: var(--sl-space-new-md);
+        outline: 1px dashed var(--sl-color-border-neutral-bold);
+        outline-offset: 2px;
+        white-space: nowrap;
+      }
+
+      .top-bar-slots .navigation-links {
         background: var(--sl-color-background-accent-green-subtle);
         color: var(--sl-color-foreground-accent-green-bold);
       }
 
-      .top-bar-slots [slot='school-selector'] {
+      .top-bar-slots .school-selector {
         background: var(--sl-color-background-accent-purple-subtle);
         color: var(--sl-color-foreground-accent-purple-bold);
       }
 
-      .top-bar-slots [slot='search'] {
+      .top-bar-slots .search {
         background: var(--sl-color-background-accent-yellow-subtle);
         color: var(--sl-color-foreground-accent-yellow-bold);
       }
 
-      .top-bar-slots [slot='notifications'] {
+      .top-bar-slots .notifications {
         background: var(--sl-color-background-accent-red-subtle);
         color: var(--sl-color-foreground-accent-red-bold);
       }
 
-      .top-bar-slots [slot='profile'] {
+      .top-bar-slots .profile {
         background: var(--sl-color-background-neutral-subtle);
         color: var(--sl-color-foreground-neutral-bold);
       }
@@ -374,40 +428,46 @@ export const Basic: Story = {
     </style>
     <div class="top-bar-example top-bar-slots">
       <sl-top-bar .navigationLabel=${navigationLabel}>
-        <div class="placeholder" slot="menu">menu</div>
-        <div class="placeholder" slot="logo">logo</div>
-        <div class="placeholder" slot="navigation">navigation</div>
-        <div class="placeholder" slot="school-selector">school-selector</div>
-        <div class="placeholder" slot="search">search</div>
-        <div class="placeholder" slot="notifications">notifications</div>
-        <div class="placeholder" slot="profile">profile</div>
+        <div class="identity" slot="identity">
+          <div class="placeholder identity-logo">logo</div>
+          <span>identity</span>
+        </div>
+        <div class="navigation" slot="navigation">
+          <div class="placeholder navigation-menu">menu</div>
+          <div class="placeholder navigation-link navigation-links">links</div>
+          <span>navigation</span>
+        </div>
+        <div class="utilities" slot="utilities">
+          <div class="placeholder school-selector">school-selector</div>
+          <div class="placeholder search">search</div>
+          <div class="placeholder notifications">bell</div>
+          <div class="placeholder profile">profile</div>
+          <span>utilities</span>
+        </div>
       </sl-top-bar>
       <section class="slot-explanation">
         <h2>Top bar slots</h2>
         <p>
-          Colored blocks show the slot names. Add your own content using the
-          <code>slot</code> attribute, for example <code>slot="logo"</code>. Empty slots take up no
-          space.
+          Colored blocks illustrate the slots and example contents. Add your own content using the
+          <code>slot</code> attribute, for example <code>slot="identity"</code>. Empty slots take up
+          no space.
         </p>
         <p>
-          When the content no longer fits, the menu appears and navigation and the school selector
-          are hidden. Resize the window to see the change.
+          When the content no longer fits, navigation moves before identity. This example uses the
+          compact state to show the menu instead of links and hide the school selector. Resize the
+          window to see the change.
+        </p>
+        <p>
+          The dashed outlines show the three slots. Their contents are examples, not separate slots;
+          the application controls their contents and responsive behavior.
         </p>
         <dl>
-          <dt><code>slot="menu"</code></dt>
-          <dd>Menu button when the content does not fit.</dd>
-          <dt><code>slot="logo"</code></dt>
-          <dd>Application logo.</dd>
+          <dt><code>slot="identity"</code></dt>
+          <dd>Identity content, such as an application logo.</dd>
           <dt><code>slot="navigation"</code></dt>
-          <dd>Navigation links for desktop.</dd>
-          <dt><code>slot="school-selector"</code></dt>
-          <dd>School selector for desktop.</dd>
-          <dt><code>slot="search"</code></dt>
-          <dd>Search button.</dd>
-          <dt><code>slot="notifications"</code></dt>
-          <dd>Notifications button.</dd>
-          <dt><code>slot="profile"</code></dt>
-          <dd>Account button (avatar or profile menu).</dd>
+          <dd>Navigation content, such as desktop links or a compact menu.</dd>
+          <dt><code>slot="utilities"</code></dt>
+          <dd>Utility content, such as a school selector, search, notifications and profile.</dd>
         </dl>
       </section>
     </div>
@@ -422,10 +482,29 @@ export const WithComponents: Story = {
   render: ({ navigationLabel, description }) => renderExample(navigationLabel, description)
 };
 
+export const CustomIdentity: Story = {
+  render: ({ navigationLabel }) => html`
+    ${styles}
+    <div class="top-bar-example">
+      <sl-top-bar .navigationLabel=${navigationLabel}>
+        <div class="identity" slot="identity">
+          <a class="logo" href="#home" aria-label="Product home"><span>S</span></a>
+          <span>My product</span>
+        </div>
+        <button class="navigation-menu" slot="navigation" aria-label="Open navigation">Menu</button>
+        <a class="navigation-link" slot="navigation" href="#classes">Classes</a>
+      </sl-top-bar>
+      <p style="margin: var(--sl-space-new-lg)">
+        The identity label appears alongside the logo; the menu belongs to navigation.
+      </p>
+    </div>
+  `
+};
+
 export const Mobile: Story = {
   args: {
     description:
-      'In this narrow viewport, the content does not fit, so the menu replaces navigation links and the school selector. The logo, search, notifications and profile remain visible. Click an element to see its slot name.'
+      'In this narrow viewport, the content does not fit. This example shows a navigation menu instead of links and hides the school selector. The logo, search, notifications and profile remain visible.'
   },
   globals: { viewport: { value: 'mobile', isRotated: false } },
   render: ({ navigationLabel, description }) => renderExample(navigationLabel, description)

@@ -4,5 +4,5 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "include": ["../vite-env.d.ts", "*.ts"]
+  "include": ["**/*.ts", "../vite-env.d.ts"]
 }

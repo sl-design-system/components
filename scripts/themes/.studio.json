@@ -39,11 +39,11 @@
       "dir": "./export/slds-legacy"
     }
   },
-  "assets": [
-    {
+  "assets": {
+    "icons": {
       "dir": "./export/icons",
       "source": "core-assets",
       "format": "raw"
     }
-  ]
+  }
 }

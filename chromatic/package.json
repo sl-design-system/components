@@ -25,7 +25,7 @@
       ]
     },
     "start": {
-      "command": "storybook dev -p 6008 --no-open",
+      "command": "storybook dev -p 6008",
       "service": {
         "readyWhen": {
           "lineMatches": "Storybook ready!"
@@ -40,14 +40,14 @@
     }
   },
   "devDependencies": {
-    "@storybook/addon-a11y": "^10.5.10",
-    "@storybook/addon-docs": "^10.5.10",
-    "@storybook/addon-themes": "^10.5.10",
-    "@storybook/web-components-vite": "^10.5.10",
+    "@storybook/addon-a11y": "^11.0.1",
+    "@storybook/addon-docs": "^11.0.1",
+    "@storybook/addon-themes": "^11.0.1",
+    "@storybook/web-components-vite": "^11.0.1",
     "@types/react": "^19.2.18",
     "lit": "^3.3.3",
-    "storybook": "^10.5.10",
-    "storybook-addon-pseudo-states": "^10.5.7",
+    "storybook": "^11.0.1",
+    "storybook-addon-pseudo-states": "^11.0.1",
     "tslib": "^2.8.1",
     "typescript": "^6.0.3",
     "vite": "^8.2.2",

@@ -15,6 +15,42 @@ The `pdfm-mcp` MCP server controls the VM itself: it starts it, runs commands in
 
 "Inspect" means running JavaScript in the page and reading back the result. The examples below use https://sanomalearning.design. Each browser should return the title `Sanoma Learning Design System`, the h1 `Learn, develop, deploy` and the custom elements `sl-announcer`, `sl-badge` and `sl-icon`.
 
+## Setup
+
+Everything below has to be installed once. Items marked _optional_ are only needed for the part of the guide named after them.
+
+**On the Mac**
+
+| What                                  | How to get it                                                                                                         | Needed for                                                                                             |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Claude Code                           | [claude.com/claude-code](https://claude.com/claude-code)                                                              | everything                                                                                             |
+| Safari 27 or later                    | built in; update macOS                                                                                                | `safari-mcp` (its `safaridriver` must support `--mcp`)                                                 |
+| Safari Technology Preview             | [developer.apple.com/safari/resources](https://developer.apple.com/safari/resources/)                                 | `safari-mcp-stp`                                                                                       |
+| Firefox                               | [mozilla.org/firefox](https://www.mozilla.org/firefox/)                                                               | `firefox`                                                                                              |
+| Google Chrome                         | [google.com/chrome](https://www.google.com/chrome/)                                                                   | `chrome-devtools`                                                                                      |
+| Node.js (with `npx`)                  | [nodejs.org](https://nodejs.org/) or a version manager such as nvm                                                    | `firefox`, `chrome-devtools`, `edge-vm`, `firefox-vm` (`npx` downloads these MCP servers on first use) |
+| Parallels Desktop                     | [parallels.com](https://www.parallels.com/)                                                                           | the Windows VM                                                                                         |
+| `pdfm-mcp`                            | `brew install --cask parallels/tap/pdfm-mcp` ([github.com/Parallels/pdfm-mcp](https://github.com/Parallels/pdfm-mcp)) | controlling the VM                                                                                     |
+| VoiceOver, `osascript`, `ssh`, `curl` | built in                                                                                                              | —                                                                                                      |
+
+Settings to turn on:
+
+- **Remote automation in Safari and Safari Technology Preview:** run `safaridriver --enable`, or tick _Develop → Allow Remote Automation_ in each app.
+- _Optional, 5.1:_ **AppleScript control of VoiceOver:** VoiceOver Utility → _General → Allow VoiceOver to be controlled with AppleScript_.
+
+**In the Windows 11 VM**
+
+| What                       | How to get it                                                                            | Needed for                                                        |
+| -------------------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Windows 11 VM              | Parallels Desktop                                                                        | section 4                                                         |
+| Parallels Tools            | Parallels Desktop → _Actions → Install Parallels Tools_                                  | everything in the VM: `parallels_vm_exec` doesn't work without it |
+| Microsoft Edge             | built in                                                                                 | 4.3, `edge-vm`                                                    |
+| Firefox                    | [mozilla.org/firefox](https://www.mozilla.org/firefox/)                                  | 4.4, `firefox-vm`                                                 |
+| _Optional:_ NVDA           | [nvaccess.org](https://www.nvaccess.org/download/), installed to `C:\Program Files\NVDA` | 5.2                                                               |
+| _Optional:_ OpenSSH Server | `Add-WindowsCapability`, see 4.7                                                         | `firefox-vm`                                                      |
+
+Keep the VM's browsers up to date yourself: they don't update along with the Mac's.
+
 ## 1. Set up the MCP servers
 
 Add these servers to your user config (`~/.claude.json`, under `mcpServers`), or run `claude mcp add --scope user …` for each one:
@@ -51,11 +87,7 @@ Add these servers to your user config (`~/.claude.json`, under `mcpServers`), or
 }
 ```
 
-Prerequisites:
-
-- **Safari and Safari Technology Preview**: you need a version whose `safaridriver` supports `--mcp`. Safari 27.x and the matching Safari Technology Preview both do. If Safari refuses automation, turn on remote automation: run `safaridriver --enable`, or tick _Develop → Allow Remote Automation_ in each app.
-- **Firefox and Chrome**: install the browser and Node.js; `npx` fetches the MCP server.
-- **Parallels**: you need Parallels Desktop with the `pdfm-mcp` binary installed (this guide uses `/opt/homebrew/bin/pdfm-mcp`). You also need a Windows 11 VM with **Parallels Tools installed**, because `parallels_vm_exec` doesn't work without them. Install Edge and Firefox in the VM. The VM in this guide is called `Windows 11`; get the name of yours with `parallels_list_vms`.
+Install everything in [Setup](#setup) first. The VM in this guide is called `Windows 11`; get the name of yours with `parallels_list_vms`.
 
 Restart Claude Code after changing the config. Run `/mcp` to check that every server is connected.
 

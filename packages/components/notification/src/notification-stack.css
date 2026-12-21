@@ -66,7 +66,11 @@
 /*
  * Both parts scroll when there isn't enough room. The padding leaves room for the shadows and focus
  * rings, which a scroll container would otherwise cut off; the negative margin keeps the layout the
- * same. Between the parts there is only half a gap for each, so they don't overlap.
+ * same.
+ *
+ * Between the parts, the upper part keeps all its room, so the shadow below its last notification
+ * isn't cut off. The lower part has only half a gap and is painted on top, so the room of the upper
+ * part never covers it.
  */
 [part='persistent'],
 [part='pile'] {
@@ -120,10 +124,6 @@
 [part='persistent'] {
   flex: none;
   max-block-size: calc(var(--_available) / 2);
-
-  &:has(+ [part='pile']:not([hidden])) {
-    --_room-end: calc(var(--_gap) / 2);
-  }
 }
 
 [part='pile'] {
@@ -136,13 +136,15 @@
 }
 
 :host([position^='top']:not(:state(small))) {
+  /* The pile is above the errors here, so the errors are the lower part */
   [part='persistent']:has(+ [part='pile']:not([hidden])) {
-    --_room-end: var(--_room);
     --_room-start: calc(var(--_gap) / 2);
+
+    position: relative;
+    z-index: 1;
   }
 
   [part='persistent']:not([hidden]) + [part='pile'] {
-    --_room-end: calc(var(--_gap) / 2);
     --_room-start: var(--_room);
   }
 }

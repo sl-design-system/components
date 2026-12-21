@@ -113,7 +113,7 @@ The user agent also gives it away, because STP reports its own version (for exam
 ### Chrome: `chrome-devtools`
 
 1. `new_page` with `{ "url": "https://sanomalearning.design" }`. The response lists every page and its `pageId`; every later call needs that ID.
-2. `evaluate_script` with `{ "pageId": 2, "function": "() => ({ … })", "waitForStableDom": false }`
+2. `evaluate_script` with `{ "pageId": <id from step 1>, "function": "() => ({ … })", "waitForStableDom": false }`, using the `pageId` that step 1 listed for the sanomalearning.design page
 3. Optionally:
    - `take_snapshot` reads the accessibility tree
    - `list_console_messages` reads the console
@@ -349,7 +349,7 @@ ssh -i ~/.ssh/parallels_vm -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept
 Start-Process -FilePath 'C:\Program Files\Mozilla Firefox\firefox.exe' -ArgumentList '--marionette','--remote-debugging-port=9223','-profile','C:\Temp\ff-mcp-test','--new-instance','https://sanomalearning.design'
 ```
 
-**4. Open the tunnel on the Mac.** The local ports must match the VM's ports, because both browsers hand out WebSocket URLs that contain their own port. Check first that nothing on the Mac already listens on 9222, 9223 or 2828 (`lsof -nP -iTCP:9222 -sTCP:LISTEN`):
+**4. Open the tunnel on the Mac.** The local ports must match the VM's ports, because both browsers hand out WebSocket URLs that contain their own port. Check first that nothing on the Mac already listens on 9222, 9223 or 2828 (`lsof -nP -iTCP:9222 -iTCP:9223 -iTCP:2828 -sTCP:LISTEN` should print nothing):
 
 ```bash
 ssh -i ~/.ssh/parallels_vm -o IdentitiesOnly=yes -o BatchMode=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -f -N \
@@ -471,11 +471,16 @@ There is only one heading because "Explore", which looks like a second one, is a
 **Keeping it silent:** VoiceOver has no scriptable mute or volume. Mute the Mac's sound output for the duration of the test, and restore it afterwards. Note the current settings first:
 
 ```bash
-osascript -e 'get volume settings'            # note output volume and muted state
+# Save the current volume and mute state
+vol=$(osascript -e 'output volume of (get volume settings)')
+muted=$(osascript -e 'output muted of (get volume settings)')
 osascript -e 'set volume with output muted'
 # … run the test …
-osascript -e 'set volume without output muted' -e 'set volume output volume <noted volume>'
+osascript -e "set volume output volume $vol"
+[ "$muted" = "false" ] && osascript -e 'set volume without output muted'
 ```
+
+If `vol` and `muted` come back as `missing value`, the current output device (some external, HDMI or AirPlay devices) has no software volume. Muting then does nothing and VoiceOver stays audible, so switch to the built-in speakers or headphones first, or lower VoiceOver's own volume in VoiceOver Utility.
 
 This mutes all sound on the Mac, including the Parallels VM.
 

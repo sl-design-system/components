@@ -286,7 +286,13 @@ So any CDP client on the Mac can connect to the VM's Edge, for example `Runtime.
 }
 ```
 
-This MCP server entry hasn't been tested yet. Evaluating JavaScript over the forwarded port with a plain WebSocket client does work.
+Or add it from the command line:
+
+```bash
+claude mcp add --scope user edge-vm -- npx chrome-devtools-mcp@latest --browserUrl http://10.211.55.3:9322
+```
+
+Start a new Claude Code session afterwards: a session that's already running doesn't load servers added later. The server provides the same 38 tools as `chrome-devtools`, prefixed `mcp__edge-vm__`. `list_pages`, `evaluate_script`, `take_snapshot`, `list_console_messages` and `take_screenshot` were tested against Edge in the VM. Edge must already be running in the VM with `--remote-debugging-port=9222` before you use the server (see 4.3).
 
 **Firefox only partly works.** Its HTTP server rejects any request whose `Host` header isn't the name and port it listens on (`localhost:9223`). It answers with `400 Bad request`, even when it was started with `--remote-allow-hosts 10.211.55.3,localhost,127.0.0.1`. Going through the forward on port 9323 therefore only works if the client sends `Host: localhost:9223`:
 
@@ -315,8 +321,8 @@ The browsers keep running with their debugging ports open, and the profiles stay
 
 ## 5. Limitations
 
-- **Edge and Firefox in the VM** only get what the scripts above give you: one-off JavaScript evaluation, plus screenshots and OCR through Parallels. There are no snapshot, console, network or click tools like the macOS servers have. Any CDP or BiDi command can be added to the scripts, though, for example:
+- **Firefox in the VM** (and Edge without the `edge-vm` server) only gets what the scripts above give you: one-off JavaScript evaluation, plus screenshots and OCR through Parallels. There are no snapshot, console, network or click tools like the macOS servers have. Any CDP or BiDi command can be added to the scripts, though, for example:
   - CDP: `Runtime.enable` and `Log.enable` for console messages
   - BiDi: `session.subscribe` to `log.entryAdded`
-- **Remote access from the Mac** (4.6) works for Edge over CDP. For Firefox it needs a client that sets the `Host` header, and the Firefox MCP server can't use it at all.
+- **Remote access from the Mac** (4.6) works for Edge, including the full `edge-vm` MCP server. For Firefox it needs a client that sets the `Host` header, and the Firefox MCP server can't use it at all.
 - **Check browser versions in the VM.** In the setup this guide was written on, Firefox in the VM was version 135 while macOS had 162; update it before comparing browsers. Chrome is also installed in the VM and can be tested the same way as Edge.

@@ -3,6 +3,11 @@
   --_margin: var(--sl-size-300);
   --_inline-size: var(--sl-notification-stack-inline-size, 380px);
 
+  /* The space at the top and bottom; the stack sets these to stay clear of the notification button */
+  --_start: var(--_clear-start, var(--_margin));
+  --_end: var(--_clear-end, var(--_margin));
+  --_available: calc(100dvh - var(--_start) - var(--_end));
+
   background: transparent;
   border: 0;
   box-sizing: border-box;
@@ -12,9 +17,10 @@
   font: var(--sl-text-new-body-md);
   gap: var(--_gap);
   inline-size: min(var(--_inline-size), 100vw - 2 * var(--_margin));
-  inset: auto var(--_margin) var(--_margin) auto;
+  inset: auto var(--_margin) var(--_end) auto;
   interpolate-size: allow-keywords;
   margin: 0;
+  max-block-size: var(--_available);
   overflow: visible;
   padding: 0;
   position: fixed;
@@ -27,7 +33,7 @@
 
 :host([position^='top']) {
   flex-direction: column-reverse;
-  inset-block: var(--_margin) auto;
+  inset-block: var(--_start) auto;
 
   [part='persistent'],
   [part='pile'] {
@@ -49,7 +55,7 @@
 
   flex-direction: column;
   inline-size: calc(100vw - 2 * var(--_margin));
-  inset: auto var(--_margin) var(--_margin);
+  inset: auto var(--_margin) var(--_end);
 
   [part='persistent'],
   [part='pile'] {
@@ -57,36 +63,87 @@
   }
 }
 
+/*
+ * Both parts scroll when there isn't enough room. The padding leaves room for the shadows and focus
+ * rings, which a scroll container would otherwise cut off; the negative margin keeps the layout the
+ * same. Between the parts there is only half a gap for each, so they don't overlap.
+ */
 [part='persistent'],
 [part='pile'] {
+  --_room: var(--sl-size-200);
+  --_room-end: var(--_room);
+  --_room-start: var(--_room);
+
   display: flex;
   flex-direction: column;
   gap: var(--_gap);
-}
+  margin: calc(var(--_room-start) * -1) calc(var(--_room) * -1) calc(var(--_room-end) * -1);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--_room-start) var(--_room) var(--_room-end);
 
-[part='persistent']:empty,
-[part='pile']:empty {
-  display: none;
+  &[hidden] {
+    display: none;
+  }
+
+  /* Scroll instead of squeezing the content */
+  > * {
+    flex-shrink: 0;
+  }
+
+  /* Fade out an edge with more notifications beyond it, so a cut-off one doesn't look covered */
+  --_fade: var(--sl-size-400);
+  --_fade-above: 0px;
+  --_fade-below: 0px;
+
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 var(--_fade-above),
+    #000 calc(100% - var(--_fade-below)),
+    transparent
+  );
+
+  &[data-more-above] {
+    --_fade-above: var(--_fade);
+  }
+
+  &[data-more-below] {
+    --_fade-below: var(--_fade);
+  }
 }
 
 /*
  * Errors and notifications with an action stay until they are dismissed, so there can be many. Keep
- * them to half the screen, so they don't cover the rest of the page (such as the notification
- * button); they scroll beyond that. The padding leaves room for the shadows and focus rings, which
- * the scroll container would otherwise cut off; the negative margin keeps the layout the same.
+ * them to half of the available space, so there is always room for the pile.
  */
 [part='persistent'] {
-  --_room: var(--sl-size-200);
+  flex: none;
+  max-block-size: calc(var(--_available) / 2);
 
-  margin: calc(var(--_room) * -1);
-  max-block-size: 50dvh;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: var(--_room);
+  &:has(+ [part='pile']:not([hidden])) {
+    --_room-end: calc(var(--_gap) / 2);
+  }
+}
 
-  /* Scroll instead of squeezing the notifications */
-  sl-notification:not(.leaving) {
-    flex-shrink: 0;
+[part='pile'] {
+  flex: 0 1 auto;
+  min-block-size: 0;
+
+  [part='persistent']:not([hidden]) + & {
+    --_room-start: calc(var(--_gap) / 2);
+  }
+}
+
+:host([position^='top']:not(:state(small))) {
+  [part='persistent']:has(+ [part='pile']:not([hidden])) {
+    --_room-end: var(--_room);
+    --_room-start: calc(var(--_gap) / 2);
+  }
+
+  [part='persistent']:not([hidden]) + [part='pile'] {
+    --_room-end: calc(var(--_gap) / 2);
+    --_room-start: var(--_room);
   }
 }
 

@@ -1,6 +1,7 @@
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { type NotificationButton } from './notification-button.js';
 import { type NotificationStack } from './notification-stack.js';
 import { NotificationStore } from './notification-store.js';
 import { type NotificationElement } from './notification.js';
@@ -198,6 +199,98 @@ describe('sl-notification-stack', () => {
     error.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
 
     expect(el.shadowRoot?.activeElement).to.equal(two);
+  });
+
+  describe('available space', () => {
+    let button: NotificationButton;
+
+    /** Waits until the stack has scrolled a notification into view. */
+    const settle = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 350));
+
+    const fill = async (): Promise<void> => {
+      Array.from({ length: 12 }, (_, i) => store.add({ label: `Error ${i}`, variant: 'error' }));
+      Array.from({ length: 12 }, (_, i) => store.add({ label: `Timed ${i}` }));
+      el.maxVisible = 12;
+      el.expand();
+      await el.updateComplete;
+      await settle();
+    };
+
+    const expectInView = (n: NotificationElement): void => {
+      const rect = n.getBoundingClientRect(),
+        container = n.parentElement!.getBoundingClientRect();
+
+      expect(rect.top).to.be.at.least(Math.max(0, container.top));
+      expect(rect.bottom).to.be.at.most(Math.min(innerHeight, container.bottom));
+    };
+
+    beforeEach(async () => {
+      button = document.createElement('sl-notification-button');
+      button.store = store;
+      button.style.cssText = 'position: fixed; inset: 16px 16px auto auto;';
+      document.body.append(button);
+      await button.updateComplete;
+    });
+
+    afterEach(() => button.remove());
+
+    it('should stay below a button at the top', async () => {
+      await fill();
+
+      expect(el.getBoundingClientRect().top).to.be.at.least(button.getBoundingClientRect().bottom);
+      visible().forEach(n => expect(n.offsetHeight).to.be.at.least(n.scrollHeight));
+    });
+
+    it('should stay above a button at the bottom', async () => {
+      button.style.inset = 'auto 16px 16px auto';
+      await fill();
+
+      expect(el.getBoundingClientRect().bottom).to.be.at.most(button.getBoundingClientRect().top);
+      expect(el.getBoundingClientRect().top).to.be.at.least(0);
+    });
+
+    it('should stay below the button when positioned at the top', async () => {
+      el.position = 'top-end';
+      await fill();
+
+      expect(el.getBoundingClientRect().top).to.be.at.least(button.getBoundingClientRect().bottom);
+      expect(el.getBoundingClientRect().bottom).to.be.at.most(innerHeight);
+    });
+
+    it('should use all space when the button is out of the way', async () => {
+      button.style.translate = '0 -200px';
+      await fill();
+
+      expect(el.style.getPropertyValue('--_clear-start')).to.equal('');
+      expect(el.getBoundingClientRect().top).to.be.within(0, 40);
+    });
+
+    it('should start at the newest notifications', async () => {
+      await fill();
+
+      expectInView(visible().find(n => n.label === 'Timed 11')!);
+    });
+
+    it('should scroll a new error into view', async () => {
+      Array.from({ length: 12 }, (_, i) => store.add({ label: `Error ${i}`, variant: 'error' }));
+      await el.updateComplete;
+      await settle();
+
+      expectInView(visible().find(n => n.label === 'Error 11')!);
+    });
+
+    it('should keep the notification with focus fully in view', async () => {
+      await fill();
+
+      for (const label of ['Error 0', 'Error 6', 'Timed 0', 'Timed 11']) {
+        const n = visible().find(v => v.label === label)!;
+
+        n.focus();
+        await settle();
+
+        expectInView(n);
+      }
+    });
   });
 
   describe('modal dialogs', () => {

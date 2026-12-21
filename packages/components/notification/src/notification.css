@@ -20,7 +20,7 @@
   position: relative;
 }
 
-:host(:focus-visible) {
+:host(:state(focus-visible)) {
   outline-color: var(--sl-color-border-focused);
 }
 
@@ -49,6 +49,15 @@
   gap: var(--sl-size-025);
   min-inline-size: 0;
   padding-block-end: var(--sl-size-175);
+}
+
+[part='text'] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sl-size-025);
+
+  /* The focus ring is around the whole notification */
+  outline: none;
 }
 
 [part='label'] {

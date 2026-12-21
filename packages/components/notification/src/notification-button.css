@@ -154,18 +154,15 @@ dialog sl-notification-manager {
 
 [part='arrow'] {
   block-size: var(--_arrow-block-size);
+  display: inline-flex;
+  fill: var(--sl-elevation-surface-raised-default);
   inline-size: var(--_arrow-inline-size);
   pointer-events: none;
   position: absolute;
+  stroke: var(--sl-color-border-plain);
 
-  svg {
-    display: block;
-    fill: var(--sl-elevation-surface-raised-default);
-    inline-size: 100%;
-    overflow: visible;
-    stroke: var(--sl-color-border-plain);
-    stroke-width: var(--sl-size-borderWidth-default);
-  }
+  /* The same as the arrow of the popover: the outer half of the stroke is visible */
+  stroke-width: calc(var(--sl-size-borderWidth-default) * 2);
 }
 
 dialog[actual-placement^='bottom'] [part='arrow'] {

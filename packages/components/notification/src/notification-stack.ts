@@ -47,6 +47,18 @@ const COLLAPSE_DELAY = 400;
 /** The time a notification takes to animate out. */
 const LEAVE_DURATION = 200;
 
+/** The space to keep between the stack and the notification button. */
+const BUTTON_GAP = 16;
+
+/**
+ * The space to keep around a notification that is scrolled into view: clear of the faded edges of a
+ * part (`--sl-size-400`), so it is fully visible.
+ */
+const SCROLL_PADDING = 32;
+
+/** How long to keep a notification in view; a bit longer than the transitions in the stack. */
+const REVEAL_DURATION = 300;
+
 /** The number of card edges shown behind the front notification of a collapsed pile. */
 const MAX_EDGES = 2;
 
@@ -71,6 +83,9 @@ let shortcutHintAnnounced = false;
  * With more than one notification on screen, they collapse into a pile with the newest in front;
  * hovering the pile, focus or a click opens it. Errors and notifications with an action are never
  * piled; hovering those leaves the pile alone, so they don't move while you reach for them.
+ *
+ * The stack never covers the notification button; when there isn't enough room for all
+ * notifications, they scroll.
  *
  * When a modal dialog opens, the stack moves into that dialog and shows itself again, so the
  * notifications stay visible _and_ usable above the backdrop.
@@ -126,6 +141,12 @@ export class NotificationStack extends ScopedElementsMixin(ElementInternalsMixin
 
   /** All notifications that are rendered, in the order they were added. */
   #rendered: Notification[] = [];
+
+  /** The pending frame for updating the insets. */
+  #insetsFrame?: number;
+
+  /** The pending frame for keeping a notification in view. */
+  #revealFrame?: number;
 
   /** The element that had focus before focus moved into the stack. */
   #returnFocus?: HTMLElement;
@@ -213,6 +234,8 @@ export class NotificationStack extends ScopedElementsMixin(ElementInternalsMixin
 
     document.addEventListener('sl-dialog-toggle', this.#onDialogToggle);
     document.addEventListener('toggle', this.#onToggle, true);
+    window.addEventListener('resize', this.#onViewportChange);
+    window.addEventListener('scroll', this.#onViewportChange, { capture: true, passive: true });
     this.#small.addEventListener('change', this.#onSmallChange);
 
     this.#observer.observe(document.body, { childList: true });
@@ -240,10 +263,16 @@ export class NotificationStack extends ScopedElementsMixin(ElementInternalsMixin
 
     document.removeEventListener('sl-dialog-toggle', this.#onDialogToggle);
     document.removeEventListener('toggle', this.#onToggle, true);
+    window.removeEventListener('resize', this.#onViewportChange);
+    window.removeEventListener('scroll', this.#onViewportChange, { capture: true });
     this.#small.removeEventListener('change', this.#onSmallChange);
 
     this.#observer.disconnect();
     this.#unsubscribe();
+
+    cancelAnimationFrame(this.#insetsFrame ?? 0);
+    cancelAnimationFrame(this.#revealFrame ?? 0);
+    this.#insetsFrame = undefined;
 
     clearTimeout(this.#collapseTimer);
     this.#leaving.forEach(timer => clearTimeout(timer));
@@ -270,7 +299,20 @@ export class NotificationStack extends ScopedElementsMixin(ElementInternalsMixin
     super.updated(changes);
 
     this.#updatePopover();
+    this.#updateInsets();
     this.#updateTabIndexes();
+    this.renderRoot.querySelectorAll('[part="persistent"], [part="pile"]').forEach(part => {
+      this.#updateEdges(part);
+    });
+
+    if (changes.has('expanded')) {
+      // Stay with the notification that has focus, or show the newest ones
+      if (this.#focused) {
+        this.#reveal(this.#lastFocused);
+      } else {
+        this.#revealNewest();
+      }
+    }
   }
 
   override render(): TemplateResult {
@@ -285,14 +327,19 @@ export class NotificationStack extends ScopedElementsMixin(ElementInternalsMixin
       edges = this.expanded ? 0 : Math.min(MAX_EDGES, staying.length - 1);
 
     return html`
-      <div part="persistent">
+      <div @scroll=${this.#onScroll} ?hidden=${!persistent.length} part="persistent">
         ${repeat(
           persistent,
           n => n.id,
           n => this.#renderNotification(n, false)
         )}
       </div>
-      <div @pointerenter=${this.#onPointerEnter} @pointerleave=${this.#onPointerLeave} part="pile">
+      <div
+        @pointerenter=${this.#onPointerEnter}
+        @pointerleave=${this.#onPointerLeave}
+        @scroll=${this.#onScroll}
+        ?hidden=${!timed.length}
+        part="pile">
         ${
           hidden > 0 && this.#findButton()
             ? html`
@@ -432,7 +479,14 @@ export class NotificationStack extends ScopedElementsMixin(ElementInternalsMixin
     this.requestUpdate();
 
     if (added.length) {
-      void this.updateComplete.then(() => added.forEach(n => this.#announce(n)));
+      void this.updateComplete.then(() => {
+        added.forEach(n => this.#announce(n));
+
+        // Show the newest notifications, unless the user is busy with another one
+        if (!this.#focused && !this.#hovered) {
+          this.#revealNewest();
+        }
+      });
     }
   };
 
@@ -465,6 +519,110 @@ export class NotificationStack extends ScopedElementsMixin(ElementInternalsMixin
       this.hidePopover();
       this.collapse();
     }
+  }
+
+  /**
+   * Keeps the stack clear of the notification button: when the button is above or below the stack,
+   * the stack only uses the space on the largest side of the button.
+   */
+  #updateInsets(): void {
+    if (!this.matches(':popover-open')) {
+      return;
+    }
+
+    const stack = this.getBoundingClientRect(),
+      button = this.#findButton()?.getBoundingClientRect(),
+      height = window.innerHeight;
+
+    let start = '',
+      end = '';
+
+    if (
+      button?.width &&
+      button.bottom > 0 &&
+      button.top < height &&
+      button.left < stack.right + BUTTON_GAP &&
+      button.right > stack.left - BUTTON_GAP
+    ) {
+      if (button.top > height - button.bottom) {
+        end = `${height - button.top + BUTTON_GAP}px`;
+      } else {
+        start = `${button.bottom + BUTTON_GAP}px`;
+      }
+    }
+
+    this.style.setProperty('--_clear-start', start);
+    this.style.setProperty('--_clear-end', end);
+  }
+
+  /** Scrolls the notifications into view, and keeps them there while the stack is animating. */
+  #reveal(...notifications: Array<NotificationElement | undefined>): void {
+    cancelAnimationFrame(this.#revealFrame ?? 0);
+
+    const until = performance.now() + REVEAL_DURATION,
+      step = (): void => {
+        notifications.forEach(notification => {
+          const container = notification?.parentElement;
+          if (!notification || !container) {
+            return;
+          }
+
+          const { top, bottom } = notification.getBoundingClientRect(),
+            rect = container.getBoundingClientRect(),
+            above = top - rect.top - SCROLL_PADDING,
+            below = bottom - rect.bottom + SCROLL_PADDING;
+
+          if (above < 0) {
+            container.scrollTop += above;
+          } else if (below > 0) {
+            container.scrollTop += Math.min(above, below);
+          }
+        });
+
+        this.renderRoot.querySelectorAll('[part="persistent"], [part="pile"]').forEach(part => {
+          this.#updateEdges(part);
+        });
+
+        if (performance.now() < until) {
+          this.#revealFrame = requestAnimationFrame(step);
+        }
+      };
+
+    step();
+  }
+
+  /** Marks the edges of a part that have more notifications beyond them, so they fade out. */
+  #updateEdges(container: Element): void {
+    const { clientHeight, scrollHeight, scrollTop } = container,
+      // In a reversed column, scrolling starts at the bottom and goes up with negative values
+      reversed = getComputedStyle(container).flexDirection === 'column-reverse',
+      min = reversed ? clientHeight - scrollHeight : 0,
+      max = reversed ? 0 : scrollHeight - clientHeight;
+
+    container.toggleAttribute('data-more-above', scrollTop > min + 1);
+    container.toggleAttribute('data-more-below', scrollTop < max - 1);
+  }
+
+  /** Shows the newest error (or notification with an action) and the front of the pile. */
+  #revealNewest(): void {
+    this.#reveal(
+      this.#findNotification(this.#rendered.filter(n => n.persistent).at(-1)),
+      this.#frontNotification()
+    );
+  }
+
+  #findNotification(notification?: Notification): NotificationElement | undefined {
+    return (
+      this.renderRoot.querySelector<NotificationElement>(`[data-id="${notification?.id}"]`) ??
+      undefined
+    );
+  }
+
+  /** The notification in front of the pile: the newest one that times out. */
+  #frontNotification(): NotificationElement | undefined {
+    return this.#findNotification(
+      this.#rendered.filter(n => !n.persistent && !this.#leaving.has(n)).at(-1)
+    );
   }
 
   /** One tab stop: the notification that last had focus, or the newest one. */
@@ -543,6 +701,7 @@ export class NotificationStack extends ScopedElementsMixin(ElementInternalsMixin
 
     this.#focused = true;
     this.expand();
+    this.#reveal(notification);
   };
 
   #onFocusOut = (event: FocusEvent): void => {
@@ -606,6 +765,10 @@ export class NotificationStack extends ScopedElementsMixin(ElementInternalsMixin
     this.#collapseSoon();
   };
 
+  #onScroll(event: Event & { target: HTMLElement }): void {
+    this.#updateEdges(event.target);
+  }
+
   #onShortcut = (event: KeyboardEvent): void => {
     if (!this.hasNotifications) {
       return;
@@ -636,6 +799,17 @@ export class NotificationStack extends ScopedElementsMixin(ElementInternalsMixin
 
   #onSmallChange = (): void => {
     this.small = this.#small.matches;
+  };
+
+  #onViewportChange = (): void => {
+    if (!this.hasNotifications) {
+      return;
+    }
+
+    this.#insetsFrame ??= requestAnimationFrame(() => {
+      this.#insetsFrame = undefined;
+      this.#updateInsets();
+    });
   };
 
   /** Native dialogs in the light DOM; `toggle` doesn't bubble, so this is a capturing listener. */

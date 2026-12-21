@@ -81,8 +81,10 @@ const durationConverter = {
  * @csspart label - The label.
  * @csspart description - The description.
  * @csspart actions - The container of the action.
+ * @csspart text - The label and description; this gets focus.
  * @csspart timer - The track of the timer bar.
  * @csspart bar - The bar showing the time left.
+ * @cssstate focus-visible - The notification itself has visible focus.
  * @cssstate timed - The notification closes after a timeout.
  * @cssstate running - The timer is running.
  */
@@ -95,6 +97,9 @@ export class NotificationElement extends ScopedElementsMixin(ElementInternalsMix
       'sl-icon': Icon
     };
   }
+
+  /** @internal */
+  static override shadowRootOptions = { ...LitElement.shadowRootOptions, delegatesFocus: true };
 
   /** @internal */
   static override styles: CSSResultGroup = styles;
@@ -172,6 +177,12 @@ export class NotificationElement extends ScopedElementsMixin(ElementInternalsMix
    */
   @property({ reflect: true }) variant?: NotificationVariant;
 
+  /** @internal The label and description; this is what gets focus. */
+  @query('[part="text"]') text?: HTMLElement;
+
+  /** @internal Whether the notification itself (not one of its buttons) has visible focus. */
+  @state() @cssState('focus-visible') textFocusVisible = false;
+
   /** @internal Whether the timer is running. */
   @state() @cssState() running = false;
 
@@ -208,8 +219,6 @@ export class NotificationElement extends ScopedElementsMixin(ElementInternalsMix
 
   override connectedCallback(): void {
     super.connectedCallback();
-
-    this.elementInternals.role = 'group';
 
     if (!this.hasAttribute('tabindex')) {
       this.tabIndex = 0;
@@ -248,10 +257,6 @@ export class NotificationElement extends ScopedElementsMixin(ElementInternalsMix
       Object.assign(this, { action, description, duration, label, variant });
     }
 
-    if (changes.has('label')) {
-      this.elementInternals.ariaLabel = this.label ?? null;
-    }
-
     // Decide whether the timer runs before rendering, so the `running` state is part of this update
     const running =
       this.isConnected && !this.#closed && this.timeout > 0 && !this.paused && !this.suspended;
@@ -277,16 +282,28 @@ export class NotificationElement extends ScopedElementsMixin(ElementInternalsMix
     const hasDescription = !!this.description || this.hasSlottedDescription,
       hasActions = !!this.action || this.hasSlottedActions;
 
+    // The text has focus instead of the host: VoiceOver doesn't announce an element when focus moves
+    // to it from one of its descendants, such as the dismiss button
+
     return html`
       <div part="icon">
         <sl-icon .name=${this.iconName} size="md"></sl-icon>
       </div>
       <div part="content">
-        <div part="label">${this.label}</div>
-        <div part="description" ?hidden=${!hasDescription}>
-          <slot @slotchange=${this.#onDescriptionSlotChange} name="description"
-            >${this.description}</slot
-          >
+        <div
+          @blur=${this.#onTextBlur}
+          @focus=${this.#onTextFocus}
+          aria-describedby=${hasDescription ? 'description' : nothing}
+          aria-labelledby="label"
+          part="text"
+          role="group"
+          tabindex="0">
+          <div id="label" part="label">${this.label}</div>
+          <div id="description" part="description" ?hidden=${!hasDescription}>
+            <slot @slotchange=${this.#onDescriptionSlotChange} name="description"
+              >${this.description}</slot
+            >
+          </div>
         </div>
         <div part="actions" ?hidden=${!hasActions}>
           <slot @slotchange=${this.#onActionsSlotChange} name="actions"
@@ -332,6 +349,15 @@ export class NotificationElement extends ScopedElementsMixin(ElementInternalsMix
       return html`
         <button @click=${this.#onAction} class="action" type="button">${action.label}</button>
       `;
+    }
+  }
+
+  /** Focuses the text of the notification, also when one of its buttons has focus. */
+  override focus(options?: FocusOptions): void {
+    if (this.text) {
+      this.text.focus(options);
+    } else {
+      super.focus(options);
     }
   }
 
@@ -403,6 +429,14 @@ export class NotificationElement extends ScopedElementsMixin(ElementInternalsMix
         this.resumeEvent.emit();
       }
     }
+  }
+
+  #onTextBlur(): void {
+    this.textFocusVisible = false;
+  }
+
+  #onTextFocus(): void {
+    this.textFocusVisible = !!this.text?.matches(':focus-visible');
   }
 
   #startTimer(): void {

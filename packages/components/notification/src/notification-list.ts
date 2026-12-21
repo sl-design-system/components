@@ -217,7 +217,14 @@ export class NotificationList extends ScopedElementsMixin(LitElement) {
         @click=${(event: Event) => this.#onRowClick(event, notification)}
         @focus=${() => (this.focusIndex = index)}
         @keydown=${(event: KeyboardEvent) => this.#onRowKeydown(event, notification, index)}
-        aria-describedby=${link ? `${id}-hint` : nothing}
+        aria-labelledby=${[
+          `${id}-label`,
+          `${id}-time`,
+          description ? `${id}-description` : '',
+          link ? `${id}-hint` : ''
+        ]
+          .filter(Boolean)
+          .join(' ')}
         class=${classMap({ unread: !read })}
         data-variant=${variant}
         part="row"
@@ -225,7 +232,7 @@ export class NotificationList extends ScopedElementsMixin(LitElement) {
         <span class="icon"><sl-icon .name=${ICONS[variant]} size="md"></sl-icon></span>
         <div class="text">
           <div class="header">
-            <span class="label">
+            <span class="label" id="${id}-label">
               ${
                 read
                   ? nothing
@@ -236,9 +243,12 @@ export class NotificationList extends ScopedElementsMixin(LitElement) {
                     `
               }${label}
             </span>
-            <sl-relative-time .date=${notification.createdAt} sync></sl-relative-time>
+            <sl-relative-time
+              .date=${notification.createdAt}
+              id="${id}-time"
+              sync></sl-relative-time>
           </div>
-          ${description ? html`<p class="description">${description}</p>` : nothing}
+          ${description ? html`<p class="description" id="${id}-description">${description}</p>` : nothing}
           ${
             link
               ? html`

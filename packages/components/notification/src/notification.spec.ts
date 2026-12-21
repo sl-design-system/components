@@ -2,6 +2,7 @@ import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
 import { spy } from 'sinon';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { NotificationStore } from './notification-store.js';
 import { type NotificationElement } from './notification.js';
 import './register.js';
@@ -14,13 +15,53 @@ describe('sl-notification', () => {
       el = await fixture(html`<sl-notification label="Saved"></sl-notification>`);
     });
 
-    it('should have a group role named by the label', () => {
-      expect(el.elementInternals.role).to.equal('group');
-      expect(el.elementInternals.ariaLabel).to.equal('Saved');
+    it('should have a group with the text, named by the label', () => {
+      expect(el.text).to.have.attribute('role', 'group');
+      expect(el.text).to.have.attribute('aria-labelledby', 'label');
+      expect(el.text).not.to.have.attribute('aria-describedby');
+      expect(el.renderRoot.querySelector('#label')).to.have.trimmed.text('Saved');
+    });
+
+    it('should describe the group with the description', async () => {
+      el.description = 'All done.';
+      await el.updateComplete;
+
+      expect(el.text).to.have.attribute('aria-describedby', 'description');
+      expect(el.renderRoot.querySelector('#description')).to.contain.text('All done.');
     });
 
     it('should be focusable', () => {
       expect(el.tabIndex).to.equal(0);
+
+      el.focus();
+
+      expect(document.activeElement).to.equal(el);
+      expect(el.shadowRoot?.activeElement).to.equal(el.text);
+    });
+
+    it('should not focus an ancestor of the dismiss button', async () => {
+      const button = el.renderRoot.querySelector('sl-button')!;
+
+      // VoiceOver doesn't announce an element when focus moves to it from a descendant
+      expect(el.text?.contains(button)).to.be.false;
+
+      await userEvent.keyboard('{Tab}');
+      expect(el.shadowRoot?.activeElement).to.equal(el.text);
+      expect(el.matches(':state(focus-visible)')).to.be.true;
+
+      await userEvent.keyboard('{Tab}');
+      expect(el.shadowRoot?.activeElement).to.equal(button);
+      expect(el.matches(':state(focus-visible)')).to.be.false;
+
+      await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+      expect(el.shadowRoot?.activeElement).to.equal(el.text);
+    });
+
+    it('should focus the text when the dismiss button has focus', () => {
+      el.renderRoot.querySelector('sl-button')?.focus();
+      el.focus();
+
+      expect(el.shadowRoot?.activeElement).to.equal(el.text);
     });
 
     it('should render the label', () => {

@@ -232,13 +232,33 @@ describe('sl-notification-list', () => {
     expect(el.shadowRoot?.activeElement).to.equal(rows()[1]);
   });
 
-  it('should describe rows with an action', async () => {
-    const n = store.add({ label: 'Oops', variant: 'error', action: { label: 'View', href: '#' } });
+  it('should name rows by all their information, in order', async () => {
+    const n = store.add({
+      label: 'Oops',
+      description: 'Try again.',
+      variant: 'error',
+      action: { label: 'View', href: '#' }
+    });
 
     el = await fixture(html`<sl-notification-list .store=${store}></sl-notification-list>`);
 
-    expect(rows()[0]).to.have.attribute('aria-describedby', `${n.id}-hint`);
+    expect(rows()[0]).not.to.have.attribute('aria-describedby');
+    expect(rows()[0]).to.have.attribute(
+      'aria-labelledby',
+      `${n.id}-label ${n.id}-time ${n.id}-description ${n.id}-hint`
+    );
+    expect(el.renderRoot.querySelector(`#${n.id}-label`)).to.contain.text('Oops');
+    expect(el.renderRoot.querySelector(`#${n.id}-time`)).to.match('sl-relative-time');
+    expect(el.renderRoot.querySelector(`#${n.id}-description`)).to.have.text('Try again.');
     expect(el.renderRoot.querySelector(`#${n.id}-hint`)).to.have.trimmed.text('Has action: View');
+  });
+
+  it('should only refer to information a row has', async () => {
+    const n = store.add({ label: 'Saved' });
+
+    el = await fixture(html`<sl-notification-list .store=${store}></sl-notification-list>`);
+
+    expect(rows()[0]).to.have.attribute('aria-labelledby', `${n.id}-label ${n.id}-time`);
   });
 });
 

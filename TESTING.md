@@ -268,7 +268,7 @@ parallels_vm_exec {
 
 The port proxy needs the IP Helper service (`iphlpsvc`), which is why the command starts it. The VM's IP address is listed in `parallels_list_vms` under `Network.ipAddresses` (`10.211.55.3` here).
 
-> **Security:** these ports give full control of the browser to anyone who can connect, with no password. The firewall rule only lets in the Parallels shared network, which is the Mac and other VMs on it. Remove the forwards when you no longer need them (see 4.7).
+> **Security:** these ports give full control of the browser to anyone who can connect, with no password. The firewall rule only lets in the Parallels shared network, which is the Mac and other VMs on it. Remove the forwards when you no longer need them (see 4.8).
 
 **Edge works.** Chrome-based browsers accept requests addressed to an IP address and rewrite the WebSocket URLs to match the host you connected to:
 
@@ -303,9 +303,73 @@ curl -i -H "Connection: Upgrade" -H "Upgrade: websocket" -H "Sec-WebSocket-Versi
 curl -i -H "Host: localhost:9223" -H "Connection: Upgrade" -H "Upgrade: websocket" -H "Sec-WebSocket-Version: 13" -H "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==" http://10.211.55.3:9323/session
 ```
 
-Browsers and Node's built-in `WebSocket` don't let you set `Host`, but the `ws` npm package does (`new WebSocket(url, { headers: { Host: 'localhost:9223' } })`). The Firefox MCP server can't use the forward at all: in `--connect-existing` mode it only connects to Marionette on localhost, and it has no host option. To make Firefox in the VM look like a local Firefox, use an SSH tunnel from the Mac instead (OpenSSH Server in the VM, then `ssh -N -L 9223:127.0.0.1:9223 -L 2828:127.0.0.1:2828 <user>@10.211.55.3`). This hasn't been tried yet.
+Browsers and Node's built-in `WebSocket` don't let you set `Host`, but the `ws` npm package does (`new WebSocket(url, { headers: { Host: 'localhost:9223' } })`). The Firefox MCP server can't use the forward at all: in `--connect-existing` mode it only connects to Marionette on localhost, and it has no host option. To make Firefox in the VM look like a local Firefox, use the SSH tunnel in 4.7 instead.
 
-### 4.7 Clean up
+### 4.7 SSH tunnel (needed for the Firefox MCP server)
+
+An SSH tunnel makes the VM's debugging ports appear on the Mac's `127.0.0.1`, on the same port numbers. Firefox then sees requests for `localhost`, and the Firefox MCP server's `--connect-existing` mode works. This works for Edge too (`127.0.0.1:9222`).
+
+**1. Install OpenSSH Server in the VM** (elevated). This downloads it from Windows Update and takes about 1.5 minutes, so run it with `parallels_vm_exec_start` and poll the job with `parallels_vm_exec_result`:
+
+```powershell
+Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0
+Set-Service sshd -StartupType Automatic
+Start-Service sshd
+# The installer's firewall rule allows port 22 from anywhere; limit it to the Parallels network:
+Set-NetFirewallRule -Name 'OpenSSH-Server-In-TCP' -RemoteAddress 10.211.55.0/24
+```
+
+**2. Create a key on the Mac** and authorize it in the VM. For an account in the Administrators group, Windows OpenSSH reads `C:\ProgramData\ssh\administrators_authorized_keys`, not the user's own `~\.ssh\authorized_keys`. That file must be writable only by Administrators and SYSTEM, otherwise sshd ignores it.
+
+```bash
+ssh-keygen -t ed25519 -N "" -C "parallels_vm" -f ~/.ssh/parallels_vm
+cat ~/.ssh/parallels_vm.pub
+```
+
+```powershell
+# elevated, in the VM; paste the public key
+$f = 'C:\ProgramData\ssh\administrators_authorized_keys'
+Add-Content -Path $f -Value 'ssh-ed25519 AAAA… parallels_vm' -Encoding ascii
+icacls $f /inheritance:r /grant '*S-1-5-32-544:F' /grant 'SYSTEM:F'
+```
+
+Check the login (the user name is the local Windows account, here `jzwartepoorte`):
+
+```bash
+ssh -i ~/.ssh/parallels_vm -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new jzwartepoorte@10.211.55.3 whoami
+```
+
+**3. Start Firefox in the VM with Marionette as well as BiDi.** The Firefox MCP server uses both: WebDriver Classic on port 2828 and BiDi on 9223. Add `--marionette` to the start command from 4.4:
+
+```
+Start-Process -FilePath 'C:\Program Files\Mozilla Firefox\firefox.exe' -ArgumentList '--marionette','--remote-debugging-port=9223','-profile','C:\Temp\ff-mcp-test','--new-instance','https://sanomalearning.design'
+```
+
+**4. Open the tunnel on the Mac.** The local ports must match the VM's ports, because both browsers hand out WebSocket URLs that contain their own port. Check first that nothing on the Mac already listens on 9222, 9223 or 2828 (`lsof -nP -iTCP:9222 -sTCP:LISTEN`):
+
+```bash
+ssh -i ~/.ssh/parallels_vm -o IdentitiesOnly=yes -o BatchMode=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -f -N \
+  -L 127.0.0.1:9222:127.0.0.1:9222 -L 127.0.0.1:9223:127.0.0.1:9223 -L 127.0.0.1:2828:127.0.0.1:2828 \
+  jzwartepoorte@10.211.55.3
+```
+
+`-f -N` runs the tunnel in the background until you stop it (`pkill -f "parallels_vm.* -N"`), or until the VM or the network goes away. The forwarded ports only accept connections from the Mac itself.
+
+**5. Use the Firefox MCP server** against the VM's Firefox:
+
+```json
+"firefox-vm": {
+  "type": "stdio",
+  "command": "npx",
+  "args": ["@mozilla/firefox-mcp@latest", "--connect-existing", "--marionette-port", "2828"]
+}
+```
+
+Tested through the tunnel: `get_firefox_info` reports Firefox 162.0.1, and `list_pages`, `evaluate_script`, `take_snapshot` and `screenshot_page` work on the VM's page. With `--tool-preset developer` the server offers 51 tools.
+
+Firefox accepts one client at a time. While the MCP server is connected, the PowerShell BiDi script from 4.4 can't open its own session.
+
+### 4.8 Clean up
 
 The browsers keep running with their debugging ports open, and the profiles stay on disk:
 
@@ -318,6 +382,8 @@ The browsers keep running with their debugging ports open, and the profiles stay
   netsh interface portproxy delete v4tov4 listenaddress=0.0.0.0 listenport=9323
   Remove-NetFirewallRule -DisplayName 'Browser remote debugging (Parallels)'
   ```
+
+- Stop the SSH tunnel from 4.7 on the Mac with `pkill -f "parallels_vm.* -N"`. OpenSSH Server stays installed and starts with Windows. To remove it, run `Remove-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0` (elevated) and delete the key from `administrators_authorized_keys`.
 
 ## 5. Screen readers
 
@@ -461,6 +527,6 @@ NVDA signals switching between browse mode and focus mode with a beep, not speec
 - **Firefox in the VM** (and Edge without the `edge-vm` server) only gets what the scripts above give you: one-off JavaScript evaluation, plus screenshots and OCR through Parallels. There are no snapshot, console, network or click tools like the macOS servers have. Any CDP or BiDi command can be added to the scripts, though, for example:
   - CDP: `Runtime.enable` and `Log.enable` for console messages
   - BiDi: `session.subscribe` to `log.entryAdded`
-- **Remote access from the Mac** (4.6) works for Edge, including the full `edge-vm` MCP server. For Firefox it needs a client that sets the `Host` header, and the Firefox MCP server can't use it at all.
+- **Remote access from the Mac:** the port forward (4.6) works for Edge, including the full `edge-vm` MCP server. For Firefox, use the SSH tunnel (4.7); the Firefox MCP server works through it.
 - **Check browser versions in the VM** before comparing browsers; the VM's browsers don't update along with the Mac's. Chrome is also installed in the VM and can be tested the same way as Edge.
 - **NVDA needs NVDA+F5 in Firefox** (5.2, step 3), also in Firefox 162. The cause is unknown; Edge doesn't need it.

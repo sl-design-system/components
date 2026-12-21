@@ -144,6 +144,8 @@ The `pdfm-mcp` server can only:
 - take screenshots (`parallels_vm_capture`, `parallels_vm_observe` for OCR)
 - chain steps (`parallels_vm_sequence`)
 
+> **Network values in this guide:** `10.211.55.3` is the VM's address and `10.211.55.0/24` the Parallels Shared network in the setup this guide was written on. Shared networking usually uses `10.211.55.0/24`, but the VM's address differs per VM and the range can be changed in Parallels. Look yours up with `parallels_list_vms` (`Network.ipAddresses`) and replace both everywhere below, including the firewall rules, the SSH commands and the MCP server configs.
+
 Both ways start the browser with a remote-debugging port. That port listens on `127.0.0.1` inside the guest only, which is why reaching it from the Mac needs a port forward ([4.6](#46-reach-the-debugging-ports-from-the-mac), enough for Edge) or an SSH tunnel ([4.7](#47-ssh-tunnel-needed-for-the-firefox-mcp-server), needed for Firefox, works for Edge too).
 
 ### 4.1 Start or resume the VM
@@ -567,6 +569,7 @@ The log then shows `Loaded synthDriver silence`. NVDA reads "English (not suppor
 1. **Bring the browser to the front** through `parallels_vm_exec`, using the browser's main-window process. Don't name the variable `$pid`: that's PowerShell's own process ID, so `AppActivate($pid)` brings the console to the front instead.
 
    ```powershell
+   # msedge for Edge, firefox for Firefox
    $p = Get-Process msedge | Where-Object { $_.MainWindowTitle -like 'Sanoma*' } | Select-Object -First 1
    (New-Object -ComObject WScript.Shell).AppActivate($p.Id)
    ```

@@ -2,14 +2,16 @@
 
 This guide explains how to let Claude Code (or any MCP client) open a page and inspect it in these browsers:
 
-| Browser                   | Where                   | How                                                                  |
-| ------------------------- | ----------------------- | -------------------------------------------------------------------- |
-| Safari                    | macOS                   | `safari-mcp` MCP server                                              |
-| Safari Technology Preview | macOS                   | `safari-mcp-stp` MCP server                                          |
-| Firefox                   | macOS                   | `firefox` MCP server                                                 |
-| Chrome                    | macOS                   | `chrome-devtools` MCP server                                         |
-| Edge                      | Windows 11 in Parallels | `pdfm-mcp` MCP server + Chrome DevTools Protocol (CDP) inside the VM |
-| Firefox                   | Windows 11 in Parallels | `pdfm-mcp` MCP server + WebDriver BiDi inside the VM                 |
+| Browser                   | Where                   | How                                                                          |
+| ------------------------- | ----------------------- | ---------------------------------------------------------------------------- |
+| Safari                    | macOS                   | `safari-mcp` MCP server                                                      |
+| Safari Technology Preview | macOS                   | `safari-mcp-stp` MCP server                                                  |
+| Firefox                   | macOS                   | `firefox` MCP server                                                         |
+| Chrome                    | macOS                   | `chrome-devtools` MCP server                                                 |
+| Edge                      | Windows 11 in Parallels | `edge-vm` MCP server (4.6), or a CDP script inside the VM (4.3)              |
+| Firefox                   | Windows 11 in Parallels | `firefox-vm` MCP server over SSH (4.7), or a BiDi script inside the VM (4.4) |
+
+The `pdfm-mcp` MCP server controls the VM itself: it starts it, runs commands in it, sends keys and takes screenshots.
 
 "Inspect" means running JavaScript in the page and reading back the result. The examples below use https://sanomalearning.design. Each browser should return the title `Sanoma Learning Design System`, the h1 `Learn, develop, deploy` and the custom elements `sl-announcer`, `sl-badge` and `sl-icon`.
 
@@ -122,7 +124,12 @@ The user agent also gives it away, because STP reports its own version (for exam
 
 ## 4. Browsers in the Windows 11 VM
 
-No browser MCP server runs inside the VM. The `pdfm-mcp` server can only:
+No browser MCP server runs inside the VM. There are two ways to inspect its browsers:
+
+- **From inside the VM**, with PowerShell scripts that `pdfm-mcp` runs (4.3 and 4.4). This needs no network setup, but only evaluates JavaScript.
+- **From the Mac**, with the full MCP servers: `edge-vm` through a port forward (4.6) and `firefox-vm` through an SSH tunnel (4.7). This needs a one-time setup.
+
+The `pdfm-mcp` server can only:
 
 - start the VM (`parallels_vm_start`)
 - run commands in it (`parallels_vm_exec`)
@@ -130,12 +137,7 @@ No browser MCP server runs inside the VM. The `pdfm-mcp` server can only:
 - take screenshots (`parallels_vm_capture`, `parallels_vm_observe` for OCR)
 - chain steps (`parallels_vm_sequence`)
 
-So the workaround is:
-
-1. Start the browser with a remote-debugging port.
-2. Talk to that port from a PowerShell script that runs **inside the VM** through `parallels_vm_exec`.
-
-The debugging ports listen on `127.0.0.1` inside the guest only. To reach them from the Mac, forward them to the VM's network; see [4.6](#46-reach-the-debugging-ports-from-the-mac). For Edge that works; for Firefox it only partly does.
+Both ways start the browser with a remote-debugging port. That port listens on `127.0.0.1` inside the guest only, which is why reaching it from the Mac needs a port forward ([4.6](#46-reach-the-debugging-ports-from-the-mac), enough for Edge) or an SSH tunnel ([4.7](#47-ssh-tunnel-needed-for-the-firefox-mcp-server), needed for Firefox, works for Edge too).
 
 ### 4.1 Start or resume the VM
 
@@ -333,10 +335,12 @@ Add-Content -Path $f -Value 'ssh-ed25519 AAAA… parallels_vm' -Encoding ascii
 icacls $f /inheritance:r /grant '*S-1-5-32-544:F' /grant 'SYSTEM:F'
 ```
 
-Check the login (the user name is the local Windows account, here `jzwartepoorte`):
+> **Security:** the key has no passphrase, so the tunnel can start without you, and it opens an administrator shell in the VM. Anything that can read `~/.ssh/parallels_vm` on the Mac gets full control of the VM. sshd only accepts connections from the Parallels network.
+
+Check the login. Replace `<windows-user>` everywhere below with your local Windows account name (`whoami` in the VM, without the computer name):
 
 ```bash
-ssh -i ~/.ssh/parallels_vm -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new jzwartepoorte@10.211.55.3 whoami
+ssh -i ~/.ssh/parallels_vm -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new <windows-user>@10.211.55.3 whoami
 ```
 
 **3. Start Firefox in the VM with Marionette as well as BiDi.** The Firefox MCP server uses both: WebDriver Classic on port 2828 and BiDi on 9223. Add `--marionette` to the start command from 4.4:
@@ -350,12 +354,12 @@ Start-Process -FilePath 'C:\Program Files\Mozilla Firefox\firefox.exe' -Argument
 ```bash
 ssh -i ~/.ssh/parallels_vm -o IdentitiesOnly=yes -o BatchMode=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -f -N \
   -L 127.0.0.1:9222:127.0.0.1:9222 -L 127.0.0.1:9223:127.0.0.1:9223 -L 127.0.0.1:2828:127.0.0.1:2828 \
-  jzwartepoorte@10.211.55.3
+  <windows-user>@10.211.55.3
 ```
 
 `-f -N` runs the tunnel in the background until you stop it (`pkill -f "parallels_vm.* -N"`), or until the VM or the network goes away. The forwarded ports only accept connections from the Mac itself.
 
-**Start it automatically at login (optional).** A LaunchAgent runs the same command without `-f`, starts it at login, and restarts it whenever it exits. If the VM isn't running, ssh fails and launchd tries again every 30 seconds (`ThrottleInterval`), until the VM is up. Save this as `~/Library/LaunchAgents/local.parallels-vm-tunnel.plist`, replacing `/Users/you` with your home folder:
+**Start it automatically at login (optional).** A LaunchAgent runs the same command without `-f`, starts it at login, and restarts it whenever it exits. If the VM isn't running, ssh fails and launchd tries again every 30 seconds (`ThrottleInterval`), until the VM is up. Save this as `~/Library/LaunchAgents/local.parallels-vm-tunnel.plist`, replacing `/Users/you` with your home folder and `<windows-user>` with your Windows account:
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -379,7 +383,7 @@ ssh -i ~/.ssh/parallels_vm -o IdentitiesOnly=yes -o BatchMode=yes -o ExitOnForwa
 		<string>-L</string><string>127.0.0.1:9222:127.0.0.1:9222</string>
 		<string>-L</string><string>127.0.0.1:9223:127.0.0.1:9223</string>
 		<string>-L</string><string>127.0.0.1:2828:127.0.0.1:2828</string>
-		<string>jzwartepoorte@10.211.55.3</string>
+		<string><windows-user>@10.211.55.3</string>
 	</array>
 	<key>RunAtLoad</key>
 	<true/>
@@ -400,7 +404,7 @@ launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.parallels-vm-tunne
 launchctl print gui/$(id -u)/local.parallels-vm-tunnel | grep -E "state|pid ="
 ```
 
-The VM's host key must already be in `~/.ssh/known_hosts` (step 2 adds it), because `BatchMode=yes` can't ask about it. ssh errors go to `~/Library/Logs/parallels-vm-tunnel.log`.
+The VM's host key must already be in `~/.ssh/known_hosts` (step 2 adds it), because `BatchMode=yes` can't ask about it. ssh errors go to `~/Library/Logs/parallels-vm-tunnel.log`. While the VM is off, a failed attempt is logged every 30 seconds and nothing clears the log, so empty it now and then (`: > ~/Library/Logs/parallels-vm-tunnel.log`) or unload the agent when you don't need the VM for a while.
 
 **5. Use the Firefox MCP server** against the VM's Firefox:
 
@@ -431,6 +435,7 @@ The browsers keep running with their debugging ports open, and the profiles stay
   ```
 
 - Stop the SSH tunnel from 4.7 on the Mac with `pkill -f "parallels_vm.* -N"`. If it runs as a LaunchAgent, `pkill` only makes launchd restart it; remove the agent instead with `launchctl bootout gui/$(id -u)/local.parallels-vm-tunnel` and delete its plist. OpenSSH Server stays installed and starts with Windows. To remove it, run `Remove-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0` (elevated) and delete the key from `administrators_authorized_keys`.
+- On the Mac, remove the MCP servers (`claude mcp remove edge-vm -s user`, `claude mcp remove firefox-vm -s user`), delete the key (`rm ~/.ssh/parallels_vm ~/.ssh/parallels_vm.pub`) and the VM's host key (`ssh-keygen -R 10.211.55.3`).
 
 ## 5. Screen readers
 
@@ -446,18 +451,15 @@ The same steps are used for every browser:
 
 On https://sanomalearning.design both screen readers report the same in every browser:
 
-| Step               | Announced                                                 |
-| ------------------ | --------------------------------------------------------- |
-| Next heading       | "heading level 1, link, Learn, develop, deploy"           |
-| Next heading again | VoiceOver: "Last heading"; NVDA: "no next heading"        |
-| Next link          | "Start designing, link"                                   |
-| Next landmark      | VoiceOver: "Landmark not found"; NVDA: "no next landmark" |
-| Tab (NVDA)         | "Start developing, link"                                  |
+| Step               | Announced                                                                                                                       |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| Next heading       | VoiceOver: "heading level 1 link Learn, develop, deploy"; NVDA: "main landmark, Learn, develop, deploy, link, heading, level 1" |
+| Next heading again | VoiceOver: "Last heading"; NVDA: "no next heading"                                                                              |
+| Next link          | "Start designing, link"                                                                                                         |
+| Next landmark      | VoiceOver: "Landmark not found"; NVDA: "no next landmark"                                                                       |
+| Tab (NVDA)         | "Start developing, link"                                                                                                        |
 
-Two things on the site cause these results:
-
-- **"Explore" is not a heading.** It is a `<p class="ds-heading-1">` that only looks like one, so there's no second heading to jump to.
-- **The sidebar is `role="menu"`.** When the page gets focus, NVDA lands on "Go to homepage" inside that menu and switches to focus mode, so its single-letter navigation keys stop working until you leave the menu.
+There is only one heading because "Explore", which looks like a second one, is a `<p class="ds-heading-1">`. The sidebar has `role="menu"`, so when the page gets focus NVDA can land inside that menu and switch to focus mode; 5.2 explains how to get out of it.
 
 ### 5.1 VoiceOver on macOS
 
@@ -472,7 +474,7 @@ Two things on the site cause these results:
 osascript -e 'get volume settings'            # note output volume and muted state
 osascript -e 'set volume with output muted'
 # … run the test …
-osascript -e 'set volume without output muted' -e 'set volume output volume 43'   # restore the noted volume
+osascript -e 'set volume without output muted' -e 'set volume output volume <noted volume>'
 ```
 
 This mutes all sound on the Mac, including the Parallels VM.
@@ -490,8 +492,8 @@ This mutes all sound on the Mac, including the Parallels VM.
   - The full list is in the `*.title` keys of `/System/Library/PrivateFrameworks/ScreenReader.framework/Versions/A/Resources/*.loctable`, written in lowercase.
 - **Bring a browser to the front by process ID** with AppKit's `NSRunningApplication`; this doesn't need System Events. Find the IDs first:
   - Safari and Safari Technology Preview: `pgrep -x Safari`, `pgrep -x "Safari Technology Preview"`
-  - The Chrome window that `chrome-devtools` controls: `pgrep -f 'Google Chrome .*chrome-devtools-mcp'`
-  - The Firefox that the `firefox` MCP started: `pgrep -f 'Firefox.app/Contents/MacOS/firefox'`
+  - The Chrome that `chrome-devtools` started: `pgrep -f 'Google Chrome.app/Contents/MacOS/Google Chrome .*chrome-devtools-mcp'`. Shorter patterns also match Chrome's helper processes.
+  - The Firefox that the `firefox` MCP started: `pgrep -f 'Firefox.app/Contents/MacOS/firefox .*-marionette'`. Without `-marionette` the pattern also matches your own Firefox.
 
 **Reload the page before every run**, using each browser's MCP server. `find next link` moves the keyboard focus, so without a reload the next run starts somewhere else. Then run `osascript vo-test.applescript <pid>`:
 
@@ -550,8 +552,15 @@ The log then shows `Loaded synthDriver silence`. NVDA reads "English (not suppor
 
 **Driving it:**
 
-1. **Bring the browser to the front** with `(New-Object -ComObject WScript.Shell).AppActivate($pid)`, run through `parallels_vm_exec`. Use the browser's main-window process, for example `Get-Process msedge | ? { $_.MainWindowTitle -like 'Sanoma*' }`.
+1. **Bring the browser to the front** through `parallels_vm_exec`, using the browser's main-window process. Don't name the variable `$pid`: that's PowerShell's own process ID, so `AppActivate($pid)` brings the console to the front instead.
+
+   ```powershell
+   $p = Get-Process msedge | Where-Object { $_.MainWindowTitle -like 'Sanoma*' } | Select-Object -First 1
+   (New-Object -ComObject WScript.Shell).AppActivate($p.Id)
+   ```
+
    - Every `parallels_vm_exec` briefly opens a console window that takes focus (NVDA announces `prl_tools_service.exe terminal`). So activate the browser in the **same** `parallels_vm_sequence`, right before the keys.
+
 2. **Move focus into the page.**
    - Firefox: Ctrl+L, then F6. Activating the window alone leaves focus on the window, not the page, and NVDA's navigation keys do nothing.
    - Edge: F6 only. Don't press Ctrl+L there: Edge's address bar offers the clipboard as a "Text you copied" suggestion, NVDA reads it, and it ends up in the log. The VM shares its clipboard with the Mac.
@@ -559,7 +568,7 @@ The log then shows `Loaded synthDriver silence`. NVDA reads "English (not suppor
 4. **Send the test keys** with `parallels_vm_send_key`, 2 seconds apart:
    - NVDA+T is `{"events": [{"key": "insert", "event": "press"}, {"key": "t"}, {"key": "insert", "event": "release"}]}`
    - then `h`, `h`, `k`, `d` and `tab`
-5. **Read the log** with `Get-Content C:\Temp\nvda-test.log` and keep the `Speaking` and `Input:` lines after your first key. Starting each run with a distinctive key (such as Ctrl+L) makes that point easy to find.
+5. **Read the log** with `Get-Content C:\Temp\nvda-test.log` and keep the `Speaking` and `Input:` lines after your first key. To find that point, count the log's lines right before the run (`(Get-Content C:\Temp\nvda-test.log).Count`) and read only the lines after it. That works in both browsers; searching for the first key you sent, such as `Input: kb(desktop):control+l`, only works in Firefox, because Edge's run doesn't press Ctrl+L.
 
 NVDA signals switching between browse mode and focus mode with a beep, not speech, so a mode change doesn't show up in the log.
 
@@ -571,9 +580,9 @@ NVDA signals switching between browse mode and focus mode with a beep, not speec
 
 ## 6. Limitations
 
-- **Firefox in the VM** (and Edge without the `edge-vm` server) only gets what the scripts above give you: one-off JavaScript evaluation, plus screenshots and OCR through Parallels. There are no snapshot, console, network or click tools like the macOS servers have. Any CDP or BiDi command can be added to the scripts, though, for example:
+- **The PowerShell scripts** (4.3 and 4.4) only give one-off JavaScript evaluation, plus screenshots and OCR through Parallels. For snapshot, console, network and click tools, use `edge-vm` and `firefox-vm` from the Mac. Any CDP or BiDi command can be added to the scripts, though, for example:
   - CDP: `Runtime.enable` and `Log.enable` for console messages
   - BiDi: `session.subscribe` to `log.entryAdded`
-- **Remote access from the Mac:** the port forward (4.6) works for Edge, including the full `edge-vm` MCP server. For Firefox, use the SSH tunnel (4.7); the Firefox MCP server works through it.
+- **Remote access from the Mac:** the port forward (4.6) works for Edge, including the full `edge-vm` MCP server. For Firefox, use the SSH tunnel (4.7); the Firefox MCP server works through it. Either way, the browser must already be running in the VM with its debugging port: the MCP servers attach to it, they don't start it.
 - **Check browser versions in the VM** before comparing browsers; the VM's browsers don't update along with the Mac's. Chrome is also installed in the VM and can be tested the same way as Edge.
 - **NVDA needs NVDA+F5 in Firefox** (5.2, step 3), also in Firefox 162. The cause is unknown; Edge doesn't need it.

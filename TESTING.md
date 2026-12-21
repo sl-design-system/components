@@ -319,7 +319,144 @@ The browsers keep running with their debugging ports open, and the profiles stay
   Remove-NetFirewallRule -DisplayName 'Browser remote debugging (Parallels)'
   ```
 
-## 5. Limitations
+## 5. Screen readers
+
+The goal is to check what VoiceOver (macOS) and NVDA (Windows VM) announce on the page, **without the screen readers making any sound**. Both setups capture the speech as text instead.
+
+The same steps are used for every browser:
+
+1. Bring the browser window with the page to the front.
+2. Move to the next heading, twice.
+3. Move to the next link.
+4. Move to the next landmark.
+5. With NVDA: press Tab, and read the window title (NVDA+T).
+
+On https://sanomalearning.design both screen readers report the same in every browser:
+
+| Step               | Announced                                                 |
+| ------------------ | --------------------------------------------------------- |
+| Next heading       | "heading level 1, link, Learn, develop, deploy"           |
+| Next heading again | VoiceOver: "Last heading"; NVDA: "no next heading"        |
+| Next link          | "Start designing, link"                                   |
+| Next landmark      | VoiceOver: "Landmark not found"; NVDA: "no next landmark" |
+| Tab (NVDA)         | "Start developing, link"                                  |
+
+Two things on the site cause these results:
+
+- **"Explore" is not a heading.** It is a `<p class="ds-heading-1">` that only looks like one, so there's no second heading to jump to.
+- **The sidebar is `role="menu"`.** When the page gets focus, NVDA lands on "Go to homepage" inside that menu and switches to focus mode, so its single-letter navigation keys stop working until you leave the menu.
+
+### 5.1 VoiceOver on macOS
+
+**One-time setup, by the user:**
+
+- Open VoiceOver Utility (`/System/Library/CoreServices/Applications/VoiceOver Utility.app`).
+- Tick _General → Allow VoiceOver to be controlled with AppleScript_ and confirm with your password. You can check that it's on: the file `/private/var/db/Accessibility/.VoiceOverAppleScriptEnabled` should exist.
+
+**Keeping it silent:** VoiceOver has no scriptable mute or volume. Mute the Mac's sound output for the duration of the test, and restore it afterwards. Note the current settings first:
+
+```bash
+osascript -e 'get volume settings'            # note output volume and muted state
+osascript -e 'set volume with output muted'
+# … run the test …
+osascript -e 'set volume without output muted' -e 'set volume output volume 43'   # restore the noted volume
+```
+
+This mutes all sound on the Mac, including the Parallels VM.
+
+**Starting and reading VoiceOver:**
+
+- `osascript -e 'tell application "VoiceOver" to return content of last phrase'` starts VoiceOver if it isn't running, and returns the last thing it said ("Welcome to macOS. VoiceOver is on.").
+- `tell application "VoiceOver" to quit` stops it.
+
+**Driving it without Accessibility permission:** sending VoiceOver keys (Control-Option-…) through System Events needs _Privacy & Security → Accessibility_ permission for the app that runs `osascript`. Without it you get _"osascript is not allowed assistive access"_. You can avoid both keys and System Events:
+
+- **Run VoiceOver commands by name:** `tell application "VoiceOver" to tell commander to perform command "find next heading"`.
+  - The names must be **lowercase**. `"Find Next Heading"` fails with _"Command does not exist"_.
+  - Names that work: `find next heading`, `find next link`, `find next landmark`, `move voiceover cursor to keyboard focus`, `start interacting with item`, `go to beginning`.
+  - The full list is in the `*.title` keys of `/System/Library/PrivateFrameworks/ScreenReader.framework/Versions/A/Resources/*.loctable`, written in lowercase.
+- **Bring a browser to the front by process ID** with AppKit's `NSRunningApplication`; this doesn't need System Events. Find the IDs first:
+  - Safari and Safari Technology Preview: `pgrep -x Safari`, `pgrep -x "Safari Technology Preview"`
+  - The Chrome window that `chrome-devtools` controls: `pgrep -f 'Google Chrome .*chrome-devtools-mcp'`
+  - The Firefox that the `firefox` MCP started: `pgrep -f 'Firefox.app/Contents/MacOS/firefox'`
+
+**Reload the page before every run**, using each browser's MCP server. `find next link` moves the keyboard focus, so without a reload the next run starts somewhere else. Then run `osascript vo-test.applescript <pid>`:
+
+```applescript
+use framework "AppKit"
+use scripting additions
+
+on lastPhrase()
+	delay 1.5
+	tell application "VoiceOver" to return content of last phrase
+end lastPhrase
+
+on vo(cmd)
+	tell application "VoiceOver" to tell commander to perform command cmd
+	return cmd & " -> " & my lastPhrase()
+end vo
+
+on run argv
+	set thePid to (item 1 of argv) as integer
+	set out to {}
+	set app_ to current application's NSRunningApplication's runningApplicationWithProcessIdentifier:thePid
+	app_'s activateWithOptions:3
+	delay 2.5
+	set end of out to "activate window -> " & my lastPhrase()
+	set end of out to my vo("move voiceover cursor to keyboard focus")
+	set end of out to my vo("start interacting with item")
+	set end of out to my vo("find next heading")
+	set end of out to my vo("find next heading")
+	set end of out to my vo("find next link")
+	set end of out to my vo("find next landmark")
+	set AppleScript's text item delimiters to linefeed
+	return out as text
+end run
+```
+
+Don't add `go to beginning` after activating the window. In Safari Technology Preview it jumped to the toolbar, and VoiceOver then only searched inside the toolbar ("Heading not found").
+
+### 5.2 NVDA in the Windows 11 VM
+
+**Keeping it silent, without touching the user's NVDA settings:** run a separate NVDA instance with a copy of the configuration. In the copy:
+
+- the synthesizer is set to **"No speech"** (`silence`), so there's no sound
+- the welcome dialog is turned off
+
+NVDA logs at level 12 ("input/output"). At that level every phrase it would speak is written to the log as `Speaking [...]`, and every key it receives as `Input: kb(desktop):…`. The Speech Viewer window, if enabled in the configuration, shows the same text on screen. NVDA must not already be running.
+
+```powershell
+$dst = 'C:\Temp\nvda-test-config'
+Copy-Item (Join-Path $env:APPDATA 'nvda') $dst -Recurse
+$ini = Join-Path $dst 'nvda.ini'
+(Get-Content $ini) -replace '^(\s*)synth\s*=.*$', '$1synth = silence' -replace 'showWelcomeDialogAtStartup = True', 'showWelcomeDialogAtStartup = False' | Set-Content $ini
+Start-Process 'C:\Program Files\NVDA\nvda.exe' -ArgumentList '--config-path=C:\Temp\nvda-test-config','--log-level=12','--log-file=C:\Temp\nvda-test.log'
+```
+
+The log then shows `Loaded synthDriver silence`. NVDA reads "English (not supported)" on some elements, because the silence synthesizer reports no supported languages; ignore that.
+
+**Driving it:**
+
+1. **Bring the browser to the front** with `(New-Object -ComObject WScript.Shell).AppActivate($pid)`, run through `parallels_vm_exec`. Use the browser's main-window process, for example `Get-Process msedge | ? { $_.MainWindowTitle -like 'Sanoma*' }`.
+   - Every `parallels_vm_exec` briefly opens a console window that takes focus (NVDA announces `prl_tools_service.exe terminal`). So activate the browser in the **same** `parallels_vm_sequence`, right before the keys.
+2. **Move focus into the page.**
+   - Firefox: Ctrl+L, then F6. Activating the window alone leaves focus on the window, not the page, and NVDA's navigation keys do nothing.
+   - Edge: F6 only. Don't press Ctrl+L there: Edge's address bar offers the clipboard as a "Text you copied" suggestion, NVDA reads it, and it ends up in the log. The VM shares its clipboard with the Mac.
+3. **Firefox only:** press NVDA+F5 (Insert+F5) to refresh NVDA's copy of the page. Without it, NVDA kept treating `h`, `k` and `d` as typing (the log showed `typed word: hhkd`) instead of navigating.
+4. **Send the test keys** with `parallels_vm_send_key`, 2 seconds apart:
+   - NVDA+T is `{"events": [{"key": "insert", "event": "press"}, {"key": "t"}, {"key": "insert", "event": "release"}]}`
+   - then `h`, `h`, `k`, `d` and `tab`
+5. **Read the log** with `Get-Content C:\Temp\nvda-test.log` and keep the `Speaking` and `Input:` lines after your first key. Starting each run with a distinctive key (such as Ctrl+L) makes that point easy to find.
+
+NVDA signals switching between browse mode and focus mode with a beep, not speech, so a mode change doesn't show up in the log.
+
+**Clean up:**
+
+- Quit NVDA with `nvda.exe -q`.
+- Delete `C:\Temp\nvda-test.log`, because it can contain whatever was on screen or in the clipboard.
+- Delete `C:\Temp\nvda-test-config` when you no longer need it.
+
+## 6. Limitations
 
 - **Firefox in the VM** (and Edge without the `edge-vm` server) only gets what the scripts above give you: one-off JavaScript evaluation, plus screenshots and OCR through Parallels. There are no snapshot, console, network or click tools like the macOS servers have. Any CDP or BiDi command can be added to the scripts, though, for example:
   - CDP: `Runtime.enable` and `Log.enable` for console messages

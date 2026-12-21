@@ -462,4 +462,5 @@ NVDA signals switching between browse mode and focus mode with a beep, not speec
   - CDP: `Runtime.enable` and `Log.enable` for console messages
   - BiDi: `session.subscribe` to `log.entryAdded`
 - **Remote access from the Mac** (4.6) works for Edge, including the full `edge-vm` MCP server. For Firefox it needs a client that sets the `Host` header, and the Firefox MCP server can't use it at all.
-- **Check browser versions in the VM.** In the setup this guide was written on, Firefox in the VM was version 135 while macOS had 162; update it before comparing browsers. Chrome is also installed in the VM and can be tested the same way as Edge.
+- **Check browser versions in the VM** before comparing browsers; the VM's browsers don't update along with the Mac's. Chrome is also installed in the VM and can be tested the same way as Edge.
+- **NVDA needs NVDA+F5 in Firefox** (5.2, step 3), also in Firefox 162. The cause is unknown; Edge doesn't need it.

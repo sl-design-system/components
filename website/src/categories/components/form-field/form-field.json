@@ -6,6 +6,10 @@
     {
       "name": "Form field",
       "selector": "sl-form-field"
+    },
+    {
+      "name": "Label",
+      "selector": "sl-label"
     }
   ]
 }

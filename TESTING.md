@@ -135,7 +135,7 @@ So the workaround is:
 1. Start the browser with a remote-debugging port.
 2. Talk to that port from a PowerShell script that runs **inside the VM** through `parallels_vm_exec`.
 
-The debugging ports listen on `127.0.0.1` inside the guest only. You can't reach them from the Mac, so the `chrome-devtools` and `firefox` MCP servers on the host can't use them.
+The debugging ports listen on `127.0.0.1` inside the guest only. To reach them from the Mac, forward them to the VM's network; see [4.6](#46-reach-the-debugging-ports-from-the-mac). For Edge that works; for Firefox it only partly does.
 
 ### 4.1 Start or resume the VM
 
@@ -254,17 +254,69 @@ parallels_vm_sequence {
 
 To read text on the screen without looking at the image, use `parallels_vm_observe` with `mode: "find"` and a `query`.
 
-### 4.6 Clean up
+### 4.6 Reach the debugging ports from the Mac
+
+Edge and Firefox only listen on `127.0.0.1`. A Windows port proxy forwards the VM's network ports 9322 and 9323 to the browsers' local ports 9222 and 9223. A firewall rule then lets in only the Parallels shared network (`10.211.55.0/24`). Run this once, elevated; the settings survive reboots:
+
+```
+parallels_vm_exec {
+  vm_id: "Windows 11",
+  elevated: true,
+  command: "powershell -NoProfile -Command \"Set-Service iphlpsvc -StartupType Automatic; Start-Service iphlpsvc; netsh interface portproxy add v4tov4 listenaddress=0.0.0.0 listenport=9322 connectaddress=127.0.0.1 connectport=9222; netsh interface portproxy add v4tov4 listenaddress=0.0.0.0 listenport=9323 connectaddress=127.0.0.1 connectport=9223; New-NetFirewallRule -DisplayName 'Browser remote debugging (Parallels)' -Direction Inbound -Protocol TCP -LocalPort 9322,9323 -RemoteAddress 10.211.55.0/24 -Profile Any -Action Allow\""
+}
+```
+
+The port proxy needs the IP Helper service (`iphlpsvc`), which is why the command starts it. The VM's IP address is listed in `parallels_list_vms` under `Network.ipAddresses` (`10.211.55.3` here).
+
+> **Security:** these ports give full control of the browser to anyone who can connect, with no password. The firewall rule only lets in the Parallels shared network, which is the Mac and other VMs on it. Remove the forwards when you no longer need them (see 4.7).
+
+**Edge works.** Chrome-based browsers accept requests addressed to an IP address and rewrite the WebSocket URLs to match the host you connected to:
+
+```bash
+curl http://10.211.55.3:9322/json/list   # webSocketDebuggerUrl comes back as ws://10.211.55.3:9322/devtools/page/…
+```
+
+So any CDP client on the Mac can connect to the VM's Edge, for example `Runtime.evaluate` from Node's built-in `WebSocket`. To get the full DevTools tool set, add a second Chrome DevTools MCP server that attaches to it:
+
+```json
+"edge-vm": {
+  "type": "stdio",
+  "command": "npx",
+  "args": ["chrome-devtools-mcp@latest", "--browserUrl", "http://10.211.55.3:9322"]
+}
+```
+
+This MCP server entry hasn't been tested yet. Evaluating JavaScript over the forwarded port with a plain WebSocket client does work.
+
+**Firefox only partly works.** Its HTTP server rejects any request whose `Host` header isn't the name and port it listens on (`localhost:9223`). It answers with `400 Bad request`, even when it was started with `--remote-allow-hosts 10.211.55.3,localhost,127.0.0.1`. Going through the forward on port 9323 therefore only works if the client sends `Host: localhost:9223`:
+
+```bash
+# 400 Bad Request
+curl -i -H "Connection: Upgrade" -H "Upgrade: websocket" -H "Sec-WebSocket-Version: 13" -H "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==" http://10.211.55.3:9323/session
+# 101 Switching Protocols
+curl -i -H "Host: localhost:9223" -H "Connection: Upgrade" -H "Upgrade: websocket" -H "Sec-WebSocket-Version: 13" -H "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==" http://10.211.55.3:9323/session
+```
+
+Browsers and Node's built-in `WebSocket` don't let you set `Host`, but the `ws` npm package does (`new WebSocket(url, { headers: { Host: 'localhost:9223' } })`). The Firefox MCP server can't use the forward at all: in `--connect-existing` mode it only connects to Marionette on localhost, and it has no host option. To make Firefox in the VM look like a local Firefox, use an SSH tunnel from the Mac instead (OpenSSH Server in the VM, then `ssh -N -L 9223:127.0.0.1:9223 -L 2828:127.0.0.1:2828 <user>@10.211.55.3`). This hasn't been tried yet.
+
+### 4.7 Clean up
 
 The browsers keep running with their debugging ports open, and the profiles stay on disk:
 
 - Close Edge and Firefox in the VM yourself.
 - Delete `C:\Temp\edge-mcp-test` and `C:\Temp\ff-mcp-test` once you're done.
+- Remove the port forwards and the firewall rule from 4.6 (elevated):
+
+  ```
+  netsh interface portproxy delete v4tov4 listenaddress=0.0.0.0 listenport=9322
+  netsh interface portproxy delete v4tov4 listenaddress=0.0.0.0 listenport=9323
+  Remove-NetFirewallRule -DisplayName 'Browser remote debugging (Parallels)'
+  ```
 
 ## 5. Limitations
 
 - **Edge and Firefox in the VM** only get what the scripts above give you: one-off JavaScript evaluation, plus screenshots and OCR through Parallels. There are no snapshot, console, network or click tools like the macOS servers have. Any CDP or BiDi command can be added to the scripts, though, for example:
   - CDP: `Runtime.enable` and `Log.enable` for console messages
   - BiDi: `session.subscribe` to `log.entryAdded`
-- **A better setup** would be to make the guest's debugging ports reachable from the Mac (the VM's address is shown in `parallels_list_vms` under `Network.ipAddresses`). Then you could point a second `chrome-devtools` MCP server on the host at Edge with its `--browserUrl` option. This hasn't been tried yet.
+- **Remote access from the Mac** (4.6) works for Edge over CDP. For Firefox it needs a client that sets the `Host` header, and the Firefox MCP server can't use it at all.
 - **Check browser versions in the VM.** In the setup this guide was written on, Firefox in the VM was version 135 while macOS had 162; update it before comparing browsers. Chrome is also installed in the VM and can be tested the same way as Edge.

@@ -339,6 +339,10 @@ export const Basic: Story = {
   render: ({ navigationLabel }) => html`
     ${styles}
     <style>
+      .top-bar-slots {
+        container-type: inline-size;
+      }
+
       .top-bar-slots .placeholder {
         align-items: center;
         border-radius: var(--sl-size-borderRadius-sm);
@@ -361,11 +365,30 @@ export const Basic: Story = {
       .top-bar-slots
         sl-top-bar:state(compact)
         :is(.placeholder, [slot='identity'], [slot='navigation'], [slot='utilities']) {
-        font-size: 11px;
+        font-size: 10px;
       }
 
-      .top-bar-slots sl-top-bar:state(compact) :is(.identity, .navigation, .utilities) {
-        gap: var(--sl-space-new-2xs);
+      @container (max-width: 360px) {
+        .top-bar-slots sl-top-bar:state(compact) :is(.identity, .navigation) {
+          gap: var(--sl-space-new-2xs);
+        }
+
+        .top-bar-slots sl-top-bar:state(compact) .utilities {
+          display: grid;
+          gap: 0 var(--sl-space-new-md);
+          grid-template-columns: repeat(3, max-content);
+        }
+
+        .top-bar-slots sl-top-bar:state(compact) .utilities .placeholder {
+          grid-row: 1;
+          min-block-size: 24px;
+        }
+
+        .top-bar-slots sl-top-bar:state(compact) .utilities span {
+          grid-column: 1 / -1;
+          grid-row: 2;
+          line-height: 12px;
+        }
       }
 
       .top-bar-slots .navigation-menu {
@@ -396,6 +419,11 @@ export const Basic: Story = {
       .top-bar-slots .school-selector {
         background: var(--sl-color-background-accent-purple-subtle);
         color: var(--sl-color-foreground-accent-purple-bold);
+      }
+
+      .top-bar-slots .school-selector:has(~ .search, ~ .notifications),
+      .top-bar-slots .profile {
+        margin-inline: 0;
       }
 
       .top-bar-slots .search {
@@ -440,7 +468,7 @@ export const Basic: Story = {
         <div class="utilities" slot="utilities">
           <div class="placeholder school-selector">school-selector</div>
           <div class="placeholder search">search</div>
-          <div class="placeholder notifications">bell</div>
+          <div class="placeholder notifications">notification</div>
           <div class="placeholder profile">profile</div>
           <span>utilities</span>
         </div>

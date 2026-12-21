@@ -355,6 +355,53 @@ ssh -i ~/.ssh/parallels_vm -o IdentitiesOnly=yes -o BatchMode=yes -o ExitOnForwa
 
 `-f -N` runs the tunnel in the background until you stop it (`pkill -f "parallels_vm.* -N"`), or until the VM or the network goes away. The forwarded ports only accept connections from the Mac itself.
 
+**Start it automatically at login (optional).** A LaunchAgent runs the same command without `-f`, starts it at login, and restarts it whenever it exits. If the VM isn't running, ssh fails and launchd tries again every 30 seconds (`ThrottleInterval`), until the VM is up. Save this as `~/Library/LaunchAgents/local.parallels-vm-tunnel.plist`, replacing `/Users/you` with your home folder:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>local.parallels-vm-tunnel</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/usr/bin/ssh</string>
+		<string>-i</string>
+		<string>/Users/you/.ssh/parallels_vm</string>
+		<string>-o</string><string>IdentitiesOnly=yes</string>
+		<string>-o</string><string>BatchMode=yes</string>
+		<string>-o</string><string>ExitOnForwardFailure=yes</string>
+		<string>-o</string><string>ConnectTimeout=10</string>
+		<string>-o</string><string>ServerAliveInterval=30</string>
+		<string>-o</string><string>ServerAliveCountMax=3</string>
+		<string>-N</string>
+		<string>-L</string><string>127.0.0.1:9222:127.0.0.1:9222</string>
+		<string>-L</string><string>127.0.0.1:9223:127.0.0.1:9223</string>
+		<string>-L</string><string>127.0.0.1:2828:127.0.0.1:2828</string>
+		<string>jzwartepoorte@10.211.55.3</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<true/>
+	<key>ThrottleInterval</key>
+	<integer>30</integer>
+	<key>StandardErrorPath</key>
+	<string>/Users/you/Library/Logs/parallels-vm-tunnel.log</string>
+</dict>
+</plist>
+```
+
+Stop any tunnel you started by hand first, because it holds the same ports. Then load and check the agent:
+
+```bash
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.parallels-vm-tunnel.plist
+launchctl print gui/$(id -u)/local.parallels-vm-tunnel | grep -E "state|pid ="
+```
+
+The VM's host key must already be in `~/.ssh/known_hosts` (step 2 adds it), because `BatchMode=yes` can't ask about it. ssh errors go to `~/Library/Logs/parallels-vm-tunnel.log`.
+
 **5. Use the Firefox MCP server** against the VM's Firefox:
 
 ```json
@@ -383,7 +430,7 @@ The browsers keep running with their debugging ports open, and the profiles stay
   Remove-NetFirewallRule -DisplayName 'Browser remote debugging (Parallels)'
   ```
 
-- Stop the SSH tunnel from 4.7 on the Mac with `pkill -f "parallels_vm.* -N"`. OpenSSH Server stays installed and starts with Windows. To remove it, run `Remove-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0` (elevated) and delete the key from `administrators_authorized_keys`.
+- Stop the SSH tunnel from 4.7 on the Mac with `pkill -f "parallels_vm.* -N"`. If it runs as a LaunchAgent, `pkill` only makes launchd restart it; remove the agent instead with `launchctl bootout gui/$(id -u)/local.parallels-vm-tunnel` and delete its plist. OpenSSH Server stays installed and starts with Windows. To remove it, run `Remove-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0` (elevated) and delete the key from `administrators_authorized_keys`.
 
 ## 5. Screen readers
 

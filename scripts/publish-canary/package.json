@@ -1,0 +1,11 @@
+{
+  "name": "@sl-design-system/scripts-publish-canary",
+  "license": "ISC",
+  "description": "Publishes canary releases of the changed packages",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test publish-canary.test.js"
+  }
+}

@@ -682,6 +682,10 @@
   <source>Mark all as read</source>
   <target>Marcar todo como leído</target>
 </trans-unit>
+<trans-unit id="sl.notification.markedAllRead">
+  <source>All notifications marked as read</source>
+  <target>Todas las notificaciones marcadas como leídas</target>
+</trans-unit>
 <trans-unit id="sl.notification.close">
   <source>Close notifications</source>
   <target>Cerrar notificaciones</target>

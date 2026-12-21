@@ -3,6 +3,7 @@ import {
   type ScopedElementsMap,
   ScopedElementsMixin
 } from '@open-wc/scoped-elements/lit-element.js';
+import { announce } from '@sl-design-system/announcer';
 import { Button } from '@sl-design-system/button';
 import { Icon } from '@sl-design-system/icon';
 import { type EventEmitter, event } from '@sl-design-system/shared';
@@ -96,12 +97,13 @@ export class NotificationManager extends ScopedElementsMixin(LitElement) {
   }
 
   override render(): TemplateResult {
+    // "Mark all as read" uses `aria-disabled`, not `disabled`, so it keeps focus once it is used
     return html`
       <div part="header">
         <h2 id="title" tabindex="-1">${msg('Notifications', { id: 'sl.notification.title' })}</h2>
         <sl-button
-          @click=${this.markAllRead}
-          ?disabled=${this.unreadCount === 0}
+          @click=${this.#onMarkAllRead}
+          aria-disabled=${this.unreadCount === 0 ? 'true' : 'false'}
           fill="link"
           size="sm">
           ${msg('Mark all as read', { id: 'sl.notification.markAllRead' })}
@@ -140,6 +142,23 @@ export class NotificationManager extends ScopedElementsMixin(LitElement) {
   /** Takes a new snapshot of the unread notifications; see `NotificationList.reset()`. */
   reset(): void {
     this.list?.reset();
+  }
+
+  #onMarkAllRead(): void {
+    if (this.unreadCount === 0) {
+      return;
+    }
+
+    this.markAllRead();
+
+    const text = msg('All notifications marked as read', { id: 'sl.notification.markedAllRead' }),
+      target = this as HTMLElement & { ariaNotify?(text: string): void };
+
+    if (typeof target.ariaNotify === 'function') {
+      target.ariaNotify(text);
+    } else {
+      announce(text);
+    }
   }
 
   #onClose(): void {

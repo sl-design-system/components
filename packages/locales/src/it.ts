@@ -109,6 +109,7 @@ export const templates = {
   'sl.notification.end': 'Nessun’altra notifica',
   'sl.notification.hasAction': 'Ha un’azione',
   'sl.notification.markAllRead': 'Segna tutte come lette',
+  'sl.notification.markedAllRead': 'Tutte le notifiche segnate come lette',
   'sl.notification.moreViewAll': str`Altre ${0} · Mostra tutte`,
   'sl.notification.shortcutHint': str`Premi ${0} per andare alle notifiche.`,
   'sl.notification.showEarlier': 'Mostra notifiche precedenti',

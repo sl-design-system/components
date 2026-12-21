@@ -1,5 +1,6 @@
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
+import { type Button } from '@sl-design-system/button';
 import { spy } from 'sinon';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { type NotificationButton } from './notification-button.js';
@@ -300,11 +301,57 @@ describe('sl-notification-manager', () => {
     expect(store.unreadCount).to.equal(0);
   });
 
-  it('should disable "Mark all as read" when nothing is unread', async () => {
+  it('should disable "Mark all as read" with aria-disabled when nothing is unread', async () => {
+    const button = el.renderRoot.querySelector<Button>('[part="header"] sl-button')!,
+      inner = button.renderRoot.querySelector('button');
+
+    expect(inner).to.have.attribute('aria-disabled', 'false');
+
     store.markAllRead();
     await el.updateComplete;
+    await button.updateComplete;
 
-    expect(el.renderRoot.querySelector('[part="header"] sl-button')).to.have.attribute('disabled');
+    // Not `disabled`, so it keeps focus
+    expect(button).not.to.have.attribute('disabled');
+    expect(inner).not.to.have.attribute('disabled');
+    expect(inner).to.have.attribute('aria-disabled', 'true');
+  });
+
+  it('should keep focus on "Mark all as read" after using it', async () => {
+    const button = el.renderRoot.querySelector<Button>('[part="header"] sl-button')!;
+
+    button.focus();
+    button.renderRoot.querySelector('button')?.click();
+    await el.updateComplete;
+    await button.updateComplete;
+
+    expect(store.unreadCount).to.equal(0);
+    expect(el.shadowRoot?.activeElement).to.equal(button);
+  });
+
+  it('should announce that all notifications are marked as read', async () => {
+    const ariaNotify = spy();
+    Object.assign(el, { ariaNotify });
+
+    el.renderRoot.querySelector<HTMLElement>('[part="header"] sl-button')?.click();
+    await el.updateComplete;
+
+    expect(ariaNotify).to.have.been.calledOnceWith('All notifications marked as read');
+
+    // Using it again does nothing, and announces nothing
+    el.renderRoot.querySelector<HTMLElement>('[part="header"] sl-button')?.click();
+
+    expect(ariaNotify).to.have.been.calledOnce;
+  });
+
+  it('should not announce when marking all as read through the API', () => {
+    const ariaNotify = spy();
+    Object.assign(el, { ariaNotify });
+
+    el.markAllRead();
+
+    expect(store.unreadCount).to.equal(0);
+    expect(ariaNotify).not.to.have.been.called;
   });
 
   it('should focus the heading', () => {

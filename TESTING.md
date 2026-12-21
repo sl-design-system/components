@@ -361,11 +361,11 @@ ssh -i ~/.ssh/parallels_vm -o IdentitiesOnly=yes -o BatchMode=yes -o ExitOnForwa
 "firefox-vm": {
   "type": "stdio",
   "command": "npx",
-  "args": ["@mozilla/firefox-mcp@latest", "--connect-existing", "--marionette-port", "2828"]
+  "args": ["@mozilla/firefox-mcp@latest", "--connect-existing", "--marionette-port", "2828", "--tool-preset", "developer"]
 }
 ```
 
-Tested through the tunnel: `get_firefox_info` reports Firefox 162.0.1, and `list_pages`, `evaluate_script`, `take_snapshot` and `screenshot_page` work on the VM's page. With `--tool-preset developer` the server offers 51 tools.
+Tested through the tunnel: `get_firefox_info` reports Firefox 162.0.1, and `list_pages`, `evaluate_script`, `take_snapshot` and `screenshot_page` work on the VM's page. The `developer` preset gives 51 tools, including console, network and debugger tools; without it you get 37.
 
 Firefox accepts one client at a time. While the MCP server is connected, the PowerShell BiDi script from 4.4 can't open its own session.
 

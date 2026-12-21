@@ -249,7 +249,11 @@ export class MenuButton extends ForwardAriaMixin(ScopedElementsMixin(LitElement)
   }
 
   #onKeydownMenu(event: KeyboardEvent): void {
-    if (event.key === 'Escape' && !event.defaultPrevented) {
+    if (
+      event.key === 'Escape' &&
+      !event.defaultPrevented &&
+      this.menu.deepestOpenMenu === this.menu
+    ) {
       // Firefox moves focus to the body before the closing toggle event fires.
       event.preventDefault();
       event.stopPropagation();

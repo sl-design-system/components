@@ -57,6 +57,36 @@ describe('sl-menu-button', () => {
     expect(item.menu).to.equal(el.renderRoot.querySelector('sl-menu'));
   });
 
+  it('should navigate from the focused item after prepending an item to its group', async () => {
+    el = await fixture(html`
+      <sl-menu-button>
+        <span slot="button">Button</span>
+        <sl-menu-item-group>
+          <sl-menu-item>A</sl-menu-item>
+          <sl-menu-item>B</sl-menu-item>
+          <sl-menu-item>C</sl-menu-item>
+        </sl-menu-item-group>
+      </sl-menu-button>
+    `);
+
+    const group = el.querySelector('sl-menu-item-group')!,
+      items = group.querySelectorAll('sl-menu-item'),
+      item = document.createElement('sl-menu-item');
+
+    el.button.click();
+    await userEvent.keyboard('{ArrowDown}');
+
+    expect(document.activeElement).to.equal(items[1]);
+
+    item.textContent = 'X';
+    group.prepend(item);
+    await item.updateComplete;
+
+    await userEvent.keyboard('{ArrowDown}');
+
+    expect(document.activeElement).to.equal(items[2]);
+  });
+
   describe('defaults', () => {
     beforeEach(async () => {
       el = await fixture(html`
@@ -495,6 +525,36 @@ describe('sl-menu-button', () => {
 
       button = el.renderRoot.querySelector('sl-button') as Button;
       menu = el.renderRoot.querySelector('sl-menu') as Menu;
+    });
+
+    it('should close only the hovered submenu on Escape and focus its trigger', async () => {
+      const trigger = el.querySelector('sl-menu-item')!,
+        submenu = trigger.querySelector('sl-menu')!;
+
+      button.click();
+      await userEvent.hover(trigger);
+      expect(submenu).to.match(':popover-open');
+
+      const nestedTrigger = submenu.querySelector('sl-menu-item')!,
+        nestedMenu = nestedTrigger.querySelector('sl-menu')!;
+
+      await userEvent.hover(nestedTrigger);
+      expect(nestedMenu).to.match(':popover-open');
+      expect(document.activeElement).to.equal(trigger);
+
+      await userEvent.keyboard('{Escape}');
+      expect(nestedMenu).not.to.match(':popover-open');
+      expect(submenu).to.match(':popover-open');
+      expect(document.activeElement).to.equal(nestedTrigger);
+
+      await userEvent.keyboard('{Escape}');
+      expect(submenu).not.to.match(':popover-open');
+      expect(menu).to.match(':popover-open');
+      expect(document.activeElement).to.equal(trigger);
+
+      await userEvent.keyboard('{Escape}');
+      expect(menu).not.to.match(':popover-open');
+      expect(el.shadowRoot?.activeElement).to.equal(button);
     });
 
     it('should focus the deepest submenu item and keep every level open when navigating in with ArrowRight', async () => {

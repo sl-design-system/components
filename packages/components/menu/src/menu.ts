@@ -146,6 +146,13 @@ export class Menu extends LitElement {
     this.#rovingTabindexController.focusToElement(this.#menuItems.length - 1);
   }
 
+  /** @internal Hover can open a submenu while focus stays in a parent menu. */
+  get deepestOpenMenu(): Menu {
+    const item = this.#menuItems.find(item => item.submenu?.matches(':popover-open'));
+
+    return item?.submenu?.deepestOpenMenu ?? this;
+  }
+
   #onFocusout(event: FocusEvent): void {
     if (
       this.#shouldIgnoreFocusout(event) ||
@@ -169,13 +176,18 @@ export class Menu extends LitElement {
       // does not close parent containers (such as dialogs).
       event.stopPropagation();
 
-      // If this is a submenu, close it and focus the parent menu item
-      if (this.anchorElement instanceof MenuItem) {
+      if (event.defaultPrevented) {
+        return;
+      }
+
+      const menu = this.deepestOpenMenu;
+
+      if (menu.anchorElement instanceof MenuItem) {
         // Prevents closing all popovers at once
         event.preventDefault();
 
-        this.hidePopover();
-        this.anchorElement.focus();
+        menu.hidePopover();
+        menu.anchorElement.focus();
       }
     }
 
@@ -266,6 +278,12 @@ export class Menu extends LitElement {
     this.#propagateEmphasis();
 
     this.#rovingTabindexController.clearElementCache();
+
+    const focusedIndex = menuItems.findIndex(item => item.matches(':focus-within'));
+
+    if (focusedIndex !== -1) {
+      this.#rovingTabindexController.currentIndex = focusedIndex;
+    }
   }
 
   /** Check if a menu is a direct submenu of any menu item in this menu. */

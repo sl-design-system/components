@@ -1,8 +1,9 @@
+import { type CDPSession } from '@playwright/test';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
 import { spy } from 'sinon';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { cdp, page, userEvent } from 'vitest/browser';
 import { type TopBar } from './top-bar.js';
 import './register.js';
 
@@ -101,6 +102,33 @@ describe('sl-top-bar', () => {
     el.style.inlineSize = `${requiredWidth}px`;
     await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(false);
     expect(el.querySelector('.fixture-link')!.getClientRects()).not.to.have.length(0);
+  });
+
+  it.each([
+    ['identity'],
+    ['navigation'],
+    ['utilities'],
+    ['identity', 'navigation'],
+    ['identity', 'utilities'],
+    ['navigation', 'utilities'],
+    ['identity', 'navigation', 'utilities']
+  ])('should measure an exact fit with slots %s', async (...slots) => {
+    el = await fixture(html`<sl-top-bar style="inline-size: max-content"></sl-top-bar>`);
+    for (const slot of slots) {
+      const content = document.createElement('span');
+      content.slot = slot;
+      content.style.cssText = 'display: inline-block; inline-size: 80px';
+      el.append(content);
+    }
+    await el.updateComplete;
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const requiredWidth = Math.ceil(el.getBoundingClientRect().width);
+
+    expect(requiredWidth).to.equal(24 + slots.length * 80 + (slots.length - 1) * 16);
+    el.style.inlineSize = `${requiredWidth - 1}px`;
+    await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(true);
+    el.style.inlineSize = `${requiredWidth}px`;
+    await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(false);
   });
 
   it('should respond to container width independently of the viewport', async () => {
@@ -346,6 +374,59 @@ describe('sl-top-bar', () => {
     expect(bar.right - profile.right).to.equal(12);
   });
 
+  it('should expand the navigation area into the available space', () => {
+    const nav = el.renderRoot.querySelector('nav')!,
+      navigation = nav.getBoundingClientRect(),
+      links = el.renderRoot.querySelector('slot[name="navigation"]')!.getBoundingClientRect(),
+      utilities = el.querySelector('[slot="utilities"]')!.getBoundingClientRect();
+
+    expect(navigation.width).to.be.greaterThan(links.width);
+    expect(
+      utilities.left - (navigation.right - parseFloat(getComputedStyle(nav).paddingRight))
+    ).to.equal(16);
+  });
+
+  it.each([
+    { width: 1232, scroll: 0, height: 64 },
+    { width: 360, scroll: 0, height: 56 },
+    { width: 360, scroll: 100, height: 48 }
+  ])(
+    'should vertically center slots at $width pixels and scroll position $scroll',
+    async ({ width, scroll, height }) => {
+      await page.viewport(width, 800);
+      const container = await fixture<HTMLDivElement>(html`
+          <div style="block-size: 300px; overflow-y: auto">
+            <sl-top-bar>
+              <a slot="identity" href="#home" style="display: inline-flex; block-size: 44px"
+                >Logo</a
+              >
+              <a
+                slot="navigation"
+                href="#classes"
+                style="display: inline-flex; block-size: 44px; inline-size: 800px"
+                >Classes</a
+              >
+              <button slot="utilities" style="block-size: 44px">Profile</button>
+            </sl-top-bar>
+            <div style="block-size: 1500px"></div>
+          </div>
+        `),
+        topBar = container.querySelector<TopBar>('sl-top-bar')!;
+      await expect
+        .poll(() => topBar.elementInternals.states.has('compact'))
+        .to.equal(width === 360);
+      container.scrollTop = scroll;
+      await expect.poll(() => topBar.getBoundingClientRect().height).to.equal(height);
+
+      const bar = topBar.getBoundingClientRect(),
+        center = (bar.top + bar.bottom) / 2;
+      for (const element of topBar.querySelectorAll('[slot]')) {
+        const bounds = element.getBoundingClientRect();
+        expect((bounds.top + bounds.bottom) / 2).to.equal(center);
+      }
+    }
+  );
+
   it('should match the compact spacing between slots', async () => {
     await page.viewport(360, 800);
     await expect.poll(() => el.elementInternals.states.has('compact')).to.equal(true);
@@ -355,10 +436,13 @@ describe('sl-top-bar', () => {
       search = el.querySelector('.fixture-search')!.getBoundingClientRect(),
       notifications = el.querySelector('.fixture-notifications')!.getBoundingClientRect(),
       profile = el.querySelector('.fixture-profile')!.getBoundingClientRect(),
+      identity = el.renderRoot.querySelector('slot[name="identity"]')!.getBoundingClientRect(),
+      utilities = el.querySelector('[slot="utilities"]')!.getBoundingClientRect(),
       bar = el.getBoundingClientRect();
 
     expect(menu.left - bar.left).to.equal(6);
-    expect(logo.left - menu.right).to.equal(8);
+    expect(logo.left - menu.right).to.equal(16);
+    expect(utilities.left - identity.right).to.equal(16);
     expect(notifications.left - search.right).to.equal(8);
     expect(profile.left - notifications.right).to.equal(8);
     expect(bar.right - profile.right).to.equal(6);
@@ -583,6 +667,68 @@ describe('sl-top-bar', () => {
   });
 
   describe('sticky scrolling', () => {
+    it('should animate only scroll-driven compact height changes', async () => {
+      const session = cdp() as Pick<CDPSession, 'send'>;
+      await session.send('Emulation.setEmulatedMedia', {
+        features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }]
+      });
+
+      try {
+        await page.viewport(360, 800);
+        const container = await fixture<HTMLDivElement>(html`
+            <div style="block-size: 300px; overflow-y: auto">
+              <sl-top-bar>
+                <a slot="navigation" href="#home" style="display: inline-block; inline-size: 800px"
+                  >Home</a
+                >
+              </sl-top-bar>
+              <div style="block-size: 1500px">Page content</div>
+            </div>
+          `),
+          topBar = container.querySelector<TopBar>('sl-top-bar')!,
+          bar = topBar.renderRoot.querySelector<HTMLElement>('[part="bar"]')!,
+          content = container.lastElementChild!;
+
+        await expect.poll(() => topBar.elementInternals.states.has('compact')).to.equal(true);
+        expect(bar.getBoundingClientRect().height).to.equal(56);
+        expect(bar.getAnimations()).to.have.length(0);
+
+        await page.viewport(1232, 800);
+        await expect.poll(() => topBar.elementInternals.states.has('compact')).to.equal(false);
+        expect(bar.getBoundingClientRect().height).to.equal(64);
+        expect(bar.getAnimations()).to.have.length(0);
+
+        await page.viewport(360, 800);
+        await expect.poll(() => topBar.elementInternals.states.has('compact')).to.equal(true);
+        expect(bar.getBoundingClientRect().height).to.equal(56);
+        expect(bar.getAnimations()).to.have.length(0);
+
+        const contentTop = content.getBoundingClientRect().top;
+        container.scrollTop = 1;
+        await expect.poll(() => bar.getAnimations().length).to.be.greaterThan(0);
+        expect(container.scrollTop).to.equal(1);
+        expect(content.getBoundingClientRect().top + container.scrollTop).to.be.closeTo(
+          contentTop,
+          0.1
+        );
+        await expect.poll(() => bar.getBoundingClientRect().height).to.equal(48);
+        await expect
+          .poll(() => topBar.elementInternals.states.has('scroll-transition'))
+          .to.equal(false);
+
+        container.scrollTop = 0;
+        await expect.poll(() => bar.getAnimations().length).to.be.greaterThan(0);
+        await expect.poll(() => bar.getBoundingClientRect().height).to.equal(56);
+        await expect
+          .poll(() => topBar.elementInternals.states.has('scroll-transition'))
+          .to.equal(false);
+      } finally {
+        await session.send('Emulation.setEmulatedMedia', {
+          features: [{ name: 'prefers-reduced-motion', value: 'reduce' }]
+        });
+      }
+    });
+
     it.each([
       { width: 360, compact: true },
       { width: 768, compact: true },

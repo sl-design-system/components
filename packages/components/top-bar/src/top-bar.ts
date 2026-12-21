@@ -18,7 +18,8 @@ declare global {
  * compact state is set. Consumers can use it to switch navigation links for a menu and adjust
  * identity and utilities content. There is no viewport breakpoint. Empty slots do not reserve
  * space. The bar sticks to the top of its nearest scroll area. Consumers should set scroll padding
- * on the scroll area so in-page targets are not hidden behind the sticky bar.
+ * on the scroll area so in-page targets are not hidden behind the sticky bar. In the compact
+ * layout, scroll-driven height changes animate unless reduced motion is requested.
  *
  * Content and size changes update the layout automatically. Changes inside a hidden slotted
  * component's shadow root cannot be observed; call refresh() after that component finishes
@@ -38,7 +39,7 @@ declare global {
  * @slot utilities - Utility content, such as a school selector, search, notifications and profile.
  *
  * @csspart bar - The bar containing all slots.
- * @csspart navigation - The navigation landmark containing the navigation links.
+ * @csspart navigation - The navigation landmark containing the navigation slot.
  * @cssState compact - The desktop content does not fit in the available width.
  * @cssState scrolled - The nearest scroll area has been scrolled down.
  */
@@ -114,6 +115,7 @@ export class TopBar extends ElementInternalsMixin(LitElement) {
     this.#scrollTarget?.removeEventListener('scroll', this.#onScroll);
     this.#scrollElement = undefined;
     this.#scrollTarget = undefined;
+    this.elementInternals.states.delete('scroll-transition');
     this.#mutationObserver.disconnect();
     this.#resizeObserver.disconnect();
     this.#observedElements.clear();
@@ -128,7 +130,10 @@ export class TopBar extends ElementInternalsMixin(LitElement) {
   /** Keeps all slotted controls mounted so responsive changes preserve their state and listeners. */
   override render(): TemplateResult {
     return html`
-      <div part="bar">
+      <div
+        part="bar"
+        @transitionend=${this.#onTransitionFinished}
+        @transitioncancel=${this.#onTransitionFinished}>
         <slot name="identity" @slotchange=${this.#onSlotchange}></slot>
         <nav
           aria-label=${this.navigationLabel ?? msg('Primary navigation', { id: 'sl.topBar.navigation' })}
@@ -136,7 +141,6 @@ export class TopBar extends ElementInternalsMixin(LitElement) {
           part="navigation">
           <slot name="navigation" @slotchange=${this.#onSlotchange}></slot>
         </nav>
-        <div class="spacer"></div>
         <slot name="utilities" @slotchange=${this.#onSlotchange}></slot>
       </div>
     `;
@@ -161,11 +165,32 @@ export class TopBar extends ElementInternalsMixin(LitElement) {
   };
 
   /** Updates the scrolled state from the first scroll pixel, independently of the bar's position. */
-  #onScroll = (): void => {
-    if (this.#scrollElement && this.#scrollElement.scrollTop > 0) {
+  #onScroll = (event?: Event): void => {
+    const scrolled = !!this.#scrollElement && this.#scrollElement.scrollTop > 0;
+
+    if (scrolled === this.elementInternals.states.has('scrolled')) {
+      return;
+    }
+
+    if (
+      event &&
+      this.elementInternals.states.has('compact') &&
+      this.ownerDocument.defaultView?.matchMedia('(prefers-reduced-motion: no-preference)').matches
+    ) {
+      this.elementInternals.states.add('scroll-transition');
+    } else {
+      this.elementInternals.states.delete('scroll-transition');
+    }
+
+    if (scrolled) {
       this.elementInternals.states.add('scrolled');
     } else {
       this.elementInternals.states.delete('scrolled');
+    }
+
+    const bar = this.renderRoot.querySelector<HTMLElement>('[part="bar"]');
+    if (bar && this.elementInternals.states.has('scroll-transition')) {
+      this.#finishScrollTransition(bar);
     }
   };
 
@@ -186,6 +211,37 @@ export class TopBar extends ElementInternalsMixin(LitElement) {
 
       this.#scheduleLayout();
     }
+  }
+
+  /** Stops enabling transitions once the scroll-driven height transition has finished. */
+  #onTransitionFinished(event: TransitionEvent): void {
+    const bar = event.currentTarget;
+
+    if (
+      event.target === bar &&
+      bar instanceof HTMLElement &&
+      (event.propertyName === 'height' || event.propertyName === 'block-size')
+    ) {
+      this.#finishScrollTransition(bar);
+    }
+  }
+
+  #finishScrollTransition(bar: HTMLElement): void {
+    requestAnimationFrame(() => {
+      if (
+        this.isConnected &&
+        !bar
+          .getAnimations()
+          .some(
+            animation =>
+              animation instanceof CSSTransition &&
+              (animation.transitionProperty === 'height' ||
+                animation.transitionProperty === 'block-size')
+          )
+      ) {
+        this.elementInternals.states.delete('scroll-transition');
+      }
+    });
   }
 
   /** Keeps resize observations in sync with the host and currently assigned slot elements. */
@@ -226,10 +282,10 @@ export class TopBar extends ElementInternalsMixin(LitElement) {
   }
 
   /**
-   * Chooses the compact layout when desktop controls, padding, margins and gaps no longer fit. The
-   * flexible spacer contributes only its surrounding gaps, not its expanded width. Temporarily
-   * measures the real desktop controls, including hidden ones, without cloning them. Restores the
-   * final layout synchronously so the measurement layout is never painted.
+   * Chooses the compact layout when desktop controls, padding and margins no longer fit.
+   * Temporarily measures identity and navigation at their content widths instead of their grid
+   * widths, including hidden desktop controls, without cloning them. Restores the final layout
+   * synchronously so the measurement layout is never painted.
    */
   #updateLayout(): void {
     const bar = this.renderRoot.querySelector<HTMLElement>('[part="bar"]');
@@ -238,19 +294,20 @@ export class TopBar extends ElementInternalsMixin(LitElement) {
       return;
     }
 
+    const wasCompact = this.elementInternals.states.has('compact');
     this.elementInternals.states.delete('compact');
+    bar.setAttribute('data-measuring', '');
 
     const style = getComputedStyle(bar),
       items = Array.from(bar.children).filter(item => getComputedStyle(item).display !== 'none'),
       requiredWidth =
         parseFloat(style.paddingLeft) +
         parseFloat(style.paddingRight) +
-        parseFloat(style.columnGap) * Math.max(0, items.length - 1) +
         items.reduce((width, item) => {
           const itemStyle = getComputedStyle(item);
           return (
             width +
-            (item.classList.contains('spacer') ? 0 : item.getBoundingClientRect().width) +
+            item.getBoundingClientRect().width +
             parseFloat(itemStyle.marginLeft) +
             parseFloat(itemStyle.marginRight)
           );
@@ -259,6 +316,12 @@ export class TopBar extends ElementInternalsMixin(LitElement) {
     const compact = requiredWidth > bar.getBoundingClientRect().width,
       navigation = bar.querySelector('nav')!,
       identity = bar.querySelector('slot[name="identity"]')!;
+
+    bar.removeAttribute('data-measuring');
+
+    if (compact !== wasCompact) {
+      this.elementInternals.states.delete('scroll-transition');
+    }
 
     if (compact) {
       this.elementInternals.states.add('compact');

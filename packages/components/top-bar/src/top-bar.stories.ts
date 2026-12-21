@@ -302,8 +302,8 @@ const renderExample = (
             <main style="padding: var(--sl-space-new-lg)">
               <h1>Scroll the page</h1>
               <p>
-                The top bar stays at the top. In the compact layout, it becomes smaller after
-                scrolling. Scroll back to the top to restore its full height.
+                The top bar stays at the top. When desktop content does not fit, the compact bar
+                becomes smaller after scrolling. Scroll back to the top to restore its full height.
               </p>
               ${Array.from(
                 { length: 16 },
@@ -355,7 +355,7 @@ export const Basic: Story = {
       }
 
       .top-bar-slots sl-top-bar:state(compact) .placeholder {
-        padding-inline: 1px;
+        padding-inline: 0;
       }
 
       .top-bar-slots
@@ -448,19 +448,17 @@ export const Basic: Story = {
       <section class="slot-explanation">
         <h2>Top bar slots</h2>
         <p>
-          Colored blocks illustrate the slots and example contents. Add your own content using the
-          <code>slot</code> attribute, for example <code>slot="identity"</code>. Empty slots take up
-          no space.
+          Dashed outlines mark the example containers assigned to the three slots, not necessarily
+          the full space available to each slot. The colored blocks represent example content, not
+          separate slots. Add your own content using the <code>slot</code> attribute, for example
+          <code>slot="identity"</code>. Empty slots take up no space.
         </p>
         <p>
-          When the content no longer fits, navigation moves before identity. This example uses the
-          compact state to show the menu instead of links and hide the school selector. Resize the
-          window to see the change.
+          When the desktop content no longer fits, the bar enters its compact state and navigation
+          moves before identity. This example uses that state to show a menu placeholder instead of
+          links and hide the school selector. Resize the window to see the change.
         </p>
-        <p>
-          The dashed outlines show the three slots. Their contents are examples, not separate slots;
-          the application controls their contents and responsive behavior.
-        </p>
+        <p>The application controls the contents of each slot and their responsive behavior.</p>
         <dl>
           <dt><code>slot="identity"</code></dt>
           <dd>Identity content, such as an application logo.</dd>
@@ -477,34 +475,15 @@ export const Basic: Story = {
 export const WithComponents: Story = {
   args: {
     description:
-      'This example uses links, a school select and buttons inside the top bar. Click an element to see its slot name. Your application decides what these elements do.'
+      'This example uses links, a school select and buttons inside the top bar. When desktop content does not fit, its styles show a menu button instead of links and hide the school selector. Click an element to see its slot name; the menu button is a placeholder, not a working menu.'
   },
   render: ({ navigationLabel, description }) => renderExample(navigationLabel, description)
-};
-
-export const CustomIdentity: Story = {
-  render: ({ navigationLabel }) => html`
-    ${styles}
-    <div class="top-bar-example">
-      <sl-top-bar .navigationLabel=${navigationLabel}>
-        <div class="identity" slot="identity">
-          <a class="logo" href="#home" aria-label="Product home"><span>S</span></a>
-          <span>My product</span>
-        </div>
-        <button class="navigation-menu" slot="navigation" aria-label="Open navigation">Menu</button>
-        <a class="navigation-link" slot="navigation" href="#classes">Classes</a>
-      </sl-top-bar>
-      <p style="margin: var(--sl-space-new-lg)">
-        The identity label appears alongside the logo; the menu belongs to navigation.
-      </p>
-    </div>
-  `
 };
 
 export const Mobile: Story = {
   args: {
     description:
-      'In this narrow viewport, the content does not fit. This example shows a navigation menu instead of links and hides the school selector. The logo, search, notifications and profile remain visible.'
+      'When desktop content does not fit, this example shows a menu button instead of navigation links and hides the school selector. The logo, search, notifications and profile remain visible. Resize the viewport to see the desktop layout when the content fits.'
   },
   globals: { viewport: { value: 'mobile', isRotated: false } },
   render: ({ navigationLabel, description }) => renderExample(navigationLabel, description)
@@ -513,7 +492,7 @@ export const Mobile: Story = {
 export const Scrolling: Story = {
   args: {
     description:
-      'Scroll down to see the sticky top bar. In the compact layout, its height changes from 56px to 48px. When all desktop content fits, it stays 64px high.'
+      'Scroll down to see the sticky top bar. When desktop content does not fit, the compact bar changes from 56px to 48px high and returns to 56px at the top. When desktop content fits, it stays 64px high.'
   },
   render: ({ navigationLabel, description }) =>
     renderExample(navigationLabel, description, false, true)

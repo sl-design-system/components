@@ -84,7 +84,14 @@ The macOS browsers are easy: open a tab, then evaluate the script.
 ### Safari: `safari-mcp`
 
 1. `create_tab` with `{ "url": "https://sanomalearning.design" }`
-2. `evaluate_javascript` with `{ "expression": "return { title: document.title, … }" }`. The expression is a function **body**, so it needs an explicit `return`.
+2. `evaluate_javascript` with the check script from section 2 as a function **body**, so with an explicit `return` in front:
+
+   ```json
+   {
+     "expression": "return { title: document.title, url: location.href, ua: navigator.userAgent, h1: document.querySelector('h1')?.textContent?.trim(), customEls: [...new Set([...document.querySelectorAll('*')].map(e => e.localName).filter(n => n.includes('-')))] };"
+   }
+   ```
+
 3. Optionally:
    - `get_page_content` reads the text with UIDs
    - `browser_console_messages` reads the console
@@ -359,7 +366,7 @@ ssh -i ~/.ssh/parallels_vm -o IdentitiesOnly=yes -o BatchMode=yes -o ExitOnForwa
 
 `-f -N` runs the tunnel in the background until you stop it (`pkill -f "parallels_vm.* -N"`), or until the VM or the network goes away. The forwarded ports only accept connections from the Mac itself.
 
-**Start it automatically at login (optional).** A LaunchAgent runs the same command without `-f`, starts it at login, and restarts it whenever it exits. If the VM isn't running, ssh fails and launchd tries again every 30 seconds (`ThrottleInterval`), until the VM is up. Save this as `~/Library/LaunchAgents/local.parallels-vm-tunnel.plist`, replacing `/Users/you` with your home folder and `<windows-user>` with your Windows account:
+**Start it automatically at login (optional).** A LaunchAgent runs the same command without `-f`, starts it at login, and restarts it whenever it exits. If the VM isn't running, ssh fails and launchd tries again every 30 seconds (`ThrottleInterval`), until the VM is up. Save this as `~/Library/LaunchAgents/local.parallels-vm-tunnel.plist`, replacing `/Users/you` with your home folder and `WINDOWS_USER` with your Windows account (`<windows-user>` would break the XML):
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -383,7 +390,7 @@ ssh -i ~/.ssh/parallels_vm -o IdentitiesOnly=yes -o BatchMode=yes -o ExitOnForwa
 		<string>-L</string><string>127.0.0.1:9222:127.0.0.1:9222</string>
 		<string>-L</string><string>127.0.0.1:9223:127.0.0.1:9223</string>
 		<string>-L</string><string>127.0.0.1:2828:127.0.0.1:2828</string>
-		<string><windows-user>@10.211.55.3</string>
+		<string>WINDOWS_USER@10.211.55.3</string>
 	</array>
 	<key>RunAtLoad</key>
 	<true/>

@@ -1,4 +1,5 @@
 import { argv } from 'node:process';
+import { fileURLToPath } from 'node:url';
 import { importCssSheet } from '@sl-design-system/rolldown-plugin-css-sheet';
 import { type StorybookConfig } from '@storybook/web-components-vite';
 import { injectComponentMetadata } from './helpers.ts';
@@ -43,6 +44,7 @@ const config: StorybookConfig = {
       logLevel: 'warn',
       plugins: [importCssSheet()],
       resolve: {
+        alias: { '#storybook': fileURLToPath(new URL('.', import.meta.url)) },
         conditions: [
           ...(config.resolve?.conditions ?? defaultClientConditions),
           '@sl-design-system/source'

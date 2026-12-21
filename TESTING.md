@@ -132,7 +132,7 @@ No browser MCP server runs inside the VM. There are two ways to inspect its brow
 The `pdfm-mcp` server can only:
 
 - start the VM (`parallels_vm_start`)
-- run commands in it (`parallels_vm_exec`)
+- run commands in it (`parallels_vm_exec`, or `parallels_vm_exec_start` and `parallels_vm_exec_result` for long-running ones such as installers)
 - type and send keys (`parallels_vm_type`, `parallels_vm_send_key`)
 - take screenshots (`parallels_vm_capture`, `parallels_vm_observe` for OCR)
 - chain steps (`parallels_vm_sequence`)

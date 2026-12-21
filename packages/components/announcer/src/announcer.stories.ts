@@ -26,8 +26,8 @@ export default {
     return html`
       <p>
         <strong>Deprecated:</strong> use
-        <a href="https://developer.mozilla.org/en-US/docs/Web/API/Element/ariaNotify"
-          ><code>ariaNotify()</code></a
+        <a href="https://developer.mozilla.org/en-US/docs/Web/API/Document/ariaNotify"
+          ><code>document.ariaNotify()</code></a
         >
         instead.
       </p>

@@ -366,7 +366,7 @@ export class SelectYear extends ScopedElementsMixin(LitElement) {
 
     // Set a short timeout to debounce multiple calls
     this.#announceTimeoutId = setTimeout(() => {
-      this.ariaNotify?.(
+      document.ariaNotify?.(
         msg(str`Years between ${yearsRange.at(0) ?? ''} and ${yearsRange.at(-1) ?? ''}`, {
           id: 'sl.calendar.announceYears'
         })

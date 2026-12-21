@@ -28,8 +28,8 @@ export type SlAnnounceEvent = CustomEvent<{
  * <sl-announcer></sl-announcer>
  * ```
  *
- * @deprecated Use the native `ariaNotify()` method instead:
- * https://developer.mozilla.org/en-US/docs/Web/API/Element/ariaNotify
+ * @deprecated Use the native `document.ariaNotify()` method instead:
+ * https://developer.mozilla.org/en-US/docs/Web/API/Document/ariaNotify
  */
 @localized()
 export class Announcer extends LitElement {

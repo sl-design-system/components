@@ -29,7 +29,7 @@ Sometimes, when e.g. we open or close accordion items externally, we need to ann
 When we expand them externally, it is not automatically read by the screen reader by default. We need to use `aria-live` to announce this to the user.
 
 
-We recommend using [`ariaNotify()`](https://developer.mozilla.org/en-US/docs/Web/API/Element/ariaNotify) to inform users about the changes.
+We recommend using [`document.ariaNotify()`](https://developer.mozilla.org/en-US/docs/Web/API/Document/ariaNotify) to inform users about the changes.
 Here you can find [an example of how to use `ariaNotify()` with the accordion component](https://storybook.sanomalearning.design/?path=/story/layout-accordion--toggle-externally).
 
 </section>

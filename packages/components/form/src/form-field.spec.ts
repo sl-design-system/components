@@ -15,8 +15,8 @@ describe('sl-form-field', () => {
   let el: FormField;
   let restoreAriaNotify: (() => void) | undefined;
 
-  const listenForAnnouncements = (): SinonSpy<Parameters<Element['ariaNotify']>> => {
-    const ariaNotify = spy(Element.prototype, 'ariaNotify');
+  const listenForAnnouncements = (): SinonSpy<Parameters<Document['ariaNotify']>> => {
+    const ariaNotify = spy(Document.prototype, 'ariaNotify');
     restoreAriaNotify = () => ariaNotify.restore();
 
     return ariaNotify;

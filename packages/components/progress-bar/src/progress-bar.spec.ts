@@ -8,10 +8,10 @@ import './register.js';
 describe('sl-progress-bar', () => {
   let el: ProgressBar;
   let progressBar: HTMLDivElement;
-  let ariaNotify: SinonSpy<Parameters<Element['ariaNotify']>>;
+  let ariaNotify: SinonSpy<Parameters<Document['ariaNotify']>>;
 
   beforeEach(async () => {
-    ariaNotify = spy(Element.prototype, 'ariaNotify');
+    ariaNotify = spy(Document.prototype, 'ariaNotify');
     el = await fixture(html`<sl-progress-bar> Downloaded 30% of 100% </sl-progress-bar>`);
 
     progressBar = el.renderRoot.querySelector('div.container') as HTMLDivElement;

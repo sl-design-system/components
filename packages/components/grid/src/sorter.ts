@@ -162,7 +162,7 @@ export class GridSorter<T = any> extends ScopedElementsMixin(LitElement) {
           ? msg(str`${columnName} sorting descending`, { id: 'sl.grid.sortingDescending' })
           : msg(str`${columnName} sorting removed`, { id: 'sl.grid.sortingRemoved' });
 
-    this.ariaNotify?.(message);
+    document.ariaNotify?.(message);
   }
 
   #getColumnName(): string {

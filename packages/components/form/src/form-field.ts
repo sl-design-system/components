@@ -442,7 +442,7 @@ export class FormField extends ScopedElementsMixin(LitElement) {
           this.contains(control) &&
           this.errors[control.id] === nextError
         ) {
-          this.ariaNotify?.(this.#getValidationAnnouncement(control, nextError));
+          document.ariaNotify?.(this.#getValidationAnnouncement(control, nextError));
         }
       }, 250);
 

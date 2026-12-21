@@ -68,7 +68,7 @@ describe('sl-grid-sorter', () => {
     });
 
     it('should announce ascending sort after clicking the button', async () => {
-      const ariaNotify = spy(el, 'ariaNotify');
+      const ariaNotify = spy(document, 'ariaNotify');
 
       try {
         el.renderRoot.querySelector('sl-button')?.click();
@@ -148,7 +148,7 @@ describe('sl-grid-sorter', () => {
     });
 
     it('should announce descending sort after clicking the button', async () => {
-      const ariaNotify = spy(el, 'ariaNotify');
+      const ariaNotify = spy(document, 'ariaNotify');
 
       try {
         el.renderRoot.querySelector('sl-button')?.click();
@@ -205,7 +205,7 @@ describe('sl-grid-sorter', () => {
     });
 
     it('should announce sort removal after clicking the button', async () => {
-      const ariaNotify = spy(el, 'ariaNotify');
+      const ariaNotify = spy(document, 'ariaNotify');
 
       try {
         el.renderRoot.querySelector('sl-button')?.click();
@@ -243,7 +243,7 @@ describe('sl-grid-sorter', () => {
     });
 
     it('should not announce a sort change', async () => {
-      const ariaNotify = spy(el, 'ariaNotify');
+      const ariaNotify = spy(document, 'ariaNotify');
 
       try {
         el.reset();

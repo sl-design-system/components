@@ -447,7 +447,7 @@ export const ToggleExternally: Story = {
 
           togglePanel() {
             this.renderRoot.querySelector('sl-panel')?.toggle();
-            this.ariaNotify?.(`Panel ${this.collapsed ? 'expanding' : 'collapsing'}`);
+            document.ariaNotify?.(`Panel ${this.collapsed ? 'expanding' : 'collapsing'}`);
             this.requestUpdate();
           }
 

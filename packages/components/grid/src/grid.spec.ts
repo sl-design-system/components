@@ -2942,10 +2942,12 @@ describe('sl-grid', () => {
     });
 
     it('should announce when activating a row', async () => {
-      const ariaNotify = spy(el, 'ariaNotify');
+      const ariaNotify = spy(document, 'ariaNotify');
 
       el.renderRoot.querySelector<HTMLTableRowElement>('tbody tr:last-of-type')?.click();
       await new Promise(resolve => setTimeout(resolve));
+
+      ariaNotify.restore();
 
       expect(ariaNotify).to.have.been.calledOnce;
 
@@ -2956,9 +2958,11 @@ describe('sl-grid', () => {
       el.renderRoot.querySelector<HTMLTableRowElement>('tbody tr:last-of-type')?.click();
       await new Promise(resolve => setTimeout(resolve));
 
-      const ariaNotify = spy(el, 'ariaNotify');
+      const ariaNotify = spy(document, 'ariaNotify');
       el.renderRoot.querySelector<HTMLTableRowElement>('tbody tr:last-of-type')?.click();
       await new Promise(resolve => setTimeout(resolve));
+
+      ariaNotify.restore();
 
       expect(ariaNotify).to.have.been.calledOnce;
 
@@ -2973,11 +2977,13 @@ describe('sl-grid', () => {
       tbody.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
       await new Promise(resolve => setTimeout(resolve));
 
-      const ariaNotify = spy(el, 'ariaNotify');
+      const ariaNotify = spy(document, 'ariaNotify');
 
       const td = el.renderRoot.querySelector<HTMLTableCellElement>('tbody tr:first-of-type td');
       td?.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
       await new Promise(resolve => setTimeout(resolve));
+
+      ariaNotify.restore();
 
       expect(ariaNotify).to.have.been.calledOnce;
 
@@ -3164,12 +3170,14 @@ describe('sl-grid', () => {
     });
 
     it('should announce when selecting a row', async () => {
-      const ariaNotify = spy(el, 'ariaNotify');
+      const ariaNotify = spy(document, 'ariaNotify');
 
       el.renderRoot
         .querySelector<HTMLTableCellElement>('tbody tr:first-of-type td:last-of-type')
         ?.click();
       await new Promise(resolve => setTimeout(resolve));
+
+      ariaNotify.restore();
 
       expect(ariaNotify).to.have.been.calledOnce;
 
@@ -3182,12 +3190,14 @@ describe('sl-grid', () => {
         ?.click();
       await new Promise(resolve => setTimeout(resolve));
 
-      const ariaNotify = spy(el, 'ariaNotify');
+      const ariaNotify = spy(document, 'ariaNotify');
 
       el.renderRoot
         .querySelector<HTMLTableCellElement>('tbody tr:first-of-type td:last-of-type')
         ?.click();
       await new Promise(resolve => setTimeout(resolve));
+
+      ariaNotify.restore();
 
       expect(ariaNotify).to.have.been.calledOnce;
 

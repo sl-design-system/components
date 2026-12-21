@@ -552,7 +552,7 @@ describe('sl-date-field', () => {
 
       const selectDay = el.calendar!.renderRoot.querySelector<RenderRootElement>('sl-select-day')!;
       await selectDay.updateComplete;
-      const ariaNotify = spy(Element.prototype, 'ariaNotify');
+      const ariaNotify = spy(Document.prototype, 'ariaNotify');
       selectDay.renderRoot.querySelector<HTMLElement>('sl-button.previous-month')!.click();
 
       try {
@@ -574,7 +574,7 @@ describe('sl-date-field', () => {
 
       const selectDay = el.calendar!.renderRoot.querySelector<RenderRootElement>('sl-select-day')!;
       await selectDay.updateComplete;
-      const ariaNotify = spy(Element.prototype, 'ariaNotify');
+      const ariaNotify = spy(Document.prototype, 'ariaNotify');
       selectDay.renderRoot.querySelector<HTMLElement>('sl-button.next-month')!.click();
 
       try {
@@ -598,7 +598,7 @@ describe('sl-date-field', () => {
 
       const selectDay = el.calendar!.renderRoot.querySelector<RenderRootElement>('sl-select-day')!;
       await selectDay.updateComplete;
-      const ariaNotify = spy(Element.prototype, 'ariaNotify');
+      const ariaNotify = spy(Document.prototype, 'ariaNotify');
       selectDay.renderRoot.querySelector<HTMLElement>('sl-button.previous-month')!.click();
 
       try {
@@ -622,7 +622,7 @@ describe('sl-date-field', () => {
 
       const selectDay = el.calendar!.renderRoot.querySelector<RenderRootElement>('sl-select-day')!;
       await selectDay.updateComplete;
-      const ariaNotify = spy(Element.prototype, 'ariaNotify');
+      const ariaNotify = spy(Document.prototype, 'ariaNotify');
       selectDay.renderRoot.querySelector<HTMLElement>('sl-button.next-month')!.click();
 
       try {

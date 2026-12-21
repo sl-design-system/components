@@ -84,10 +84,10 @@ describe('sl-paginator-status', () => {
   });
 
   describe('announcements', () => {
-    let ariaNotify: SinonSpy<Parameters<Element['ariaNotify']>>;
+    let ariaNotify: SinonSpy<Parameters<Document['ariaNotify']>>;
 
     beforeEach(async () => {
-      ariaNotify = spy(Element.prototype, 'ariaNotify');
+      ariaNotify = spy(Document.prototype, 'ariaNotify');
 
       el = await fixture(
         html`<sl-paginator-status page="7" page-size="15" total-items="209"></sl-paginator-status>`

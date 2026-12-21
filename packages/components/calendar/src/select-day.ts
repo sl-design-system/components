@@ -770,7 +770,7 @@ export class SelectDay extends LocaleMixin(ScopedElementsMixin(LitElement)) {
 
       const monthFormatted = format(month, this.locale, { month: 'long', year: 'numeric' });
 
-      this.ariaNotify?.(monthFormatted);
+      document.ariaNotify?.(monthFormatted);
     }, 250);
   }
 

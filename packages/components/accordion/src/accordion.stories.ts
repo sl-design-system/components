@@ -362,13 +362,13 @@ export const ToggleExternally: Story = {
 
           toggleAlien() {
             this.alien = !this.alien;
-            this.ariaNotify?.(`Accordion Alien ${this.alien ? 'expanded' : 'collapsed'}`);
+            document.ariaNotify?.(`Accordion Alien ${this.alien ? 'expanded' : 'collapsed'}`);
             this.requestUpdate();
           }
 
           toggleDino() {
             this.dino = !this.dino;
-            this.ariaNotify?.(`Accordion Dino ${this.dino ? 'expanded' : 'collapsed'}`);
+            document.ariaNotify?.(`Accordion Dino ${this.dino ? 'expanded' : 'collapsed'}`);
             this.requestUpdate();
           }
 

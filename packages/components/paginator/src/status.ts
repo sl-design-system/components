@@ -157,7 +157,7 @@ export class PaginatorStatus<T = any> extends LitElement {
         const [start, end] = this.range ?? [1, 1],
           itemLabel = this.itemLabel ?? this.#getDefaultItemLabel(this.totalItems);
 
-        this.ariaNotify?.(
+        document.ariaNotify?.(
           msg(str`Currently showing ${start} to ${end} of ${this.totalItems + ' ' + itemLabel}`, {
             id: 'sl.paginator.currentlyShowingAmount'
           })

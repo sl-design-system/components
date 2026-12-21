@@ -668,7 +668,7 @@ export class TextArea extends ObserveAttributesMixin(
         this.#previousCountState !== undefined &&
         currentCountState !== this.#previousCountState
       ) {
-        this.ariaNotify?.(this.#getCountText());
+        document.ariaNotify?.(this.#getCountText());
       }
 
       this.#previousCountState = currentCountState;

@@ -1984,12 +1984,12 @@ describe('sl-select-day', () => {
   });
 
   describe('navigation', () => {
-    let ariaNotify: SinonStub<Parameters<Element['ariaNotify']>>,
+    let ariaNotify: SinonStub<Parameters<Document['ariaNotify']>>,
       focusedArrowLabel: string | null | undefined;
 
     beforeEach(async () => {
       focusedArrowLabel = undefined;
-      ariaNotify = stub(Element.prototype, 'ariaNotify').callsFake(() => {
+      ariaNotify = stub(Document.prototype, 'ariaNotify').callsFake(() => {
         const root = el.renderRoot;
         const focusedButton = root instanceof ShadowRoot ? root.activeElement : null;
         const buttonRoot = focusedButton instanceof Button ? focusedButton.renderRoot : null;

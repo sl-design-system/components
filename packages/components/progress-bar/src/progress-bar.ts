@@ -95,10 +95,10 @@ export class ProgressBar extends ForwardAriaMixin(ScopedElementsMixin(LitElement
 
     if (changes.has('value')) {
       if (this.value === 100) {
-        this.ariaNotify?.(`100%, ${this.#getLocalizedVariant().strings[0]}`);
+        document.ariaNotify?.(`100%, ${this.#getLocalizedVariant().strings[0]}`);
       }
       if (this.shouldAnnounce) {
-        this.ariaNotify?.(`${this.value}%`, { priority: 'high' });
+        document.ariaNotify?.(`${this.value}%`, { priority: 'high' });
         this.shouldAnnounce = false;
         setTimeout(() => {
           this.shouldAnnounce = true;

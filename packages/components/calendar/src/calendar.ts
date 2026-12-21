@@ -468,7 +468,7 @@ export class Calendar extends LocaleMixin(ScopedElementsMixin(LitElement)) {
       this.#rangeChangedInternally = true;
       this.range = undefined;
       this.rangeStart = new Date(date);
-      this.ariaNotify?.(
+      document.ariaNotify?.(
         msg(
           str`${format(date, this.locale, { day: 'numeric', month: 'long', year: 'numeric' })} selected. Select second date.`,
           { id: 'sl.calendar.rangeStartSelected' }
@@ -483,7 +483,7 @@ export class Calendar extends LocaleMixin(ScopedElementsMixin(LitElement)) {
     this.month = new Date(month);
     this.rangeStart = undefined;
     this.changeEvent.emit(range);
-    this.ariaNotify?.(
+    document.ariaNotify?.(
       msg(
         str`You selected range from ${format(range[0], this.locale, { day: 'numeric', month: 'long', year: 'numeric' })} to ${format(range[1], this.locale, { day: 'numeric', month: 'long', year: 'numeric' })}.`,
         { id: 'sl.calendar.rangeSelected' }

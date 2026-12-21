@@ -385,7 +385,7 @@ export class Paginator<T = any> extends ScopedElementsMixin(LitElement) {
     this.#updateVisibility();
 
     if (announcePage) {
-      this.ariaNotify?.(
+      document.ariaNotify?.(
         msg(str`Page ${this.page + 1} of ${this.pageCount}`, {
           id: 'sl.paginator.pageChangeAnnouncement'
         })

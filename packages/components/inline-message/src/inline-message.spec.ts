@@ -190,10 +190,10 @@ describe('sl-inline-message', () => {
   });
 
   describe('announcements', () => {
-    let ariaNotify: SinonSpy<Parameters<Element['ariaNotify']>>;
+    let ariaNotify: SinonSpy<Parameters<Document['ariaNotify']>>;
 
     beforeEach(async () => {
-      ariaNotify = spy(Element.prototype, 'ariaNotify');
+      ariaNotify = spy(Document.prototype, 'ariaNotify');
 
       el = await fixture(html`
         <sl-inline-message>

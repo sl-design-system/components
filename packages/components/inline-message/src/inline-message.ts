@@ -289,7 +289,7 @@ export class InlineMessage extends ScopedElementsMixin(LitElement) {
         this.#lastAnnouncedContent = this.#content;
         this.#lastAnnouncedTitle = this.#title;
 
-        this.ariaNotify?.(`${this.#title ?? ''} ${this.#content ?? ''}`, {
+        document.ariaNotify?.(`${this.#title ?? ''} ${this.#content ?? ''}`, {
           priority: this.variant === 'danger' ? 'high' : 'normal'
         });
       }

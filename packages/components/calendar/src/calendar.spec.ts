@@ -29,10 +29,10 @@ describe('sl-calendar', () => {
   afterEach(() => vi.useRealTimers());
 
   describe('standalone announcements', () => {
-    let ariaNotify: SinonSpy<Parameters<Element['ariaNotify']>>;
+    let ariaNotify: SinonSpy<Parameters<Document['ariaNotify']>>;
 
     beforeEach(async () => {
-      ariaNotify = spy(Element.prototype, 'ariaNotify');
+      ariaNotify = spy(Document.prototype, 'ariaNotify');
       el = await fixture(html`<sl-calendar locale="en-US"></sl-calendar>`);
       await el.updateComplete;
     });
@@ -1115,7 +1115,7 @@ describe('sl-calendar', () => {
     });
 
     it('should announce both steps of the range selection', async () => {
-      const ariaNotify = spy(Element.prototype, 'ariaNotify');
+      const ariaNotify = spy(Document.prototype, 'ariaNotify');
 
       getDayButton(new Date(2023, 2, 17))?.click();
       await el.updateComplete;

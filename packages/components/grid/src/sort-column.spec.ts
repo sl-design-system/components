@@ -154,10 +154,10 @@ describe('sl-sort-column', () => {
   });
 
   describe('sorting announcements', () => {
-    let ariaNotify: SinonSpy<Parameters<Element['ariaNotify']>>;
+    let ariaNotify: SinonSpy<Parameters<Document['ariaNotify']>>;
 
     beforeEach(() => {
-      ariaNotify = spy(Element.prototype, 'ariaNotify');
+      ariaNotify = spy(Document.prototype, 'ariaNotify');
     });
 
     afterEach(() => ariaNotify.restore());
@@ -405,7 +405,7 @@ describe('sl-sort-column', () => {
 
       await waitForGridToRenderData(el);
 
-      const ariaNotify = spy(Element.prototype, 'ariaNotify');
+      const ariaNotify = spy(Document.prototype, 'ariaNotify');
 
       try {
         const sorter = el.renderRoot.querySelector<GridSorter>('sl-grid-sorter');

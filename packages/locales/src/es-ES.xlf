@@ -638,6 +638,154 @@
   <source>Remove sorting for <x id="0" equiv-text="${columnName}"/></source>
   <target>Quitar la ordenación por <x id="0" equiv-text="${columnName}"/></target>
 </trans-unit>
+<trans-unit id="sl.richTextEditor.done">
+  <source>Done</source>
+  <target>Listo</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.toolbar">
+  <source>Formatting</source>
+  <target>Formato</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.textStyle">
+  <source>Text style</source>
+  <target>Estilo de texto</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.paragraph">
+  <source>Paragraph</source>
+  <target>Párrafo</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.heading1">
+  <source>Heading 1</source>
+  <target>Título 1</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.heading2">
+  <source>Heading 2</source>
+  <target>Título 2</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.heading3">
+  <source>Heading 3</source>
+  <target>Título 3</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.hideKeyboard">
+  <source>Hide keyboard</source>
+  <target>Ocultar teclado</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.collapse">
+  <source>Back to the form</source>
+  <target>Volver al formulario</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.editLink">
+  <source>Edit link</source>
+  <target>Editar enlace</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.addLink">
+  <source>Add link</source>
+  <target>Añadir enlace</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.linkText">
+  <source>Text</source>
+  <target>Texto</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.webAddress">
+  <source>Web address</source>
+  <target>Dirección web</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.cancelLink">
+  <source>Cancel</source>
+  <target>Cancelar</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.applyLink">
+  <source>Apply</source>
+  <target>Aplicar</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.removeLink">
+  <source>Remove link</source>
+  <target>Eliminar enlace</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.linkAddress">
+  <source>Link address</source>
+  <target>Dirección del enlace</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.expandLabel">
+  <source>Edit <x id="0" equiv-text="${label}"/> full screen</source>
+  <target>Editar <x id="0" equiv-text="${label}"/> en pantalla completa</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.expand">
+  <source>Edit full screen</source>
+  <target>Editar en pantalla completa</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.taskChecked">
+  <source><x id="0" equiv-text="${text}"/>, checked</source>
+  <target><x id="0" equiv-text="${text}"/>, marcado</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.taskUnchecked">
+  <source><x id="0" equiv-text="${text}"/>, not checked</source>
+  <target><x id="0" equiv-text="${text}"/>, no marcado</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.checklistItem">
+  <source>Checklist item</source>
+  <target>Elemento de la lista de verificación</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.bold">
+  <source>Bold</source>
+  <target>Negrita</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.italic">
+  <source>Italic</source>
+  <target>Cursiva</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.underline">
+  <source>Underline</source>
+  <target>Subrayado</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.strikethrough">
+  <source>Strikethrough</source>
+  <target>Tachado</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.code">
+  <source>Inline code</source>
+  <target>Código en línea</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.link">
+  <source>Link</source>
+  <target>Enlace</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.bulletList">
+  <source>Bulleted list</source>
+  <target>Lista con viñetas</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.orderedList">
+  <source>Numbered list</source>
+  <target>Lista numerada</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.checklist">
+  <source>Checklist</source>
+  <target>Lista de verificación</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.outdent">
+  <source>Decrease indent</source>
+  <target>Reducir sangría</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.indent">
+  <source>Increase indent</source>
+  <target>Aumentar sangría</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.quote">
+  <source>Quote</source>
+  <target>Cita</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.undo">
+  <source>Undo</source>
+  <target>Deshacer</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.redo">
+  <source>Redo</source>
+  <target>Rehacer</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.validation.tooLong">
+  <source>Please remove at least <x id="0" equiv-text="${over}"/> character(s).</source>
+  <target>Elimina al menos <x id="0" equiv-text="${over}"/> carácter(es).</target>
+</trans-unit>
 </body>
 </file>
 </xliff>

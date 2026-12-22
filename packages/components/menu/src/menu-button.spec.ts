@@ -57,6 +57,37 @@ describe('sl-menu-button', () => {
     expect(item.menu).to.equal(el.renderRoot.querySelector('sl-menu'));
   });
 
+  it('should keep submenu items out of root navigation when a group changes', async () => {
+    el = await fixture(html`
+      <sl-menu-button>
+        <span slot="button">Button</span>
+        <sl-menu-item-group>
+          <sl-menu-item>
+            Parent
+            <sl-menu slot="submenu">
+              <sl-menu-item>Child</sl-menu-item>
+            </sl-menu>
+          </sl-menu-item>
+        </sl-menu-item-group>
+      </sl-menu-button>
+    `);
+
+    const group = el.querySelector('sl-menu-item-group')!,
+      submenu = group.querySelector('sl-menu')!,
+      child = submenu.querySelector('sl-menu-item')!,
+      sibling = document.createElement('sl-menu-item');
+
+    sibling.textContent = 'Sibling';
+    group.append(sibling);
+    await sibling.updateComplete;
+
+    el.button.click();
+    await userEvent.keyboard('{ArrowDown}');
+
+    expect(document.activeElement).to.equal(sibling);
+    expect(child.menu).to.equal(submenu);
+  });
+
   it('should navigate from the focused item after prepending an item to its group', async () => {
     el = await fixture(html`
       <sl-menu-button>

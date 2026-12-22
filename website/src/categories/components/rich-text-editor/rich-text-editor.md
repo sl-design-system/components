@@ -7,10 +7,9 @@ layout: "categories/components/components.njk"
 tags: component
 packageName: rich-text-editor
 storybookCategory: form
-eleventyExcludeFromCollections: true
 eleventyNavigation:
   parent: Components
   key: Rich text editor
-  status: coming
+  status: new
 ---
 

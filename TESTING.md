@@ -149,7 +149,14 @@ The user agent also gives it away, because STP reports its own version (for exam
 ### Firefox: `firefox`
 
 1. `new_page` with `{ "url": "https://sanomalearning.design", "wait": "complete" }`
-2. `evaluate_script` with `{ "function": "() => ({ title: document.title, … })" }`
+2. `evaluate_script` with the check script from section 2 as an arrow function:
+
+   ```json
+   {
+     "function": "() => ({ title: document.title, url: location.href, ua: navigator.userAgent, h1: document.querySelector('h1')?.textContent?.trim(), customEls: [...new Set([...document.querySelectorAll('*')].map(e => e.localName).filter(n => n.includes('-')))] })"
+   }
+   ```
+
 3. Optionally:
    - `take_snapshot` returns the accessibility/DOM tree with UIDs; use `maxLines` to limit the output
    - `screenshot_page` takes a screenshot
@@ -158,7 +165,16 @@ The user agent also gives it away, because STP reports its own version (for exam
 ### Chrome: `chrome-devtools`
 
 1. `new_page` with `{ "url": "https://sanomalearning.design" }`. The response lists every page and its `pageId`; every later call needs that ID.
-2. `evaluate_script` with `{ "pageId": <id from step 1>, "function": "() => ({ … })", "waitForStableDom": false }`, using the `pageId` that step 1 listed for the sanomalearning.design page
+2. `evaluate_script` with the same arrow function. Replace `1` with the `pageId` that step 1 listed for the sanomalearning.design page:
+
+   ```json
+   {
+     "pageId": 1,
+     "function": "() => ({ title: document.title, url: location.href, ua: navigator.userAgent, h1: document.querySelector('h1')?.textContent?.trim(), customEls: [...new Set([...document.querySelectorAll('*')].map(e => e.localName).filter(n => n.includes('-')))] })",
+     "waitForStableDom": false
+   }
+   ```
+
 3. Optionally:
    - `take_snapshot` reads the accessibility tree
    - `list_console_messages` reads the console

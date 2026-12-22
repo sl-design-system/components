@@ -27,7 +27,7 @@ describe('example-form-in-dialog', () => {
     const save = Array.from(el.renderRoot.querySelectorAll<Button>('sl-button')).find(
       button => button.textContent?.trim() === 'Save'
     )!;
-    const ariaNotify = spy(Element.prototype, 'ariaNotify');
+    const ariaNotify = spy(Document.prototype, 'ariaNotify');
 
     try {
       await userEvent.click(page.elementLocator(save));

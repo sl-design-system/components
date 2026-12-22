@@ -16,7 +16,8 @@ import { Form } from './form.js';
 import { type Label } from './label.js';
 import './register.js';
 
-const waitForAnnouncement = (delay = 250): Promise<void> =>
+// The form field waits 250 ms, and `ariaNotify()` in the shared package another 150 ms
+const waitForAnnouncement = (delay = 450): Promise<void> =>
   new Promise(resolve => setTimeout(resolve, delay));
 
 describe('sl-form', () => {

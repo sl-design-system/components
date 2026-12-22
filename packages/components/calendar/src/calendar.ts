@@ -5,7 +5,7 @@ import {
 } from '@open-wc/scoped-elements/lit-element.js';
 import { format } from '@sl-design-system/format-date';
 import { Icon } from '@sl-design-system/icon';
-import { type EventEmitter, EventsController, event } from '@sl-design-system/shared';
+import { type EventEmitter, EventsController, ariaNotify, event } from '@sl-design-system/shared';
 import { dateConverter, dateListConverter } from '@sl-design-system/shared/converters.js';
 import { isSameDate, normalizeDateTime } from '@sl-design-system/shared/date.js';
 import {
@@ -468,7 +468,7 @@ export class Calendar extends LocaleMixin(ScopedElementsMixin(LitElement)) {
       this.#rangeChangedInternally = true;
       this.range = undefined;
       this.rangeStart = new Date(date);
-      document.ariaNotify?.(
+      ariaNotify(
         msg(
           str`${format(date, this.locale, { day: 'numeric', month: 'long', year: 'numeric' })} selected. Select second date.`,
           { id: 'sl.calendar.rangeStartSelected' }
@@ -483,7 +483,7 @@ export class Calendar extends LocaleMixin(ScopedElementsMixin(LitElement)) {
     this.month = new Date(month);
     this.rangeStart = undefined;
     this.changeEvent.emit(range);
-    document.ariaNotify?.(
+    ariaNotify(
       msg(
         str`You selected range from ${format(range[0], this.locale, { day: 'numeric', month: 'long', year: 'numeric' })} to ${format(range[1], this.locale, { day: 'numeric', month: 'long', year: 'numeric' })}.`,
         { id: 'sl.calendar.rangeSelected' }

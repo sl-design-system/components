@@ -2,7 +2,7 @@ import {
   type ScopedElementsMap,
   ScopedElementsMixin
 } from '@open-wc/scoped-elements/lit-element.js';
-import { type EventEmitter, event } from '@sl-design-system/shared';
+import { type EventEmitter, ariaNotify, event } from '@sl-design-system/shared';
 import {
   type CSSResultGroup,
   LitElement,
@@ -442,7 +442,7 @@ export class FormField extends ScopedElementsMixin(LitElement) {
           this.contains(control) &&
           this.errors[control.id] === nextError
         ) {
-          document.ariaNotify?.(this.#getValidationAnnouncement(control, nextError));
+          ariaNotify(this.#getValidationAnnouncement(control, nextError));
         }
       }, 250);
 

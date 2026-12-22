@@ -17,6 +17,7 @@ import '@sl-design-system/badge/register.js';
 import '@sl-design-system/button/register.js';
 import { Icon } from '@sl-design-system/icon';
 import '@sl-design-system/icon/register.js';
+import { ariaNotify } from '@sl-design-system/shared';
 import { SlToggleEvent } from '@sl-design-system/shared/events.js';
 import { type Meta, type StoryObj } from '@storybook/web-components-vite';
 import { LitElement, type TemplateResult, html } from 'lit';
@@ -447,7 +448,7 @@ export const ToggleExternally: Story = {
 
           togglePanel() {
             this.renderRoot.querySelector('sl-panel')?.toggle();
-            document.ariaNotify?.(`Panel ${this.collapsed ? 'expanding' : 'collapsing'}`);
+            ariaNotify(`Panel ${this.collapsed ? 'expanding' : 'collapsing'}`);
             this.requestUpdate();
           }
 

@@ -5,6 +5,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import './register.js';
 import { PaginatorStatus } from './status.js';
 
+// The status waits 100 ms, and `ariaNotify()` in the shared package another 150 ms
+const waitForAnnouncement = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 300));
+
 describe('sl-paginator-status', () => {
   let el: PaginatorStatus;
 
@@ -87,6 +90,7 @@ describe('sl-paginator-status', () => {
     let ariaNotify: SinonSpy<Parameters<Document['ariaNotify']>>;
 
     beforeEach(async () => {
+      await waitForAnnouncement();
       ariaNotify = spy(Document.prototype, 'ariaNotify');
 
       el = await fixture(
@@ -99,7 +103,7 @@ describe('sl-paginator-status', () => {
     it('should announce the status', async () => {
       expect(ariaNotify).not.to.have.been.called;
 
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await waitForAnnouncement();
 
       expect(ariaNotify).to.have.been.calledOnce;
 
@@ -108,7 +112,7 @@ describe('sl-paginator-status', () => {
 
     it('should announce the status when the page changes', async () => {
       el.page = 8;
-      await new Promise(resolve => setTimeout(resolve, 101));
+      await waitForAnnouncement();
 
       expect(ariaNotify).to.have.been.calledOnce;
 
@@ -117,7 +121,7 @@ describe('sl-paginator-status', () => {
 
     it('should announce the status when the page size changes', async () => {
       el.pageSize = 10;
-      await new Promise(resolve => setTimeout(resolve, 101));
+      await waitForAnnouncement();
 
       expect(ariaNotify).to.have.been.calledOnce;
 
@@ -126,7 +130,7 @@ describe('sl-paginator-status', () => {
 
     it('should announce the status when the total number of items changes', async () => {
       el.totalItems = 300;
-      await new Promise(resolve => setTimeout(resolve, 101));
+      await waitForAnnouncement();
 
       expect(ariaNotify).to.have.been.calledOnce;
 

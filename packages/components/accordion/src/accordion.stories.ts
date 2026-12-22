@@ -1,5 +1,6 @@
 import '@sl-design-system/button/register.js';
 import '@sl-design-system/icon/register.js';
+import { ariaNotify } from '@sl-design-system/shared';
 import { type SlToggleEvent } from '@sl-design-system/shared/events.js';
 import { type Meta, type StoryObj } from '@storybook/web-components-vite';
 import { LitElement, type TemplateResult, html } from 'lit';
@@ -362,13 +363,13 @@ export const ToggleExternally: Story = {
 
           toggleAlien() {
             this.alien = !this.alien;
-            document.ariaNotify?.(`Accordion Alien ${this.alien ? 'expanded' : 'collapsed'}`);
+            ariaNotify(`Accordion Alien ${this.alien ? 'expanded' : 'collapsed'}`);
             this.requestUpdate();
           }
 
           toggleDino() {
             this.dino = !this.dino;
-            document.ariaNotify?.(`Accordion Dino ${this.dino ? 'expanded' : 'collapsed'}`);
+            ariaNotify(`Accordion Dino ${this.dino ? 'expanded' : 'collapsed'}`);
             this.requestUpdate();
           }
 

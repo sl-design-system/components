@@ -24,6 +24,9 @@ import { type GridGroupHeader } from './group-header.js';
 import './register.js';
 import { waitForGridToRenderData } from './utils.js';
 
+// `ariaNotify()` in the shared package passes messages on after a delay
+const waitForAnnouncement = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 200));
+
 type Person = { firstName: string; lastName: string; email?: string; group?: string };
 type Student = Person & { school: { id: number; name: string } };
 
@@ -3121,10 +3124,13 @@ describe('sl-grid', () => {
     });
 
     it('should announce when activating a row', async () => {
+      await waitForAnnouncement();
+
       const ariaNotify = spy(document, 'ariaNotify');
 
       el.renderRoot.querySelector<HTMLTableRowElement>('tbody tr:last-of-type')?.click();
       await new Promise(resolve => setTimeout(resolve));
+      await waitForAnnouncement();
 
       ariaNotify.restore();
 
@@ -3137,9 +3143,12 @@ describe('sl-grid', () => {
       el.renderRoot.querySelector<HTMLTableRowElement>('tbody tr:last-of-type')?.click();
       await new Promise(resolve => setTimeout(resolve));
 
+      await waitForAnnouncement();
+
       const ariaNotify = spy(document, 'ariaNotify');
       el.renderRoot.querySelector<HTMLTableRowElement>('tbody tr:last-of-type')?.click();
       await new Promise(resolve => setTimeout(resolve));
+      await waitForAnnouncement();
 
       ariaNotify.restore();
 
@@ -3156,11 +3165,14 @@ describe('sl-grid', () => {
       tbody.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
       await new Promise(resolve => setTimeout(resolve));
 
+      await waitForAnnouncement();
+
       const ariaNotify = spy(document, 'ariaNotify');
 
       const td = el.renderRoot.querySelector<HTMLTableCellElement>('tbody tr:first-of-type td');
       td?.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
       await new Promise(resolve => setTimeout(resolve));
+      await waitForAnnouncement();
 
       ariaNotify.restore();
 
@@ -3356,12 +3368,15 @@ describe('sl-grid', () => {
     });
 
     it('should announce when selecting a row', async () => {
+      await waitForAnnouncement();
+
       const ariaNotify = spy(document, 'ariaNotify');
 
       el.renderRoot
         .querySelector<HTMLTableCellElement>('tbody tr:first-of-type td:last-of-type')
         ?.click();
       await new Promise(resolve => setTimeout(resolve));
+      await waitForAnnouncement();
 
       ariaNotify.restore();
 
@@ -3376,12 +3391,15 @@ describe('sl-grid', () => {
         ?.click();
       await new Promise(resolve => setTimeout(resolve));
 
+      await waitForAnnouncement();
+
       const ariaNotify = spy(document, 'ariaNotify');
 
       el.renderRoot
         .querySelector<HTMLTableCellElement>('tbody tr:first-of-type td:last-of-type')
         ?.click();
       await new Promise(resolve => setTimeout(resolve));
+      await waitForAnnouncement();
 
       ariaNotify.restore();
 

@@ -5,6 +5,9 @@ import { spy } from 'sinon';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { GridSorter } from './sorter.js';
 
+// `ariaNotify()` in the shared package passes messages on after a delay
+const waitForAnnouncement = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 200));
+
 try {
   customElements.define('sl-grid-sorter', GridSorter);
 } catch {
@@ -68,11 +71,14 @@ describe('sl-grid-sorter', () => {
     });
 
     it('should announce ascending sort after clicking the button', async () => {
+      await waitForAnnouncement();
+
       const ariaNotify = spy(document, 'ariaNotify');
 
       try {
         el.renderRoot.querySelector('sl-button')?.click();
         await el.updateComplete;
+        await waitForAnnouncement();
 
         expect(ariaNotify).to.have.been.calledOnce;
         expect(ariaNotify).to.have.been.calledWith('Name sorting ascending');
@@ -148,11 +154,14 @@ describe('sl-grid-sorter', () => {
     });
 
     it('should announce descending sort after clicking the button', async () => {
+      await waitForAnnouncement();
+
       const ariaNotify = spy(document, 'ariaNotify');
 
       try {
         el.renderRoot.querySelector('sl-button')?.click();
         await el.updateComplete;
+        await waitForAnnouncement();
 
         expect(ariaNotify).to.have.been.calledOnce;
         expect(ariaNotify).to.have.been.calledWith('Name sorting descending');
@@ -205,11 +214,14 @@ describe('sl-grid-sorter', () => {
     });
 
     it('should announce sort removal after clicking the button', async () => {
+      await waitForAnnouncement();
+
       const ariaNotify = spy(document, 'ariaNotify');
 
       try {
         el.renderRoot.querySelector('sl-button')?.click();
         await el.updateComplete;
+        await waitForAnnouncement();
 
         expect(ariaNotify).to.have.been.calledOnce;
         expect(ariaNotify).to.have.been.calledWith('Name sorting removed');
@@ -243,11 +255,14 @@ describe('sl-grid-sorter', () => {
     });
 
     it('should not announce a sort change', async () => {
+      await waitForAnnouncement();
+
       const ariaNotify = spy(document, 'ariaNotify');
 
       try {
         el.reset();
         await el.updateComplete;
+        await waitForAnnouncement();
 
         expect(ariaNotify).not.to.have.been.called;
       } finally {

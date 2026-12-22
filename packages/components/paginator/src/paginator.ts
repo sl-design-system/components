@@ -12,7 +12,7 @@ import { Icon } from '@sl-design-system/icon';
 import { Option } from '@sl-design-system/listbox';
 import { Menu, MenuButton, MenuItem } from '@sl-design-system/menu';
 import { Select } from '@sl-design-system/select';
-import { type EventEmitter, event, getPluralCategory } from '@sl-design-system/shared';
+import { type EventEmitter, ariaNotify, event, getPluralCategory } from '@sl-design-system/shared';
 import { type SlChangeEvent } from '@sl-design-system/shared/events.js';
 import {
   type CSSResultGroup,
@@ -385,7 +385,7 @@ export class Paginator<T = any> extends ScopedElementsMixin(LitElement) {
     this.#updateVisibility();
 
     if (announcePage) {
-      document.ariaNotify?.(
+      ariaNotify(
         msg(str`Page ${this.page + 1} of ${this.pageCount}`, {
           id: 'sl.paginator.pageChangeAnnouncement'
         })

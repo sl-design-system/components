@@ -30,6 +30,7 @@ import '@sl-design-system/button/register.js';
 import { Icon } from '@sl-design-system/icon';
 import '@sl-design-system/icon/register.js';
 import '@sl-design-system/menu/register.js';
+import { ariaNotify } from '@sl-design-system/shared';
 import { type SlToggleEvent } from '@sl-design-system/shared/events.js';
 import { type ToggleButton } from '@sl-design-system/toggle-button';
 import '@sl-design-system/toggle-button/register.js';
@@ -356,7 +357,7 @@ export const ClickEvents: Story = {
           const logEntry = document.createElement('div');
           logEntry.textContent = `${actionName} clicked`;
           logging.prepend(logEntry);
-          document.ariaNotify?.(`${actionName} clicked`); // for screen readers
+          ariaNotify(`${actionName} clicked`); // for screen readers
         }
       };
 
@@ -436,7 +437,7 @@ export const State: Story = {
           button.ariaDisabled = event.detail ? 'true' : null;
         });
 
-        document.ariaNotify?.(event.detail ? 'Actions disabled' : 'Actions enabled');
+        ariaNotify(event.detail ? 'Actions disabled' : 'Actions enabled');
       };
 
       return html`

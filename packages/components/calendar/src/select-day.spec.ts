@@ -2087,7 +2087,7 @@ describe('sl-select-day', () => {
       await vi.waitFor(() => expect(el.month).to.equalDate(new Date(2023, 3, 1)));
 
       el.inert = true;
-      await new Promise(resolve => setTimeout(resolve, 350));
+      await new Promise(resolve => setTimeout(resolve, 500));
 
       expect(el.isConnected).to.be.true;
       expect(ariaNotify).not.to.have.been.called;
@@ -2099,7 +2099,7 @@ describe('sl-select-day', () => {
 
       el.month = new Date(2023, 4, 1);
       await el.updateComplete;
-      await new Promise(resolve => setTimeout(resolve, 350));
+      await new Promise(resolve => setTimeout(resolve, 500));
 
       expect(ariaNotify).not.to.have.been.called;
     });
@@ -2110,7 +2110,7 @@ describe('sl-select-day', () => {
 
       el.month = new Date(2024, 3, 1);
       await el.updateComplete;
-      await new Promise(resolve => setTimeout(resolve, 350));
+      await new Promise(resolve => setTimeout(resolve, 500));
 
       expect(ariaNotify).not.to.have.been.called;
     });

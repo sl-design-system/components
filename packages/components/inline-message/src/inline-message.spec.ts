@@ -5,6 +5,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { InlineMessage } from './inline-message.js';
 import './register.js';
 
+// The inline message waits 50 ms, and `ariaNotify()` in the shared package another 150 ms
+const waitForAnnouncement = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 250));
+
 describe('sl-inline-message', () => {
   let el: InlineMessage;
 
@@ -193,6 +196,7 @@ describe('sl-inline-message', () => {
     let ariaNotify: SinonSpy<Parameters<Document['ariaNotify']>>;
 
     beforeEach(async () => {
+      await waitForAnnouncement();
       ariaNotify = spy(Document.prototype, 'ariaNotify');
 
       el = await fixture(html`
@@ -206,7 +210,7 @@ describe('sl-inline-message', () => {
     afterEach(() => ariaNotify.restore());
 
     it('should announce title and content', async () => {
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await waitForAnnouncement();
 
       expect(ariaNotify).to.have.been.calledOnce;
 

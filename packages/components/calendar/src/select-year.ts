@@ -5,7 +5,12 @@ import {
 } from '@open-wc/scoped-elements/lit-element.js';
 import { Button } from '@sl-design-system/button';
 import { Icon } from '@sl-design-system/icon';
-import { type EventEmitter, NewFocusGroupController, event } from '@sl-design-system/shared';
+import {
+  type EventEmitter,
+  NewFocusGroupController,
+  ariaNotify,
+  event
+} from '@sl-design-system/shared';
 import { dateConverter } from '@sl-design-system/shared/converters.js';
 import { type SlSelectEvent } from '@sl-design-system/shared/events.js';
 import {
@@ -366,7 +371,7 @@ export class SelectYear extends ScopedElementsMixin(LitElement) {
 
     // Set a short timeout to debounce multiple calls
     this.#announceTimeoutId = setTimeout(() => {
-      document.ariaNotify?.(
+      ariaNotify(
         msg(str`Years between ${yearsRange.at(0) ?? ''} and ${yearsRange.at(-1) ?? ''}`, {
           id: 'sl.calendar.announceYears'
         })

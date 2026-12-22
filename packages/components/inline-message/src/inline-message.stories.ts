@@ -1,5 +1,6 @@
 import '@sl-design-system/button/register.js';
 import '@sl-design-system/button-bar/register.js';
+import { ariaNotify } from '@sl-design-system/shared';
 import { type Meta, type StoryObj } from '@storybook/web-components-vite';
 import { type TemplateResult, html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
@@ -112,7 +113,7 @@ export const Dynamic: Story = {
       event.target.closest('sl-button-bar')?.nextElementSibling?.remove();
 
       // Give user feedback the message is closed, either via ariaNotify() or by setting the focus on another element.
-      document.ariaNotify?.('Message closed');
+      ariaNotify('Message closed');
     };
 
     return html`

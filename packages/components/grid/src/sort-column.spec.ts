@@ -12,6 +12,9 @@ import { GridSortColumn } from './sort-column.js';
 import { GridSorter } from './sorter.js';
 import { waitForGridToRenderData } from './utils.js';
 
+// `ariaNotify()` in the shared package passes messages on after a delay
+const waitForAnnouncement = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 200));
+
 const ITEMS = [
   { firstName: 'John', lastName: 'Doe', age: 20 },
   { firstName: 'Jane', lastName: 'Smith', age: 40 },
@@ -206,7 +209,8 @@ describe('sl-sort-column', () => {
   describe('sorting announcements', () => {
     let ariaNotify: SinonSpy<Parameters<Document['ariaNotify']>>;
 
-    beforeEach(() => {
+    beforeEach(async () => {
+      await waitForAnnouncement();
       ariaNotify = spy(Document.prototype, 'ariaNotify');
     });
 
@@ -220,6 +224,7 @@ describe('sl-sort-column', () => {
         </sl-grid>
       `);
       await waitForGridToRenderData(el);
+      await waitForAnnouncement();
 
       expect(ariaNotify).not.to.have.been.called;
 
@@ -233,16 +238,19 @@ describe('sl-sort-column', () => {
       button.click();
       await expect.poll(getAriaSort).to.equal('ascending');
       await expect.poll(getButtonName).to.equal('Sort descending by Student');
+      await waitForAnnouncement();
       expect(ariaNotify.firstCall.args).to.deep.equal(['Student sorting ascending']);
 
       button.click();
       await expect.poll(getAriaSort).to.equal('descending');
       await expect.poll(getButtonName).to.equal('Remove sorting for Student');
+      await waitForAnnouncement();
       expect(ariaNotify.secondCall.args).to.deep.equal(['Student sorting descending']);
 
       button.click();
       await expect.poll(getAriaSort).to.equal(null);
       await expect.poll(getButtonName).to.equal('Sort ascending by Student');
+      await waitForAnnouncement();
       expect(ariaNotify.thirdCall.args).to.deep.equal(['Student sorting removed']);
       expect(ariaNotify.callCount).to.equal(3);
     });
@@ -273,6 +281,7 @@ describe('sl-sort-column', () => {
 
       expect(getForwardedAccessibleName(button)).to.equal('Sort ascending by Student');
       await userEvent.keyboard('{Space}');
+      await waitForAnnouncement();
 
       expect(ariaNotify).to.have.been.calledOnceWith('Student sorting ascending');
       expect(button.shadowRoot!.activeElement).to.equal(button.button);
@@ -291,12 +300,14 @@ describe('sl-sort-column', () => {
         </sl-grid>
       `);
       await waitForGridToRenderData(el);
+      await waitForAnnouncement();
 
       expect(ariaNotify).not.to.have.been.called;
 
       const sorter = el.renderRoot.querySelectorAll<GridSorter>('sl-grid-sorter')[1];
       sorter.renderRoot.querySelector('sl-button')!.click();
       await waitForGridToRenderData(el);
+      await waitForAnnouncement();
 
       expect(ariaNotify).to.have.been.calledOnce;
       expect(ariaNotify).to.have.been.calledWith('Surname sorting ascending');
@@ -325,6 +336,7 @@ describe('sl-sort-column', () => {
       expect(header.getAttribute('aria-label')).to.equal('First name');
       expect(getForwardedAccessibleName(button)).to.equal('Sort ascending by First name');
       button.click();
+      await waitForAnnouncement();
 
       expect(ariaNotify).to.have.been.calledOnce;
       expect(ariaNotify).to.have.been.calledWith('First name sorting ascending');
@@ -359,6 +371,7 @@ describe('sl-sort-column', () => {
 
       expect(getForwardedAccessibleName(button)).to.equal('Sort ascending by Student');
       button.click();
+      await waitForAnnouncement();
 
       expect(ariaNotify).to.have.been.calledOnce;
       expect(ariaNotify).to.have.been.calledWith('Student sorting ascending');
@@ -455,6 +468,8 @@ describe('sl-sort-column', () => {
 
       await waitForGridToRenderData(el);
 
+      await waitForAnnouncement();
+
       const ariaNotify = spy(Document.prototype, 'ariaNotify');
 
       try {
@@ -462,6 +477,7 @@ describe('sl-sort-column', () => {
 
         sorter?.renderRoot.querySelector('sl-button')?.click();
         await new Promise(resolve => setTimeout(resolve, 50));
+        await waitForAnnouncement();
 
         expect(ariaNotify).to.have.been.calledOnce;
         expect(ariaNotify).to.have.been.calledWith('First name sorting ascending');

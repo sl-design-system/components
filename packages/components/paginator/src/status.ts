@@ -3,7 +3,7 @@ import {
   LIST_DATA_SOURCE_DEFAULT_PAGE_SIZE,
   type ListDataSource
 } from '@sl-design-system/data-source';
-import { getPluralCategory } from '@sl-design-system/shared';
+import { ariaNotify, getPluralCategory } from '@sl-design-system/shared';
 import {
   type CSSResultGroup,
   LitElement,
@@ -157,7 +157,7 @@ export class PaginatorStatus<T = any> extends LitElement {
         const [start, end] = this.range ?? [1, 1],
           itemLabel = this.itemLabel ?? this.#getDefaultItemLabel(this.totalItems);
 
-        document.ariaNotify?.(
+        ariaNotify(
           msg(str`Currently showing ${start} to ${end} of ${this.totalItems + ' ' + itemLabel}`, {
             id: 'sl.paginator.currentlyShowingAmount'
           })

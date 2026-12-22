@@ -8,7 +8,8 @@ import { userEvent } from 'vitest/browser';
 import { FormField } from './form-field.js';
 import './register.js';
 
-const waitForAnnouncement = (delay = 250): Promise<void> =>
+// The form field waits 250 ms, and `ariaNotify()` in the shared package another 150 ms
+const waitForAnnouncement = (delay = 450): Promise<void> =>
   new Promise(resolve => setTimeout(resolve, delay));
 
 describe('sl-form-field', () => {

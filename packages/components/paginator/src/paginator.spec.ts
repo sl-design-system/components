@@ -16,6 +16,9 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { Paginator } from './paginator.js';
 import './register.js';
 
+// `ariaNotify()` in the shared package passes messages on after a delay
+const waitForAnnouncement = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 200));
+
 describe('sl-paginator', () => {
   let el: Paginator;
 
@@ -312,10 +315,13 @@ describe('sl-paginator', () => {
     });
 
     it('should announce the current page after clicking the previous button', async () => {
+      await waitForAnnouncement();
+
       const ariaNotify = spy(document, 'ariaNotify');
 
       el.renderRoot.querySelector<Button>(':nth-child(1 of sl-button.nav)')?.click();
       await el.updateComplete;
+      await waitForAnnouncement();
 
       ariaNotify.restore();
 
@@ -324,10 +330,13 @@ describe('sl-paginator', () => {
     });
 
     it('should announce the current page after clicking the next button', async () => {
+      await waitForAnnouncement();
+
       const ariaNotify = spy(document, 'ariaNotify');
 
       el.renderRoot.querySelector<Button>(':nth-child(2 of sl-button.nav)')?.click();
       await el.updateComplete;
+      await waitForAnnouncement();
 
       ariaNotify.restore();
 
@@ -389,11 +398,14 @@ describe('sl-paginator', () => {
     });
 
     it('should announce the current page when the page size has changed', async () => {
+      await waitForAnnouncement();
+
       const ariaNotify = spy(document, 'ariaNotify');
 
       ds.setPageSize(5);
       ds.update();
       await el.updateComplete;
+      await waitForAnnouncement();
 
       ariaNotify.restore();
 
@@ -402,11 +414,14 @@ describe('sl-paginator', () => {
     });
 
     it('should announce the current page when the size has changed', async () => {
+      await waitForAnnouncement();
+
       const ariaNotify = spy(document, 'ariaNotify');
 
       stub(ds, 'size').get(() => 100);
       ds.update();
       await el.updateComplete;
+      await waitForAnnouncement();
 
       ariaNotify.restore();
 

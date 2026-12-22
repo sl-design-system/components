@@ -6,7 +6,7 @@ import {
 import { Button } from '@sl-design-system/button';
 import { FormatDate, format } from '@sl-design-system/format-date';
 import { Icon } from '@sl-design-system/icon';
-import { type EventEmitter, event } from '@sl-design-system/shared';
+import { type EventEmitter, ariaNotify, event } from '@sl-design-system/shared';
 import { dateConverter } from '@sl-design-system/shared/converters.js';
 import { isSameDate, normalizeDateTime } from '@sl-design-system/shared/date.js';
 import {
@@ -770,7 +770,7 @@ export class SelectDay extends LocaleMixin(ScopedElementsMixin(LitElement)) {
 
       const monthFormatted = format(month, this.locale, { month: 'long', year: 'numeric' });
 
-      document.ariaNotify?.(monthFormatted);
+      ariaNotify(monthFormatted);
     }, 250);
   }
 

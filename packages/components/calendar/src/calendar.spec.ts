@@ -11,6 +11,9 @@ import { type SelectDay } from './select-day.js';
 import { type SelectMonth } from './select-month.js';
 import { type SelectYear } from './select-year.js';
 
+// `ariaNotify()` in the shared package passes messages on after a delay
+const waitForAnnouncement = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 200));
+
 describe('sl-calendar', () => {
   let el: Calendar;
 
@@ -1115,12 +1118,15 @@ describe('sl-calendar', () => {
     });
 
     it('should announce both steps of the range selection', async () => {
+      await waitForAnnouncement();
+
       const ariaNotify = spy(Document.prototype, 'ariaNotify');
 
       getDayButton(new Date(2023, 2, 17))?.click();
       await el.updateComplete;
       getDayButton(new Date(2023, 2, 22))?.click();
       await el.updateComplete;
+      await waitForAnnouncement();
       ariaNotify.restore();
 
       const messages = ariaNotify.getCalls().map(call => call.args[0]);

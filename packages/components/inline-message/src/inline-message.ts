@@ -5,7 +5,7 @@ import {
 } from '@open-wc/scoped-elements/lit-element.js';
 import { Button } from '@sl-design-system/button';
 import { Icon } from '@sl-design-system/icon';
-import { type EventEmitter, event } from '@sl-design-system/shared';
+import { type EventEmitter, ariaNotify, event } from '@sl-design-system/shared';
 import {
   type CSSResultGroup,
   LitElement,
@@ -289,7 +289,7 @@ export class InlineMessage extends ScopedElementsMixin(LitElement) {
         this.#lastAnnouncedContent = this.#content;
         this.#lastAnnouncedTitle = this.#title;
 
-        document.ariaNotify?.(`${this.#title ?? ''} ${this.#content ?? ''}`, {
+        ariaNotify(`${this.#title ?? ''} ${this.#content ?? ''}`, {
           priority: this.variant === 'danger' ? 'high' : 'normal'
         });
       }

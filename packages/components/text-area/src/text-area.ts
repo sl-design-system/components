@@ -7,6 +7,7 @@ import { FormControlMixin } from '@sl-design-system/form';
 import { Icon } from '@sl-design-system/icon';
 import {
   type EventEmitter,
+  ariaNotify,
   event,
   getCharacterPluralSuffix,
   getPluralCategory
@@ -668,7 +669,7 @@ export class TextArea extends ObserveAttributesMixin(
         this.#previousCountState !== undefined &&
         currentCountState !== this.#previousCountState
       ) {
-        document.ariaNotify?.(this.#getCountText());
+        ariaNotify(this.#getCountText());
       }
 
       this.#previousCountState = currentCountState;

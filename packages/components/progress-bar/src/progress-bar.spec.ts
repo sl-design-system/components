@@ -5,6 +5,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { type ProgressBar } from './progress-bar.js';
 import './register.js';
 
+// `ariaNotify()` in the shared package passes messages on after a delay
+const waitForAnnouncement = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 200));
+
 describe('sl-progress-bar', () => {
   let el: ProgressBar;
   let progressBar: HTMLDivElement;
@@ -154,6 +157,7 @@ describe('sl-progress-bar', () => {
     el.value = 60;
     el.variant = 'warning';
     await el.updateComplete;
+    await waitForAnnouncement();
 
     expect(ariaNotify.lastCall.args).to.deep.equal(['60%', { priority: 'high' }]);
   });

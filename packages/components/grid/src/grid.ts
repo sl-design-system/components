@@ -23,7 +23,13 @@ import {
 import { EllipsizeText } from '@sl-design-system/ellipsize-text';
 import { Icon } from '@sl-design-system/icon';
 import { Scrollbar } from '@sl-design-system/scrollbar';
-import { type EventEmitter, event, isSafari, positionPopover } from '@sl-design-system/shared';
+import {
+  type EventEmitter,
+  ariaNotify,
+  event,
+  isSafari,
+  positionPopover
+} from '@sl-design-system/shared';
 import { ForwardAriaMixin } from '@sl-design-system/shared/mixins/forward-aria.js';
 import { type SlSelectEvent, type SlToggleEvent } from '@sl-design-system/shared/events.js';
 import { Skeleton } from '@sl-design-system/skeleton';
@@ -1125,7 +1131,7 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
     const headerRowCount = this.thead?.querySelectorAll('tr').length ?? 0,
       rowNumber = index + headerRowCount;
 
-    document.ariaNotify?.(
+    ariaNotify(
       isSelected
         ? msg(str`Row ${rowNumber} activated`, { id: 'sl.grid.rowActivated' })
         : msg(str`Row ${rowNumber} deactivated`, { id: 'sl.grid.rowDeactivated' })
@@ -1152,12 +1158,9 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
         rowNumber = Number(index) + (this.arrowNavigation ? 0 : headerRowCount);
 
       // Use 'high' priority so the user knows right away which row they are in
-      document.ariaNotify?.(
-        msg(str`In activated row ${rowNumber}`, { id: 'sl.grid.inActivatedRow' }),
-        {
-          priority: 'high'
-        }
-      );
+      ariaNotify(msg(str`In activated row ${rowNumber}`, { id: 'sl.grid.inActivatedRow' }), {
+        priority: 'high'
+      });
     }
   }
 

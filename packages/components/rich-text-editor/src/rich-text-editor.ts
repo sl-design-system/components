@@ -36,7 +36,7 @@ import {
 } from '@open-wc/scoped-elements/lit-element.js';
 import { announce } from '@sl-design-system/announcer';
 import { Button } from '@sl-design-system/button';
-import { Dialog } from '@sl-design-system/dialog';
+import { Dialog, type SlDialogToggleEvent } from '@sl-design-system/dialog';
 import { FormControlMixin, FormField } from '@sl-design-system/form';
 import { Icon, type IconDefinition } from '@sl-design-system/icon';
 import { Popover } from '@sl-design-system/popover';
@@ -683,8 +683,8 @@ export class RichTextEditor extends FormControlMixin(
       <sl-dialog
         @sl-cancel=${this.#onLinkSheetCancel}
         @sl-close=${this.#stopInnerEvent}
-        class="link-sheet"
-        disable-body-animation>
+        @sl-dialog-toggle=${this.#onLinkSheetToggle}
+        class="link-sheet">
         <span slot="title">
           ${
             this.linkEditing
@@ -708,16 +708,17 @@ export class RichTextEditor extends FormControlMixin(
             <sl-text-field .value=${this.linkText} class="link-text"></sl-text-field>
           </sl-form-field>
           <sl-form-field .label=${msg('Web address', { id: 'sl.richTextEditor.webAddress' })}>
-            <sl-text-field .value=${this.linkHref} class="link-url" placeholder="https://">
+            <sl-text-field
+              .value=${this.linkHref}
+              autofocus
+              class="link-url"
+              placeholder="https://">
               <input enterkeyhint="done" inputmode="url" slot="input" type="url" />
             </sl-text-field>
           </sl-form-field>
         </form>
-        <!-- On phones the dialog puts these in its header (Cancel left, Apply right) and sets their fill -->
-        <sl-button
-          @click=${() => this.#closeLinkSheet()}
-          class="link-cancel"
-          slot="primary-actions">
+        <!-- On phones the dialog puts these in its header, with Cancel as an ✕, and sets their fill -->
+        <sl-button class="link-cancel" sl-dialog-cancel slot="primary-actions">
           ${msg('Cancel', { id: 'sl.richTextEditor.cancelLink' })}
         </sl-button>
         <sl-button
@@ -1173,17 +1174,22 @@ export class RichTextEditor extends FormControlMixin(
   }
 
   #closeLinkSheet(): void {
-    this.renderRoot.querySelector<Dialog>('sl-dialog.link-sheet')?.close();
+    // Without a range, a second tap while the sheet animates out does nothing.
     this.#linkRange = undefined;
-
-    // Return focus after the tap or key event is done, so it doesn't land in the editor's text.
-    const view = this.view;
-    setTimeout(() => view?.focus());
+    this.renderRoot.querySelector<Dialog>('sl-dialog.link-sheet')?.close();
   }
 
+  /** The dialog closes itself after this event. */
   #onLinkSheetCancel(event: Event): void {
     event.stopPropagation();
-    this.#closeLinkSheet();
+    this.#linkRange = undefined;
+  }
+
+  /** Return to the text once the sheet has closed; until then everything outside it is inert. */
+  #onLinkSheetToggle(event: SlDialogToggleEvent): void {
+    if (!event.detail.open) {
+      this.view?.focus();
+    }
   }
 
   /** Enter (Done on a phone keyboard) in either field applies the link. */

@@ -1,13 +1,16 @@
+import { type Button } from '@sl-design-system/button';
 import { type Dialog } from '@sl-design-system/dialog';
 import { type Form } from '@sl-design-system/form';
 import '@sl-design-system/form/register.js';
+import { getForwardedAccessibleName } from '@sl-design-system/shared/helpers/forward-aria.js';
 import { type TextField } from '@sl-design-system/text-field';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
 import { undoDepth } from 'prosemirror-history';
 import { TextSelection } from 'prosemirror-state';
 import { type SinonSpy, type SinonStub, spy, stub } from 'sinon';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { page } from 'vitest/browser';
 import { DEFAULT_FEATURES, resolveFeatures } from './features.js';
 import './register.js';
 import { type RichTextEditor } from './rich-text-editor.js';
@@ -735,6 +738,77 @@ describe('sl-rich-text-editor', () => {
       expect(el.value).to.equal(
         '<p>Read <a href="https://example.com/4-2">chapter 4.2</a> first.</p>'
       );
+    });
+
+    [2, 9].forEach(pos => {
+      it(`should focus the address when opened at position ${pos}`, async () => {
+        await openSheetAt(pos);
+
+        await vi.waitFor(() => expect(field('url').matches(':focus-within')).to.be.true);
+      });
+    });
+
+    it('should show Cancel as an icon button in the header on phones', async () => {
+      await page.viewport(390, 844);
+
+      try {
+        await openSheetAt(9);
+
+        await vi.waitFor(() => {
+          const cancel = sheet().renderRoot.querySelector<Button>('sl-button.sl-cancel')!;
+
+          expect(cancel).to.exist;
+          expect(getForwardedAccessibleName(cancel)).to.equal('Cancel');
+        });
+
+        sheet().renderRoot.querySelector<HTMLElement>('sl-button.sl-cancel')!.click();
+
+        await vi.waitFor(() => expect(sheet().dialog?.open).to.be.false);
+      } finally {
+        await page.viewport(1024, 768);
+      }
+    });
+
+    it('should not let the cancel and close events leave the editor', async () => {
+      const onCancel = spy(),
+        onClose = spy(),
+        closed = new Promise(resolve => {
+          sheet().addEventListener('sl-close', resolve);
+        });
+
+      el.addEventListener('sl-cancel', onCancel);
+      el.addEventListener('sl-close', onClose);
+
+      await openSheetAt(9);
+      sheet().requestClose();
+      await closed;
+
+      expect(onCancel).not.to.have.been.called;
+      expect(onClose).not.to.have.been.called;
+    });
+
+    ['link-cancel', 'link-apply', 'link-remove'].forEach(button => {
+      it(`should close the sheet and return to the text after ${button}`, async () => {
+        await openSheetAt(9);
+
+        sheet().querySelector<HTMLElement>(`sl-button.${button}`)!.click();
+
+        await vi.waitFor(() => expect(sheet().dialog?.open).to.be.false);
+        await vi.waitFor(() => expect(document.activeElement).to.equal(content(el)));
+      });
+    });
+
+    it('should ignore Apply while the sheet is closing after a cancel', async () => {
+      await openSheetAt(9);
+
+      const apply = sheet().querySelector<HTMLElement>('sl-button.link-apply')!;
+
+      field('text').value = 'something else';
+      sheet().requestClose();
+      apply.click();
+      await el.updateComplete;
+
+      expect(el.value).to.contain('chapter 4.2');
     });
 
     it('should keep the sheet fields out of a surrounding form', async () => {

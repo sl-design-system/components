@@ -6,7 +6,7 @@ export interface FormControllerOptions {
   selector: string;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export class FormController<T extends Record<string, any> = Record<string, any>>
   extends EventTarget
   implements ReactiveController

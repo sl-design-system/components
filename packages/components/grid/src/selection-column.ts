@@ -10,7 +10,7 @@ import { type SlChangeEvent } from '@sl-design-system/shared/events.js';
 import { type PropertyValues, type TemplateResult, html, nothing } from 'lit';
 import { property } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
-import { GridColumn } from './column.js';
+import { GridColumn, type GridColumnType } from './column.js';
 
 declare global {
   interface HTMLElementTagNameMap {
@@ -19,7 +19,7 @@ declare global {
 }
 
 /** A grid column that can be used to select items in the grid. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export class GridSelectionColumn<T = any> extends GridColumn<T> {
   /** Counter used to generate unique ids for the hidden row labels. */
   #nextRowLabelId = 0;
@@ -30,6 +30,11 @@ export class GridSelectionColumn<T = any> extends GridColumn<T> {
   /** @internal */
   override get baseScopedElements(): Record<string, typeof HTMLElement> {
     return { 'sl-checkbox': Checkbox };
+  }
+
+  /** @internal This column renders checkboxes, so `type` does not apply. */
+  override get computedType(): GridColumnType | undefined {
+    return undefined;
   }
 
   /** Set this property to true to select all rows in the grid. */
@@ -116,6 +121,8 @@ export class GridSelectionColumn<T = any> extends GridColumn<T> {
 
     return html`
       <td
+        aria-colindex=${String(this.columnIndex)}
+        data-grid-column=${this.headerCellId}
         @click=${this.#onClick}
         aria-labelledby=${ifDefined(
           // Only the group header(s); the leaf header contains the "Select all rows" checkbox
@@ -124,7 +131,7 @@ export class GridSelectionColumn<T = any> extends GridColumn<T> {
         class=${ifDefined(classes.join(' ') || undefined)}
         headers=${this.headerIds}
         part="data selection"
-        role="cell">
+        role=${this.grid?.arrowNavigation ? 'gridcell' : 'cell'}>
         ${
           rowLabel
             ? html`

@@ -186,7 +186,7 @@ describe('GridFlowLayout', () => {
     const readProperty = spy(Reflect.getOwnPropertyDescriptor),
       children: Record[] = Array.from(
         { length: 2000 },
-        (_, id) => new Proxy({ id }, { getOwnPropertyDescriptor: readProperty })
+        (_, id) => new Proxy<Record>({ id }, { getOwnPropertyDescriptor: readProperty })
       ),
       parent = { children };
     children.forEach(child => (child.parent = parent));

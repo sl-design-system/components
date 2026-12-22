@@ -7,19 +7,13 @@ const config: StorybookConfig = {
     '@storybook/addon-a11y',
     '@storybook/addon-docs',
     '@storybook/addon-themes',
-    'storybook-addon-pseudo-states',
-    {
-      name: '@storybook/addon-essentials',
-      options: {
-        actions: false,
-        docs: false
-      }
-    }
+    'storybook-addon-pseudo-states'
   ],
   core: {
     disableTelemetry: true
   },
   framework: '@storybook/web-components-vite',
+  storySorts: [{ method: 'alphabetical' }],
   staticDirs: [
     { from: '../../packages/themes', to: '/themes' },
     { from: '../../.storybook/images', to: '/images' }

@@ -3,7 +3,7 @@ import '@sl-design-system/radio-group/register.js';
 import '@sl-design-system/text-field/register.js';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
-import { spy } from 'sinon';
+import { type SinonSpy, spy } from 'sinon';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { FormField } from './form-field.js';
@@ -17,7 +17,7 @@ describe('sl-form-field', () => {
   const announceListenerControllers: AbortController[] = [];
 
   const listenForAnnouncements = () => {
-    const announceSpy = spy<(event: SlAnnounceEvent) => void>(),
+    const announceSpy = spy() as SinonSpy<[SlAnnounceEvent], void>,
       controller = new AbortController();
 
     announceListenerControllers.push(controller);

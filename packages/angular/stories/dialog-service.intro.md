@@ -13,7 +13,7 @@ Opens a dialog with a custom Angular component.
 - `component` (required) - The Angular component class to render.
 - `data` (optional) - Data to pass to the component via `@Inject('DIALOG_DATA')`.
 
-For general dialog configuration options like `closeButton`, `disableCancel`, etc., see the [Dialog API documentation](https://sanomalearning.design/categories/components/dialog/code/).
+For general dialog configuration options like `closeButton`, `closedBy`, etc., see the [Dialog API documentation](https://sanomalearning.design/categories/components/dialog/code/).
 
 **Returns:** `DialogRef<R>` a reference to control the dialog and observe when it closes.
 
@@ -42,7 +42,7 @@ const dialogRef = this.dialogService.showModal<MyComponent, string>({
   component: MyComponent,
   data: { userId: 123 },
   closeButton: true,
-  disableCancel: false
+  closedBy: 'any'
 });
 
 dialogRef.afterClosed().subscribe(result => {
@@ -111,9 +111,7 @@ Closes the dialog with an optional result value. The result will be emitted to a
 
 ```typescript
 // In the dialog component:
-@Component({
-  /* ... */
-})
+@Component({/* ... */})
 export class MyDialogComponent {
   constructor(public dialogRef: DialogRef<string>) {}
 
@@ -182,6 +180,6 @@ interface DialogConfig<T> extends Partial<DialogProps> {
 }
 ```
 
-The `DialogConfig` extends `Partial<DialogProps>`, which includes all public properties from the Dialog component such as `closeButton`, `disableCancel` etc. Please check the [Dialog API documentation](https://sanomalearning.design/categories/components/dialog/code/) for all available configuration options.
+The `DialogConfig` extends `Partial<DialogProps>`, which includes all public properties from the Dialog component such as `closeButton`, `closedBy` etc. Please check the [Dialog API documentation](https://sanomalearning.design/categories/components/dialog/code/) for all available configuration options.
 
 ---

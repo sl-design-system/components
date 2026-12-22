@@ -3,9 +3,10 @@ import { Option } from '@sl-design-system/listbox';
 import { Select } from '@sl-design-system/select';
 import { type Path, type PathKeys, getValueByPath, setValueByPath } from '@sl-design-system/shared';
 import { type SlChangeEvent } from '@sl-design-system/shared/events.js';
-import { type TemplateResult, html } from 'lit';
+import { type TemplateResult, html, nothing } from 'lit';
 import { property } from 'lit/decorators.js';
-import { GridColumn } from './column.js';
+import { ifDefined } from 'lit/directives/if-defined.js';
+import { GridColumn, type GridColumnType } from './column.js';
 
 declare global {
   interface HTMLElementTagNameMap {
@@ -13,7 +14,7 @@ declare global {
   }
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export class GridSelectColumn<T = any> extends GridColumn<T> {
   /** @internal */
   override get baseScopedElements(): Record<string, typeof HTMLElement> {
@@ -23,13 +24,31 @@ export class GridSelectColumn<T = any> extends GridColumn<T> {
     };
   }
 
+  /** @internal This column renders a select, so `type` does not apply. */
+  override get computedType(): GridColumnType | undefined {
+    return undefined;
+  }
+
   /** The options for the select. */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // oxlint-disable-next-line typescript/no-explicit-any
   @property({ type: Array }) options?: Array<{ label: string; value: any }> | string[];
 
   override renderData(item: ListDataSourceDataItem<T>): TemplateResult {
+    const classes = this.getClasses(item.data),
+      labelledBy =
+        this.groupHeaderIds.length > 0
+          ? [...this.groupHeaderIds, this.headerCellId].join(' ')
+          : undefined;
+
     return html`
-      <td part="data select delegate-focus">
+      <td
+        aria-colindex=${String(this.columnIndex)}
+        aria-labelledby=${ifDefined(labelledBy)}
+        class=${ifDefined(classes.join(' ') || undefined)}
+        data-grid-column=${this.headerCellId}
+        headers=${this.headerIds}
+        part="data select delegate-focus"
+        role=${this.grid?.arrowNavigation ? 'gridcell' : nothing}>
         <sl-select
           @sl-change=${(event: SlChangeEvent) => this.#onChange(event, item.data)}
           aria-label=${this.getFormControlLabel(item.data)}

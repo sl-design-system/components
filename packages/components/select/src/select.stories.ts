@@ -525,7 +525,7 @@ export const CustomValidity: Story = {
     reportValidity: true,
     slot: () => {
       const onValidate = (event: Event & { target: Select }): void => {
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+        // oxlint-disable-next-line typescript/no-unsafe-assignment
         const value = event.target.value;
 
         event.target.setCustomValidity(value === '2' ? '' : 'Select the second option.');

@@ -829,7 +829,7 @@ export class RichTextEditor extends FormControlMixin(
 
   #createView(): void {
     const schema = buildSchema(this.#features),
-      // eslint-disable-next-line @typescript-eslint/no-this-alias
+      // oxlint-disable-next-line typescript/no-this-alias
       host = this;
 
     this.view?.destroy();

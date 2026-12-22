@@ -36,7 +36,7 @@ export class Tab extends LitElement {
   /** @internal */
   static override styles: CSSResultGroup = styles;
 
-  // eslint-disable-next-line no-unused-private-class-members
+  // oxlint-disable-next-line no-unused-private-class-members
   #events = new EventsController(this, { keydown: this.#onKeydown });
 
   /** Whether the tab item is disabled. */
@@ -64,6 +64,15 @@ export class Tab extends LitElement {
 
   override updated(changes: PropertyValues<this>): void {
     super.updated(changes);
+
+    if (changes.has('disabled')) {
+      // Disabled tabs remain focusable, so they are only marked as disabled via aria-disabled
+      if (this.disabled) {
+        this.setAttribute('aria-disabled', 'true');
+      } else {
+        this.removeAttribute('aria-disabled');
+      }
+    }
 
     if (changes.has('selected')) {
       this.setAttribute('aria-selected', Boolean(this.selected).toString());
@@ -99,12 +108,15 @@ export class Tab extends LitElement {
   }
 
   #onKeydown(event: KeyboardEvent): void {
+    if (!['Enter', ' '].includes(event.key)) {
+      return;
+    }
+
+    // Disabled tabs can be focused, but not activated
     if (this.disabled) {
       event.preventDefault();
       event.stopPropagation();
-
-      return;
-    } else if (this.href && ['Enter', ' '].includes(event.key)) {
+    } else if (this.href) {
       this.renderRoot.querySelector('a')?.click();
     }
   }

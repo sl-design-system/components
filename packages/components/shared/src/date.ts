@@ -26,3 +26,30 @@ export function normalizeDateTime(date: Date): Date {
 
   return normalized;
 }
+
+/**
+ * Parses an ISO 8601 date (`YYYY-MM-DD`) or date-time (`YYYY-MM-DDTHH:mm[:ss[.sss]][Z|±HH:mm]`)
+ * string. Unlike `new Date()`, a date-only string is parsed as a local date, so its calendar day is
+ * preserved in every time zone. Returns `undefined` for anything else, including invalid dates such
+ * as `2024-02-30`.
+ */
+export function parseISODate(value: string): Date | undefined {
+  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+
+  if (dateOnly) {
+    const [year, month, day] = dateOnly.slice(1).map(Number),
+      date = new Date(year, month - 1, day);
+
+    return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day
+      ? date
+      : undefined;
+  }
+
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})?$/.test(value)) {
+    const date = new Date(value);
+
+    return Number.isNaN(date.getTime()) ? undefined : date;
+  }
+
+  return undefined;
+}

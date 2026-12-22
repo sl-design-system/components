@@ -1,15 +1,19 @@
-// eslint-disable-next-line import/order
 import '@webcomponents/scoped-custom-element-registry/scoped-custom-element-registry.min.js';
 import { configureLocalization } from '@lit/localize';
 import '@sl-design-system/announcer/register.js';
 import { sourceLocale, targetLocales } from '@sl-design-system/locales';
-import { type Preview } from '@storybook/web-components-vite';
+import addonA11y from '@storybook/addon-a11y';
+import addonDocs from '@storybook/addon-docs';
+import addonVitest from '@storybook/addon-vitest';
+import { definePreview } from '@storybook/web-components-vite';
 import MockDate from 'mockdate';
+import { type GlobalTypes } from 'storybook/internal/types';
+import { type ViewportMap } from 'storybook/viewport';
 import { themes, updateTheme } from './themes.js';
 
 // Load the CSS Anchor Positioning polyfill if needed
 if (!('anchorName' in document.documentElement.style)) {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access
+  // oxlint-disable-next-line typescript/no-explicit-any, typescript/no-unsafe-member-access
   (window as any).ANCHOR_POSITIONING_POLYFILL_OPTIONS = {
     positionAreaContainingBlock: false
   };
@@ -29,8 +33,19 @@ if (!('command' in HTMLButtonElement.prototype)) {
   apply();
 }
 
+// Load the polyfill for closedby on <dialog> if needed; it checks for support itself, which a
+// plain `in` check can't do for Safari 26.2 (it has the property but ignores the attribute)
+{
+  const { apply, isSupported } = await import('dialog-closedby-polyfill/fn');
+
+  if (!isSupported()) {
+    apply();
+  }
+}
+
 // Load the polyfill for the scrollend event if needed
 if (!('onscrollend' in window)) {
+  // oxlint-disable-next-line typescript/no-explicit-any, typescript/no-unnecessary-type-assertion
   await import('@af-utils/scrollend-polyfill' as any);
 }
 
@@ -62,7 +77,7 @@ const { setLocale } = configureLocalization({
   }
 });
 
-const customViewports = {
+const customViewports: ViewportMap = {
   mobileSmall: {
     name: 'Mobile small',
     styles: {
@@ -105,9 +120,23 @@ const customViewports = {
   }
 };
 
-const preview: Preview = {
+/** The globals the decorators and loaders below read. */
+interface Globals {
+  density?: string;
+  locale?: string;
+  mode?: string;
+  subtheme?: string;
+  theme?: string;
+  userGroup?: string;
+  viewport?: { value?: string };
+}
+
+export default definePreview({
+  addons: [addonA11y(), addonDocs(), addonVitest()],
   decorators: [
-    (story, { globals: { locale = sourceLocale } }) => {
+    (story, { globals }) => {
+      const { locale = sourceLocale } = globals as Globals;
+
       document.documentElement.lang = locale;
 
       try {
@@ -121,22 +150,28 @@ const preview: Preview = {
 
       return story();
     },
-    (story, { globals: { userGroup = 'superuser' } }) => {
+    (story, { globals }) => {
+      const { userGroup = 'poweruser' } = globals as Globals;
+
       document.querySelector('body')?.setAttribute('data-User-Group', userGroup);
 
       return story();
     },
-    (story, { globals: { mode = 'light' } }) => {
+    (story, { globals }) => {
+      document.body.setAttribute('data-density', (globals as Globals).density ?? 'default');
+
+      return story();
+    },
+    (story, { globals }) => {
+      const { mode = 'light' } = globals as Globals;
+
       // If you remove this it takes the user preference from the system.
       document.documentElement.style.setProperty('--color-scheme', mode);
 
       return story();
     },
     (story, { globals }) => {
-      const { theme = 'sanoma-learning', subtheme } = globals as {
-          theme?: string;
-          subtheme?: string;
-        },
+      const { theme = 'sanoma-learning', subtheme } = globals as Globals,
         body = document.body;
 
       body
@@ -150,20 +185,31 @@ const preview: Preview = {
 
       return story();
     },
-    (story, { globals: { viewport } }) => {
-      document.documentElement.setAttribute('data-Device', viewport.value || 'desktop');
+    (story, { globals }) => {
+      const { viewport } = globals as Globals;
+
+      document.documentElement.setAttribute('data-Device', viewport?.value || 'desktop');
       return story();
     }
   ],
   loaders: [
-    async ({ globals: { theme = 'sanoma-learning' } }) => {
+    async ({ globals }) => {
+      const { theme = 'sanoma-learning' } = globals as Globals;
+
       await updateTheme(theme);
     }
   ],
+  initialGlobals: {
+    backgrounds: { value: 'default' },
+    theme: 'sanoma-learning',
+    userGroup: 'poweruser',
+    density: 'default',
+    mode: 'light',
+    locale: 'en-GB'
+  },
   globalTypes: {
     theme: {
       name: 'Theme',
-      defaultValue: 'sanoma-learning',
       toolbar: {
         dynamicTitle: true,
         icon: 'paintbrush',
@@ -172,7 +218,6 @@ const preview: Preview = {
     },
     userGroup: {
       name: 'Target Group',
-      defaultValue: 'superuser',
       toolbar: {
         dynamicTitle: true,
         icon: 'users',
@@ -180,14 +225,25 @@ const preview: Preview = {
           { value: 'early', title: 'Early (Draft)' },
           { value: 'developing', title: 'Developing (Draft)' },
           { value: 'advanced', title: 'Advanced (Draft)' },
-          { value: 'superuser', title: 'Superuser' }
+          { value: 'poweruser', title: 'Poweruser' }
+        ]
+      }
+    },
+    density: {
+      name: 'Density',
+      toolbar: {
+        dynamicTitle: true,
+        icon: 'menu',
+        items: [
+          { value: 'compact', title: 'Compact density' },
+          { value: 'default', title: 'Default density' },
+          { value: 'relaxed', title: 'Relaxed density' }
         ]
       }
     },
     mode: {
       name: 'Mode',
       description: 'Color mode',
-      defaultValue: 'light',
       toolbar: {
         dynamicTitle: true,
         icon: 'mirror',
@@ -207,11 +263,10 @@ const preview: Preview = {
           .filter(({ subthemes }) => subthemes?.length)
           .map(({ id, subthemes }) => [id, subthemes])
       )
-    },
+    } as GlobalTypes[string],
     locale: {
       name: 'Locale',
       description: 'Internationalization locale',
-      defaultValue: 'en-GB',
       toolbar: {
         dynamicTitle: true,
         icon: 'globe',
@@ -233,22 +288,15 @@ const preview: Preview = {
   },
   parameters: {
     backgrounds: {
-      values: [
-        { name: 'Default', value: 'var(--sl-elevation-surface-base-default)' },
-        { name: 'Raised', value: 'var(--sl-elevation-surface-raised-default)' },
-        { name: 'Raised alternative', value: 'var(--sl-elevation-surface-raised-alternative)' },
-        { name: 'Raised sunken', value: 'var(--sl-elevation-surface-raised-sunken)' },
-        { name: 'Inverted', value: 'var(--sl-color-palette-grey-900)' }
-      ],
-      default: 'Default'
-    },
-    docs: {
-      codePanel: true
-    },
-    options: {
-      storySort: {
-        method: 'alphabetical',
-        order: ['Welcome', 'Getting started']
+      options: {
+        default: { name: 'Default', value: 'var(--sl-elevation-surface-base-default)' },
+        raised: { name: 'Raised', value: 'var(--sl-elevation-surface-raised-default)' },
+        raisedAlternative: {
+          name: 'Raised alternative',
+          value: 'var(--sl-elevation-surface-raised-alternative)'
+        },
+        raisedSunken: { name: 'Raised sunken', value: 'var(--sl-elevation-surface-raised-sunken)' },
+        inverted: { name: 'Inverted', value: 'var(--sl-color-palette-grey-900)' }
       }
     },
     viewport: {
@@ -272,6 +320,4 @@ const preview: Preview = {
       }
     }
   }
-};
-
-export default preview;
+});

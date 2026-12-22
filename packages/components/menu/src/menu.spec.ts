@@ -1250,6 +1250,75 @@ describe('sl-menu', () => {
     });
   });
 
+  describe('submenu ownership', () => {
+    let items: MenuItem[];
+
+    beforeEach(async () => {
+      el = await fixture(html`
+        <sl-menu>
+          <sl-menu-item>Item 1</sl-menu-item>
+          <sl-menu-item>
+            Item 2
+            <sl-menu slot="submenu">
+              <sl-menu-item>Subitem 1</sl-menu-item>
+              <sl-menu-item>
+                Subitem 2
+                <sl-menu slot="submenu">
+                  <sl-menu-item>Subsubitem 1</sl-menu-item>
+                </sl-menu>
+              </sl-menu-item>
+            </sl-menu>
+          </sl-menu-item>
+          <hr />
+          <sl-menu-item>Item 3</sl-menu-item>
+        </sl-menu>
+      `);
+
+      items = Array.from(el.querySelectorAll(':scope > sl-menu-item'));
+    });
+
+    it('should own each submenu right after its menu item', () => {
+      expect(el.ariaOwnsElements).to.deep.equal([
+        items[0],
+        items[1],
+        items[1].submenu,
+        el.querySelector('hr'),
+        items[2]
+      ]);
+    });
+
+    it('should own nested submenus from their parent submenu', () => {
+      const submenu = items[1].submenu!,
+        subitems = Array.from(submenu.querySelectorAll<MenuItem>(':scope > sl-menu-item'));
+
+      expect(submenu.ariaOwnsElements).to.deep.equal([
+        subitems[0],
+        subitems[1],
+        subitems[1].submenu
+      ]);
+    });
+
+    it('should not own anything in a menu without submenus', () => {
+      expect(el.querySelector<Menu>(':scope sl-menu sl-menu')!.ariaOwnsElements).not.to.exist;
+    });
+
+    it('should own a submenu that is added later', async () => {
+      const submenu = document.createElement('sl-menu');
+      submenu.slot = 'submenu';
+      submenu.innerHTML = '<sl-menu-item>Subitem</sl-menu-item>';
+      items[2].append(submenu);
+
+      await expect.poll(() => el.ariaOwnsElements?.at(-1)).toBe(submenu);
+      expect(el.ariaOwnsElements?.at(-2)).to.equal(items[2]);
+    });
+
+    it('should stop owning when the last submenu is removed', async () => {
+      items[1].submenu!.remove();
+
+      await expect.poll(() => el.ariaOwnsElements).toBeFalsy();
+    });
+  });
+
   describe('single select', () => {
     beforeEach(async () => {
       el = await fixture(html`

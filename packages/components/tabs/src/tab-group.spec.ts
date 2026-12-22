@@ -119,7 +119,7 @@ describe('sl-tab-group', () => {
       expect(selectedTabIndex).to.equal(1);
     });
 
-    it('should support keyboard navigation using the arrow keys', async () => {
+    it('should support keyboard navigation using the arrow keys, including disabled tabs', async () => {
       const tabs = el.querySelectorAll('sl-tab');
 
       tabs[0].focus();
@@ -131,17 +131,85 @@ describe('sl-tab-group', () => {
 
       expect(document.activeElement).to.equal(tabs[1]);
 
-      // Third tab is disabled, so it should be skipped
+      // Third tab is disabled, but should still be focusable
+      await userEvent.keyboard('{ArrowRight}');
+      await el.updateComplete;
+
+      expect(document.activeElement).to.equal(tabs[2]);
+
       await userEvent.keyboard('{ArrowRight}');
       await el.updateComplete;
 
       expect(document.activeElement).to.equal(tabs[0]);
 
-      // Third tab is disabled, so it should be skipped
       await userEvent.keyboard('{ArrowLeft}');
       await el.updateComplete;
 
-      expect(document.activeElement).to.equal(tabs[1]);
+      expect(document.activeElement).to.equal(tabs[2]);
+    });
+
+    it('should focus a disabled tab using the End key', async () => {
+      const tabs = el.querySelectorAll('sl-tab');
+
+      tabs[0].focus();
+      await userEvent.keyboard('{End}');
+      await el.updateComplete;
+
+      expect(document.activeElement).to.equal(tabs[2]);
+    });
+
+    it('should mark the disabled tab with aria-disabled', () => {
+      const tabs = el.querySelectorAll('sl-tab');
+
+      expect(tabs[0]).not.to.have.attribute('aria-disabled');
+      expect(tabs[1]).not.to.have.attribute('aria-disabled');
+      expect(tabs[2]).to.have.attribute('aria-disabled', 'true');
+    });
+
+    it('should not select a disabled tab when pressing the Enter key', async () => {
+      const onTabChange = spy(),
+        tabs = el.querySelectorAll('sl-tab');
+
+      el.addEventListener('sl-tab-change', onTabChange);
+
+      tabs[0].focus();
+      await userEvent.keyboard('{End}');
+      await userEvent.keyboard('{Enter}');
+      await el.updateComplete;
+
+      expect(tabs[2]).not.to.have.attribute('selected');
+      expect(el.querySelectorAll('sl-tab-panel')[2]).to.have.attribute('aria-hidden', 'true');
+      expect(onTabChange).not.to.have.been.called;
+    });
+
+    it('should not select a disabled tab when pressing the Space key', async () => {
+      const onTabChange = spy(),
+        tabs = el.querySelectorAll('sl-tab');
+
+      el.addEventListener('sl-tab-change', onTabChange);
+
+      tabs[0].focus();
+      await userEvent.keyboard('{End}');
+      await userEvent.keyboard(' ');
+      await el.updateComplete;
+
+      expect(tabs[2]).not.to.have.attribute('selected');
+      expect(el.querySelectorAll('sl-tab-panel')[2]).to.have.attribute('aria-hidden', 'true');
+      expect(onTabChange).not.to.have.been.called;
+    });
+
+    it('should not select a disabled tab when clicked', async () => {
+      const onTabChange = spy(),
+        tabs = el.querySelectorAll('sl-tab');
+
+      el.addEventListener('sl-tab-change', onTabChange);
+
+      tabs[2].click();
+      await el.updateComplete;
+
+      expect(tabs[2]).not.to.have.attribute('selected');
+      expect(el.querySelectorAll('sl-tab-panel')[2]).to.have.attribute('aria-hidden', 'true');
+      expect(onTabChange).not.to.have.been.called;
     });
 
     it('should select a different tab when pressing the Enter key', async () => {
@@ -166,6 +234,8 @@ describe('sl-tab-group', () => {
 
       first?.focus();
 
+      // Wraps around to the disabled third tab first, then moves to the second tab
+      await userEvent.keyboard('{ArrowLeft}');
       await userEvent.keyboard('{ArrowLeft}');
       await userEvent.keyboard('{Space}');
 
@@ -214,6 +284,24 @@ describe('sl-tab-group', () => {
 
       expect(tab).to.have.attribute('selected');
       expect(tab?.selected).to.be.true;
+    });
+
+    it('should not select a disabled tab on focus with automatic activation', async () => {
+      const onTabChange = spy(),
+        tab = el.querySelector<Tab>('sl-tab:nth-of-type(2)')!;
+
+      el.addEventListener('sl-tab-change', onTabChange);
+      el.activation = 'auto';
+      tab.disabled = true;
+      await el.updateComplete;
+      await tab.updateComplete;
+
+      tab.focus();
+
+      expect(document.activeElement).to.equal(tab);
+      expect(tab).not.to.have.attribute('selected');
+      expect(el.querySelector('sl-tab:first-of-type')).to.have.attribute('selected');
+      expect(onTabChange).not.to.have.been.called;
     });
   });
 
@@ -301,7 +389,7 @@ describe('sl-tab-group', () => {
 
     it('should disable the menu items for disabled tabs', () => {
       const menuItems = Array.from(el.renderRoot.querySelectorAll('sl-menu-item')).map(
-        menuItem => !!menuItem.disabled
+        menuItem => menuItem.getAttribute('aria-disabled') === 'true'
       );
 
       expect(menuItems).to.eql([false, false, true]);
@@ -309,6 +397,20 @@ describe('sl-tab-group', () => {
 
     it('should select the tab when clicking a menu item', () => {
       el.renderRoot.querySelector<HTMLElement>('sl-menu-item:nth-of-type(2)')?.click();
+
+      const selectedTab = el.querySelector('sl-tab[selected]') as HTMLElement,
+        selectedPanel = el.querySelector('sl-tab-panel[aria-hidden="false"]') as HTMLElement;
+
+      expect(selectedTab).to.have.text('Tab 2');
+      expect(selectedPanel).to.have.text('Panel 2');
+    });
+
+    it('should not change the selected tab or panel when clicking a disabled menu item', () => {
+      const secondItem = el.renderRoot.querySelector<HTMLElement>('sl-menu-item:nth-of-type(2)'),
+        disabledItem = el.renderRoot.querySelector<HTMLElement>('sl-menu-item:nth-of-type(3)');
+
+      secondItem?.click();
+      disabledItem?.click();
 
       const selectedTab = el.querySelector('sl-tab[selected]') as HTMLElement,
         selectedPanel = el.querySelector('sl-tab-panel[aria-hidden="false"]') as HTMLElement;

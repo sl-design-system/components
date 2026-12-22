@@ -73,7 +73,7 @@ export class FormInDialog extends Dialog {
 
   override renderBody(): TemplateResult {
     return html`
-      <sl-form @sl-update-state=${this.#onUpdateState}>
+      <sl-form @sl-update-state=${this.#onUpdateState} announce-errors="false">
         <sl-form-field label="Type">
           <sl-text-field autofocus name="type" required></sl-text-field>
         </sl-form-field>
@@ -139,7 +139,7 @@ export class FormInDialog extends Dialog {
 
   override renderPrimaryActions(): TemplateResult {
     return html`
-      <sl-button sl-dialog-close>Cancel</sl-button>
+      <sl-button sl-dialog-cancel>Cancel</sl-button>
       <sl-button @click=${this.#onSave} variant="primary">Save</sl-button>
     `;
   }

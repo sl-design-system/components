@@ -1,6 +1,6 @@
 {
   "$schema": "../node_modules/@changesets/config/schema.json",
-  "changelog": ["./changelog-format.js", { "repo": "sl-design-system/components" }],
+  "changelog": ["./changelog-format.cjs", { "repo": "sl-design-system/components" }],
   "commit": false,
   "fixed": [],
   "linked": [],
@@ -11,8 +11,7 @@
     "@sl-design-system/chromatic",
     "@sl-design-system/example-data",
     "@sl-design-system/lit-examples",
-    "@sl-design-system/scripts",
-    "@sl-design-system/tokens",
+    "@sl-design-system/scripts-*",
     "@sl-design-system/website"
   ]
 }

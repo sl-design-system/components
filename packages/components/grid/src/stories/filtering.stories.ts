@@ -52,6 +52,29 @@ export const Basic: Story = {
   }
 };
 
+export const ArrowNavigation: Story = {
+  render: (_, { loaded: { students } }) => html`
+    <p>
+      Tab into the grid and use the arrow keys to move between headers, filters and student cells.
+      Press Enter or Space on a filter cell to use its controls. Press Escape to return to cell
+      navigation. If a dropdown is open, Escape closes it first. Tab and Shift+Tab leave the grid in
+      navigation mode.
+    </p>
+    <p><button type="button">Before the grid</button></p>
+    <sl-grid aria-label="Filter students" arrow-navigation .items=${students}>
+      <sl-grid-filter-column header="Student" path="fullName" width="240"></sl-grid-filter-column>
+      <sl-grid-column header="Email" path="email" width="280"></sl-grid-column>
+      <sl-grid-filter-column
+        header="School"
+        label-path="school.name"
+        mode="select"
+        path="school.id"
+        width="240"></sl-grid-filter-column>
+    </sl-grid>
+    <p><button type="button">After the grid</button></p>
+  `
+};
+
 export const DataSource: Story = {
   render: (_, { loaded: { students } }) => {
     const dataSource = new ArrayListDataSource(students as Student[], {
@@ -104,6 +127,34 @@ export const Selection: Story = {
       <sl-grid-filter-column path="email"></sl-grid-filter-column>
     </sl-grid>
   `
+};
+
+export const GroupedMultipleSelection: Story = {
+  render: (_, { loaded: { students } }) => {
+    const dataSource = new ArrayListDataSource(students as Student[], {
+      groupBy: 'school.id',
+      groupLabelPath: 'school.name'
+    });
+
+    return html`
+      <p>
+        This example shows how you can enable multiple selection with a select-all checkbox in the
+        grid header. You can select multiple rows at once by clicking the checkboxes, or select all
+        rows at once using the checkbox in the header. The selection state is preserved even when
+        filtering or grouping the data.
+      </p>
+      <sl-grid .dataSource=${dataSource}>
+        <sl-grid-selection-column></sl-grid-selection-column>
+        <sl-grid-filter-column
+          header="Student"
+          path="fullName"
+          .renderer=${avatarRenderer}
+          .scopedElements=${{ 'sl-avatar': Avatar }}></sl-grid-filter-column>
+        <sl-grid-filter-column header="Group" path="group.name"></sl-grid-filter-column>
+        <sl-grid-filter-column header="Email" path="email"></sl-grid-filter-column>
+      </sl-grid>
+    `;
+  }
 };
 
 export const ExplicitOptions: Story = {

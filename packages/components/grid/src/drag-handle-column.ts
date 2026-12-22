@@ -3,7 +3,8 @@ import { type ListDataSourceDataItem } from '@sl-design-system/data-source';
 import { Icon } from '@sl-design-system/icon';
 import { getValueByPath } from '@sl-design-system/shared';
 import { type PropertyValues, type TemplateResult, html, nothing } from 'lit';
-import { GridColumn } from './column.js';
+import { ifDefined } from 'lit/directives/if-defined.js';
+import { GridColumn, type GridColumnType } from './column.js';
 
 declare global {
   interface HTMLElementTagNameMap {
@@ -18,11 +19,16 @@ declare global {
  * a path to a value in the data item. If the value at that path is truthy, the row will be
  * draggable. If the value is falsy, the row will not be draggable.
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export class GridDragHandleColumn<T = any> extends GridColumn<T> {
   /** @internal */
   override get baseScopedElements(): Record<string, typeof HTMLElement> {
     return { 'sl-icon': Icon };
+  }
+
+  /** @internal This column renders a drag handle, so `type` does not apply. */
+  override get computedType(): GridColumnType | undefined {
+    return undefined;
   }
 
   override connectedCallback(): void {
@@ -39,10 +45,25 @@ export class GridDragHandleColumn<T = any> extends GridColumn<T> {
     }
   }
 
-  override renderHeaderRow(): TemplateResult {
+  override renderHeaderRow(index: number): TemplateResult {
+    // Only the first header row gets the stable id and the label; other rows
+    // (e.g. when a filter column adds a second header row) are empty placeholders.
+    const first = index === 0;
+
     return html`
-      <th part="header drag-handle" role="columnheader">
-        <span class="visually-hidden">${msg('Reorder', { id: 'sl.grid.reorder' })}</span>
+      <th
+        aria-colindex=${String(this.columnIndex)}
+        id=${ifDefined(first ? this.headerCellId : undefined)}
+        part="header drag-handle"
+        role=${this.headerRole}
+        scope=${ifDefined(this.headerScope)}>
+        ${
+          first
+            ? html`
+                <span class="visually-hidden">${msg('Reorder', { id: 'sl.grid.reorder' })}</span>
+              `
+            : nothing
+        }
       </th>
     `;
   }
@@ -54,15 +75,28 @@ export class GridDragHandleColumn<T = any> extends GridColumn<T> {
       draggable = !!getValueByPath(item.data, this.path);
     }
 
+    const classes = this.getClasses(item.data);
+
     // FIXME: Once `pointerdown` works properly in WebKit, use that instead
     // of `mousedown` and `touchstart`. See https://bugs.webkit.org/show_bug.cgi?id=267852
     return html`
       <td
+        aria-colindex=${String(this.columnIndex)}
+        class=${ifDefined(classes.join(' ') || undefined)}
+        data-grid-column=${this.headerCellId}
         @mousedown=${(event: Event & { target: HTMLElement }) =>
           this.#onStartDrag(event, item.data)}
         @touchstart=${(event: Event & { target: HTMLElement }) =>
           this.#onStartDrag(event, item.data)}
-        part="data drag-handle ${draggable ? '' : 'fixed'}">
+        aria-labelledby=${ifDefined(
+          // The cell has no text, so name it by its group header(s) and the "Reorder" header
+          this.groupHeaderIds.length > 0
+            ? [...this.groupHeaderIds, this.headerCellId].join(' ')
+            : undefined
+        )}
+        headers=${this.headerIds}
+        part="data drag-handle ${draggable ? '' : 'fixed'}"
+        role=${this.grid?.arrowNavigation ? 'gridcell' : 'cell'}>
         ${draggable ? html`<sl-icon name="grip-lines"></sl-icon>` : nothing}
       </td>
     `;

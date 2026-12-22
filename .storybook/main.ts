@@ -1,4 +1,5 @@
 import { argv } from 'node:process';
+import { fileURLToPath } from 'node:url';
 import { importCssSheet } from '@sl-design-system/rolldown-plugin-css-sheet';
 import { type StorybookConfig } from '@storybook/web-components-vite';
 import { injectComponentMetadata } from './helpers.ts';
@@ -29,6 +30,7 @@ const config: StorybookConfig = {
       url: devMode ? 'http://localhost:6007' : '/angular/'
     }
   },
+  storySorts: [{ method: 'alphabetical', order: ['Welcome', 'Getting started'] }],
   staticDirs: [
     { from: '../node_modules/emojibase-data', to: '/emoji' },
     { from: '../packages/themes', to: '/themes' },
@@ -36,9 +38,19 @@ const config: StorybookConfig = {
     { from: './public', to: '/storybook-static' }
   ],
   viteFinal: async config => {
-    const { mergeConfig } = await import('vite');
+    const { defaultClientConditions, mergeConfig } = await import('vite');
 
-    return mergeConfig(config, { logLevel: 'warn', plugins: [importCssSheet()] });
+    return mergeConfig(config, {
+      logLevel: 'warn',
+      plugins: [importCssSheet()],
+      resolve: {
+        alias: { '#storybook': fileURLToPath(new URL('.', import.meta.url)) },
+        conditions: [
+          ...(config.resolve?.conditions ?? defaultClientConditions),
+          '@sl-design-system/source'
+        ]
+      }
+    });
   }
 };
 

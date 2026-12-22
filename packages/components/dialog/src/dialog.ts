@@ -3,17 +3,19 @@ import {
   type ScopedElementsMap,
   ScopedElementsMixin
 } from '@open-wc/scoped-elements/lit-element.js';
+import { Announcer } from '@sl-design-system/announcer';
 import { Button } from '@sl-design-system/button';
 import { ButtonBar } from '@sl-design-system/button-bar';
 import { Icon } from '@sl-design-system/icon';
 import {
   type EventEmitter,
   EventsController,
-  type MediaChangeEvent,
   MediaController,
   event
 } from '@sl-design-system/shared';
+import { VisualViewportController } from '@sl-design-system/shared/controllers/visual-viewport.js';
 import { type SlCancelEvent } from '@sl-design-system/shared/events.js';
+import { getForwardedAccessibleName } from '@sl-design-system/shared/helpers/forward-aria.js';
 import {
   type CSSResultGroup,
   LitElement,
@@ -22,7 +24,7 @@ import {
   html,
   nothing
 } from 'lit';
-import { property, query } from 'lit/decorators.js';
+import { property, query, state } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import styles from './dialog.css' with { type: 'css' };
 
@@ -30,6 +32,7 @@ declare global {
   interface GlobalEventHandlersEventMap {
     command: Event; // Workaround for older TypeScript versions
     'sl-close': SlCloseEvent;
+    'sl-dialog-toggle': SlDialogToggleEvent;
   }
 
   interface HTMLElementTagNameMap {
@@ -40,7 +43,30 @@ declare global {
 export type SlCloseEvent = CustomEvent<void>;
 
 /**
+ * Emitted when the dialog opens or closes. The event is composed, so it reaches the document from
+ * inside a shadow root; `detail.dialog` is the native dialog element, which is in the top layer
+ * while the dialog is open.
+ */
+export type SlDialogToggleEvent = CustomEvent<{ dialog: HTMLDialogElement; open: boolean }>;
+
+/**
+ * How the dialog can be dismissed by the user, like the `closedby` attribute of `<dialog>`:
+ *
+ * - `any`: by pressing Escape, and by clicking outside the dialog
+ * - `closerequest`: by pressing Escape
+ * - `none`: only by an action in the dialog
+ *
+ * @see https://developer.mozilla.org/en-US/docs/Web/API/HTMLDialogElement/closedBy
+ */
+export type DialogClosedBy = 'any' | 'closerequest' | 'none';
+
+/**
  * A dialog component for displaying modal UI.
+ *
+ * Add `sl-dialog-cancel` to a button to cancel the dialog when it is clicked, and `sl-dialog-close`
+ * to close it. The value of either attribute becomes the return value of the dialog. On mobile, a
+ * first primary action with `sl-dialog-cancel` is shown as an icon-only ✕ button at the start of
+ * the header.
  *
  * @csspart dialog - The dialog element
  * @csspart header - The dialog header
@@ -59,6 +85,7 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
   /** @internal */
   static override get scopedElements(): ScopedElementsMap {
     return {
+      'sl-announcer': Announcer,
       'sl-button': Button,
       'sl-button-bar': ButtonBar,
       'sl-icon': Icon
@@ -68,30 +95,52 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
   /** @internal */
   static override styles: CSSResultGroup = styles;
 
-  // eslint-disable-next-line no-unused-private-class-members
+  // oxlint-disable-next-line no-unused-private-class-members
   #events = new EventsController(this, {
     click: this.#onClick,
-    command: this.#onCommand,
-    keydown: this.#onKeydown
+    command: this.#onCommand
   });
 
-  /** Abort controller for the leave animation listener. */
-  #leaveAnimationAbort?: AbortController;
-
   /** Responsive behavior utility. */
-  #media = new MediaController(this, { onChange: event => this.#onMediaChange(event) });
+  #media = new MediaController(this);
 
   /** Observe size changes to the dialog. */
   #observer = new ResizeObserver(() => this.#onScroll());
+
+  /** Counts changes of the primary actions, so only the latest one sets the cancel button. */
+  #primaryActionsChanges = 0;
+
+  /**
+   * Observe the attributes and text of the primary actions that the ✕ depends on; those changes do
+   * not fire `slotchange`.
+   */
+  #primaryActionsObserver = new MutationObserver(() => {
+    void this.#onPrimaryActionsChange();
+    this.requestUpdate();
+  });
+
+  /** Whether the dialog was shown and that has not been followed by a handled close yet. */
+  #shown = false;
+
+  /** The open states still to be announced with a toggle event; the first one is being emitted. */
+  #toggles: boolean[] = [];
+
+  /** Keeps the dialog within the part of the page above the on-screen keyboard. */
+  #visualViewport = new VisualViewportController(this, { target: () => this.dialog });
 
   /** @internal */
   @query('[part="body"]') body?: HTMLElement;
 
   /**
-   * @internal Emits when the dialog has been cancelled. This happens when the
-   * user closes the dialog using the escape key or clicks on the backdrop.
+   * @internal Emits when the dialog is about to be cancelled: when the user presses Escape, clicks
+   * outside the dialog, clicks the close button or a button with `sl-dialog-cancel`, or when
+   * `requestClose()` is called. Call `preventDefault()` to keep the dialog open. When the user
+   * presses Escape, the browser may not allow that, and the dialog closes anyway.
    */
   @event({ name: 'sl-cancel' }) cancelEvent!: EventEmitter<SlCancelEvent>;
+
+  /** @internal The first primary action, when it has `sl-dialog-cancel`. */
+  @state() cancelButton?: Button;
 
   /**
    * Determines whether a close button should be shown in the top right corner.
@@ -99,6 +148,16 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
    * @default false
    */
   @property({ type: Boolean, attribute: 'close-button' }) closeButton?: boolean;
+
+  /**
+   * How the user can dismiss the dialog. Sets the `closedby` attribute of the `<dialog>`. Browsers
+   * that do not support it yet, such as Safari, need the `dialog-closedby-polyfill`; without it,
+   * clicking outside the dialog does nothing there.
+   *
+   * @default 'any'
+   * @see https://developer.mozilla.org/en-US/docs/Web/API/HTMLDialogElement/closedBy
+   */
+  @property({ attribute: 'closedby' }) closedBy?: DialogClosedBy;
 
   /** @internal Emits when the dialog has been closed. */
   @event({ name: 'sl-close' }) closeEvent!: EventEmitter<SlCloseEvent>;
@@ -113,28 +172,44 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
    */
   @property({ attribute: 'dialog-role' }) dialogRole: 'dialog' | 'alertdialog' = 'dialog';
 
+  /** Emits when the dialog opens or closes. */
+  @event({ name: 'sl-dialog-toggle' }) dialogToggleEvent!: EventEmitter<SlDialogToggleEvent>;
+
   /**
-   * Disables the ability to cancel the dialog by pressing the Escape key or clicking on the
-   * backdrop. We recommend setting this to true when the dialog contains a form that must be
-   * submitted or cancelled, to prevent accidental closing when clicking on the backdrop.
-   *
-   * @default false
+   * @deprecated The body no longer animates when the dialog opens, so this has no effect. It will be
+   *   removed in the next major version.
    */
+  @property({ type: Boolean, attribute: 'disable-body-animation' }) disableBodyAnimation = false;
+
+  /** @deprecated Use `closedby="none"` instead. It will be removed in the next major version. */
   @property({ type: Boolean, attribute: 'disable-cancel' }) disableCancel?: boolean;
+
+  /** How the user can dismiss the dialog, taking the deprecated `disableCancel` into account. */
+  get #closedBy(): DialogClosedBy {
+    return this.closedBy ?? (this.disableCancel ? 'none' : 'any');
+  }
 
   override connectedCallback(): void {
     super.connectedCallback();
 
     this.inert = true;
+
+    // Moving the dialog does not fire `slotchange`, so observe the primary actions again
+    if (this.hasUpdated) {
+      void this.#onPrimaryActionsChange();
+    }
   }
 
   override disconnectedCallback(): void {
     this.#observer.disconnect();
-    this.#leaveAnimationAbort?.abort();
+
+    // The labels of the cancel button can be outside the dialog; stop observing them, also after a
+    // primary actions change that is still waiting for the cancel button to render
+    this.#primaryActionsObserver.disconnect();
+    this.#primaryActionsChanges++;
 
     if (this.dialog?.open) {
-      // Remove dialog classes and restore scrolling only when this dialog is currently open
-      document.documentElement.classList.remove('sl-dialog-enter', 'sl-dialog-leave');
+      // Restore scrolling only when this dialog is currently open
       document.documentElement.style.overflow = '';
     }
 
@@ -150,14 +225,16 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
   override render(): TemplateResult {
     return html`
       <dialog
-        @click=${this.#onBackdropClick}
+        @cancel=${this.#onCancel}
         @close=${this.#onClose}
         aria-labelledby="title"
+        closedby=${this.#closedBy}
         role=${ifDefined(this.dialogRole === 'dialog' ? undefined : this.dialogRole)}
         part="dialog">
         <div part="header">${this.renderHeader()}</div>
         <div @scroll=${this.#onScroll} part="body">${this.renderBody()}</div>
         ${this.#media.mobile ? nothing : html`<div part="footer">${this.renderFooter()}</div>`}
+        <sl-announcer></sl-announcer>
       </dialog>
     `;
   }
@@ -184,7 +261,28 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
           ${
             this.#media.mobile
               ? html`
-                  <slot @slotchange=${this.#updatePrimaryButtons} name="primary-actions">
+                  ${
+                    this.cancelButton
+                      ? html`
+                          <sl-button
+                            @click=${this.#onCancelClick}
+                            .ariaDisabled=${
+                              this.cancelButton.button?.ariaDisabled === 'true' ? 'true' : null
+                            }
+                            aria-label=${
+                              getForwardedAccessibleName(this.cancelButton) ||
+                              msg('Close', { id: 'sl.common.close' })
+                            }
+                            ?disabled=${this.cancelButton.disabled}
+                            class="sl-cancel"
+                            fill="ghost"
+                            variant="default">
+                            <sl-icon name="xmark"></sl-icon>
+                          </sl-button>
+                        `
+                      : nothing
+                  }
+                  <slot @slotchange=${this.#onPrimaryActionsChange} name="primary-actions">
                     ${this.renderPrimaryActions()}
                   </slot>
                 `
@@ -192,7 +290,8 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
           }
         </div>
         ${
-          this.closeButton
+          // On mobile, the ✕ of the cancel button already closes the dialog
+          this.closeButton && !(this.#media.mobile && this.cancelButton)
             ? html`
                 <sl-button
                   @click=${this.#onCloseClick}
@@ -256,7 +355,7 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
   renderActions(): TemplateResult | typeof nothing {
     return html`
       <slot name="secondary-actions">${this.renderSecondaryActions()}</slot>
-      <slot @slotchange=${this.#updatePrimaryButtons} name="primary-actions">
+      <slot @slotchange=${this.#onPrimaryActionsChange} name="primary-actions">
         ${this.renderPrimaryActions()}
       </slot>
     `;
@@ -288,14 +387,33 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
       return;
     }
 
-    this.#updateDocumentElement(true);
+    // Disable scrolling while the dialog is open. The `overscroll-behavior` on the backdrop already
+    // does that in Chrome and Firefox; this is the fallback for Safari until it supports
+    // `overscroll-behavior` on a scroll container without overflow.
+    // See https://bugs.webkit.org/show_bug.cgi?id=243452
+    document.documentElement.style.overflow = 'hidden';
+
+    // Only follow the visual viewport while the dialog is open; `#onClose` stops it again
+    this.#visualViewport.observe();
 
     // Observe size changes to the dialog and body
     this.#observer.observe(this.dialog!);
     this.#observer.observe(this.body!);
 
+    // The previous close may still be waiting for its animations; make sure `close()` works again
+    this.dialog?.classList.remove('closing');
+
+    // The native dialog keeps the return value of the previous close; start without one, so a
+    // cancel without a value does not return the value of an earlier close
+    if (this.dialog) {
+      this.dialog.returnValue = '';
+    }
+
     this.inert = false;
     this.dialog?.showModal();
+    this.#shown = true;
+
+    this.#emitToggle(true);
 
     // Workaround for broken focus behavior when using <slot> inside <dialog>
     // See https://github.com/whatwg/html/issues/9245
@@ -321,14 +439,12 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
     }
 
     this.#observer.disconnect();
-    this.#updateDocumentElement(false);
 
     if (CSS.supports('overlay', 'auto')) {
       this.dialog.close(returnValue);
     } else {
       // Without overlay support (Safari/Firefox), trigger the exit transition
       // while the dialog is still in the top layer.
-      // Start the body animation at the same time so both run in parallel.
 
       this.dialog.classList.add('closing');
 
@@ -343,43 +459,50 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
   }
 
   /**
-   * Request the dialog to close. This will fire a `cancel` event on the `<dialog>`, which can be
-   * prevented. If not prevented, the dialog will close.
+   * Request the dialog to close, as if the user cancelled it. This emits an `sl-cancel` event,
+   * which you can prevent to keep the dialog open. If not prevented, the dialog will close.
    *
    * @param returnValue - Optional value to set as the dialog's return value.
    */
   requestClose(returnValue?: string): void {
-    this.dialog?.requestClose(returnValue);
-  }
-
-  #onBackdropClick(event: MouseEvent): void {
-    if (this.dialog !== event.composedPath()[0]) {
+    if (!this.dialog?.open || this.dialog.classList.contains('closing')) {
       return;
     }
 
-    const rect = this.dialog.getBoundingClientRect();
+    this.#cancel(returnValue);
+  }
 
-    // Check if the user clicked on the backdrop
-    if (
-      !this.disableCancel &&
-      (event.clientY < rect.top ||
-        event.clientY > rect.bottom ||
-        event.clientX < rect.left ||
-        event.clientX > rect.right)
-    ) {
-      event.preventDefault();
-      event.stopPropagation();
+  #onCancel(event: Event): void {
+    // The user pressed Escape or clicked outside the dialog: emit `sl-cancel` first, and close the
+    // dialog with its transition. If the browser does not allow preventing this, it closes anyway.
+    event.preventDefault();
 
-      this.cancelEvent.emit();
-      this.close();
+    // Use `requestClose()`, so a second Escape or backdrop click while the dialog is closing does
+    // not emit another `sl-cancel` that can no longer keep it open
+    if (this.#closedBy !== 'none') {
+      this.requestClose();
     }
+  }
+
+  #onCancelClick(): void {
+    // Click the native button inside the cancel button the ✕ stands in for, so the checks and
+    // behavior of the cancel button (such as `aria-disabled` and `type="reset"`) and its own click
+    // listeners run too
+    this.cancelButton?.button?.click();
   }
 
   #onClick(event: MouseEvent): void {
     const button = event.composedPath().find((el): el is Button => el instanceof Button);
 
-    if (button?.hasAttribute('sl-dialog-close')) {
-      this.close();
+    if (!button || button.disabled) {
+      return;
+    }
+
+    if (button.hasAttribute('sl-dialog-cancel')) {
+      // An empty value is a valid return value
+      this.requestClose(button.getAttribute('sl-dialog-cancel') ?? undefined);
+    } else if (button.hasAttribute('sl-dialog-close')) {
+      this.close(button.getAttribute('sl-dialog-close') ?? undefined);
     }
   }
 
@@ -399,24 +522,40 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
   }
 
   async #onClose(): Promise<void> {
-    // Only needed if the dialog was closed externally (e.g. via dialog.close() directly)
-    if (document.documentElement.classList.contains('sl-dialog-enter')) {
-      this.#updateDocumentElement(false);
+    // The native close event is queued. It is stale if the dialog has been reopened since, or if an
+    // earlier event already handled the close, because the dialog was reopened and closed again.
+    if (this.dialog?.open || !this.#shown) {
+      return;
     }
+
+    this.#shown = false;
 
     // Re-enable scrolling now that the dialog is actually closed
     document.documentElement.style.overflow = '';
 
+    // A closed dialog usually stays in the DOM, so the controller will not stop on its own
+    this.#visualViewport.disconnect();
+
     this.inert = true;
 
-    // Wait until all animations have finished before emitting the close event
-    await Promise.allSettled(
+    // Start waiting for the animations before emitting; if a listener reopens the dialog, we should
+    // not wait for the animations of the newly opened dialog, which may never finish.
+    const finished = Promise.allSettled(
       this.dialog?.getAnimations({ subtree: true })?.map(animation => animation.finished) ?? []
     );
 
+    // Emit after the cleanup above, so a listener can reopen the dialog without it being undone
+    this.#emitToggle(false);
+
+    // Wait until all animations have finished before emitting the close event
+    await finished;
+
     // Remove only after animations complete — removing earlier would clear translate: 0 100%
     // while Safari's display transition is still running, causing a visible flash.
-    this.dialog?.classList.remove('closing');
+    // If the dialog has been reopened in the meantime, the class belongs to a newer close.
+    if (!this.dialog?.open) {
+      this.dialog?.classList.remove('closing');
+    }
 
     this.closeEvent.emit();
   }
@@ -425,36 +564,56 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
     event.preventDefault();
     event.stopPropagation();
 
-    this.close();
+    this.requestClose();
   }
 
-  #onMediaChange = ({ previous, current }: MediaChangeEvent): void => {
-    if (!this.dialog?.open) {
-      return;
-    }
+  async #onPrimaryActionsChange(): Promise<void> {
+    const change = ++this.#primaryActionsChanges,
+      slot = this.renderRoot.querySelector<HTMLSlotElement>('slot[name="primary-actions"]'),
+      actions = slot?.assignedElements({ flatten: true }) ?? [],
+      [first] = actions,
+      // Without slotted actions, `flatten` returns the fallback content of `renderPrimaryActions()`,
+      // which gets no ✕ (and is not hidden for one)
+      cancelButton =
+        first instanceof Button &&
+        first.parentElement !== slot &&
+        first.hasAttribute('sl-dialog-cancel')
+          ? first
+          : undefined;
 
-    if (previous === 'mobile') {
-      // Leaving mobile while dialog is open
-      document.documentElement.classList.remove('sl-dialog-enter');
-      document.documentElement.classList.add('sl-dialog-leave');
+    this.#primaryActionsObserver.disconnect();
+    actions.forEach(action =>
+      this.#primaryActionsObserver.observe(action, {
+        attributeFilter: ['aria-label', 'aria-labelledby', 'disabled', 'sl-dialog-cancel'],
+        // The ✕ is named after the text of the cancel button
+        characterData: true,
+        childList: true,
+        subtree: true
+      })
+    );
 
-      this.#listenForLeaveAnimationEnd();
-    } else if (current === 'mobile') {
-      // Entering mobile while dialog is open
-      document.documentElement.classList.remove('sl-dialog-leave');
-      document.documentElement.classList.add('sl-dialog-enter');
-    }
-  };
+    this.#updatePrimaryButtons();
 
-  #onKeydown(event: KeyboardEvent): void {
-    if (event.key === 'Escape') {
-      event.preventDefault();
+    // The ✕ is named after the cancel button, which needs to have rendered for that
+    await cancelButton?.updateComplete;
 
-      if (this.disableCancel) {
-        event.stopPropagation();
-      } else {
-        this.cancelEvent.emit();
-        this.close();
+    if (change === this.#primaryActionsChanges) {
+      this.cancelButton = cancelButton;
+
+      // The cancel button moves ARIA attributes to its native button, so observe that one, and the
+      // text of the elements that label it: the ✕ mirrors its state and is named after it
+      if (cancelButton?.button) {
+        this.#primaryActionsObserver.observe(cancelButton.button, {
+          attributeFilter: ['aria-disabled', 'aria-label', 'aria-labelledby']
+        });
+
+        cancelButton.button.ariaLabelledByElements?.forEach(label =>
+          this.#primaryActionsObserver.observe(label, {
+            characterData: true,
+            childList: true,
+            subtree: true
+          })
+        );
       }
     }
   }
@@ -465,57 +624,35 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
     // Toggle sticky header when scrolling down
     this.renderRoot.querySelector('[part="header"]')?.toggleAttribute('sticky', scrollTop > 0);
 
-    // Toggle sticky footer when not at bottom
+    // Toggle sticky footer when not at bottom. `clientHeight` and `scrollHeight` are rounded, but
+    // `scrollTop` is not, so at the bottom they can be up to 1px apart. Without that margin, the footer
+    // stays sticky at the bottom, or keeps toggling: its border changes the height of the body.
     this.renderRoot
       .querySelector('[part="footer"]')
-      ?.toggleAttribute('sticky', scrollTop + clientHeight < scrollHeight);
+      ?.toggleAttribute('sticky', scrollHeight - scrollTop - clientHeight > 1);
   }
 
-  #listenForLeaveAnimationEnd(): void {
-    this.#leaveAnimationAbort?.abort();
+  /** Emit `sl-cancel`, and close the dialog unless the event was prevented. */
+  #cancel(returnValue?: string): void {
+    if (this.cancelEvent.emit(undefined, { cancelable: true })) {
+      this.close(returnValue);
+    }
+  }
 
-    // The leave animation only plays when prefers-reduced-motion is not set;
-    // if reduced motion is preferred, remove the class immediately.
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      document.documentElement.classList.remove('sl-dialog-leave');
+  /**
+   * Emits the toggle event. When a listener opens or closes the dialog, the next event waits until
+   * the current one has reached all listeners, so they all see the events in the same order.
+   */
+  #emitToggle(open: boolean): void {
+    this.#toggles.push(open);
+
+    if (this.#toggles.length > 1) {
       return;
     }
 
-    const controller = new AbortController();
-
-    this.#leaveAnimationAbort = controller;
-
-    const onLeaveAnimation = (event: AnimationEvent): void => {
-      if (event.animationName === 'sl-dialog-leave') {
-        document.documentElement.classList.remove('sl-dialog-leave');
-        controller.abort();
-      }
-    };
-
-    document.body.addEventListener('animationend', onLeaveAnimation, { signal: controller.signal });
-    document.body.addEventListener('animationcancel', onLeaveAnimation, {
-      signal: controller.signal
-    });
-  }
-
-  #updateDocumentElement(opening?: boolean): void {
-    if (opening) {
-      // Add class to `<html>` for styling purposes
-      document.documentElement.classList.remove('sl-dialog-leave');
-      document.documentElement.classList.add('sl-dialog-enter');
-
-      // Disable scrolling while the dialog is open
-      document.documentElement.style.overflow = 'hidden';
-    } else {
-      // Remove dialog classes
-      document.documentElement.classList.remove('sl-dialog-enter', 'sl-dialog-leave');
-
-      // Only play the leave animation on mobile, where the body was scaled
-      if (this.#media.mobile) {
-        document.documentElement.classList.add('sl-dialog-leave');
-
-        this.#listenForLeaveAnimationEnd();
-      }
+    while (this.#toggles.length) {
+      this.dialogToggleEvent.emit({ dialog: this.dialog!, open: this.#toggles[0] });
+      this.#toggles.shift();
     }
   }
 
@@ -528,8 +665,10 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
         }) ?? [];
 
     if (buttons.length > 1) {
-      buttons.at(0)?.setAttribute('fill', this.#media.mobile ? 'link' : 'outline');
-      buttons.at(-1)?.setAttribute('fill', this.#media.mobile ? 'link' : 'solid');
+      // On mobile, the first button dismisses from the leading edge of the header and the last
+      // button commits from the trailing edge, as a filled button.
+      buttons.at(0)?.setAttribute('fill', this.#media.mobile ? 'ghost' : 'outline');
+      buttons.at(-1)?.setAttribute('fill', 'solid');
     } else {
       buttons.at(0)?.setAttribute('fill', this.#media.mobile ? 'link' : 'solid');
     }

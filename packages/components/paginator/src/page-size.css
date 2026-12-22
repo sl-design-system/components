@@ -13,5 +13,5 @@ sl-select {
 
 sl-label label {
   font: inherit;
-  font-weight: var(--sl-text-typeset-fontWeight-regular);
+  font-weight: var(--sl-typography-label-md-regular-fontWeight);
 }

@@ -62,7 +62,7 @@ export class MenuButton extends ForwardAriaMixin(ScopedElementsMixin(LitElement)
   /** @internal */
   static override styles: CSSResultGroup = styles;
 
-  // eslint-disable-next-line no-unused-private-class-members
+  // oxlint-disable-next-line no-unused-private-class-members
   #events = new EventsController(this, {
     click: {
       handler: this.#onHostClick,
@@ -86,6 +86,7 @@ export class MenuButton extends ForwardAriaMixin(ScopedElementsMixin(LitElement)
 
   /** @internal Emits when the menu opens or closes. The event detail is `true` when open and `false` when closed. */
   @event({ name: 'sl-toggle' }) toggleEvent!: EventEmitter<SlToggleEvent<boolean>>;
+
   /**
    * Whether the button is disabled; when set no interaction is possible.
    *
@@ -227,14 +228,21 @@ export class MenuButton extends ForwardAriaMixin(ScopedElementsMixin(LitElement)
       // does not close parent containers (such as dialogs).
       event.stopPropagation();
     } else if (event.key === 'ArrowDown' && !this.menu.matches(':popover-open')) {
+      // Prevent the browser from scrolling the page while the menu opens
+      event.preventDefault();
+
       this.menu.showPopover();
       this.menu.focus();
     } else {
       const actualPlacement = this.menu.getAttribute('actual-placement');
 
       if (actualPlacement?.startsWith('top') && event.key === 'ArrowUp') {
+        event.preventDefault();
+
         this.menu.focusLastItem();
       } else if (actualPlacement?.startsWith('bottom') && event.key === 'ArrowDown') {
+        event.preventDefault();
+
         this.menu.focus();
       }
     }
@@ -251,8 +259,9 @@ export class MenuButton extends ForwardAriaMixin(ScopedElementsMixin(LitElement)
   #onMenuClick(event: Event): void {
     const menuItem = event.composedPath().find(el => el instanceof MenuItem);
 
-    // Only hide the menu if the user clicked on a menu item
-    if (menuItem) {
+    // Selectable menu items toggle their own state instead of triggering an action,
+    // so clicking them should not close the menu.
+    if (menuItem && !menuItem.selectable) {
       const focusVisible = menuItem.matches(':focus-visible');
 
       // Pass the source, so we know if we need to focus the button in #onToggle

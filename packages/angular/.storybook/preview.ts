@@ -1,9 +1,10 @@
 import '@webcomponents/scoped-custom-element-registry/scoped-custom-element-registry.min.js';
+import '@sl-design-system/announcer/register.js';
 import { configureLocalization } from '@lit/localize';
 import { sourceLocale, targetLocales } from '@sl-design-system/locales';
 import { Preview } from '@storybook/angular-vite';
 import { INITIAL_VIEWPORTS } from 'storybook/viewport';
-import { Mode, themes, updateTheme } from '../../../.storybook/themes';
+import { themes, updateTheme } from '../../../.storybook/themes';
 
 // Lazy-loading map for locale modules
 const locales = {
@@ -27,6 +28,16 @@ const { setLocale } = configureLocalization({
     return await loader();
   }
 });
+
+// Load the polyfill for closedby on <dialog> if needed; it checks for support itself, which a
+// plain `in` check can't do for Safari 26.2 (it has the property but ignores the attribute)
+{
+  const { apply, isSupported } = await import('dialog-closedby-polyfill/fn');
+
+  if (!isSupported()) {
+    apply();
+  }
+}
 
 const nextFrame = async (): Promise<void> => {
   await new Promise(resolve => requestAnimationFrame(resolve));
@@ -53,15 +64,20 @@ const preview: Preview = {
   ],
   loaders: [
     async ({ globals: { mode = 'light', theme = 'sanoma-learning' } }) => {
-      await updateTheme(theme, mode as Mode);
+      document.documentElement.style.setProperty('--color-scheme', mode);
+      await updateTheme(theme);
       await nextFrame();
       await nextFrame();
     }
   ],
+  initialGlobals: {
+    theme: 'sanoma-learning',
+    mode: 'light',
+    locale: 'en'
+  },
   globalTypes: {
     theme: {
       name: 'Theme',
-      defaultValue: 'sanoma-learning',
       toolbar: {
         dynamicTitle: true,
         icon: 'paintbrush',
@@ -71,7 +87,6 @@ const preview: Preview = {
     mode: {
       name: 'Mode',
       description: 'Color mode',
-      defaultValue: 'light',
       toolbar: {
         dynamicTitle: true,
         icon: 'mirror',
@@ -84,7 +99,6 @@ const preview: Preview = {
     locale: {
       name: 'Locale',
       description: 'Internationalization locale',
-      defaultValue: 'en',
       toolbar: {
         icon: 'globe',
         items: [
@@ -98,11 +112,6 @@ const preview: Preview = {
     }
   },
   parameters: {
-    options: {
-      storySort: {
-        method: 'alphabetical'
-      }
-    },
     viewport: {
       options: INITIAL_VIEWPORTS
     }

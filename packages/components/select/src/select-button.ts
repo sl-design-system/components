@@ -44,7 +44,7 @@ export class SelectButton extends ScopedElementsMixin(ElementInternalsMixin(LitE
   /** @internal */
   static override styles: CSSResultGroup = styles;
 
-  // eslint-disable-next-line no-unused-private-class-members
+  // oxlint-disable-next-line no-unused-private-class-members
   #events = new EventsController(this, { keydown: this.#onKeydown });
 
   /** Will display a clear button when an option is selected. */
@@ -112,13 +112,15 @@ export class SelectButton extends ScopedElementsMixin(ElementInternalsMixin(LitE
   override render(): TemplateResult {
     const hasSelected = !!this.selected;
 
-    const inlineSize = this.optionSize ? `${this.optionSize}px` : '100%';
+    const inlineSize = this.optionSize
+      ? `max(0px, ${this.optionSize}px + var(--_clearable-width-adjustment, 0px))`
+      : '100%';
 
     return html`
       <div
         class="wrapper"
         part=${this.placeholder && !hasSelected ? 'placeholder' : 'selected-option'}
-        style="inline-size: ${inlineSize}">
+        style="inline-size: ${inlineSize}; --_intrinsic-width-adjustment: ${this.optionSize ? '0px' : 'var(--_clearable-width-adjustment, 0px)'}">
         ${
           hasSelected
             ? html`<span part="selected"><slot name="selected-content"></slot></span>`

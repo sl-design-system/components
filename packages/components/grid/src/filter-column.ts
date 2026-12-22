@@ -12,6 +12,7 @@ import {
 } from '@sl-design-system/shared';
 import { type PropertyValues, type TemplateResult, html, nothing } from 'lit';
 import { property, state } from 'lit/decorators.js';
+import { ifDefined } from 'lit/directives/if-defined.js';
 import { type Ref, createRef, ref } from 'lit/directives/ref.js';
 import { GridFilter } from './filter.js';
 import { GridSortColumn } from './sort-column.js';
@@ -36,7 +37,7 @@ let nextUniqueId = 0;
  * column, so it can be used to sort the data as well.
  */
 @localized()
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export class GridFilterColumn<T = any> extends GridSortColumn<T> {
   /** Reference to the rendered `<sl-grid-filter>` element. */
   #filterRef: Ref<GridFilter> = createRef();
@@ -151,7 +152,11 @@ export class GridFilterColumn<T = any> extends GridSortColumn<T> {
       return super.renderHeaderRow(index);
     } else if (index === 1) {
       return html`
-        <th part=${parts.join(' ')} role="columnheader" scope="col">
+        <th
+          aria-colindex=${String(this.columnIndex)}
+          part=${parts.join(' ')}
+          role=${this.headerRole}
+          scope=${ifDefined(this.headerScope)}>
           <sl-grid-filter
             ${ref(this.#filterRef)}
             .column=${this}
@@ -173,7 +178,7 @@ export class GridFilterColumn<T = any> extends GridSortColumn<T> {
     if (this.renderer || item === FetchListDataSourcePlaceholder || !this.labelPath) {
       return super.getDisplayValue(item);
     } else {
-      return getValueByPath(item, this.labelPath);
+      return this.formatValue(getValueByPath(item, this.labelPath));
     }
   }
 }

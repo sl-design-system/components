@@ -13,3 +13,20 @@ slot {
 sl-button {
   margin-inline-start: auto;
 }
+
+:host([align='center']) {
+  justify-content: center;
+}
+
+:host([align='end']) {
+  justify-content: end;
+}
+
+:host([align='center']) sl-button,
+:host([align='end']) sl-button {
+  margin-inline-start: 0;
+}
+
+:host([align='end']) sl-button {
+  order: -1;
+}

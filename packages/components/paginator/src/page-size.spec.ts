@@ -49,7 +49,7 @@ describe('sl-paginator-page-size', () => {
     });
 
     it('should have options for possible page sizes', () => {
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+      // oxlint-disable-next-line typescript/no-unsafe-return
       const pageSizes = Array.from(el.renderRoot.querySelectorAll('sl-option')).map(o => o.value);
 
       expect(pageSizes).to.deep.equal([5, 10, 20]);

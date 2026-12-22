@@ -3,7 +3,6 @@ import { faNarwhal as fadNarwhal } from '@fortawesome/pro-duotone-svg-icons';
 import { faPinata as falPinata } from '@fortawesome/pro-light-svg-icons';
 import { far } from '@fortawesome/pro-regular-svg-icons';
 import { faPinata as fasPinata } from '@fortawesome/pro-solid-svg-icons';
-import { faPinata as fatPinata } from '@fortawesome/pro-thin-svg-icons';
 import { type Meta, type StoryObj } from '@storybook/web-components-vite';
 import { html } from 'lit';
 import { Icon, type IconSize } from './icon.js';
@@ -38,8 +37,6 @@ const sizeName = (size: string): string => {
 };
 
 const sizes: IconSize[] = ['2xs', 'xs', 'sm', 'md', 'lg', 'xl', '2xl', '3xl', '4xl'];
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-let storyId: string;
 
 const copyIconName = async (name: string): Promise<void> => {
   await navigator.clipboard.writeText(name);
@@ -57,12 +54,6 @@ export default {
       }
     }
   },
-  decorators: [
-    (story, storyProperties) => {
-      storyId = storyProperties.id;
-      return story();
-    }
-  ],
   render: ({ icons }) => {
     icons = ['info', 'star', 'chevron-right', 'home-blank'];
     return html`
@@ -252,8 +243,8 @@ export const RegisterAdditionalIcons: Story = {
     Icon.register(...Object.values(far));
 
     // load a single icon:
-    Icon.register(fatPinata);
-    Icon.register(fatPinata);
+    Icon.register(falPinata);
+    Icon.register(falPinata);
 
     // load multiple icons at once:
     Icon.register(falPinata, fasPinata, fadNarwhal, fadrNarwhal);
@@ -270,7 +261,6 @@ export const RegisterAdditionalIcons: Story = {
         <sl-icon name="fas-pinata"></sl-icon>
         <sl-icon name="far-pinata"></sl-icon>
         <sl-icon name="fal-pinata"></sl-icon>
-        <sl-icon name="fat-pinata"></sl-icon>
         <sl-icon name="far-narwhal"></sl-icon>
         <sl-icon name="fad-narwhal"></sl-icon>
         <sl-icon name="fadr-narwhal"></sl-icon>

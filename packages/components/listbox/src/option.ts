@@ -20,7 +20,7 @@ export type OptionEmphasis = 'subtle' | 'bold';
  *
  * @slot default - The option's label.
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export class Option<T = any> extends ScopedElementsMixin(LitElement) {
   /** @internal */
   static override get scopedElements(): ScopedElementsMap {

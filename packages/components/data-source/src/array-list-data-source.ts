@@ -1,4 +1,5 @@
 import { type PathKeys, getStringByPath, getValueByPath } from '@sl-design-system/shared';
+import { parseISODate } from '@sl-design-system/shared/date.js';
 import { type DataSourceFilterFunction, type DataSourceSortFunction } from './data-source.js';
 import {
   ListDataSource,
@@ -11,17 +12,43 @@ import {
 } from './list-data-source.js';
 
 /**
+ * Returns the time of a `Date` or ISO 8601 date string, or `undefined` for other values. Invalid
+ * dates return `NaN`.
+ */
+const toTime = (value: unknown): number | undefined => {
+  if (value instanceof Date) {
+    return value.getTime();
+  } else if (typeof value === 'string') {
+    return parseISODate(value)?.getTime();
+  }
+
+  return undefined;
+};
+
+/** Compares two times; invalid times (`NaN`) sort before valid times, like empty values. */
+const compareTimes = (a: number, b: number): number => {
+  if (Number.isNaN(a) || Number.isNaN(b)) {
+    return Number.isNaN(a) === Number.isNaN(b) ? 0 : Number.isNaN(a) ? -1 : 1;
+  }
+
+  return a - b;
+};
+
+/**
  * A data source that can be used to filter, group by, sort, and paginate an array of items. Use
  * this data source when you have all the data you need in memory and you don't need to load any
  * additional data.
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export class ArrayListDataSource<T = any> extends ListDataSource<T> {
   /** The groups within the data source. */
   #groups?: Map<unknown, ListDataSourceGroupItem>;
 
   /** The filtered, grouped and sorted items. */
   #items: Array<ListDataSourceDataItem<T>> = [];
+
+  /** Unfiltered group membership, rebuilt when the dataset changes. */
+  #groupMembers = new Map<unknown, Array<ListDataSourceDataItem<T>>>();
 
   /** The mapped array of items, as provided in the constructor. */
   #mappedItems: Array<ListDataSourceDataItem<T>> = [];
@@ -34,6 +61,10 @@ export class ArrayListDataSource<T = any> extends ListDataSource<T> {
 
   /** The items, including any group items. This is used for rendering the list. */
   #viewItems: Array<ListDataSourceItem<T>> = [];
+
+  override get filteredItems(): Array<ListDataSourceDataItem<T>> {
+    return this.#items;
+  }
 
   get items() {
     return this.#viewItems;
@@ -154,6 +185,17 @@ export class ArrayListDataSource<T = any> extends ListDataSource<T> {
       selected: options.isSelected?.(item)
     }));
 
+    this.#groupMembers.clear();
+    this.#mappedItems.forEach(item => {
+      let members = this.#groupMembers.get(item.groupId);
+
+      if (!members) {
+        members = [];
+        this.#groupMembers.set(item.groupId, members);
+      }
+      members.push(item);
+    });
+
     if (this.#reorderedGroupIds?.length) {
       const availableGroupIds = Array.from(new Set(this.#mappedItems.map(item => item.groupId)));
 
@@ -248,6 +290,15 @@ export class ArrayListDataSource<T = any> extends ListDataSource<T> {
         const path = this.sort.by as PathKeys<T>;
 
         sortFn = (a: T, b: T): number => {
+          // Compare dates and ISO 8601 date strings by time: the string representation of a
+          // `Date` starts with the weekday, and ISO strings can have different offsets
+          const timeA = toTime(getValueByPath(a, path)),
+            timeB = toTime(getValueByPath(b, path));
+
+          if (timeA !== undefined && timeB !== undefined) {
+            return compareTimes(timeA, timeB);
+          }
+
           const valueA = getStringByPath(a, path),
             valueB = getStringByPath(b, path);
 
@@ -394,6 +445,12 @@ export class ArrayListDataSource<T = any> extends ListDataSource<T> {
     }
   }
 
+  protected override areAllGroupMembersSelected(group: ListDataSourceGroupItem<T>): boolean {
+    const members = this.#groupMembers.get(group.id) ?? [];
+
+    return !!members.length && members.every(member => this.isSelected(member));
+  }
+
   #determineGroups(): Map<unknown, ListDataSourceGroupItem> {
     const groups = new Map<unknown, ListDataSourceGroupItem>(),
       groupLabels = new Map<unknown, string>();
@@ -413,8 +470,15 @@ export class ArrayListDataSource<T = any> extends ListDataSource<T> {
         groups.set(group, {
           id: group,
           label,
+          size: 0,
           type: 'group'
         });
+      }
+
+      const groupItem = groups.get(group);
+
+      if (groupItem) {
+        groupItem.size = (groupItem.size ?? 0) + 1;
       }
     });
 

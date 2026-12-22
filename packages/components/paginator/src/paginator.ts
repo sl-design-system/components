@@ -58,7 +58,7 @@ export type PaginatorEmphasis = 'subtle' | 'bold';
  * and/or paginator status component.
  */
 @localized()
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export class Paginator<T = any> extends ScopedElementsMixin(LitElement) {
   /** @internal */
   static override get scopedElements(): ScopedElementsMap {
@@ -305,7 +305,7 @@ export class Paginator<T = any> extends ScopedElementsMixin(LitElement) {
         <sl-select
           @sl-change=${this.#onChange}
           .value=${this.page}
-          aria-label=${`${msg(str`${this.page}, page`, { id: 'sl.paginator.currentPage' })}`}
+          aria-label=${msg('Page', { id: 'sl.paginator.page' })}
           size=${this.size === 'lg' ? this.size : 'md'}>
           ${Array.from({ length: this.pageCount }).map(
             (_, index) => html`

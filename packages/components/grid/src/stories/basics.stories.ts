@@ -7,8 +7,8 @@ import {
 import { type Student, getStudents } from '@sl-design-system/example-data';
 import { FormatDate } from '@sl-design-system/format-date';
 import { Icon } from '@sl-design-system/icon';
+import { Infotip } from '@sl-design-system/infotip';
 import { MenuButton as MenuButtonComponent, MenuItem } from '@sl-design-system/menu';
-import { Tooltip } from '@sl-design-system/tooltip';
 import { type Meta, type StoryObj } from '@storybook/web-components-vite';
 import { LitElement, type TemplateResult, css, html } from 'lit';
 import { state } from 'lit/decorators.js';
@@ -64,6 +64,37 @@ export const Basic: Story = {
   }
 };
 
+export const ArrowNavigation: Story = {
+  render: (_, { loaded: { students } }) => html`
+    <p>
+      Tab into the grid and use the arrow keys to move between cells and headers. Press Enter or
+      Space on an actions cell to access its controls. Press Escape to return to cell navigation.
+    </p>
+    <p><button type="button">Before the grid</button></p>
+    <sl-grid aria-label="Students" arrow-navigation .items=${students}>
+      <sl-grid-column header="Student number" path="studentNumber" width="140"></sl-grid-column>
+      <sl-grid-column header="Student" path="fullName" width="200"></sl-grid-column>
+      <sl-grid-column header="School" path="school.name" width="200"></sl-grid-column>
+      <sl-grid-column
+        header="Actions"
+        width="200"
+        .renderer=${({ fullName, email }: Student) => html`
+          <span data-grid-actions-label=${fullName}>
+            <sl-menu-button size="sm">
+              <span slot="button">Options</span>
+              <sl-menu-item>View student profile</sl-menu-item>
+              <sl-menu-item>View assignments</sl-menu-item>
+            </sl-menu-button>
+            <a href="mailto:${email}">Contact</a>
+          </span>
+        `}
+        .scopedElements=${{ 'sl-menu-button': MenuButtonComponent, 'sl-menu-item': MenuItem }}>
+      </sl-grid-column>
+    </sl-grid>
+    <p><button type="button">After the grid</button></p>
+  `
+};
+
 export const ColumnGroups: Story = {
   render: (_, { loaded: { students } }) => html`
     <p>
@@ -84,6 +115,35 @@ export const ColumnGroups: Story = {
   `
 };
 
+export const DateColumn: Story = {
+  render: () => {
+    const items = [
+      { title: 'Essay', handedIn: new Date(2024, 10, 28, 23, 58), deadline: '2024-11-29' },
+      { title: 'Book review', handedIn: null, deadline: '2025-01-10' },
+      { title: 'Presentation', handedIn: new Date(2024, 8, 12, 9, 41), deadline: '2024-09-13' },
+      { title: 'Lab report', handedIn: new Date(2024, 11, 2, 8, 15), deadline: '2024-11-15' }
+    ];
+
+    return html`
+      <p>
+        Set <code>type="date"</code> on a column to format <code>Date</code> objects, timestamps and
+        date strings using the locale. Use <code>formatOptions</code> to pass options to
+        <code>Intl.DateTimeFormat</code>, for example to show the time as well. Values that are not
+        valid dates are shown as is.
+      </p>
+      <sl-grid .items=${items} no-skip-links>
+        <sl-grid-column header="Assignment" path="title"></sl-grid-column>
+        <sl-grid-sort-column header="Deadline" path="deadline" type="date"></sl-grid-sort-column>
+        <sl-grid-sort-column
+          header="Handed in"
+          path="handedIn"
+          type="date"
+          .formatOptions=${{ dateStyle: 'medium', timeStyle: 'short' }}></sl-grid-sort-column>
+      </sl-grid>
+    `;
+  }
+};
+
 export const EllipsizeText: Story = {
   render: (_, { loaded: { students } }) => html`
     <p>
@@ -97,12 +157,12 @@ export const EllipsizeText: Story = {
       ellipsize-text
       column-divider
       no-skip-links>
-      <sl-grid-column path="firstName"></sl-grid-column>
-      <sl-grid-column path="lastName"></sl-grid-column>
-      <sl-grid-column path="school.name"></sl-grid-column>
-      <sl-grid-column path="school.address"></sl-grid-column>
-      <sl-grid-column path="school.city"></sl-grid-column>
-      <sl-grid-column path="school.country"></sl-grid-column>
+      <sl-grid-column path="firstName" width="80"></sl-grid-column>
+      <sl-grid-column path="lastName" width="80"></sl-grid-column>
+      <sl-grid-column path="school.name" width="100"></sl-grid-column>
+      <sl-grid-column path="school.address" width="100"></sl-grid-column>
+      <sl-grid-column path="school.city" width="65"></sl-grid-column>
+      <sl-grid-column path="school.country" width="75"></sl-grid-column>
     </sl-grid>
   `
 };
@@ -223,7 +283,7 @@ export const EllipsizeTextWithCustomContent: Story = {
           width="48"
           .renderer=${fileTypeRenderer}
           .renderStyles=${() => fileTypeStyles}></sl-grid-column>
-        <sl-grid-column grow="0" header="Name" path="name" width="260"></sl-grid-column>
+        <sl-grid-column header="Name" path="name" width="240"></sl-grid-column>
         <sl-grid-column grow="0" header="Info" path="empty" width="80"></sl-grid-column>
         <sl-grid-column
           grow="0"
@@ -261,10 +321,11 @@ export const Header: Story = {
         path="firstName"
         .header=${() => html`
           <span>First name</span>
-          <sl-icon id="info-icon" name="info"></sl-icon>
-          <sl-tooltip for="info-icon">Some information about the first name</sl-tooltip>
+          <sl-infotip describes="First name" size="md">
+            Some information about the first name
+          </sl-infotip>
         `}
-        .scopedElements=${{ 'sl-icon': Icon, 'sl-tooltip': Tooltip }}>
+        .scopedElements=${{ 'sl-icon': Icon, 'sl-infotip': Infotip }}>
       </sl-grid-column>
       <sl-grid-column path="lastName"></sl-grid-column>
       <sl-grid-column path="email"></sl-grid-column>
@@ -279,7 +340,7 @@ export const Header: Story = {
       <sl-grid-column
         .header=${() => html`
           <span>School</span>
-          <sl-menu-button fill="ghost" size="sm">
+          <sl-menu-button aria-label="School options" fill="ghost" size="sm">
             <sl-icon slot="button" name="ellipsis"></sl-icon>
             <sl-menu-item>Option 1</sl-menu-item>
             <sl-menu-item>Option 2</sl-menu-item>
@@ -316,9 +377,15 @@ export const KeyboardHeaderScroll: Story = {
 
 export const MenuButton: Story = {
   render: (_, { loaded: { students } }) => {
-    const menuButtonRenderer: GridColumnDataRenderer<Student> = () => {
+    const menuButtonRenderer: GridColumnDataRenderer<Student> = ({
+      firstName,
+      infix,
+      lastName
+    }) => {
+      const fullName = [firstName, infix, lastName].filter(Boolean).join(' ');
+
       return html`
-        <sl-menu-button fill="ghost" size="sm">
+        <sl-menu-button aria-label=${`Options for ${fullName}`} fill="ghost" size="sm">
           <sl-icon slot="button" name="ellipsis"></sl-icon>
           <sl-menu-item>Do something with this student</sl-menu-item>
           <sl-menu-item>Something else</sl-menu-item>
@@ -360,6 +427,41 @@ export const MenuButton: Story = {
             'sl-menu-item': MenuItem
           }}
           width="48"></sl-grid-column>
+      </sl-grid>
+    `;
+  }
+};
+
+export const NumberColumn: Story = {
+  render: () => {
+    const items = [
+      { product: 'Notebook', quantity: 1200, price: 3.5, discount: 0.1 },
+      { product: 'Fountain pen', quantity: 45, price: 129.95, discount: 0 },
+      { product: 'Pencil case', quantity: 310, price: 14.25, discount: 0.25 },
+      { product: 'Graphing calculator', quantity: 8, price: 1049, discount: 0.05 }
+    ];
+
+    return html`
+      <p>
+        Set <code>type="number"</code> on a column to format the numbers using the locale, align
+        them to the end and render them with tabular numbers, so the digits line up. Use
+        <code>formatOptions</code> to pass options to <code>Intl.NumberFormat</code>, for example to
+        format a currency or a percentage. This works for every column type, such as the sort column
+        below.
+      </p>
+      <sl-grid .items=${items} no-skip-links>
+        <sl-grid-column header="Product" path="product"></sl-grid-column>
+        <sl-grid-sort-column header="Quantity" path="quantity" type="number"></sl-grid-sort-column>
+        <sl-grid-sort-column
+          header="Price"
+          path="price"
+          type="number"
+          .formatOptions=${{ style: 'currency', currency: 'EUR' }}></sl-grid-sort-column>
+        <sl-grid-column
+          header="Discount"
+          path="discount"
+          type="number"
+          .formatOptions=${{ style: 'percent' }}></sl-grid-column>
       </sl-grid>
     `;
   }

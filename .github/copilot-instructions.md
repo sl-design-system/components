@@ -17,7 +17,6 @@ This repository is a monorepo containing multiple packages. The repository is st
 - /packages/components/\* contains the Lit web components
 - /packages/locales contains all the translations for the web components
 - /packages/themes contains the CSS themes for the different applications
-- /packages/tokens contains the design tokens
 - /scripts contains the build scripts and other utilities
 - /tools/\* contains various tools and utilities that may or may not be published as packages
 - /website contains the sources for the documentation website, built with 11ty.dev
@@ -73,7 +72,7 @@ vitest packages/components/<component>/src/<component>.spec.ts
 To run linting and formatting checks, use the following command from the root of the repository:
 
 ```bash
-eslint --config packages/components/eslint.config.mjs 'packages/components/<component>/**/*.ts'
+oxlint packages/components/<component>
 ```
 
 ## Tests

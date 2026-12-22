@@ -281,6 +281,47 @@ describe('sl-select', () => {
       otherButton.remove();
     });
 
+    it('should emit sl-blur when outside pointerdown happens on non-focusable content', async () => {
+      const onBlur = spy(),
+        outside = document.createElement('div');
+
+      el.after(outside);
+      el.addEventListener('sl-blur', onBlur);
+      el.focus();
+
+      outside.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true }));
+      await new Promise(resolve => setTimeout(resolve));
+
+      expect(onBlur).to.have.been.calledOnce;
+
+      outside.remove();
+    });
+
+    it('should not emit sl-blur twice when outside pointer happens before later focusout', async () => {
+      const onBlur = spy(),
+        outside = document.createElement('div'),
+        otherButton = document.createElement('button');
+
+      el.after(outside, otherButton);
+      el.addEventListener('sl-blur', onBlur);
+
+      // Focus starts the focus session and installs the outside pointer listener.
+      el.focus();
+
+      // Click-like pointer interaction on non-focusable outside content triggers the outside
+      // pointer path without moving focus away from the select button.
+      outside.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true }));
+      await new Promise(resolve => setTimeout(resolve));
+
+      // Later, an actual focus transition out should not emit a second blur.
+      otherButton.focus();
+
+      expect(onBlur).to.have.been.calledOnce;
+
+      outside.remove();
+      otherButton.remove();
+    });
+
     it('should emit an sl-validate event when calling reportValidity', () => {
       const onValidate = spy();
 
@@ -931,6 +972,90 @@ describe('sl-select', () => {
       expect(escapeEvents).to.have.length(0);
 
       el.parentElement!.removeEventListener('keydown', onKeydown);
+    });
+  });
+
+  describe('disabled options', () => {
+    let listbox: Listbox;
+
+    beforeEach(async () => {
+      el = await fixture(html`
+        <sl-select aria-label="Select an option">
+          <sl-option disabled value="1">Option 1</sl-option>
+          <sl-option value="2">Option 2</sl-option>
+          <sl-option disabled value="3">Option 3</sl-option>
+        </sl-select>
+      `);
+
+      button = el.querySelector('sl-select-button')!;
+      listbox = el.renderRoot.querySelector('sl-listbox')!;
+    });
+
+    it('should mark disabled options with aria-disabled', () => {
+      const options = el.querySelectorAll('sl-option');
+
+      expect(options[0]).to.have.attribute('aria-disabled', 'true');
+      expect(options[1]).not.to.have.attribute('aria-disabled');
+      expect(options[2]).to.have.attribute('aria-disabled', 'true');
+    });
+
+    it('should focus a disabled first option when opening the popover', async () => {
+      button.focus();
+      await userEvent.keyboard('{ArrowDown}');
+      await el.updateComplete;
+
+      expect(document.activeElement).to.equal(el.querySelectorAll('sl-option')[0]);
+    });
+
+    it('should navigate to disabled options with the arrow keys', async () => {
+      const options = el.querySelectorAll('sl-option');
+
+      button.focus();
+      await userEvent.keyboard('{ArrowDown}');
+      await userEvent.keyboard('{ArrowDown}');
+      await userEvent.keyboard('{ArrowDown}');
+
+      expect(document.activeElement).to.equal(options[2]);
+    });
+
+    it('should not select a disabled option with Enter', async () => {
+      const option = el.querySelectorAll('sl-option')[0];
+
+      button.focus();
+      await userEvent.keyboard('{ArrowDown}');
+      await userEvent.keyboard('{Enter}');
+      await el.updateComplete;
+
+      expect(option).not.to.have.attribute('selected');
+      expect(el.value).to.be.undefined;
+      expect(listbox).to.match(':popover-open');
+    });
+
+    it('should not select a disabled option with Space', async () => {
+      const option = el.querySelectorAll('sl-option')[0];
+
+      button.focus();
+      await userEvent.keyboard('{ArrowDown}');
+      await userEvent.keyboard(' ');
+      await el.updateComplete;
+
+      expect(option).not.to.have.attribute('selected');
+      expect(el.value).to.be.undefined;
+      expect(listbox).to.match(':popover-open');
+    });
+
+    it('should not select a disabled option on click', async () => {
+      const option = el.querySelectorAll('sl-option')[0];
+
+      button.focus();
+      await userEvent.keyboard('{ArrowDown}');
+
+      option.click();
+      await el.updateComplete;
+
+      expect(option).not.to.have.attribute('selected');
+      expect(el.value).to.be.undefined;
+      expect(listbox).to.match(':popover-open');
     });
   });
 

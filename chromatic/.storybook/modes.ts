@@ -42,8 +42,30 @@ export const allModes = {
   'sanoma-utbildning': {
     theme: 'sanoma-utbildning'
   },
-  'teacher-assistant': {
-    theme: 'teacher-assistant'
+  'sl-ecosystem-blue': {
+    theme: 'sl-ecosystem',
+    subtheme: 'blue',
+    userGroup: 'poweruser'
+  },
+  'sl-ecosystem-green': {
+    theme: 'sl-ecosystem',
+    subtheme: 'green',
+    userGroup: 'poweruser'
+  },
+  'sl-ecosystem-orange': {
+    theme: 'sl-ecosystem',
+    subtheme: 'orange',
+    userGroup: 'poweruser'
+  },
+  'sl-ecosystem-purple': {
+    theme: 'sl-ecosystem',
+    subtheme: 'purple',
+    userGroup: 'poweruser'
+  },
+  'sl-ecosystem-teal': {
+    theme: 'sl-ecosystem',
+    subtheme: 'teal',
+    userGroup: 'poweruser'
   },
   teas: {
     theme: 'teas'
@@ -52,3 +74,19 @@ export const allModes = {
     theme: 'tig'
   }
 };
+
+const subthemes = ['blue', 'green', 'orange', 'purple', 'teal'],
+  userGroups = ['early', 'developing', 'advanced', 'poweruser'];
+
+export const ecosystemMatrixModes = Object.fromEntries(
+  subthemes.flatMap(subtheme =>
+    userGroups.map(userGroup => [
+      `sl-ecosystem-${subtheme}-${userGroup}`,
+      {
+        theme: 'sl-ecosystem',
+        subtheme,
+        userGroup
+      }
+    ])
+  )
+);

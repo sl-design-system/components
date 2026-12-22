@@ -3,7 +3,7 @@ import '@sl-design-system/form/register.js';
 import { type SlChangeEvent } from '@sl-design-system/shared/events.js';
 import { fixture, oneEvent } from '@sl-design-system/vitest-browser-lit';
 import { LitElement, type TemplateResult, html } from 'lit';
-import { spy } from 'sinon';
+import { type SinonSpy, spy } from 'sinon';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { type Combobox } from './combobox.js';
@@ -392,6 +392,17 @@ describe('sl-combobox', () => {
       expect(onBlur).to.have.been.calledOnce;
     });
 
+    it('should keep the popover open when focus moves to an option', () => {
+      const option = el.querySelector('sl-option')!;
+
+      input.click();
+      input.dispatchEvent(
+        new FocusEvent('focusout', { bubbles: true, composed: true, relatedTarget: option })
+      );
+
+      expect(el.wrapper).to.match(':popover-open');
+    });
+
     it('should emit an sl-change event when selecting an option', async () => {
       const onChange = spy();
 
@@ -524,6 +535,25 @@ describe('sl-combobox', () => {
       await userEvent.keyboard('{Backspace}');
       await el.updateComplete;
 
+      expect(el.querySelector('sl-combobox-create-custom-option')).not.to.exist;
+    });
+
+    it('should remove the create-custom-option element when clearing a selected option', async () => {
+      el.querySelector('sl-option')?.click();
+      await el.updateComplete;
+
+      input.focus();
+      input.select();
+      await userEvent.keyboard('Custom');
+      await el.updateComplete;
+
+      expect(el.querySelector('sl-combobox-create-custom-option')).to.exist;
+
+      input.select();
+      await userEvent.keyboard('{Backspace}');
+      await el.updateComplete;
+
+      expect(el.createCustomOption).to.be.undefined;
       expect(el.querySelector('sl-combobox-create-custom-option')).not.to.exist;
     });
 
@@ -696,6 +726,77 @@ describe('sl-combobox', () => {
         await userEvent.keyboard('{Tab}');
 
         expect(input.value).to.equal('Lorem');
+      });
+
+      it('should clear the selected option when the input is cleared', async () => {
+        const onChange = spy();
+
+        el.querySelector('sl-option')?.click();
+        await el.updateComplete;
+        el.addEventListener('sl-change', onChange);
+
+        input.focus();
+        input.select();
+        await userEvent.keyboard('{Backspace}');
+        await el.updateComplete;
+
+        expect(el.value).to.be.undefined;
+        expect(el.selectedItems).to.be.empty;
+        expect(input.value).to.equal('');
+        expect(onChange).to.have.been.calledOnce;
+        expect((onChange.lastCall.args[0] as SlChangeEvent).detail).to.be.null;
+
+        await userEvent.keyboard('{Tab}');
+
+        expect(input.value).to.equal('');
+      });
+
+      it('should keep the option available after clearing when group-selected is set', async () => {
+        el.groupSelected = true;
+        await el.updateComplete;
+
+        const option = el.querySelector('sl-option')!;
+
+        option.click();
+        await el.updateComplete;
+
+        input.focus();
+        input.select();
+        await userEvent.keyboard('{Backspace}');
+        await el.updateComplete;
+
+        expect(el.value).to.be.undefined;
+        expect(el.items.filter(item => item.type === 'option')).to.have.lengthOf(3);
+        expect(option).to.equal(el.querySelector('sl-option'));
+        expect(option).to.have.attribute('aria-selected', 'false');
+
+        option.click();
+        await el.updateComplete;
+
+        expect(el.value).to.equal('Lorem');
+      });
+
+      it('should be invalid after clearing a required combobox and leaving the component', async () => {
+        el.required = true;
+        el.querySelector('sl-option')?.click();
+        await el.updateComplete;
+
+        expect(el.valid).to.be.true;
+
+        input.focus();
+        input.select();
+        await userEvent.keyboard('{Backspace}');
+        await el.updateComplete;
+
+        expect(el.validity.valueMissing).to.be.true;
+        expect(el.valid).to.be.false;
+
+        await userEvent.keyboard('{Tab}');
+        await el.updateComplete;
+
+        expect(input.value).to.equal('');
+        expect(el.validity.valueMissing).to.be.true;
+        expect(el.valid).to.be.false;
       });
 
       it('should emit an sl-change event with the value after selecting an option', async () => {
@@ -1024,6 +1125,171 @@ describe('sl-combobox', () => {
 
         expect(options[1]).not.to.have.attribute('current');
         expect(input).to.have.attribute('aria-activedescendant', options[1].id);
+      });
+    });
+
+    describe('disabled options', () => {
+      beforeEach(async () => {
+        el = await fixture(html`
+          <sl-combobox>
+            <sl-listbox>
+              <sl-option>Lorem</sl-option>
+              <sl-option disabled>Ipsum</sl-option>
+              <sl-option>Dolor</sl-option>
+            </sl-listbox>
+          </sl-combobox>
+        `);
+
+        input = el.querySelector<HTMLInputElement>('input[slot="input"]')!;
+      });
+
+      it('should navigate to a disabled option with the arrow keys', async () => {
+        input.focus();
+        await userEvent.keyboard('{ArrowDown}');
+        await userEvent.keyboard('{ArrowDown}');
+        await userEvent.keyboard('{ArrowDown}');
+        await el.updateComplete;
+
+        const disabledOption = el.querySelectorAll('sl-option')[1];
+
+        expect(disabledOption).to.have.attribute('current');
+        expect(disabledOption).to.have.attribute('aria-disabled', 'true');
+        expect(input).to.have.attribute('aria-activedescendant', disabledOption.id);
+      });
+
+      it('should not select a disabled option when pressing Enter', async () => {
+        input.focus();
+        await userEvent.keyboard('{ArrowDown}');
+        await userEvent.keyboard('{ArrowDown}');
+        await userEvent.keyboard('{ArrowDown}');
+        await userEvent.keyboard('{Enter}');
+        await el.updateComplete;
+
+        expect(el.value).to.be.undefined;
+        expect(input.value).to.equal('');
+        expect(el.querySelectorAll('sl-option')[1].selected).not.to.be.true;
+        expect(el.wrapper).to.match(':popover-open');
+      });
+
+      it('should not select an option that became disabled while it was current', async () => {
+        const option = el.querySelectorAll('sl-option')[0];
+
+        input.focus();
+        await userEvent.keyboard('{ArrowDown}');
+        await userEvent.keyboard('{ArrowDown}');
+        expect(option).to.have.attribute('current');
+
+        option.disabled = true;
+        await option.updateComplete;
+        await userEvent.keyboard('{Enter}');
+        await el.updateComplete;
+
+        expect(el.value).to.be.undefined;
+        expect(option.selected).not.to.be.true;
+        expect(el.wrapper).to.match(':popover-open');
+      });
+
+      it('should select an option that became enabled while it was current', async () => {
+        const option = el.querySelectorAll('sl-option')[1];
+
+        input.focus();
+        await userEvent.keyboard('{ArrowDown}');
+        await userEvent.keyboard('{ArrowDown}');
+        await userEvent.keyboard('{ArrowDown}');
+        expect(option).to.have.attribute('current');
+
+        option.disabled = false;
+        await option.updateComplete;
+        await userEvent.keyboard('{Enter}');
+        await el.updateComplete;
+
+        expect(el.value).to.equal('Ipsum');
+      });
+
+      it('should not select an option that became disabled via new options while it was current', async () => {
+        el = await fixture(html`
+          <sl-combobox
+            .options=${[{ disabled: false, label: 'Lorem', value: 'lorem' }]}
+            option-disabled-path="disabled"
+            option-label-path="label"
+            option-value-path="value"></sl-combobox>
+        `);
+        input = el.querySelector<HTMLInputElement>('input[slot="input"]')!;
+
+        input.focus();
+        await userEvent.keyboard('{ArrowDown}');
+        await userEvent.keyboard('{ArrowDown}');
+        expect(el.currentItem?.label).to.equal('Lorem');
+
+        el.options = [{ disabled: true, label: 'Lorem', value: 'lorem' }];
+        await el.updateComplete;
+        await waitForCondition(() => !!el.querySelector('sl-option[current]'));
+
+        const option = el.querySelector('sl-option[current]')!;
+
+        expect(option).to.have.attribute('aria-disabled', 'true');
+        await waitForCondition(() => input.getAttribute('aria-activedescendant') === option.id);
+
+        await userEvent.keyboard('{Enter}');
+        await el.updateComplete;
+
+        expect(el.value).to.be.undefined;
+      });
+    });
+    describe('form submission', () => {
+      let form: HTMLFormElement, onSubmit: SinonSpy<[SubmitEvent], void>;
+
+      beforeEach(async () => {
+        form = await fixture(html`
+          <form>
+            <sl-combobox name="emoji">
+              <sl-listbox>
+                <sl-option>Lorem</sl-option>
+                <sl-option disabled>Ipsum</sl-option>
+              </sl-listbox>
+            </sl-combobox>
+          </form>
+        `);
+
+        onSubmit = spy((event: SubmitEvent) => event.preventDefault());
+        form.addEventListener('submit', onSubmit);
+
+        el = form.querySelector<Combobox>('sl-combobox')!;
+        input = el.querySelector<HTMLInputElement>('input[slot="input"]')!;
+
+        await el.renderRoot.querySelector('sl-text-field')!.updateComplete;
+      });
+
+      it('should not submit the form when pressing Enter on a disabled option', async () => {
+        input.focus();
+        await userEvent.keyboard('{ArrowDown}');
+        await userEvent.keyboard('{ArrowDown}');
+        await userEvent.keyboard('{ArrowDown}');
+        await userEvent.keyboard('{Enter}');
+        await el.updateComplete;
+
+        expect(el.querySelectorAll('sl-option')[1]).to.have.attribute('current');
+        expect(el.value).to.be.undefined;
+        expect(onSubmit).not.to.have.been.called;
+      });
+
+      it('should not submit the form when pressing Enter to select an option', async () => {
+        input.focus();
+        await userEvent.keyboard('{ArrowDown}');
+        await userEvent.keyboard('{ArrowDown}');
+        await userEvent.keyboard('{Enter}');
+        await el.updateComplete;
+
+        expect(el.value).to.equal('Lorem');
+        expect(onSubmit).not.to.have.been.called;
+      });
+
+      it('should submit the form when pressing Enter without a current option', async () => {
+        input.focus();
+        await userEvent.keyboard('{Enter}');
+        await el.updateComplete;
+
+        expect(onSubmit).to.have.been.called;
       });
     });
   });
@@ -1643,7 +1909,7 @@ describe('sl-combobox', () => {
       });
     });
 
-    describe('disabled', () => {
+    describe('disabled with a single selected value', () => {
       beforeEach(async () => {
         el = await fixture(html`
           <sl-combobox disabled multiple .value=${['Option 1']}>
@@ -1760,6 +2026,43 @@ describe('sl-combobox', () => {
 
       it('should have the group selected property set', () => {
         expect(el.groupSelected).to.be.true;
+      });
+
+      it('should restore grouped options when switching to single select', async () => {
+        el.multiple = false;
+        el.value = 'Option 1';
+        await el.updateComplete;
+
+        const options = Array.from(el.querySelectorAll('sl-option'));
+
+        expect(options).to.have.lengthOf(6);
+        options.forEach(option => expect(option.style.display).not.to.equal('none'));
+        expect(el.querySelectorAll('sl-combobox-grouped-option')).to.be.empty;
+        expect(el.selectedItems.map(item => item.label)).to.deep.equal(['Option 1']);
+        expect(el.value).to.equal('Option 1');
+      });
+
+      it('should remove grouped options after filtering reveals their source options', async () => {
+        el.filterResults = true;
+        await el.updateComplete;
+
+        input.focus();
+        await userEvent.keyboard('Option 1');
+        await el.updateComplete;
+
+        const sourceOption = Array.from(el.querySelectorAll('sl-option')).find(
+          option => option.textContent?.trim() === 'Option 1'
+        )!;
+
+        expect(sourceOption.style.display).not.to.equal('none');
+
+        el.value = [];
+        await el.updateComplete;
+
+        expect(el.selectedItems).to.be.empty;
+        expect(sourceOption).to.have.attribute('aria-selected', 'false');
+        expect(el.querySelectorAll('sl-combobox-grouped-option')).to.be.empty;
+        expect(el.querySelector('sl-combobox-selected-group')).not.to.exist;
       });
 
       it('should prepend the selected group as the first child in the listbox', () => {
@@ -2015,12 +2318,8 @@ describe('sl-combobox', () => {
         await waitForNextFrame();
 
         // The current item should be set and aria-activedescendant should point to it
-        if (el.currentItem) {
-          expect(input).to.have.attribute('aria-activedescendant', el.currentItem.id);
-        } else {
-          // If currentItem is not set, that's also acceptable for initial state
-          expect(el.currentItem).to.be.undefined;
-        }
+        expect(el.currentItem).to.exist;
+        expect(input).to.have.attribute('aria-activedescendant', el.currentItem!.id);
       });
     });
 
@@ -2434,7 +2733,7 @@ describe('sl-combobox', () => {
       expect(combobox.value).to.be.undefined;
     });
 
-    it('should skip options disabled via option-disabled-path during keyboard selection', async () => {
+    it('should not select options disabled via option-disabled-path during keyboard selection', async () => {
       const combobox = await fixture<Combobox>(html`
         <sl-combobox
           .options=${[
@@ -2450,6 +2749,13 @@ describe('sl-combobox', () => {
 
       input.focus();
       await userEvent.keyboard('{ArrowDown}');
+      await userEvent.keyboard('{ArrowDown}');
+      await userEvent.keyboard('{Enter}');
+      await combobox.updateComplete;
+
+      expect(combobox.value).to.be.undefined;
+      expect(input.value).to.equal('');
+
       await userEvent.keyboard('{ArrowDown}');
       await userEvent.keyboard('{Enter}');
       await combobox.updateComplete;

@@ -510,11 +510,11 @@ If `vol` and `muted` come back as `missing value`, the current output device (so
 **Starting and reading VoiceOver:**
 
 - `osascript -e 'tell application "VoiceOver" to return content of last phrase'` starts VoiceOver if it isn't running, and returns the last thing it said ("Welcome to macOS. VoiceOver is on.").
-- `tell application "VoiceOver" to quit` stops it.
+- `osascript -e 'tell application "VoiceOver" to quit'` stops it.
 
 **Driving it without Accessibility permission:** sending VoiceOver keys (Control-Option-…) through System Events needs _Privacy & Security → Accessibility_ permission for the app that runs `osascript`. Without it you get _"osascript is not allowed assistive access"_. You can avoid both keys and System Events:
 
-- **Run VoiceOver commands by name:** `tell application "VoiceOver" to tell commander to perform command "find next heading"`.
+- **Run VoiceOver commands by name:** `osascript -e 'tell application "VoiceOver" to tell commander to perform command "find next heading"'`.
   - The names must be **lowercase**. `"Find Next Heading"` fails with _"Command does not exist"_.
   - Names that work: `find next heading`, `find next link`, `find next landmark`, `move voiceover cursor to keyboard focus`, `start interacting with item`, `go to beginning`.
   - The full list is in the `*.title` keys of `/System/Library/PrivateFrameworks/ScreenReader.framework/Versions/A/Resources/*.loctable`, written in lowercase.

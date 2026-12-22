@@ -518,8 +518,6 @@ There is only one heading because "Explore", which looks like a second one, is a
 
 Deselect both after the test if you use VoiceOver yourself. Pressing Control only pauses the speech: VoiceOver starts speaking again as soon as its cursor moves, so that doesn't work for a test.
 
-> **Not tested yet:** the results in this guide were captured with the Mac's sound muted (below), not with _Mute speech_. Check first that `last phrase` still returns text with speech muted. macOS also lists a VoiceOver command called `mute speech toggle`, which may work through `perform command`. It's a toggle, so it turns speech back on if it was already muted.
-
 **Alternative: mute the whole Mac.** This also silences all other apps and the Parallels VM. Save the current settings first and restore them afterwards:
 
 ```bash

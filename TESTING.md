@@ -399,7 +399,7 @@ icacls $f /reset            # drop permissions set on the file earlier; /inherit
 icacls $f /inheritance:r /grant '*S-1-5-32-544:F' /grant 'SYSTEM:F'
 ```
 
-> **Security:** the key has no passphrase, so the tunnel can start without you, and it opens an administrator shell in the VM. Anything that can read `~/.ssh/parallels_vm` on the Mac gets full control of the VM. sshd only accepts connections from the Parallels network.
+> **Security:** the key has no passphrase, so Claude Code can open the tunnel without you, and it opens an administrator shell in the VM. Anything that can read `~/.ssh/parallels_vm` on the Mac gets full control of the VM. sshd only accepts connections from the Parallels network.
 
 Check the login. Replace `<windows-user>` everywhere below with your local Windows account name (`whoami` in the VM, without the computer name):
 
@@ -413,62 +413,15 @@ ssh -i ~/.ssh/parallels_vm -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept
 Start-Process -FilePath 'C:\Program Files\Mozilla Firefox\firefox.exe' -ArgumentList '--marionette','--remote-debugging-port=9223','-profile','C:\Temp\ff-mcp-test','--new-instance','https://sanomalearning.design'
 ```
 
-**4. Open the tunnel on the Mac.** The local ports must match the VM's ports, because both browsers hand out WebSocket URLs that contain their own port. Check first that nothing on the Mac already listens on 9222, 9223 or 2828 (`lsof -nP -iTCP:9222 -iTCP:9223 -iTCP:2828 -sTCP:LISTEN` should print nothing):
+**4. Open the tunnel on the Mac.** Do this each time before you start testing in the VM, once the VM is running (4.1); steps 1 and 2 are only needed once. The local ports must match the VM's ports, because both browsers hand out WebSocket URLs that contain their own port. Check first that nothing on the Mac already listens on 9222, 9223 or 2828 (`lsof -nP -iTCP:9222 -iTCP:9223 -iTCP:2828 -sTCP:LISTEN` should print nothing):
 
 ```bash
-ssh -i ~/.ssh/parallels_vm -o IdentitiesOnly=yes -o BatchMode=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -f -N \
+ssh -i ~/.ssh/parallels_vm -o IdentitiesOnly=yes -o BatchMode=yes -o ExitOnForwardFailure=yes -o ConnectTimeout=10 -o ServerAliveInterval=30 -f -N \
   -L 127.0.0.1:9222:127.0.0.1:9222 -L 127.0.0.1:9223:127.0.0.1:9223 -L 127.0.0.1:2828:127.0.0.1:2828 \
   <windows-user>@10.211.55.3
 ```
 
-`-f -N` runs the tunnel in the background until you stop it (`pkill -f "parallels_vm.* -N"`), or until the VM or the network goes away. The forwarded ports only accept connections from the Mac itself.
-
-**Start it automatically at login (optional).** A LaunchAgent runs the same command without `-f`, starts it at login, and restarts it whenever it exits. If the VM isn't running, ssh fails and launchd tries again every 30 seconds (`ThrottleInterval`), until the VM is up. Save this as `~/Library/LaunchAgents/local.parallels-vm-tunnel.plist`, replacing `/Users/you` with your home folder and `WINDOWS_USER` with your Windows account (`<windows-user>` would break the XML):
-
-```xml
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-	<key>Label</key>
-	<string>local.parallels-vm-tunnel</string>
-	<key>ProgramArguments</key>
-	<array>
-		<string>/usr/bin/ssh</string>
-		<string>-i</string>
-		<string>/Users/you/.ssh/parallels_vm</string>
-		<string>-o</string><string>IdentitiesOnly=yes</string>
-		<string>-o</string><string>BatchMode=yes</string>
-		<string>-o</string><string>ExitOnForwardFailure=yes</string>
-		<string>-o</string><string>ConnectTimeout=10</string>
-		<string>-o</string><string>ServerAliveInterval=30</string>
-		<string>-o</string><string>ServerAliveCountMax=3</string>
-		<string>-N</string>
-		<string>-L</string><string>127.0.0.1:9222:127.0.0.1:9222</string>
-		<string>-L</string><string>127.0.0.1:9223:127.0.0.1:9223</string>
-		<string>-L</string><string>127.0.0.1:2828:127.0.0.1:2828</string>
-		<string>WINDOWS_USER@10.211.55.3</string>
-	</array>
-	<key>RunAtLoad</key>
-	<true/>
-	<key>KeepAlive</key>
-	<true/>
-	<key>ThrottleInterval</key>
-	<integer>30</integer>
-	<key>StandardErrorPath</key>
-	<string>/Users/you/Library/Logs/parallels-vm-tunnel.log</string>
-</dict>
-</plist>
-```
-
-Stop any tunnel you started by hand first, because it holds the same ports. Then load and check the agent:
-
-```bash
-launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.parallels-vm-tunnel.plist
-launchctl print gui/$(id -u)/local.parallels-vm-tunnel | grep -E "state|pid ="
-```
-
-The VM's host key must already be in `~/.ssh/known_hosts` (step 2 adds it), because `BatchMode=yes` can't ask about it. ssh errors go to `~/Library/Logs/parallels-vm-tunnel.log`. While the VM is off, a failed attempt is logged every 30 seconds and nothing clears the log, so empty it now and then (`: > ~/Library/Logs/parallels-vm-tunnel.log`) or unload the agent when you don't need the VM for a while.
+`-f -N` runs the tunnel in the background until you stop it (`pkill -f "parallels_vm.* -N"`), or until the VM or the network goes away. Stop it when you're done testing. The forwarded ports only accept connections from the Mac itself.
 
 **5. Use the Firefox MCP server** against the VM's Firefox:
 
@@ -498,7 +451,7 @@ The browsers keep running with their debugging ports open, and the profiles stay
   Remove-NetFirewallRule -DisplayName 'Browser remote debugging (Parallels)'
   ```
 
-- Stop the SSH tunnel from 4.7 on the Mac with `pkill -f "parallels_vm.* -N"`. If it runs as a LaunchAgent, `pkill` only makes launchd restart it; remove the agent instead with `launchctl bootout gui/$(id -u)/local.parallels-vm-tunnel` and delete its plist. OpenSSH Server stays installed and starts with Windows. To remove it, run `Remove-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0` (elevated) and delete the key from `administrators_authorized_keys`.
+- Stop the SSH tunnel from 4.7 on the Mac with `pkill -f "parallels_vm.* -N"`. OpenSSH Server stays installed and starts with Windows. To remove it, run `Remove-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0` (elevated) and delete the key from `administrators_authorized_keys`.
 - On the Mac, remove the MCP servers (`claude mcp remove edge-vm -s user`, `claude mcp remove firefox-vm -s user`), delete the key (`rm ~/.ssh/parallels_vm ~/.ssh/parallels_vm.pub`) and the VM's host key (`ssh-keygen -R 10.211.55.3`).
 
 ## 5. Screen readers

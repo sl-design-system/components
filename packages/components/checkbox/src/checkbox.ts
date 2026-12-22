@@ -480,6 +480,11 @@ export class Checkbox<T = any> extends ForwardAriaMixin(
   }
 
   #onKeydown(event: KeyboardEvent): void {
+    // Leave the infotip alone; preventing the default would keep its button from being activated.
+    if (this.infotip && event.composedPath().includes(this.infotip)) {
+      return;
+    }
+
     if (['Enter', ' '].includes(event.key)) {
       event.preventDefault();
       event.stopPropagation();

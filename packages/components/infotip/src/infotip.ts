@@ -96,6 +96,7 @@ export class Infotip extends ScopedElementsMixin(LitElement) {
   override render(): TemplateResult {
     return html`
       <button
+        aria-expanded="false"
         aria-label=${this.#buttonLabel()}
         command="toggle-popover"
         commandfor="popover"

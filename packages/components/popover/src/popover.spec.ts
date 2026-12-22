@@ -300,6 +300,36 @@ describe('sl-popover', () => {
           });
         });
       });
+
+      (['left', 'right'] as const).forEach(placement => {
+        it(`should join up with the popover at the ${placement} in RTL`, async () => {
+          el = await fixture(html`
+            <div dir="rtl">
+              <button style="position: fixed; inset: 300px auto auto 400px">Anchor</button>
+              <sl-popover>Popover content</sl-popover>
+            </div>
+          `);
+
+          const anchor = el.querySelector('button')!;
+          popover = el.querySelector('sl-popover')!;
+          popover.style.setProperty('position-area', `${placement} span-all`);
+
+          popover.showPopover({ source: anchor });
+          await afterToggle();
+
+          const style = getComputedStyle(popover),
+            arrow = popover.renderRoot.querySelector('[part="arrow"]')!,
+            popoverRect = popover.getBoundingClientRect();
+
+          expect(popover.placement).to.equal(placement);
+          expect(gap(anchor.getBoundingClientRect(), popoverRect, placement)).to.equal(
+            parseFloat(style.getPropertyValue('--_offset'))
+          );
+          expect(overlap(popoverRect, arrow.getBoundingClientRect(), placement)).to.equal(
+            parseFloat(style.getPropertyValue('--sl-size-borderWidth-default'))
+          );
+        });
+      });
     });
   });
 
@@ -448,6 +478,22 @@ describe('sl-popover', () => {
       `);
 
       expect(anchor).to.have.attribute('aria-describedby', popover.id);
+    });
+
+    it('should reflect whether it is open in aria-expanded on the invoker', async () => {
+      await setup(html`
+        <div>
+          <button>Toggle</button>
+          <sl-popover>Popover content</sl-popover>
+        </div>
+      `);
+
+      expect(anchor).to.have.attribute('aria-expanded', 'true');
+
+      popover.hidePopover();
+      await afterToggle();
+
+      expect(anchor).to.have.attribute('aria-expanded', 'false');
     });
 
     it('should leave the details relationship to the browser', async () => {

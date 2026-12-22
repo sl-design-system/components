@@ -254,9 +254,6 @@ export const WithTooltips: Story = {
 };
 
 export const All: Story = {
-  parameters: {
-    layout: 'centered'
-  },
   render: () => {
     // There is no invoker here, so every popover is opened against the button programmatically.
     setTimeout(() => {
@@ -268,7 +265,17 @@ export const All: Story = {
     });
 
     return html`
-      <sl-button>Anchor</sl-button>
+      <style>
+        /* Chromatic only reuses this render function, so the room for each side is made here. */
+        .all {
+          display: grid;
+          margin: 100px;
+          place-items: center;
+        }
+      </style>
+      <div class="all">
+        <sl-button>Anchor</sl-button>
+      </div>
       <sl-popover popover="manual" style="position-area: top">Top</sl-popover>
       <sl-popover popover="manual" style="position-area: right">Right</sl-popover>
       <sl-popover popover="manual" style="position-area: bottom">Bottom</sl-popover>

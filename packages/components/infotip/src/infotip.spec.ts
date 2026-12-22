@@ -89,6 +89,20 @@ describe('sl-infotip', () => {
       expect(popover).to.match(':state(anchored-bottom)');
     });
 
+    it('should reflect whether the popover is open in aria-expanded', async () => {
+      expect(button).to.have.attribute('aria-expanded', 'false');
+
+      await userEvent.click(button);
+      await new Promise(resolve => setTimeout(resolve));
+
+      expect(button).to.have.attribute('aria-expanded', 'true');
+
+      await userEvent.click(button);
+      await new Promise(resolve => setTimeout(resolve));
+
+      expect(button).to.have.attribute('aria-expanded', 'false');
+    });
+
     it('should close the popover when pressing Escape', async () => {
       await userEvent.click(button);
       await userEvent.keyboard('{Escape}');

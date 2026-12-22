@@ -321,9 +321,7 @@ export const Header: Story = {
         path="firstName"
         .header=${() => html`
           <span>First name</span>
-          <sl-infotip describes="First name" size="md">
-            Some information about the first name
-          </sl-infotip>
+          <sl-infotip describes="First name"> Some information about the first name </sl-infotip>
         `}
         .scopedElements=${{ 'sl-icon': Icon, 'sl-infotip': Infotip }}>
       </sl-grid-column>

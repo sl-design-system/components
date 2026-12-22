@@ -61,11 +61,13 @@
   }
 }
 
+/* The left and right placements are physical, so these have to be as well to work in RTL. */
+/* stylelint-disable csstools/use-logical */
 :host(:state(anchored-right)) {
-  margin-inline-start: var(--_offset);
+  margin-left: var(--_offset);
 
   [part='arrow'] {
-    inset-inline-end: calc(anchor(end) - var(--_offset) - var(--sl-size-borderWidth-default));
+    right: calc(anchor(right) - var(--_offset) - var(--sl-size-borderWidth-default));
   }
 
   svg {
@@ -74,16 +76,18 @@
 }
 
 :host(:state(anchored-left)) {
-  margin-inline-end: var(--_offset);
+  margin-right: var(--_offset);
 
   [part='arrow'] {
-    inset-inline-start: calc(anchor(start) - var(--_offset) - var(--sl-size-borderWidth-default));
+    left: calc(anchor(left) - var(--_offset) - var(--sl-size-borderWidth-default));
   }
 
   svg {
     rotate: 90deg;
   }
 }
+
+/* stylelint-enable csstools/use-logical */
 
 /* The two rules below also bring the arrow back; see the `display: none` on it. */
 :host(:is(:state(anchored-bottom), :state(anchored-top))) [part='arrow'] {

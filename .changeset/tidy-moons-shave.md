@@ -67,4 +67,5 @@ side when there is not enough room.
   and `no-describedby` is not set, just as the anchor was before. An `aria-describedby` you set
   yourself is left alone, and the one the popover added is removed again when it closes. The
   `aria-details` relationship is no longer set here: an invoker command gives the button that
-  implicitly, on its accessible node rather than as an attribute.
+  implicitly, on its accessible node rather than as an attribute. `aria-expanded` is set on the
+  invoker while the popover is open, since Firefox does not derive it from an invoker command.

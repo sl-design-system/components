@@ -220,6 +220,7 @@ export class Breadcrumbs extends ScopedElementsMixin(LitElement) {
             ? html`
                 <li class="more-menu">
                   <sl-button
+                    aria-expanded="false"
                     aria-label=${msg('More breadcrumbs', { id: 'sl.breadcrumbs.moreBreadcrumbs' })}
                     command="toggle-popover"
                     commandfor="more-menu"

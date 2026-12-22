@@ -223,6 +223,9 @@ export class Popover extends ElementInternalsMixin(LitElement) {
     if (this.#describedAnchor) {
       anchor.setAttribute('aria-describedby', this.id);
     }
+
+    // Firefox only derives the expanded state from `popovertarget`, not from an invoker command.
+    anchor.setAttribute('aria-expanded', 'true');
   }
 
   #cleanup(): void {
@@ -254,6 +257,8 @@ export class Popover extends ElementInternalsMixin(LitElement) {
       if (this.#describedAnchor) {
         this.#anchorElement.removeAttribute('aria-describedby');
       }
+
+      this.#anchorElement.setAttribute('aria-expanded', 'false');
     }
 
     // Only what this popover set is removed; a `position-anchor` the author wrote inline stays.

@@ -192,19 +192,22 @@ Keep entries readable and headers and selection controls available as users scro
 
 ## Grand totals
 
-Use Grand totals to show an overall count, sum, average or proportion. Summarise meaningful columns and use a dash where a total does not apply.
+Grand totals show an overall count, sum, average or proportion for each column. Columns without a meaningful total show a dash.
 
-### Placement and appearance
+### Placement
 
-Place Grand totals at the bottom for a final overview, or below the column headers when users need the overall result first. Keep the summary visible during scrolling and aligned with its columns, using the same widths, spacing and text styles as the data cells.
+Grand totals sit at the bottom of the Grid as a final overview, or below the column headers when the overall result comes first. They stay visible while the Grid scrolls and line up with their columns, with the same widths, spacing and text styles as the data cells.
 
-Use the alternative surface and clear labels, such as “11 students” or “avg. 6.1”. Long text can truncate while the full value remains available and the format control stays visible.
+- **Surface:** the row uses the alternative surface.
+- **Label:** the first cell starts with a bold “Summary:” label, then the number of entries and what they are, such as “**Summary:** 11 students”.
+- **Population:** this number is the population behind the `boolean` fractions and percentages, so it matches the 11 in “8 / 11”.
+- **Updates:** when entries change, the number updates with the other totals, including custom summaries.
+- **Other cells:** other totals carry short labels, such as “avg. 6.1”.
+- **Long text:** long text truncates, while the full value stays available and the format menu stays visible.
 
-Keep calculated figures in custom summaries up to date when entries change.
+### Calculations
 
-### Calculations and formats
-
-Choose the calculation that matches the column's meaning. Averages exclude empty or invalid numeric values. A text count measures filled values, rather than distinct categories.
+Each total uses the calculation that matches its column's meaning. Averages leave out empty or invalid `numeric` values. A text count counts filled values, not distinct categories.
 
 <div class="ds-table-wrapper">
 
@@ -214,22 +217,34 @@ Choose the calculation that matches the column's meaning. Averages exclude empty
 | Average | `numeric` | Users need a typical value, such as an average grade. |
 | Count of non-empty values | `text` | Users need to know how many entries contain a value in that field. |
 | Count | `boolean` | Users need the number of entries that meet the condition, such as 8 completed activities. |
-| Fraction | `boolean` | Users need both the matching count and its population, such as 8 / 11. |
+| Fractions | `boolean` | Users need both the matching count and its population, such as 8 / 11. |
 | Percentage | `boolean` | Users need to compare proportions, such as 73%. |
 
 {.ds-table .ds-table-align-top}
 
 </div>
 
-### Format menu and fixed formats
+### Format menu
 
-Place a format menu beside the summary label when users need to switch between Count, Fraction and Percentage. Show the selected option and update compatible Boolean totals immediately. Numeric summaries, text counts and fixed formats keep their presentation. Switching preserves the count and population; totals with a fixed format still recalculate when entries change.
+Each column shows a default format: `Fractions` for `boolean` columns, and a calculation such as Sum or Average for `numeric` columns. The format menu is hidden by default. When it is turned on:
 
-### Totals and loaded entries
+- **Placement:** it sits at the end of the first cell, after the summary label, as a vertical ellipsis Menu button.
+- **Scope:** it changes every `boolean` column at once. Text counts and `numeric` summaries keep their presentation.
+- **Options:** it switches the `boolean` totals between `Fractions`, `Count` and `Percentage`.
+- **Title and highlight:** its title names how many columns it changes, such as “Change format of 11 columns”, and those totals are highlighted while it is open. Choosing a format or closing the menu removes the highlight.
+- **Selection:** the current format shows as the checked option, and the totals update as soon as another is chosen. The count and population stay the same.
 
-Grand totals represent the complete set of entries, including entries that have not yet loaded. Show a dash for unavailable totals until the summary arrives.
+### Loading and pagination
 
-For Boolean fractions and percentages, the denominator is the total number of entries included in the summary.
+Grand totals cover the complete set of entries, including entries that have not loaded yet. Totals that are not available yet show a dash until the summary arrives.
+
+With pagination:
+
+- **Label:** the count is followed by “(All pages)” or “(This page)”, such as “**Summary:** 11 students (All pages)”.
+- **Fixed-width column:** when the text does not fit, an infotip after the label shows “Summary over all pages” or “Summary of this page” instead.
+- **Spacing:** the infotip and the format menu button stay at least 8 px apart.
+
+For `boolean` fractions and percentages, the denominator is the number of entries included in the summary.
 
 </section>
 

@@ -72,12 +72,12 @@ Add these servers to your user config (`~/.claude.json`, under `mcpServers`), or
     "firefox": {
       "type": "stdio",
       "command": "npx",
-      "args": ["@mozilla/firefox-mcp@latest"]
+      "args": ["-y", "@mozilla/firefox-mcp@latest"]
     },
     "chrome-devtools": {
       "type": "stdio",
       "command": "npx",
-      "args": ["chrome-devtools-mcp@latest"]
+      "args": ["-y", "chrome-devtools-mcp@latest"]
     },
     "pdfm-mcp": {
       "type": "stdio",
@@ -89,6 +89,11 @@ Add these servers to your user config (`~/.claude.json`, under `mcpServers`), or
 ```
 
 Install everything in [Setup](#setup) first. The VM in this guide is called `Windows 11`; get the name of yours with `parallels_list_vms`.
+
+Two details in this config:
+
+- `-y` lets `npx` download a server the first time without asking for confirmation, which an MCP client can't answer.
+- `/opt/homebrew/bin/pdfm-mcp` is Homebrew's default location on Apple silicon. If yours is elsewhere, use the path that `which pdfm-mcp` prints.
 
 Restart Claude Code after changing the config. Run `/mcp` to check that every server is connected.
 
@@ -326,14 +331,14 @@ So any CDP client on the Mac can connect to the VM's Edge, for example `Runtime.
 "edge-vm": {
   "type": "stdio",
   "command": "npx",
-  "args": ["chrome-devtools-mcp@latest", "--browserUrl", "http://10.211.55.3:9322"]
+  "args": ["-y", "chrome-devtools-mcp@latest", "--browserUrl", "http://10.211.55.3:9322"]
 }
 ```
 
 Or add it from the command line:
 
 ```bash
-claude mcp add --scope user edge-vm -- npx chrome-devtools-mcp@latest --browserUrl http://10.211.55.3:9322
+claude mcp add --scope user edge-vm -- npx -y chrome-devtools-mcp@latest --browserUrl http://10.211.55.3:9322
 ```
 
 Start a new Claude Code session afterwards: a session that's already running doesn't load servers added later. The server provides the same 38 tools as `chrome-devtools`, prefixed `mcp__edge-vm__`. `list_pages`, `evaluate_script`, `take_snapshot`, `list_console_messages` and `take_screenshot` were tested against Edge in the VM. Edge must already be running in the VM with `--remote-debugging-port=9222` before you use the server (see 4.3).
@@ -454,7 +459,7 @@ The VM's host key must already be in `~/.ssh/known_hosts` (step 2 adds it), beca
 "firefox-vm": {
   "type": "stdio",
   "command": "npx",
-  "args": ["@mozilla/firefox-mcp@latest", "--connect-existing", "--marionette-port", "2828", "--tool-preset", "developer"]
+  "args": ["-y", "@mozilla/firefox-mcp@latest", "--connect-existing", "--marionette-port", "2828", "--tool-preset", "developer"]
 }
 ```
 

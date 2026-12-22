@@ -149,6 +149,25 @@ While a page is loading, the grid shows placeholder rows. Throw a `FetchListData
 
 <section>
 
+## Arrow navigation
+
+Add the `arrow-navigation` attribute to enable keyboard navigation between cells. This can be useful for grids with many interactive elements.
+
+```html
+<sl-grid arrow-navigation keyboard-page-size="20">
+  <sl-grid-column path="firstName"></sl-grid-column>
+  <sl-grid-column path="lastName"></sl-grid-column>
+</sl-grid>
+```
+
+The optional `keyboard-page-size` sets how many rows Page Up and Page Down move (default: 10); it does not affect data pagination.
+
+See the [accessibility page](/categories/components/grid/accessibility/#arrow-navigation) for keyboard interactions and more details.
+
+</section>
+
+<section>
+
 ## TODO: include grand totals once it's merged
 
 </section>

@@ -93,6 +93,29 @@ describe('sl-grid-text-field-column', () => {
 
       expect(textFields.every(textField => !textField.required)).to.be.true;
     });
+
+    it('should no longer show an empty text field is invalid after unsetting required', async () => {
+      column.required = true;
+      await column.updateComplete;
+      await el.updateComplete;
+
+      const textField = el.renderRoot.querySelector<TextField>('sl-text-field')!;
+      textField.value = '';
+      await textField.updateComplete;
+      textField.reportValidity();
+      await textField.updateComplete;
+
+      expect(textField).to.have.attribute('show-validity', 'invalid');
+
+      column.required = false;
+      await column.updateComplete;
+      await el.updateComplete;
+      await new Promise(resolve => setTimeout(resolve));
+      await textField.updateComplete;
+
+      expect(textField.valid).to.be.true;
+      expect(textField).not.to.have.attribute('show-validity');
+    });
   });
 
   describe('maxlength', () => {

@@ -41,7 +41,7 @@ import { FormControlMixin, FormField } from '@sl-design-system/form';
 import { Icon, type IconDefinition } from '@sl-design-system/icon';
 import { Popover } from '@sl-design-system/popover';
 import { Option, Select } from '@sl-design-system/select';
-import { type EventEmitter, event } from '@sl-design-system/shared';
+import { type EventEmitter, EventsController, event } from '@sl-design-system/shared';
 import { cssState } from '@sl-design-system/shared/decorators/css-state.js';
 import {
   type SlBlurEvent,
@@ -199,6 +199,9 @@ export class RichTextEditor extends FormControlMixin(
       this.expanded ? this.renderRoot.querySelector<HTMLElement>('.expanded-body') : undefined
   });
 
+  // oxlint-disable-next-line no-unused-private-class-members
+  #events = new EventsController(this, { focusout: this.#onFocusout });
+
   /** The light DOM element ProseMirror renders into. */
   #content = document.createElement('div');
 
@@ -214,8 +217,8 @@ export class RichTextEditor extends FormControlMixin(
   /** The toolbar buttons for the enabled features. */
   #toolbarItems: ToolbarItem[] = [];
 
-  /** The value at the moment the editor gained focus, used to decide whether to emit `sl-change`. */
-  #valueOnFocus = '';
+  /** The value as last set from code or emitted, used to decide whether to emit `sl-change`. */
+  #committedValue = '';
 
   /** The value of the content in the editor. */
   #value = '';
@@ -319,6 +322,9 @@ export class RichTextEditor extends FormControlMixin(
     if (this.view && this.#value !== getHTML(this.view.state)) {
       setHTML(this.#value)(this.view.state, this.view.dispatch);
     }
+
+    // Read it back, since the editor may have normalized the HTML.
+    this.#committedValue = this.#value;
 
     this.requestUpdate('value', old);
   }
@@ -830,7 +836,8 @@ export class RichTextEditor extends FormControlMixin(
   #createView(): void {
     const schema = buildSchema(this.#features),
       // oxlint-disable-next-line typescript/no-this-alias
-      host = this;
+      host = this,
+      edited = this.#value !== this.#committedValue;
 
     this.view?.destroy();
     this.#content.replaceChildren();
@@ -843,10 +850,6 @@ export class RichTextEditor extends FormControlMixin(
         editable: () => this.#editable,
         nodeViews: this.#buildNodeViews(schema),
         handleDOMEvents: {
-          blur: () => {
-            this.#onBlur();
-            return false;
-          },
           focus: () => {
             this.#onFocus();
             return false;
@@ -872,6 +875,11 @@ export class RichTextEditor extends FormControlMixin(
     this.#content.id = `${this.#id}-content`;
     this.#syncContentAttributes();
     this.#onDocChange();
+
+    // The schema may have normalized the HTML, which is not an edit by the user.
+    if (!edited) {
+      this.#committedValue = this.#value;
+    }
   }
 
   /** Tells screen reader users the new state of an item ticked with Ctrl/⌘+Enter. */
@@ -972,7 +980,8 @@ export class RichTextEditor extends FormControlMixin(
     this.view.focus();
   }
 
-  #onBlur(): void {
+  /** Listens on the host, so leaving from the toolbar or a checkbox counts as well. */
+  #onFocusout(): void {
     // Focus moving into the toolbar or the link popover doesn't count as leaving the editor.
     requestAnimationFrame(() => {
       if (this.matches(':focus-within')) {
@@ -983,7 +992,8 @@ export class RichTextEditor extends FormControlMixin(
       this.blurEvent.emit();
       this.updateState({ touched: true });
 
-      if (this.#value !== this.#valueOnFocus) {
+      if (this.#value !== this.#committedValue) {
+        this.#committedValue = this.#value;
         this.changeEvent.emit(this.#value);
         this.updateState({ dirty: true });
       }
@@ -1006,11 +1016,6 @@ export class RichTextEditor extends FormControlMixin(
 
   #onFocus(): void {
     this.#dock.setFocused(true);
-
-    if (!this.matches(':focus-within') || this.#valueOnFocus === undefined) {
-      this.#valueOnFocus = this.#value;
-    }
-
     this.focusEvent.emit();
   }
 

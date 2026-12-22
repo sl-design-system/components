@@ -6,7 +6,7 @@ import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
 import { undoDepth } from 'prosemirror-history';
 import { TextSelection } from 'prosemirror-state';
-import { type SinonStub, spy, stub } from 'sinon';
+import { type SinonSpy, type SinonStub, spy, stub } from 'sinon';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_FEATURES, resolveFeatures } from './features.js';
 import './register.js';
@@ -186,6 +186,98 @@ describe('sl-rich-text-editor', () => {
 
       expect(content(el).querySelector('strong')).not.to.exist;
       expect(el.value).to.equal('<p>Plants turn light energy into food.</p>');
+    });
+  });
+
+  describe('focus and change events', () => {
+    let onBlur: SinonSpy, onChange: SinonSpy, outside: HTMLButtonElement;
+
+    const frame = (): Promise<unknown> => new Promise(resolve => requestAnimationFrame(resolve));
+
+    const leave = async (): Promise<void> => {
+      outside.focus();
+      await frame();
+      await frame();
+    };
+
+    beforeEach(async () => {
+      const wrapper = await fixture<HTMLElement>(html`
+        <div>
+          <sl-rich-text-editor .value=${'<p>Hello</p>'}></sl-rich-text-editor>
+          <button>Outside</button>
+        </div>
+      `);
+
+      el = wrapper.querySelector('sl-rich-text-editor')!;
+      outside = wrapper.querySelector('button')!;
+
+      onBlur = spy();
+      onChange = spy();
+      el.addEventListener('sl-blur', onBlur);
+      el.addEventListener('sl-change', onChange);
+    });
+
+    it('should not emit sl-change when nothing was edited', async () => {
+      el.focus();
+      await leave();
+
+      expect(onBlur).to.have.been.calledOnce;
+      expect(onChange).not.to.have.been.called;
+      expect(el.dirty).not.to.be.true;
+    });
+
+    it('should not emit sl-change when the value was set from code', async () => {
+      el.value = '<p>From code</p>';
+      await el.updateComplete;
+
+      el.focus();
+      await leave();
+
+      expect(onChange).not.to.have.been.called;
+    });
+
+    it('should emit sl-change once for an edit', async () => {
+      el.focus();
+      el.view!.dispatch(el.view!.state.tr.insertText('Oh! ', 1));
+      await leave();
+
+      expect(onChange).to.have.been.calledOnce;
+      expect(onChange.lastCall.firstArg).to.have.property('detail', '<p>Oh! Hello</p>');
+      expect(el.dirty).to.be.true;
+
+      el.focus();
+      await leave();
+
+      expect(onChange).to.have.been.calledOnce;
+    });
+
+    it('should emit sl-change when an edit is reverted after it was emitted', async () => {
+      el.focus();
+      el.view!.dispatch(el.view!.state.tr.insertText('Oh! ', 1));
+      await leave();
+
+      el.focus();
+      el.view!.dispatch(el.view!.state.tr.delete(1, 5));
+      await leave();
+
+      expect(onChange).to.have.been.calledTwice;
+      expect(onChange.lastCall.firstArg).to.have.property('detail', '<p>Hello</p>');
+    });
+
+    it('should emit when the focus leaves from the toolbar', async () => {
+      el.focus();
+      el.view!.dispatch(el.view!.state.tr.insertText('Oh! ', 1));
+      el.renderRoot.querySelector<HTMLElement>('sl-toggle-button')!.focus();
+      await frame();
+      await frame();
+
+      expect(onBlur).not.to.have.been.called;
+      expect(onChange).not.to.have.been.called;
+
+      await leave();
+
+      expect(onBlur).to.have.been.calledOnce;
+      expect(onChange).to.have.been.calledOnce;
     });
   });
 

@@ -52,6 +52,29 @@ export const Basic: Story = {
   }
 };
 
+export const ArrowNavigation: Story = {
+  render: (_, { loaded: { students } }) => html`
+    <p>
+      Tab into the grid and use the arrow keys to move between headers, filters and student cells.
+      Press Enter or Space on a filter cell to use its controls. Press Escape to return to cell
+      navigation. If a dropdown is open, Escape closes it first. Tab and Shift+Tab leave the grid in
+      navigation mode.
+    </p>
+    <p><button type="button">Before the grid</button></p>
+    <sl-grid aria-label="Filter students" arrow-navigation .items=${students}>
+      <sl-grid-filter-column header="Student" path="fullName" width="240"></sl-grid-filter-column>
+      <sl-grid-column header="Email" path="email" width="280"></sl-grid-column>
+      <sl-grid-filter-column
+        header="School"
+        label-path="school.name"
+        mode="select"
+        path="school.id"
+        width="240"></sl-grid-filter-column>
+    </sl-grid>
+    <p><button type="button">After the grid</button></p>
+  `
+};
+
 export const DataSource: Story = {
   render: (_, { loaded: { students } }) => {
     const dataSource = new ArrayListDataSource(students as Student[], {

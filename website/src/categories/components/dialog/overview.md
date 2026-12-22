@@ -16,7 +16,7 @@ tempor veniam eu fugiat fugiat. Fugiat mollit sint labore adipisicing do mollit 
 Pariatur amet occaecat dolor consectetur aliqua mollit est aliquip irure cupidatat. Reprehenderit consectetur
 anim sunt voluptate dolor aute non enim aliqua sit. Occaecat irure ullamco aliquip minim labore occaecat dolor
 magna duis. Voluptate tempor amet cupidatat officia labore ipsum ad do.
-<sl-button slot="action" sl-dialog-close autofocus>Close</sl-button>
+<sl-button slot="primary-actions" sl-dialog-close autofocus>Close</sl-button>
 </sl-dialog>
 
 </div>
@@ -33,7 +33,7 @@ magna duis. Voluptate tempor amet cupidatat officia labore ipsum ad do.
     Pariatur amet occaecat dolor consectetur aliqua mollit est aliquip irure cupidatat. Reprehenderit consectetur
     anim sunt voluptate dolor aute non enim aliqua sit. Occaecat irure ullamco aliquip minim labore occaecat dolor
     magna duis. Voluptate tempor amet cupidatat officia labore ipsum ad do.
-    <sl-button slot="action" sl-dialog-close autofocus>Close</sl-button>
+    <sl-button slot="primary-actions" sl-dialog-close autofocus>Close</sl-button>
 </sl-dialog>
 
 <script>

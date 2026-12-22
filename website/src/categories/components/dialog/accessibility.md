@@ -24,7 +24,7 @@ The dialog title should be an `<h1>` element. Since the dialog is a separate lay
 |-|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 |Tab| Moves focus to the next tabbable element inside the dialog. When the dialog is opened, focus is trapped within the dialog, with the exception of being able to focus the browser UI.|
 |Shift + Tab| Moves focus to the previous tabbable element inside the dialog. When the dialog is opened, focus is trapped within the dialog, with the exception of being able to focus the browser UI.|
-|Escape (ESC)| Closes the dialog, but only when `disableCancel` is set to `false` (default)|
+|Escape (ESC)| Cancels the dialog, unless `closedby` is set to `none`|
 
 {.ds-table .ds-table-align-top}
 

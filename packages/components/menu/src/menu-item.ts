@@ -173,6 +173,7 @@ export class MenuItem extends ScopedElementsMixin(LitElement) {
                   <sl-switch
                     aria-hidden="true"
                     ?checked=${this.selected}
+                    @mousedown=${this.#onSwitchMousedown}
                     @sl-change=${this.#onSwitchChange}
                     ?disabled=${this.#disabled}
                     reverse
@@ -309,6 +310,13 @@ export class MenuItem extends ScopedElementsMixin(LitElement) {
     this.selectEvent.emit(this.selected);
   }
 
+  #onSwitchMousedown(event: MouseEvent): void {
+    // Keep focus on the menu item so WebKit doesn't dismiss the menu before the click.
+    if (event.button === 0) {
+      event.preventDefault();
+    }
+  }
+
   #onSubmenuChange(event: Event & { target: HTMLSlotElement }): void {
     this.submenu = event.target
       .assignedElements({ flatten: true })
@@ -349,9 +357,9 @@ export class MenuItem extends ScopedElementsMixin(LitElement) {
    * https://www.smashingmagazine.com/2023/08/better-context-menus-safe-triangles
    */
   #calculateSafeTriangle(event: PointerEvent): void {
-    const actualPlacement = this.submenu?.getAttribute('actual-placement');
+    const side = this.submenu?.getPositionSide();
 
-    if (!actualPlacement || !this.submenu) {
+    if (!side || !this.submenu) {
       return;
     }
 
@@ -363,20 +371,20 @@ export class MenuItem extends ScopedElementsMixin(LitElement) {
     let inlineSize = 0,
       inset = '',
       polygon = '';
-    if (actualPlacement.startsWith('right')) {
+    if (side === 'right') {
       const insetInlineStart = Math.floor(rect.left);
 
       inlineSize = Math.floor(submenuRect.left - rect.left);
       inset = `${insetBlockStart}px auto auto ${insetInlineStart}px`;
       polygon = `${event.clientX - insetInlineStart}px ${event.clientY - insetBlockStart}px, 100% 0, 100% 100%`;
-    } else if (actualPlacement.startsWith('left')) {
+    } else if (side === 'left') {
       const insetInlineStart = Math.floor(submenuRect.right);
 
       inlineSize = Math.floor(rect.right - submenuRect.right);
       inset = `${insetBlockStart}px auto auto ${insetInlineStart}px`;
       polygon = `${event.clientX - insetInlineStart}px ${event.clientY - insetBlockStart}px, 0 100%, 0 0`;
     } else {
-      console.warn('Unsupported submenu placement: ', actualPlacement);
+      console.warn('Unsupported submenu placement: ', side);
       return;
     }
 

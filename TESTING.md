@@ -604,7 +604,7 @@ NVDA signals switching between browse mode and focus mode with a beep, not speec
 **Clean up:**
 
 - Quit NVDA with `nvda.exe -q`.
-- Delete `C:\Temp\nvda-test.log`, because it can contain whatever was on screen or in the clipboard.
+- Delete `C:\Temp\nvda-test.log` and `C:\Temp\nvda-old.log`, because they can contain whatever was on screen or in the clipboard. NVDA creates `nvda-old.log` itself: each time it starts, it renames the previous log to that name, in the same folder.
 - Delete `C:\Temp\nvda-test-config` when you no longer need it.
 
 ## 6. Limitations

@@ -1,8 +1,8 @@
 ---
 title: Rich text editor
-description: Rich text editor component description
+description: A rich text editor lets users write and format longer texts, with headings, lists, links and other formatting. It typically appears in forms.
 componentType: form
-shortDescription: We are still working on the rich text editor component
+shortDescription: A rich text editor lets users write and format longer texts.
 layout: "categories/components/components.njk"
 tags: component
 packageName: rich-text-editor

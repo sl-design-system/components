@@ -7,32 +7,97 @@ eleventyNavigation:
 ---
 <section>
 
-## Rich text editor accessibility content
+## Label
 
-This is the accessibility content of the rich text editor component
-
-</section>
-
-<section>
-
-## Accessibility content section
-
-Another section
-
-</section>
-
-<section> 
-
-## Accessibility details
-
-Lorem ipsum dolor sit amet. Consectetur adipiscing elit. Etiam eu turpis molestie, dictum est a, mattis tellus. Sed dignissim, metus nec fringilla accumsan, risus sem sollicitudin lacus, ut interdum tellus elit sed risus. Maecenas eget condimentum velit, sit amet feugiat lectus. Class aptent taciti sociosqu ad litora torquent per conubia nostra, per inceptos himenaeos. Praesent auctor purus luctus enim egestas, ac scelerisque ante pulvinar. Donec ut rhoncus ex. Suspendisse ac rhoncus nisl, eu tempor urna. Curabitur vel bibendum lorem. Morbi convallis convallis diam sit amet lacinia. Aliquam in elementum tellus.
+The editor always needs a label. Wrap it in an [`<sl-form-field>`](/categories/components/form-field/code) with a `label`, or add an `aria-label`. The editor passes the label, hint and error message on to the text, so a screen reader announces them when the text gets the focus.
 
 </section>
 
 <section>
 
-## Behaviour
+## Keyboard interactions
 
-Lorem ipsum dolor sit amet. Consectetur adipiscing elit. Etiam eu turpis molestie, dictum est a, mattis tellus. Sed dignissim, metus nec fringilla accumsan, risus sem sollicitudin lacus, ut interdum tellus elit sed risus. Maecenas eget condimentum velit, sit amet feugiat lectus. Class aptent taciti sociosqu ad litora torquent per conubia nostra, per inceptos himenaeos. Praesent auctor purus luctus enim egestas, ac scelerisque ante pulvinar. Donec ut rhoncus ex. Suspendisse ac rhoncus nisl, eu tempor urna. Curabitur vel bibendum lorem. Morbi convallis convallis diam sit amet lacinia. Aliquam in elementum tellus.
+`Ctrl` is `⌘` on a Mac. A shortcut only works when its feature is on.
+
+### In the text
+
+<div class="ds-table-wrapper">
+
+|Command|Description|
+|-|-|
+|Tab|Moves the focus out of the editor. In a checklist, it makes the item part of the item above, when possible.|
+|Shift + Tab|Moves the focus to the toolbar. In a checklist, it moves the item up a level or out of the list.|
+|Enter|Starts a new paragraph or list item. In an empty list item, it ends the list.|
+|Shift + Enter|Starts a new line in the same paragraph.|
+|Ctrl + B|Bold|
+|Ctrl + I|Italic|
+|Ctrl + U|Underline|
+|Ctrl + E|Inline code|
+|Ctrl + K|Adds or changes a link|
+|Ctrl + Enter|Ticks or unticks the checklist item at the cursor|
+|Ctrl + Z|Undo|
+|Ctrl + Shift + Z, or Ctrl + Y on Windows|Redo|
+
+{.ds-table .ds-table-align-top}
+
+</div>
+
+### In the toolbar
+
+<div class="ds-table-wrapper">
+
+|Command|Description|
+|-|-|
+|Tab / Shift + Tab|Moves to the next or previous button, and from the last button to the text.|
+|Arrow Right / Arrow Left|Moves to the next or previous button. After the last button it starts again at the first.|
+|Home / End|Moves to the first or last button.|
+|Enter / Space|Applies the formatting and moves the focus back to the text.|
+|Escape|Closes the tooltip of the button. Press it again to move the focus back to the text.|
+
+{.ds-table .ds-table-align-top}
+
+</div>
+
+On the text style select, the arrow keys, Home and End work as they do in a [select](/categories/components/select/accessibility).
+
+</section>
+
+<section>
+
+## Checklists
+
+The checkboxes are not in the tab order while editing, so Tab stays available to indent items. Keyboard users tick an item with Ctrl + Enter, and a screen reader announces the new state. Each checkbox is named after the text of its item.
+
+</section>
+
+<section>
+
+## Headings
+
+The text style select offers three levels, which become `<h2>`, `<h3>` and `<h4>`. There is no `<h1>`, because that is for the title of the page. Check that these levels fit the headings around the place where you show the text.
+
+</section>
+
+<section>
+
+## WAI-ARIA
+
+{{ 'aria-attributes' | recurringText }}
+
+<div class="ds-table-wrapper">
+
+|Attribute|Value|Description|
+|-|-|-|
+|`aria-label`|string|Names the editor. Needed when the editor is not in an `sl-form-field` with a label, and there is no `sl-label`.|
+
+{.ds-table .ds-table-align-top}
+
+</div>
+
+You don't need to add these yourself; the editor sets them:
+
+- The text has `role="textbox"` and `aria-multiline="true"`, and `aria-required`, `aria-readonly`, `aria-disabled`, `aria-invalid` and `aria-placeholder` when they apply.
+- The toolbar has `role="toolbar"` with a label, and refers to the text it controls.
+- The buttons that turn formatting on and off have `aria-pressed`.
 
 </section>

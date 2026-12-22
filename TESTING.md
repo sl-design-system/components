@@ -603,7 +603,14 @@ NVDA signals switching between browse mode and focus mode with a beep, not speec
 
 **Clean up:**
 
-- Quit NVDA with `nvda.exe -q`.
+- Quit NVDA. Use the full path, because `nvda.exe` isn't on the `PATH`. The last command should print nothing; if it lists a process, the silent NVDA is still running:
+
+  ```powershell
+  Start-Process 'C:\Program Files\NVDA\nvda.exe' -ArgumentList '-q' -Wait
+  Start-Sleep 3
+  Get-Process nvda -ErrorAction SilentlyContinue
+  ```
+
 - Delete `C:\Temp\nvda-test.log` and `C:\Temp\nvda-old.log`, because they can contain whatever was on screen or in the clipboard. NVDA creates `nvda-old.log` itself: each time it starts, it renames the previous log to that name, in the same folder.
 - Delete `C:\Temp\nvda-test-config` when you no longer need it.
 

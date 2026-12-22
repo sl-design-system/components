@@ -394,6 +394,37 @@ describe('sl-text-field', () => {
 
       expect(onUpdateValidity).to.have.been.calledOnce;
     });
+
+    it('should no longer show it is invalid after removing required', async () => {
+      el.reportValidity();
+      await el.updateComplete;
+
+      el.required = false;
+      await el.updateComplete;
+      await new Promise(resolve => setTimeout(resolve));
+      await el.updateComplete;
+
+      expect(el.valid).to.be.true;
+      expect(el).not.to.have.attribute('show-validity');
+      expect(input).not.to.have.attribute('aria-invalid');
+    });
+
+    it('should show it is invalid after adding a pattern the value does not match', async () => {
+      el.value = 'abc';
+      await el.updateComplete;
+      el.reportValidity();
+      await el.updateComplete;
+
+      expect(el).not.to.have.attribute('show-validity');
+
+      el.pattern = '[0-9]+';
+      await el.updateComplete;
+      await new Promise(resolve => setTimeout(resolve));
+      await el.updateComplete;
+
+      expect(el.valid).to.be.false;
+      expect(el).to.have.attribute('show-validity', 'invalid');
+    });
   });
 
   describe('tooShort validation', () => {

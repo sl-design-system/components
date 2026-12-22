@@ -411,6 +411,17 @@ export class Combobox<T = any, U = T> extends ObserveAttributesMixin(
           this.#renderItem(item as ComboboxItem<T, U>, index);
         this.appendChild(this.listbox);
         this.#useVirtualList = true;
+
+        // The items have been recreated, so make sure we don't hold on to an outdated current item
+        if (this.currentItem && this.currentItem !== this.createCustomOption) {
+          const { current, value } = this.currentItem;
+
+          this.#updateCurrent(
+            this.items.find(item => item.type === 'option' && item.value === value),
+            'instant',
+            { visual: !!current }
+          );
+        }
       } else if (changes.get('options')) {
         this.items = [];
         this.#useVirtualList = false;
@@ -1064,7 +1075,10 @@ export class Combobox<T = any, U = T> extends ObserveAttributesMixin(
             [this.optionLabelPath || 'label']: label,
             [this.optionValuePath || 'value']: value
           } as T,
-          disabled: el.disabled,
+          // Read from the element, since it may be enabled or disabled after the items are created
+          get disabled() {
+            return el.disabled;
+          },
           selected,
           type: 'option',
           value,

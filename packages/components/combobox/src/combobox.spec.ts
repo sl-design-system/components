@@ -1170,6 +1170,71 @@ describe('sl-combobox', () => {
         expect(el.querySelectorAll('sl-option')[1].selected).not.to.be.true;
         expect(el.wrapper).to.match(':popover-open');
       });
+
+      it('should not select an option that became disabled while it was current', async () => {
+        const option = el.querySelectorAll('sl-option')[0];
+
+        input.focus();
+        await userEvent.keyboard('{ArrowDown}');
+        await userEvent.keyboard('{ArrowDown}');
+        expect(option).to.have.attribute('current');
+
+        option.disabled = true;
+        await option.updateComplete;
+        await userEvent.keyboard('{Enter}');
+        await el.updateComplete;
+
+        expect(el.value).to.be.undefined;
+        expect(option.selected).not.to.be.true;
+        expect(el.wrapper).to.match(':popover-open');
+      });
+
+      it('should select an option that became enabled while it was current', async () => {
+        const option = el.querySelectorAll('sl-option')[1];
+
+        input.focus();
+        await userEvent.keyboard('{ArrowDown}');
+        await userEvent.keyboard('{ArrowDown}');
+        await userEvent.keyboard('{ArrowDown}');
+        expect(option).to.have.attribute('current');
+
+        option.disabled = false;
+        await option.updateComplete;
+        await userEvent.keyboard('{Enter}');
+        await el.updateComplete;
+
+        expect(el.value).to.equal('Ipsum');
+      });
+
+      it('should not select an option that became disabled via new options while it was current', async () => {
+        el = await fixture(html`
+          <sl-combobox
+            .options=${[{ disabled: false, label: 'Lorem', value: 'lorem' }]}
+            option-disabled-path="disabled"
+            option-label-path="label"
+            option-value-path="value"></sl-combobox>
+        `);
+        input = el.querySelector<HTMLInputElement>('input[slot="input"]')!;
+
+        input.focus();
+        await userEvent.keyboard('{ArrowDown}');
+        await userEvent.keyboard('{ArrowDown}');
+        expect(el.currentItem?.label).to.equal('Lorem');
+
+        el.options = [{ disabled: true, label: 'Lorem', value: 'lorem' }];
+        await el.updateComplete;
+        await waitForCondition(() => !!el.querySelector('sl-option[current]'));
+
+        const option = el.querySelector('sl-option[current]')!;
+
+        expect(option).to.have.attribute('aria-disabled', 'true');
+        await waitForCondition(() => input.getAttribute('aria-activedescendant') === option.id);
+
+        await userEvent.keyboard('{Enter}');
+        await el.updateComplete;
+
+        expect(el.value).to.be.undefined;
+      });
     });
     describe('form submission', () => {
       let form: HTMLFormElement, onSubmit: SinonSpy<[SubmitEvent], void>;

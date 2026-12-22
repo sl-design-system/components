@@ -1055,6 +1055,7 @@ describe('sl-select', () => {
 
       expect(option).not.to.have.attribute('selected');
       expect(el.value).to.be.undefined;
+      expect(listbox).to.match(':popover-open');
     });
   });
 

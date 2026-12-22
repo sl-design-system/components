@@ -211,14 +211,13 @@ export const MultipleWithGrandTotalsRow: Story = {
         <code>renderer</code>, while <code>grand-totals-type="boolean"</code> calculates the
         fractions from the underlying values.
       </p>
-      <sl-grid ${ref(gridRef)} .items=${rows}>
+      <sl-grid ${ref(gridRef)} .items=${rows} grand-totals-menu>
         <sl-grid-selection-column></sl-grid-selection-column>
         <sl-grid-column
           grow="3"
           header="Student"
           path="fullName"
           grand-totals-label="students"
-          grand-totals-menu
           grand-totals-type="text"
           .renderer=${avatarRenderer}
           .scopedElements=${{ 'sl-avatar': Avatar }}></sl-grid-column>

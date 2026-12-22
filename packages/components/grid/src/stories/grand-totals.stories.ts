@@ -159,13 +159,12 @@ export const CheckboxColumns: Story = {
         <code>grand-totals-type="boolean"</code> calculates the fractions from the underlying
         values. Use the menu beside the label to switch between fractions, counts and percentages.
       </p>
-      <sl-grid ${ref(gridRef)} .items=${subjectRows}>
+      <sl-grid ${ref(gridRef)} .items=${subjectRows} grand-totals-menu>
         <sl-grid-column
           grow="3"
           header="Student"
           path="name"
           grand-totals-label="students"
-          grand-totals-menu
           grand-totals-type="text"></sl-grid-column>
         <sl-grid-column
           grow="0"
@@ -285,13 +284,12 @@ export const RadioColumns: Story = {
         to the number of students. Select another level to see the totals update. Use the arrow keys
         to move between levels in the same row.
       </p>
-      <sl-grid ${ref(gridRef)} .items=${levelRows}>
+      <sl-grid ${ref(gridRef)} .items=${levelRows} grand-totals-menu>
         <sl-grid-column
           grow="3"
           header="Student"
           path="name"
           grand-totals-label="students"
-          grand-totals-menu
           grand-totals-type="text"></sl-grid-column>
         ${levels.map(
           ({ header, key }) => html`
@@ -350,18 +348,15 @@ export const Top: Story = {
 export const FormatMenu: Story = {
   render: () => html`
     <p>
-      Add <code>grand-totals-menu</code> to a column to show a menu beside its total. The menu
-      changes the format of all boolean totals that don't have a fixed
-      <code>grand-totals-format</code>. The format only changes how the total is displayed, never
-      the calculated value or the number of records it is relative to. You can also set the format
-      on the grid with <code>grand-totals-format</code>.
+      Add <code>grand-totals-menu</code> to the grid to show the format menu beside the summary. The
+      menu changes every boolean total together. It changes only how the totals are displayed, not
+      their values. Set <code>grand-totals-format</code> on the grid to choose the initial format.
     </p>
-    <sl-grid .items=${pupils.slice(0, 11)}>
+    <sl-grid .items=${pupils.slice(0, 11)} grand-totals-menu>
       <sl-grid-column
         header="Student"
         path="name"
         grand-totals-label="students"
-        grand-totals-menu
         grand-totals-type="text"></sl-grid-column>
       <sl-grid-column
         header="Class"
@@ -378,9 +373,8 @@ export const FormatMenu: Story = {
         grand-totals-type="boolean"
         .renderer=${(pupil: Pupil) => (pupil.present ? 'Yes' : 'No')}></sl-grid-column>
       <sl-grid-column
-        header="Passed (always a count)"
+        header="Passed"
         path="passed"
-        grand-totals-format="count"
         grand-totals-type="boolean"
         .renderer=${(pupil: Pupil) => (pupil.passed ? 'Yes' : 'No')}></sl-grid-column>
       <sl-grid-column
@@ -432,12 +426,13 @@ export const EllipsizeText: Story = {
       <p>
         This example combines <code>ellipsize-text</code> with a grand totals row. Text that
         overflows its column is truncated in the rows as well as in the grand totals row, and the
-        full text is available in a tooltip. When a column also has <code>grand-totals-menu</code>,
-        the menu button always stays visible and only the text is truncated. The menu changes the
-        format of the boolean totals, here the "Present" column.
+        full text is available in a tooltip. When the grid has <code>grand-totals-menu</code>, the
+        menu button always stays visible and only the text is truncated. The menu changes the format
+        of the boolean totals, here the "Present" column.
       </p>
       <sl-grid
         .items=${rows}
+        grand-totals-menu
         style="max-inline-size: 500px"
         ellipsize-text
         column-divider
@@ -445,7 +440,6 @@ export const EllipsizeText: Story = {
         <sl-grid-column
           path="firstName"
           grand-totals-label="students"
-          grand-totals-menu
           grand-totals-type="text"
           width="110"></sl-grid-column>
         <sl-grid-column path="lastName" width="80"></sl-grid-column>
@@ -496,12 +490,11 @@ export const Fetch: Story = {
         <code>fetchPage</code> callback, next to <code>items</code> and <code>totalItems</code>. The
         grand totals row shows a dash until the totals have arrived.
       </p>
-      <sl-grid .dataSource=${ds}>
+      <sl-grid .dataSource=${ds} grand-totals-menu>
         <sl-grid-column
           header="Student"
           path="name"
           grand-totals-label="students"
-          grand-totals-menu
           grand-totals-type="text"></sl-grid-column>
         <sl-grid-column
           header="Class"

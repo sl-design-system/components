@@ -225,7 +225,7 @@ export const BothStickyGrandTotalsRow: Story = {
         }
       </style>
       <div class="container">
-        <sl-grid .items=${rows} row-action="activate">
+        <sl-grid .items=${rows} grand-totals-menu row-action="activate">
           <sl-grid-selection-column sticky></sl-grid-selection-column>
           <sl-grid-column grow="0" header="Nr." path="studentNumber" sticky></sl-grid-column>
           <sl-grid-column path="group.name" sticky></sl-grid-column>
@@ -234,7 +234,6 @@ export const BothStickyGrandTotalsRow: Story = {
             header="Student"
             path="fullName"
             grand-totals-label="students"
-            grand-totals-menu
             grand-totals-type="text"
             .renderer=${avatarRenderer}
             .scopedElements=${{ 'sl-avatar': Avatar }}></sl-grid-column>

@@ -23,6 +23,7 @@ import {
 } from '@sl-design-system/data-source';
 import { EllipsizeText } from '@sl-design-system/ellipsize-text';
 import { Icon } from '@sl-design-system/icon';
+import { Infotip } from '@sl-design-system/infotip';
 import { MenuButton, MenuItem, MenuItemGroup } from '@sl-design-system/menu';
 import { Scrollbar } from '@sl-design-system/scrollbar';
 import {
@@ -176,6 +177,7 @@ export class Grid<T = any> extends LocaleMixin(
       'sl-ellipsize-text': EllipsizeText,
       'sl-grid-group-header': GridGroupHeader,
       'sl-icon': Icon,
+      'sl-infotip': Infotip,
       'sl-menu-button': MenuButton,
       'sl-menu-item': MenuItem,
       'sl-menu-item-group': MenuItemGroup,
@@ -439,13 +441,19 @@ export class Grid<T = any> extends LocaleMixin(
   @property({ type: Boolean, reflect: true }) striped?: boolean;
 
   /**
-   * The format of the totals in boolean columns that don't have a fixed `grand-totals-format`. Use
-   * the `grand-totals-menu` attribute on a column to let the user change this.
+   * The format of all Boolean totals. Use `grand-totals-menu` on the grid to let users change it.
    *
    * @default 'fraction'
    */
   @property({ reflect: true, attribute: 'grand-totals-format' })
   grandTotalsFormat?: GridGrandTotalsFormat;
+
+  /** Show the format menu for the Boolean totals in the summary row. */
+  @property({ type: Boolean, attribute: 'grand-totals-menu' })
+  grandTotalsMenu?: boolean;
+
+  /** @internal Whether the grand totals format menu is open. */
+  @state() grandTotalsMenuOpen = false;
 
   /**
    * Where the grand totals row is displayed. The grand totals row is only shown when at least one
@@ -613,12 +621,23 @@ export class Grid<T = any> extends LocaleMixin(
       this.#headerRows.at(-1)?.forEach(col => (col.ellipsizeText = this.ellipsizeText));
     }
 
+    if (changes.has('grandTotalsMenu') && !this.grandTotalsMenu) {
+      this.grandTotalsMenuOpen = false;
+    }
+
     // Group header texts can change after the first render; keep the copied labels up to date
     this.#setColumnAccessibility(this.#columnDefinitions);
   }
 
   override updated(changes: PropertyValues<this>): void {
     super.updated(changes);
+
+    if (
+      this.grandTotalsMenuOpen &&
+      !this.renderRoot.querySelector('tr[part~="grand-totals-row"] sl-menu-button')
+    ) {
+      this.grandTotalsMenuOpen = false;
+    }
 
     if (this.#hasBottomGrandTotals && this.tfoot) {
       this.#syncScrollLeft(this.tbody, this.tfoot);
@@ -877,15 +896,16 @@ export class Grid<T = any> extends LocaleMixin(
     }
 
     const totals = this.#calculateGrandTotals(columns),
-      // The format menu is shown beside the label of the row, unless a column asks for it itself
-      explicitMenu = columns.some(col => col.grandTotalsMenu),
-      hasFormattable = columns.some(
-        col => col.grandTotalsType === 'boolean' && !col.grandTotalsFormat
+      summaryColumn = columns.find(
+        col =>
+          !col.hidden &&
+          !(col instanceof GridSelectionColumn) &&
+          !(col instanceof GridDragHandleColumn)
       ),
-      menuColumn =
-        !explicitMenu && hasFormattable
-          ? columns.find(col => !col.hidden && (col.grandTotalsType || col.grandTotals))
-          : undefined;
+      formatColumns = columns.filter(
+        col => col.grandTotalsType === 'boolean' && col.grandTotals === undefined
+      ),
+      showMenu = !!this.grandTotalsMenu && formatColumns.length > 0;
 
     return html`
       <tr
@@ -896,7 +916,10 @@ export class Grid<T = any> extends LocaleMixin(
         role="row">
         ${columns.map(col =>
           col.renderGrandTotals(totals.get(col), {
-            menu: explicitMenu ? col.grandTotalsMenu : col === menuColumn
+            summary: col === summaryColumn,
+            menu: showMenu && col === summaryColumn,
+            highlighted: showMenu && this.grandTotalsMenuOpen && formatColumns.includes(col),
+            formatColumns
           })
         )}
       </tr>

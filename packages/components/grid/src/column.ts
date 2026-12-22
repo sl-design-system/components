@@ -1,4 +1,4 @@
-import { msg } from '@lit/localize';
+import { msg, str } from '@lit/localize';
 import {
   type ListDataSourceDataItem,
   ListDataSourcePlaceholder
@@ -161,11 +161,65 @@ export class GridColumn<T = any> extends LocaleMixin(LitElement) {
     }
   };
 
+  #observeSummary = (element?: Element): void => {
+    if (!element) {
+      queueMicrotask(() => {
+        if (!this.#summaryElement?.isConnected) {
+          this.#summaryObserver?.disconnect();
+          this.#summaryMutationObserver?.disconnect();
+          this.#summaryElement = undefined;
+        }
+      });
+      return;
+    }
+
+    this.#summaryObserver?.disconnect();
+    this.#summaryMutationObserver?.disconnect();
+    this.#summaryElement = element;
+
+    const update = (): void => {
+      const label = element.querySelector<HTMLElement>('.grand-totals-summary-label'),
+        value = element.querySelector<HTMLElement>('.grand-totals-summary-value'),
+        scope = element.querySelector<HTMLElement>('.grand-totals-scope');
+
+      if (label && value && scope) {
+        const gap = parseFloat(getComputedStyle(element).columnGap) || 0,
+          range = document.createRange();
+        range.selectNodeContents(value);
+        element.toggleAttribute(
+          'data-scope-overflow',
+          label.getBoundingClientRect().width +
+            range.getBoundingClientRect().width +
+            scope.getBoundingClientRect().width +
+            2 * gap >
+            element.getBoundingClientRect().width
+        );
+      }
+    };
+    this.#summaryObserver = new ResizeObserver(update);
+    this.#summaryMutationObserver = new MutationObserver(update);
+    this.#summaryMutationObserver.observe(element, {
+      childList: true,
+      characterData: true,
+      subtree: true
+    });
+    this.#summaryObserver.observe(element);
+    element
+      .querySelectorAll(
+        '.grand-totals-summary-label, .grand-totals-summary-value, .grand-totals-scope'
+      )
+      .forEach(child => this.#summaryObserver!.observe(child));
+  };
+
   /** The state changed event callback. */
   #onStateChanged = () => this.stateChanged();
 
   /** The scoped elements set on this column. */
   #scopedElements: Record<string, typeof HTMLElement>;
+
+  #summaryElement?: Element;
+  #summaryMutationObserver?: MutationObserver;
+  #summaryObserver?: ResizeObserver;
 
   /** Actual width of the column. */
   #width?: number;
@@ -310,25 +364,12 @@ export class GridColumn<T = any> extends LocaleMixin(LitElement) {
   @property({ type: Number, attribute: 'grand-totals-average-fraction-digits' })
   grandTotalsAverageFractionDigits?: number;
 
-  /**
-   * The format in which the total is displayed. Setting this fixes the format for this column; the
-   * format menu does not change it. When not set, the default for the `grandTotalsType` is used.
-   * For boolean columns, the format follows the `grandTotalsFormat` of the grid.
-   */
+  /** The format of a number total. Boolean totals use the grid's `grandTotalsFormat` instead. */
   @property({ attribute: 'grand-totals-format' })
   grandTotalsFormat?: GridGrandTotalsFormat;
 
   /** A label that is displayed after the total, for example "students". */
   @property({ attribute: 'grand-totals-label' }) grandTotalsLabel?: string;
-
-  /**
-   * Shows a menu beside the total of this column, so the user can change the format of the totals
-   * of all boolean columns in the grid. When no column sets this, the menu is shown automatically
-   * in the first column of the grand totals row if there are boolean totals without a fixed
-   * format.
-   */
-  @property({ type: Boolean, attribute: 'grand-totals-menu' })
-  grandTotalsMenu?: boolean;
 
   /** Maximum fraction digits for a sum total, from 0 to 100. Defaults to 2. */
   @property({ type: Number, attribute: 'grand-totals-sum-fraction-digits' })
@@ -386,6 +427,8 @@ export class GridColumn<T = any> extends LocaleMixin(LitElement) {
 
   override disconnectedCallback(): void {
     this.#averageObserver?.disconnect();
+    this.#summaryMutationObserver?.disconnect();
+    this.#summaryObserver?.disconnect();
     this.#grid?.removeEventListener('sl-grid-state-change', this.#onStateChanged);
     this.#grid = undefined;
 
@@ -420,7 +463,6 @@ export class GridColumn<T = any> extends LocaleMixin(LitElement) {
       changes.has('grandTotalsAverageFractionDigits') ||
       changes.has('grandTotalsFormat') ||
       changes.has('grandTotalsLabel') ||
-      changes.has('grandTotalsMenu') ||
       changes.has('grandTotalsSumFractionDigits') ||
       changes.has('grandTotalsType')
     ) {
@@ -605,7 +647,15 @@ export class GridColumn<T = any> extends LocaleMixin(LitElement) {
    * to change the content; use the `grandTotals`, `grandTotalsType` and `grandTotalsFormat`
    * properties for that.
    */
-  renderGrandTotals(totals?: GridGrandTotals, options?: { menu?: boolean }): TemplateResult {
+  renderGrandTotals(
+    totals?: GridGrandTotals,
+    options?: {
+      formatColumns?: Array<GridColumn<T>>;
+      highlighted?: boolean;
+      menu?: boolean;
+      summary?: boolean;
+    }
+  ): TemplateResult {
     const classes = this.getClasses(),
       parts = ['grand-totals', ...this.getParts()],
       content = this.renderGrandTotalsContent(totals),
@@ -629,13 +679,24 @@ export class GridColumn<T = any> extends LocaleMixin(LitElement) {
         class=${ifDefined(classes.join(' ') || undefined)}
         headers=${this.headerIds}
         part=${parts.join(' ')}
+        ?data-grand-totals-highlighted=${options?.highlighted}
         role=${this.grid?.arrowNavigation ? 'gridcell' : 'cell'}>
         ${
-          (options?.menu ?? this.grandTotalsMenu)
+          options?.summary
             ? html`
                 <span class="grand-totals-with-menu">
-                  <span>${display}</span>
-                  ${this.renderGrandTotalsMenu()}
+                  <span ${ref(this.#observeSummary)} class="grand-totals-summary">
+                    <strong class="grand-totals-summary-label"
+                      >${msg('Summary:', { id: 'sl.grid.grandTotals.summary' })}</strong
+                    >
+                    <span class="grand-totals-summary-content">
+                      <span class="grand-totals-summary-value"
+                        >${this.grandTotalsType || this.grandTotals !== undefined ? display : nothing}</span
+                      >
+                      ${this.#renderGrandTotalsScope()}
+                    </span>
+                  </span>
+                  ${options.menu ? this.renderGrandTotalsMenu(options.formatColumns ?? []) : nothing}
                 </span>
               `
             : display
@@ -669,14 +730,25 @@ export class GridColumn<T = any> extends LocaleMixin(LitElement) {
 
     const prefix =
         format === 'average' ? `${msg('average', { id: 'sl.grid.grandTotals.averageFull' })} ` : '',
-      suffix = this.grandTotalsLabel ? ` ${this.grandTotalsLabel}${this.#getScopeLabel()}` : '';
+      suffix = this.grandTotalsLabel ? ` ${this.grandTotalsLabel}` : '';
 
     return `${prefix}${value}${suffix}`;
   }
 
   /** Renders the menu for changing the format of the totals. */
-  renderGrandTotalsMenu(): TemplateResult {
+  renderGrandTotalsMenu(columns: Array<GridColumn<T>>): TemplateResult {
     const format = resolveGrandTotalsFormat('boolean', this.grid?.grandTotalsFormat),
+      count = columns.length,
+      title =
+        count === 1
+          ? msg('Change format of 1 column', { id: 'sl.grid.grandTotals.changeFormatOne' })
+          : msg(str`Change format of ${count} columns`, {
+              id: 'sl.grid.grandTotals.changeFormat'
+            }),
+      columnNames = columns
+        .map(column => column.headerLabelText)
+        .filter(Boolean)
+        .join(', '),
       labels: Record<string, string> = {
         count: msg('Count', { id: 'sl.grid.grandTotals.format.count' }),
         fraction: msg('Fractions', {
@@ -689,13 +761,18 @@ export class GridColumn<T = any> extends LocaleMixin(LitElement) {
 
     return html`
       <sl-menu-button
-        aria-label=${msg('Grand totals format', {
+        @sl-toggle=${(event: CustomEvent<boolean>) => {
+          if (this.grid) this.grid.grandTotalsMenuOpen = event.detail;
+        }}
+        aria-label=${msg('Totals format', {
           id: 'sl.grid.grandTotals.formatMenu'
         })}
         fill="ghost"
-        size="sm">
-        <sl-icon name="angle-down" slot="button"></sl-icon>
+        size="sm"
+        variant="secondary">
+        <sl-icon name="ellipsis-vertical" slot="button"></sl-icon>
         <sl-menu-item-group selects="single">
+          <span slot="header">${title}<span class="visually-hidden">: ${columnNames}</span></span>
           ${getGrandTotalsFormats('boolean').map(
             option => html`
               <sl-menu-item
@@ -719,8 +796,7 @@ export class GridColumn<T = any> extends LocaleMixin(LitElement) {
 
     return resolveGrandTotalsFormat(
       this.grandTotalsType,
-      this.grandTotalsFormat ??
-        (this.grandTotalsType === 'boolean' ? this.grid?.grandTotalsFormat : undefined)
+      this.grandTotalsType === 'boolean' ? this.grid?.grandTotalsFormat : this.grandTotalsFormat
     );
   }
 
@@ -826,14 +902,25 @@ export class GridColumn<T = any> extends LocaleMixin(LitElement) {
   }
 
   /** Clarifies which rows the totals cover when the data is paginated. */
-  #getScopeLabel(): string {
+  #renderGrandTotalsScope(): TemplateResult | typeof nothing {
     if (!this.grid?.dataSource?.pagination) {
-      return '';
+      return nothing;
     }
 
-    return this.grid.grandTotalsScope === 'page'
-      ? ` (${msg('Page total', { id: 'sl.grid.grandTotals.pageTotal' })})`
-      : ` (${msg('on the Grid', { id: 'sl.grid.grandTotals.onTheGrid' })})`;
+    const page = this.grid.grandTotalsScope === 'page',
+      label = page
+        ? msg('This page', { id: 'sl.grid.grandTotals.thisPage' })
+        : msg('All pages', { id: 'sl.grid.grandTotals.allPages' }),
+      description = page
+        ? msg('Summary of this page', { id: 'sl.grid.grandTotals.summaryThisPage' })
+        : msg('Summary over all pages', { id: 'sl.grid.grandTotals.summaryAllPages' });
+
+    return html`
+      <span class="grand-totals-scope">(${label})</span>
+      <sl-infotip class="grand-totals-scope-info" size="sm" describes=${label}
+        >${description}</sl-infotip
+      >
+    `;
   }
 
   #onGrandTotalsFormatSelect(event: Event, format: GridGrandTotalsFormat): void {

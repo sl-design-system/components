@@ -305,8 +305,9 @@ export const GrandTotalsRow: Story = {
         sorting. When the data is paginated, the label of a column with a
         <code>grand-totals-label</code> says that the total is for the whole grid.
       </p>
-      <sl-grid .dataSource=${ds}>
+      <sl-grid grand-totals-menu .dataSource=${ds}>
         <sl-grid-column
+          grow="2"
           header="Student"
           path="name"
           grand-totals-label="students"
@@ -315,6 +316,10 @@ export const GrandTotalsRow: Story = {
           header="Class"
           path="class"
           .grandTotals=${classesGrandTotals(pupils)}></sl-grid-column>
+        <sl-grid-column
+          header="Present"
+          path="present"
+          grand-totals-type="boolean"></sl-grid-column>
         <sl-grid-column
           align="end"
           header="Grade"
@@ -363,10 +368,11 @@ export const GrandTotalsRowPageTotal: Story = {
       </style>
       <p>
         Set <code>grand-totals-scope="page"</code> to only calculate the totals for the rows on the
-        current page. The label then says "Page total".
+        current page. The summary label then says "This page".
       </p>
-      <sl-grid grand-totals-scope="page" .dataSource=${ds}>
+      <sl-grid grand-totals-menu grand-totals-scope="page" .dataSource=${ds}>
         <sl-grid-column
+          grow="2"
           header="Student"
           path="name"
           grand-totals-label="students"
@@ -375,6 +381,10 @@ export const GrandTotalsRowPageTotal: Story = {
           header="Class"
           path="class"
           .grandTotals=${classesGrandTotals(pupils)}></sl-grid-column>
+        <sl-grid-column
+          header="Present"
+          path="present"
+          grand-totals-type="boolean"></sl-grid-column>
         <sl-grid-column
           align="end"
           header="Grade"

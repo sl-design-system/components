@@ -1,4 +1,5 @@
 import { configureLocalization } from '@lit/localize';
+import { type Button } from '@sl-design-system/button';
 import { Checkbox } from '@sl-design-system/checkbox';
 import { ArrayListDataSource, FetchListDataSource } from '@sl-design-system/data-source';
 import { templates as italianTemplates } from '@sl-design-system/locales/it.js';
@@ -58,6 +59,9 @@ describe('sl-grid grand totals row', () => {
         cloneAverage?.replaceWith(document.createTextNode(visible?.textContent ?? ''));
       });
       clone.querySelectorAll('sl-menu-button').forEach(menu => menu.remove());
+      clone
+        .querySelectorAll('sl-infotip, .grand-totals-summary-label')
+        .forEach(node => node.remove());
       clone.querySelectorAll('.visually-hidden').forEach(text => text.remove());
 
       return clone.textContent?.replace(/\s+/g, ' ').trim() ?? '';
@@ -383,13 +387,13 @@ describe('sl-grid grand totals row', () => {
     });
   });
 
-  describe('automatic format menu', () => {
+  describe('format menu', () => {
     const menus = (): HTMLElement[] =>
       Array.from(
         el.renderRoot.querySelectorAll<HTMLElement>('tr[part~="grand-totals-row"] sl-menu-button')
       );
 
-    it('should show the format menu in the first grand totals cell when there are boolean totals', async () => {
+    it('should not show a format menu by default', async () => {
       el = await fixture(html`
         <sl-grid>
           <sl-grid-column path="name" grand-totals-type="text"></sl-grid-column>
@@ -399,15 +403,12 @@ describe('sl-grid grand totals row', () => {
       el.items = students;
       await wait(el);
 
-      expect(menus()).to.have.length(1);
-      expect(
-        el.renderRoot.querySelector('tr[part~="grand-totals-row"] td:first-child sl-menu-button')
-      ).to.exist;
+      expect(menus()).to.have.length(0);
     });
 
     it('should not show a menu without boolean totals', async () => {
       el = await fixture(html`
-        <sl-grid>
+        <sl-grid grand-totals-menu>
           <sl-grid-column path="name" grand-totals-type="text"></sl-grid-column>
           <sl-grid-column path="grade" grand-totals-type="number"></sl-grid-column>
         </sl-grid>
@@ -418,30 +419,11 @@ describe('sl-grid grand totals row', () => {
       expect(menus()).to.have.length(0);
     });
 
-    it('should not show a menu when all boolean totals have a fixed format', async () => {
+    it('should show one menu in the first data column when enabled', async () => {
       el = await fixture(html`
-        <sl-grid>
+        <sl-grid grand-totals-menu>
+          <sl-grid-selection-column></sl-grid-selection-column>
           <sl-grid-column path="name" grand-totals-type="text"></sl-grid-column>
-          <sl-grid-column
-            path="present"
-            grand-totals-type="boolean"
-            grand-totals-format="count"></sl-grid-column>
-        </sl-grid>
-      `);
-      el.items = students;
-      await wait(el);
-
-      expect(menus()).to.have.length(0);
-    });
-
-    it('should only use the columns that ask for a menu when grand-totals-menu is set', async () => {
-      el = await fixture(html`
-        <sl-grid>
-          <sl-grid-column path="name" grand-totals-type="text"></sl-grid-column>
-          <sl-grid-column
-            path="grade"
-            grand-totals-type="number"
-            grand-totals-menu></sl-grid-column>
           <sl-grid-column path="present" grand-totals-type="boolean"></sl-grid-column>
         </sl-grid>
       `);
@@ -452,6 +434,23 @@ describe('sl-grid grand totals row', () => {
       expect(
         el.renderRoot.querySelector('tr[part~="grand-totals-row"] td:nth-child(2) sl-menu-button')
       ).to.exist;
+    });
+
+    it('should show a summary label in the first data column without a total', async () => {
+      el = await fixture(html`
+        <sl-grid>
+          <sl-grid-column path="name" grand-totals-type="text"></sl-grid-column>
+          <sl-grid-column path="grade"></sl-grid-column>
+          <sl-grid-column path="present" grand-totals-type="boolean"></sl-grid-column>
+        </sl-grid>
+      `);
+      el.items = students;
+      await wait(el);
+
+      expect(
+        el.renderRoot.querySelector('.grand-totals-summary-label')?.textContent?.trim()
+      ).to.equal('Summary:');
+      expect(menus()).to.have.length(0);
     });
   });
 
@@ -472,34 +471,34 @@ describe('sl-grid grand totals row', () => {
     it('should show a dash in columns without grand totals', async () => {
       el = await fixture(html`
         <sl-grid>
-          <sl-grid-column path="name"></sl-grid-column>
-          <sl-grid-column path="grade" grand-totals-type="number"></sl-grid-column>
+          <sl-grid-column path="name" grand-totals-type="text"></sl-grid-column>
+          <sl-grid-column path="grade"></sl-grid-column>
         </sl-grid>
       `);
       el.items = students;
       await wait(el);
 
-      expect(getCells()).to.deep.equal(['-', '30']);
+      expect(getCells()).to.deep.equal(['5', '-']);
     });
 
     it('should announce unavailable totals instead of the visible dash', async () => {
       el = await fixture(html`
         <sl-grid>
-          <sl-grid-column path="name"></sl-grid-column>
-          <sl-grid-column path="grade" grand-totals-type="number"></sl-grid-column>
+          <sl-grid-column path="name" grand-totals-type="text"></sl-grid-column>
+          <sl-grid-column path="grade"></sl-grid-column>
         </sl-grid>
       `);
       el.items = students;
       await wait(el);
 
       const cells = el.renderRoot.querySelectorAll('tr[part~="grand-totals-row"] td'),
-        dash = cells[0].querySelector('[aria-hidden="true"]'),
-        text = cells[0].querySelector<HTMLElement>('.visually-hidden')!;
+        dash = cells[1].querySelector('[aria-hidden="true"]'),
+        text = cells[1].querySelector<HTMLElement>('.visually-hidden')!;
 
       expect(dash?.textContent).to.equal('-');
       expect(text.textContent).to.equal('Not applicable');
       expect(getComputedStyle(text).clipPath).to.equal('inset(50%)');
-      expect(cells[1].querySelector('.visually-hidden')).not.to.exist;
+      expect(cells[0].querySelector('.visually-hidden')).not.to.exist;
     });
 
     it('should preserve a custom dash as provided', async () => {
@@ -514,7 +513,7 @@ describe('sl-grid grand totals row', () => {
 
       const cell = el.renderRoot.querySelector('tr[part~="grand-totals-row"] td')!;
 
-      expect(cell.textContent?.trim()).to.equal('-');
+      expect(cell.querySelector('.grand-totals-summary-value')?.textContent?.trim()).to.equal('-');
       expect(cell.querySelector('[aria-hidden="true"]')).not.to.exist;
       expect(cell.querySelector('.visually-hidden')).not.to.exist;
     });
@@ -561,7 +560,7 @@ describe('sl-grid grand totals row', () => {
       el.querySelectorAll('sl-grid-column')[1].grandTotalsType = 'number';
       await wait(el);
 
-      expect(getCells()).to.deep.equal(['-', '30']);
+      expect(getCells()).to.deep.equal(['', '30']);
     });
 
     it('should update the row when the type or format changes', async () => {
@@ -570,7 +569,7 @@ describe('sl-grid grand totals row', () => {
       column.grandTotalsFormat = 'average';
       await wait(el);
 
-      expect(getCells()[0]).to.equal('-');
+      expect(getCells()[0]).to.equal('');
       expect(getCells()[1]).to.match(/^(average|avg\.)\s*6/);
     });
 
@@ -753,9 +752,8 @@ describe('sl-grid grand totals row', () => {
       await expect.poll(() => average.hasAttribute('data-abbreviated')).toBe(false);
     });
 
-    it('should account for the format menu and preserve ellipsizing', async () => {
+    it('should preserve ellipsizing in the summary', async () => {
       el.ellipsizeText = true;
-      el.querySelector<GridColumn<Student>>('sl-grid-column')!.grandTotalsMenu = true;
       await wait(el);
 
       const average = el.renderRoot.querySelector<HTMLElement>('.grand-totals-average')!,
@@ -772,7 +770,6 @@ describe('sl-grid grand totals row', () => {
       expect(
         average.querySelector('.grand-totals-average-short sl-ellipsize-text')?.textContent
       ).to.equal('avg. 6');
-      expect(el.renderRoot.querySelector('sl-menu-button')).to.exist;
     });
 
     it('should keep adapting after moving the totals row to the top', async () => {
@@ -861,8 +858,8 @@ describe('sl-grid grand totals row', () => {
   describe('formats', () => {
     beforeEach(async () => {
       el = await fixture(html`
-        <sl-grid>
-          <sl-grid-column path="name" grand-totals-type="text" grand-totals-menu></sl-grid-column>
+        <sl-grid grand-totals-menu>
+          <sl-grid-column path="name" grand-totals-type="text"></sl-grid-column>
           <sl-grid-column
             path="grade"
             grand-totals-type="number"
@@ -882,18 +879,11 @@ describe('sl-grid grand totals row', () => {
       expect(getCells()[1]).to.match(/^(average|avg\.)\s*6/);
     });
 
-    it('should apply the grid format to boolean columns without a fixed format', async () => {
+    it('should apply the grid format to all boolean columns', async () => {
       el.grandTotalsFormat = 'percentage';
       await wait(el);
 
-      expect(getCells().slice(2)).to.deep.equal(['60%', '3']);
-    });
-
-    it('should not change a fixed format when the grid format changes', async () => {
-      el.grandTotalsFormat = 'percentage';
-      await wait(el);
-
-      expect(getCells()[3]).to.equal('3');
+      expect(getCells().slice(2)).to.deep.equal(['60%', '60%']);
     });
 
     it('should render a format menu with the available formats', () => {
@@ -904,6 +894,16 @@ describe('sl-grid grand totals row', () => {
         'Count',
         'Percentage'
       ]);
+    });
+
+    it('should render the format trigger as a small secondary ghost button', () => {
+      const menu = el.renderRoot.querySelector<MenuButton>(
+        'tr[part~="grand-totals-row"] sl-menu-button'
+      )!;
+
+      expect(menu.button.fill).to.equal('ghost');
+      expect(menu.button.variant).to.equal('secondary');
+      expect(menu.button.size).to.equal('sm');
     });
 
     it('should mark the current format in the menu', () => {
@@ -924,6 +924,25 @@ describe('sl-grid grand totals row', () => {
 
       expect(el.grandTotalsFormat).to.equal('percentage');
       expect(getCells()[2]).to.equal('60%');
+      expect(getCells()[3]).to.equal('60%');
+    });
+
+    it('should highlight the affected totals while the menu is open', async () => {
+      const menuButton = el.renderRoot.querySelector<MenuButton>(
+          'tr[part~="grand-totals-row"] sl-menu-button'
+        )!,
+        cells = el.renderRoot.querySelectorAll('tr[part~="grand-totals-row"] td');
+
+      menuButton.button.click();
+      await expect.poll(() => cells[2].hasAttribute('data-grand-totals-highlighted')).toBe(true);
+      expect(cells[3].hasAttribute('data-grand-totals-highlighted')).toBe(true);
+      expect(cells[1].hasAttribute('data-grand-totals-highlighted')).toBe(false);
+      expect(
+        el.renderRoot.querySelector('sl-menu-item-group')?.getAttribute('aria-label')
+      ).to.equal('Change format of 2 columns: Present, Present');
+
+      menuButton.menu.hidePopover();
+      await expect.poll(() => cells[2].hasAttribute('data-grand-totals-highlighted')).toBe(false);
     });
 
     it('should return focus to the format button after selecting an option with the keyboard', async () => {
@@ -978,7 +997,7 @@ describe('sl-grid grand totals row', () => {
           ?.querySelector('sl-button')
           ?.shadowRoot?.querySelector('button');
 
-      expect(native?.getAttribute('aria-label')).to.equal('Grand totals format');
+      expect(native?.getAttribute('aria-label')).to.equal('Totals format');
     });
   });
 
@@ -1031,7 +1050,7 @@ describe('sl-grid grand totals row', () => {
     });
 
     it('should calculate the totals over all pages', () => {
-      expect(getCells()).to.deep.equal(['5 students (on the Grid)', '30']);
+      expect(getCells()).to.deep.equal(['5 students (All pages)', '30']);
     });
 
     it('should count and number the rows on the current page', async () => {
@@ -1053,14 +1072,14 @@ describe('sl-grid grand totals row', () => {
       ds.setPage(1);
       await wait(el);
 
-      expect(getCells()).to.deep.equal(['5 students (on the Grid)', '30']);
+      expect(getCells()).to.deep.equal(['5 students (All pages)', '30']);
     });
 
     it('should not change the totals when the page size changes', async () => {
       ds.setPageSize(3);
       await wait(el);
 
-      expect(getCells()).to.deep.equal(['5 students (on the Grid)', '30']);
+      expect(getCells()).to.deep.equal(['5 students (All pages)', '30']);
     });
 
     it('should not change the totals when sorting', async () => {
@@ -1068,7 +1087,7 @@ describe('sl-grid grand totals row', () => {
       ds.update();
       await wait(el);
 
-      expect(getCells()).to.deep.equal(['5 students (on the Grid)', '30']);
+      expect(getCells()).to.deep.equal(['5 students (All pages)', '30']);
     });
 
     it('should recalculate when a filter changes', async () => {
@@ -1076,14 +1095,117 @@ describe('sl-grid grand totals row', () => {
       ds.update();
       await wait(el);
 
-      expect(getCells()).to.deep.equal(['3 students (on the Grid)', '21']);
+      expect(getCells()).to.deep.equal(['3 students (All pages)', '21']);
     });
 
     it('should only use the current page when grand-totals-scope is page', async () => {
       el.grandTotalsScope = 'page';
       await wait(el);
 
-      expect(getCells()).to.deep.equal(['2 students (Page total)', '14']);
+      expect(getCells()).to.deep.equal(['2 students (This page)', '14']);
+    });
+
+    it('should replace the scope with an infotip when the summary is too narrow', async () => {
+      el.style.width = '200px';
+      const summary = el.renderRoot.querySelector<HTMLElement>('.grand-totals-summary')!,
+        info = summary.querySelector<HTMLElement>('sl-infotip')!;
+
+      await expect.poll(() => summary.hasAttribute('data-scope-overflow')).toBe(true);
+      expect(getComputedStyle(info).display).not.to.equal('none');
+      expect(info.textContent?.trim()).to.contain('Summary over all pages');
+
+      el.style.width = '1000px';
+      await expect.poll(() => summary.hasAttribute('data-scope-overflow')).toBe(false);
+      expect(getComputedStyle(info).display).to.equal('none');
+    });
+
+    it.each([
+      { scope: undefined, label: 'All pages', description: 'Summary over all pages' },
+      { scope: 'page' as const, label: 'This page', description: 'Summary of this page' }
+    ])(
+      'should keep the $label scope beside the total until it no longer fits',
+      async ({ scope, label, description }) => {
+        el = await fixture(html`
+          <sl-grid
+            style="width: 1000px"
+            grand-totals-menu
+            .grandTotalsScope=${scope}
+            .dataSource=${ds}>
+            <sl-grid-column
+              path="name"
+              grand-totals-type="text"
+              grand-totals-label="students"></sl-grid-column>
+            <sl-grid-column path="present" grand-totals-type="boolean"></sl-grid-column>
+          </sl-grid>
+        `);
+        await wait(el);
+
+        const wrapper = el.renderRoot.querySelector<HTMLElement>('.grand-totals-with-menu')!,
+          summary = wrapper.querySelector<HTMLElement>('.grand-totals-summary')!,
+          heading = summary.querySelector<HTMLElement>('.grand-totals-summary-label')!,
+          value = summary.querySelector<HTMLElement>('.grand-totals-summary-value')!,
+          scopeText = summary.querySelector<HTMLElement>('.grand-totals-scope')!,
+          info = summary.querySelector<HTMLElement>('sl-infotip')!,
+          menu = wrapper.querySelector<MenuButton>('sl-menu-button')!,
+          gap = parseFloat(getComputedStyle(summary).columnGap),
+          menuGap = parseFloat(getComputedStyle(wrapper).columnGap),
+          fullWidth =
+            heading.getBoundingClientRect().width +
+            value.getBoundingClientRect().width +
+            scopeText.getBoundingClientRect().width +
+            2 * gap +
+            menu.getBoundingClientRect().width +
+            menuGap;
+
+        expect(scopeText.textContent?.trim()).to.equal(`(${label})`);
+        expect(
+          scopeText.getBoundingClientRect().left - value.getBoundingClientRect().right
+        ).to.be.closeTo(gap, 0.1);
+        wrapper.style.width = `${fullWidth + 1}px`;
+        await expect.poll(() => summary.hasAttribute('data-scope-overflow')).toBe(false);
+        expect(getComputedStyle(info).display).to.equal('none');
+
+        wrapper.style.width = `${fullWidth - 1}px`;
+        await expect.poll(() => summary.hasAttribute('data-scope-overflow')).toBe(true);
+        expect(getComputedStyle(info).display).not.to.equal('none');
+        expect(info.textContent?.trim()).to.contain(description);
+        const infoButton = info.shadowRoot!.querySelector<Button>('sl-button')!;
+        expect(infoButton.fill).to.equal('ghost');
+        expect(infoButton.size).to.equal('sm');
+        expect(getComputedStyle(infoButton.button).color).to.equal(
+          getComputedStyle(menu.button.button).color
+        );
+        expect(getComputedStyle(infoButton.button).backgroundColor).to.equal(
+          getComputedStyle(menu.button.button).backgroundColor
+        );
+        expect(infoButton.button.getBoundingClientRect().width).to.equal(
+          menu.button.button.getBoundingClientRect().width
+        );
+        expect(infoButton.button.getBoundingClientRect().height).to.equal(
+          menu.button.button.getBoundingClientRect().height
+        );
+        expect(
+          info.getBoundingClientRect().left - value.getBoundingClientRect().right
+        ).to.be.closeTo(gap, 0.1);
+        expect(
+          menu.getBoundingClientRect().left - summary.getBoundingClientRect().right
+        ).to.be.closeTo(menuGap, 0.1);
+
+        wrapper.style.width = `${fullWidth + 1}px`;
+        await expect.poll(() => summary.hasAttribute('data-scope-overflow')).toBe(false);
+      }
+    );
+
+    it('should keep the scope responsive after moving the summary to the top', async () => {
+      el.grandTotalsPosition = 'top';
+      await wait(el);
+      el.style.width = '200px';
+
+      const summary = el.thead.querySelector<HTMLElement>('.grand-totals-summary')!;
+      await expect.poll(() => summary.hasAttribute('data-scope-overflow')).toBe(true);
+
+      el.style.width = '1000px';
+      await expect.poll(() => summary.hasAttribute('data-scope-overflow')).toBe(false);
     });
   });
 
@@ -1164,7 +1286,7 @@ describe('sl-grid grand totals row', () => {
       await expect.poll(() => ds.grandTotals).toEqual(grandTotals);
 
       el = await fixture(html`
-        <sl-grid .dataSource=${ds} grand-totals-scope="page">
+        <sl-grid .dataSource=${ds} grand-totals-scope="page" grand-totals-format="count">
           <sl-grid-column path="name" grand-totals-type="text"></sl-grid-column>
           <sl-grid-column
             path="present"
@@ -1174,14 +1296,14 @@ describe('sl-grid grand totals row', () => {
       `);
       await wait(el);
 
-      expect(getCells()).to.deep.equal(['-', '-']);
+      expect(getCells()).to.deep.equal(['- (This page)', '-']);
 
       ds.setPage(1);
       ds.update();
       await wait(el);
 
       expect(ds.grandTotals).to.deep.equal(grandTotals);
-      expect(getCells()).to.deep.equal(['-', '-']);
+      expect(getCells()).to.deep.equal(['- (This page)', '-']);
     });
 
     it('should show zero page-scoped totals for an empty page', async () => {
@@ -1193,7 +1315,7 @@ describe('sl-grid grand totals row', () => {
       });
 
       el = await fixture(html`
-        <sl-grid .dataSource=${ds} grand-totals-scope="page">
+        <sl-grid .dataSource=${ds} grand-totals-scope="page" grand-totals-format="count">
           <sl-grid-column path="name" grand-totals-type="text"></sl-grid-column>
           <sl-grid-column
             path="present"
@@ -1203,7 +1325,7 @@ describe('sl-grid grand totals row', () => {
       `);
       await wait(el);
 
-      expect(getCells()).to.deep.equal(['0', '0']);
+      expect(getCells()).to.deep.equal(['0 (This page)', '0']);
     });
 
     it('should use the totals returned by the fetch callback', async () => {
@@ -1234,7 +1356,7 @@ describe('sl-grid grand totals row', () => {
       await wait(el);
 
       expect(ds.grandTotals).to.exist;
-      expect(getCells()).to.deep.equal(['-', '30']);
+      expect(getCells()).to.deep.equal(['', '30']);
     });
 
     it('should show a dash while no totals are available', async () => {

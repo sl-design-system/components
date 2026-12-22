@@ -69,6 +69,7 @@ describe('sl-grid arrow navigation', () => {
           <button id="before">Before</button>
           <sl-grid
             arrow-navigation
+            grand-totals-menu
             grand-totals-position=${position}
             .items=${[{ present: true }, { present: false }]}>
             <sl-grid-column path="present" grand-totals-type="boolean"></sl-grid-column>

@@ -111,11 +111,11 @@
   <target>Semana</target>
 </trans-unit>
 <trans-unit id="sl.calendar.previousYear">
-  <source>Previous year, <x id="0" equiv-text="${currentYear - 1}"/></source>
+  <source>Previous year, <x id="0" equiv-text="${currentYear - this.numberOfMonths}"/></source>
   <target>Año anterior, <x id="0" equiv-text="${currentYear - 1}"/></target>
 </trans-unit>
 <trans-unit id="sl.calendar.nextYear">
-  <source>Next year, <x id="0" equiv-text="${currentYear + 1}"/></source>
+  <source>Next year, <x id="0" equiv-text="${currentYear + this.numberOfMonths}"/></source>
   <target>Año siguiente, <x id="0" equiv-text="${currentYear + 1}"/></target>
 </trans-unit>
 <trans-unit id="sl.calendar.previousYears">
@@ -595,16 +595,8 @@
   <target>Porcentaje</target>
 </trans-unit>
 <trans-unit id="sl.grid.grandTotals.formatMenu">
-  <source>Grand totals format</source>
+  <source>Totals format</source>
   <target>Formato del resumen</target>
-</trans-unit>
-<trans-unit id="sl.grid.grandTotals.pageTotal">
-  <source>Page total</source>
-  <target>Total de la página</target>
-</trans-unit>
-<trans-unit id="sl.grid.grandTotals.onTheGrid">
-  <source>on the Grid</source>
-  <target>en la tabla</target>
 </trans-unit>
 <trans-unit id="sl.grid.grandTotals.notApplicable">
   <source>Not applicable</source>
@@ -673,6 +665,34 @@
 <trans-unit id="sl.grid.removeSortByColumn">
   <source>Remove sorting for <x id="0" equiv-text="${columnName}"/></source>
   <target>Quitar la ordenación por <x id="0" equiv-text="${columnName}"/></target>
+</trans-unit>
+<trans-unit id="sl.grid.grandTotals.summary">
+  <source>Summary:</source>
+  <target>Resumen:</target>
+</trans-unit>
+<trans-unit id="sl.grid.grandTotals.changeFormat">
+  <source>Change format of <x id="0" equiv-text="${count}"/> columns</source>
+  <target>Cambiar el formato de <x id="0" equiv-text="${count}"/> columnas</target>
+</trans-unit>
+<trans-unit id="sl.grid.grandTotals.changeFormatOne">
+  <source>Change format of 1 column</source>
+  <target>Cambiar el formato de 1 columna</target>
+</trans-unit>
+<trans-unit id="sl.grid.grandTotals.thisPage">
+  <source>This page</source>
+  <target>Esta página</target>
+</trans-unit>
+<trans-unit id="sl.grid.grandTotals.allPages">
+  <source>All pages</source>
+  <target>Todas las páginas</target>
+</trans-unit>
+<trans-unit id="sl.grid.grandTotals.summaryThisPage">
+  <source>Summary of this page</source>
+  <target>Resumen de esta página</target>
+</trans-unit>
+<trans-unit id="sl.grid.grandTotals.summaryAllPages">
+  <source>Summary over all pages</source>
+  <target>Resumen de todas las páginas</target>
 </trans-unit>
 </body>
 </file>

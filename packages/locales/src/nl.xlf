@@ -111,11 +111,11 @@
   <target>Week</target>
 </trans-unit>
 <trans-unit id="sl.calendar.previousYear">
-  <source>Previous year, <x id="0" equiv-text="${currentYear - 1}"/></source>
+  <source>Previous year, <x id="0" equiv-text="${currentYear - this.numberOfMonths}"/></source>
   <target>Vorig jaar, <x id="0" equiv-text="${currentYear - 1}"/></target>
 </trans-unit>
 <trans-unit id="sl.calendar.nextYear">
-  <source>Next year, <x id="0" equiv-text="${currentYear + 1}"/></source>
+  <source>Next year, <x id="0" equiv-text="${currentYear + this.numberOfMonths}"/></source>
   <target>Volgend jaar, <x id="0" equiv-text="${currentYear + 1}"/></target>
 </trans-unit>
 <trans-unit id="sl.calendar.previousYears">
@@ -574,6 +574,34 @@
   <source>Select group</source>
   <target>Selecteer groep</target>
 </trans-unit>
+<trans-unit id="sl.grid.grandTotals.average">
+  <source>avg.</source>
+  <target>gem.</target>
+</trans-unit>
+<trans-unit id="sl.grid.grandTotals.averageFull">
+  <source>average</source>
+  <target>gemiddelde</target>
+</trans-unit>
+<trans-unit id="sl.grid.grandTotals.format.count">
+  <source>Count</source>
+  <target>Aantal</target>
+</trans-unit>
+<trans-unit id="sl.grid.grandTotals.format.fraction">
+  <source>Fractions</source>
+  <target>Breuken</target>
+</trans-unit>
+<trans-unit id="sl.grid.grandTotals.format.percentage">
+  <source>Percentage</source>
+  <target>Percentage</target>
+</trans-unit>
+<trans-unit id="sl.grid.grandTotals.formatMenu">
+  <source>Totals format</source>
+  <target>Weergave van totalen</target>
+</trans-unit>
+<trans-unit id="sl.grid.grandTotals.notApplicable">
+  <source>Not applicable</source>
+  <target>Niet van toepassing</target>
+</trans-unit>
 <trans-unit id="sl.grid.accessInstructions">
   <source>Press Enter or Space to access controls. Use Tab to move between controls. Press Escape to return to grid navigation.</source>
   <target>Druk op Enter of de spatiebalk om de navigatie binnen een cel met interacties te activeren. Gebruik de Tab-toets om tussen de elementen te navigeren. Druk op Escape om terug te keren naar de tabelnavigatie.</target>
@@ -637,6 +665,34 @@
 <trans-unit id="sl.grid.removeSortByColumn">
   <source>Remove sorting for <x id="0" equiv-text="${columnName}"/></source>
   <target>Verwijder sortering op <x id="0" equiv-text="${columnName}"/></target>
+</trans-unit>
+<trans-unit id="sl.grid.grandTotals.summary">
+  <source>Summary:</source>
+  <target>Overzicht:</target>
+</trans-unit>
+<trans-unit id="sl.grid.grandTotals.changeFormat">
+  <source>Change format of <x id="0" equiv-text="${count}"/> columns</source>
+  <target>Wijzig de weergave van <x id="0" equiv-text="${count}"/> kolommen</target>
+</trans-unit>
+<trans-unit id="sl.grid.grandTotals.changeFormatOne">
+  <source>Change format of 1 column</source>
+  <target>Wijzig de weergave van 1 kolom</target>
+</trans-unit>
+<trans-unit id="sl.grid.grandTotals.thisPage">
+  <source>This page</source>
+  <target>Deze pagina</target>
+</trans-unit>
+<trans-unit id="sl.grid.grandTotals.allPages">
+  <source>All pages</source>
+  <target>Alle pagina's</target>
+</trans-unit>
+<trans-unit id="sl.grid.grandTotals.summaryThisPage">
+  <source>Summary of this page</source>
+  <target>Overzicht van deze pagina</target>
+</trans-unit>
+<trans-unit id="sl.grid.grandTotals.summaryAllPages">
+  <source>Summary over all pages</source>
+  <target>Overzicht van alle pagina's</target>
 </trans-unit>
 </body>
 </file>

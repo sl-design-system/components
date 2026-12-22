@@ -286,7 +286,8 @@ caption {
 }
 
 thead,
-tbody {
+tbody,
+tfoot {
   box-sizing: border-box;
 }
 
@@ -429,19 +430,19 @@ th {
   &:first-of-type {
     --_vertical-border: none;
   }
+}
 
-  .visually-hidden {
-    block-size: 1px;
-    border: 0;
-    clip: rect(0 0 0 0);
-    clip-path: inset(50%);
-    inline-size: 1px;
-    margin: 0;
-    overflow: hidden;
-    padding: 0;
-    position: absolute;
-    white-space: nowrap;
-  }
+.visually-hidden {
+  block-size: 1px;
+  border: 0;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  inline-size: 1px;
+  margin: 0;
+  overflow: hidden;
+  padding: 0;
+  position: absolute;
+  white-space: nowrap;
 }
 
 th[part~='drag-handle'] {
@@ -623,12 +624,18 @@ tfoot {
   overflow: hidden;
   position: sticky;
 
-  td {
-    border: 0;
-    display: flex;
-    flex: 1;
-    max-inline-size: calc(var(--sl-grid-width) - var(--sl-size-borderWidth-default) * 2);
-    padding: 0 !important;
+  tr.scrollbar {
+    inline-size: calc(var(--sl-grid-width) - var(--sl-size-borderWidth-default) * 2);
+    inset-inline-start: 0;
+    position: sticky;
+
+    td {
+      border: 0;
+      display: flex;
+      flex: 1;
+      max-inline-size: calc(var(--sl-grid-width) - var(--sl-size-borderWidth-default) * 2);
+      padding: 0 !important;
+    }
   }
 
   sl-scrollbar {
@@ -636,6 +643,144 @@ tfoot {
     inline-size: var(--sl-grid-scrollbar-inline-size);
     margin-inline: var(--sl-grid-scrollbar-margin-inline);
     position: relative;
+  }
+}
+
+tr[part~='grand-totals-row'] {
+  --_body-cell-background: var(--sl-elevation-surface-raised-alternative);
+
+  td {
+    background:
+      var(--_vertical-border), var(--_body-cell-background-interactive),
+      var(--_body-cell-background);
+    border-block-end: 0;
+    border-block-start: var(--_border);
+    gap: var(--sl-size-050);
+    min-block-size: var(--sl-size-700); /* 56px, as in the design */
+    padding-block: var(--_body-cell-padding-block);
+
+    &:first-of-type {
+      background: var(--_body-cell-background-interactive), var(--_body-cell-background);
+    }
+
+    &[data-grand-totals-highlighted] {
+      background:
+        var(--_vertical-border),
+        linear-gradient(
+          var(--sl-color-background-selected-subtle),
+          var(--sl-color-background-selected-subtle)
+        ),
+        var(--_body-cell-background);
+      box-shadow:
+        inset 0 1px var(--sl-color-border-selected),
+        inset 0 -1px var(--sl-color-border-selected);
+
+      &:not(:has(+ td[data-grand-totals-highlighted])) {
+        border-end-end-radius: var(--sl-size-borderRadius-child);
+        border-start-end-radius: var(--sl-size-borderRadius-child);
+        box-shadow:
+          inset -1px 0 var(--sl-color-border-selected),
+          inset 0 1px var(--sl-color-border-selected),
+          inset 0 -1px var(--sl-color-border-selected);
+      }
+
+      &:not(td[data-grand-totals-highlighted] + td) {
+        border-end-start-radius: var(--sl-size-borderRadius-child);
+        border-start-start-radius: var(--sl-size-borderRadius-child);
+        border-inline-start: 1px solid var(--sl-color-border-selected);
+      }
+    }
+
+    .grand-totals-with-menu {
+      align-items: center;
+      display: flex;
+      gap: var(--sl-size-100);
+      inline-size: 100%;
+      justify-content: space-between;
+    }
+
+    .grand-totals-with-menu > span:first-child {
+      flex: 1 1 0;
+      min-inline-size: 0;
+    }
+
+    .grand-totals-summary {
+      align-items: center;
+      display: flex;
+      gap: var(--sl-size-050);
+      white-space: nowrap;
+    }
+
+    .grand-totals-summary-content {
+      align-items: center;
+      display: flex;
+      flex: 1 1 0;
+      gap: var(--sl-size-050);
+      inline-size: 0;
+      min-inline-size: 0;
+    }
+
+    .grand-totals-summary-value {
+      flex: 0 1 auto;
+      min-inline-size: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .grand-totals-summary-value:has(.grand-totals-average) {
+      flex: 1 1 0;
+    }
+
+    .grand-totals-scope-info {
+      display: none;
+    }
+
+    .grand-totals-summary[data-scope-overflow] .grand-totals-scope {
+      position: absolute;
+      visibility: hidden;
+    }
+
+    .grand-totals-summary[data-scope-overflow] .grand-totals-scope-info {
+      display: inline-flex;
+      flex: none;
+    }
+
+    .grand-totals-with-menu > span:first-child:has(.grand-totals-average) {
+      flex: 1 1 0;
+    }
+
+    .grand-totals-average {
+      display: block;
+      flex: 1 1 0;
+      inline-size: 100%;
+      min-inline-size: 0;
+      position: relative;
+    }
+
+    .grand-totals-average-measure {
+      inline-size: max-content;
+      inset-block-start: 0;
+      position: absolute;
+      visibility: hidden;
+      white-space: nowrap;
+    }
+
+    .grand-totals-average-full {
+      display: block;
+    }
+
+    .grand-totals-average-short,
+    .grand-totals-average[data-abbreviated] .grand-totals-average-full {
+      display: none;
+    }
+
+    .grand-totals-average[data-abbreviated] .grand-totals-average-short {
+      display: block;
+    }
+
+    sl-menu-button {
+      margin-block: calc(var(--_body-cell-padding-block) * -1);
+    }
   }
 }
 

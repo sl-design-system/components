@@ -22,6 +22,7 @@ interface Position {
   id?: unknown;
   type?: string;
   columnId?: string;
+  totals?: boolean;
 }
 
 type Editor = HTMLElement & { value?: string };
@@ -148,6 +149,14 @@ export class GridKeyboardNavigation {
         this.#addRow(row, Number(row.getAttribute('index')), elements);
       }
     });
+    const totals = this.grid.tfoot?.querySelector<HTMLTableRowElement>(
+      'tr[part~="grand-totals-row"]'
+    );
+
+    if (totals) {
+      this.#addRow(totals, this.grid.dataSource?.items.length ?? 0, elements);
+    }
+
     const sticky = this.grid.renderRoot.querySelector<HTMLTableRowElement>('#grid-sticky-group');
 
     if (sticky) {
@@ -286,7 +295,17 @@ export class GridKeyboardNavigation {
   }
 
   #refreshPosition(thead: HTMLTableSectionElement): void {
-    if (this.#active && this.#active.row >= 0 && this.#active.id !== ListDataSourcePlaceholder) {
+    if (this.#active?.totals) {
+      const row = Array.from(this.#rows).find(([, cells]) =>
+        cells[0]?.element.closest('tr')?.part.contains('grand-totals-row')
+      )?.[0];
+
+      this.#active = row === undefined ? undefined : { ...this.#active, row };
+    } else if (
+      this.#active &&
+      this.#active.row >= 0 &&
+      this.#active.id !== ListDataSourcePlaceholder
+    ) {
       const { id, type, row } = this.#active,
         items = this.grid.dataSource?.items ?? [],
         current = this.#getLoadedItem(items, row);
@@ -775,7 +794,10 @@ export class GridKeyboardNavigation {
       siblings = this.#rows.get(row)!,
       index = siblings.indexOf(cell),
       first = -this.grid.thead.rows.length,
-      last = (this.grid.dataSource?.items.length ?? 0) - 1,
+      last =
+        (this.grid.dataSource?.items.length ?? 0) -
+        1 +
+        Number(!!this.grid.tfoot?.querySelector('tr[part~="grand-totals-row"]')),
       pageSize =
         Number.isFinite(this.grid.keyboardPageSize) && this.grid.keyboardPageSize >= 1
           ? Math.floor(this.grid.keyboardPageSize)
@@ -947,8 +969,13 @@ export class GridKeyboardNavigation {
 
   #rowIndex(cell: HTMLTableCellElement): number {
     const row = cell.parentElement as HTMLTableRowElement;
-    return row.hasAttribute('index')
-      ? Number(row.getAttribute('index'))
+
+    if (row.hasAttribute('index')) {
+      return Number(row.getAttribute('index'));
+    }
+
+    return row.parentElement === this.grid.tfoot
+      ? (this.grid.dataSource?.items.length ?? 0)
       : row.sectionRowIndex - this.grid.thead.rows.length;
   }
 
@@ -968,6 +995,7 @@ export class GridKeyboardNavigation {
       row,
       column: cell.start,
       columnId: cell.element.id || cell.element.getAttribute('data-grid-column') || undefined,
+      totals: cell.element.parentElement?.part.contains('grand-totals-row'),
       ...this.#rowIdentity(row)
     };
   }

@@ -61,6 +61,57 @@ async function mount(
 }
 
 describe('sl-grid arrow navigation', () => {
+  it.each(['top', 'bottom'] as const)(
+    'should include %s grand totals in row numbering and keyboard navigation',
+    async position => {
+      const wrapper = await fixture<HTMLDivElement>(html`
+        <div>
+          <button id="before">Before</button>
+          <sl-grid
+            arrow-navigation
+            grand-totals-menu
+            grand-totals-position=${position}
+            .items=${[{ present: true }, { present: false }]}>
+            <sl-grid-column path="present" grand-totals-type="boolean"></sl-grid-column>
+          </sl-grid>
+          <button id="after">After</button>
+        </div>
+      `);
+      const grid = wrapper.querySelector<Grid>('sl-grid')!;
+
+      await waitForGridToRenderData(grid);
+
+      const total = grid.renderRoot.querySelector<HTMLTableRowElement>(
+        'tr[part~="grand-totals-row"]'
+      )!;
+
+      expect(grid.table.getAttribute('aria-rowcount')).toBe('4');
+      expect(total.getAttribute('aria-rowindex')).toBe(position === 'top' ? '2' : '4');
+      expect(total.cells[0].getAttribute('role')).toBe('gridcell');
+
+      await expect.poll(() => grid.thead.rows[0].cells[0].tabIndex).toBe(0);
+      await expect
+        .poll(() => getComputedStyle(grid.thead.rows[0].cells[0]).visibility)
+        .toBe('visible');
+      grid.thead.rows[0].cells[0].focus();
+      await userEvent.keyboard(position === 'top' ? '{ArrowDown}' : '{Control>}{End}{/Control}');
+
+      await expect.poll(() => grid.shadowRoot!.activeElement?.closest('tr')).toBe(total);
+
+      await userEvent.keyboard('{Enter}');
+
+      const menu = total.querySelector<MenuButton>('sl-menu-button')!;
+      await expect.poll(() => menu.shadowRoot?.querySelector('sl-menu:popover-open')).toBeTruthy();
+
+      await userEvent.keyboard('{Escape}');
+      await expect.poll(() => menu.shadowRoot?.querySelector('sl-menu:popover-open')).toBeFalsy();
+      await userEvent.keyboard(position === 'top' ? '{ArrowDown}' : '{ArrowUp}');
+      await expect
+        .poll(() => grid.shadowRoot!.activeElement?.closest('tr')?.parentElement)
+        .toBe(grid.tbody);
+    }
+  );
+
   it.each([
     { editable: '', tabIndex: undefined },
     { editable: 'plaintext-only', tabIndex: undefined },
@@ -280,9 +331,13 @@ describe('sl-grid arrow navigation', () => {
       row = grid.tbody.rows[0],
       edit = row.querySelector<Button>('[data-grid-edit]')!;
 
+    await expect.poll(() => getComputedStyle(edit).visibility).toBe('visible');
     edit.focus();
 
-    await userEvent.keyboard('{Enter}{End} saved');
+    await userEvent.keyboard('{Enter}');
+    const input = row.querySelector<TextField>('[data-grid-editor]')!.input;
+    input.setSelectionRange(input.value.length, input.value.length);
+    await userEvent.keyboard(' saved');
 
     expect(items[0].note).toBe('Original');
 

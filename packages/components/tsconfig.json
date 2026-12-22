@@ -10,5 +10,5 @@
     "../../.storybook/themes.ts",
     "**/*.ts"
   ],
-  "exclude": ["**/dist", "**/node_modules"]
+  "exclude": ["**/dist", "**/node_modules", "**/bower_components", "**/jspm_packages"]
 }

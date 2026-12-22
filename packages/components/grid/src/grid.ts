@@ -23,10 +23,19 @@ import {
 } from '@sl-design-system/data-source';
 import { EllipsizeText } from '@sl-design-system/ellipsize-text';
 import { Icon } from '@sl-design-system/icon';
+import { Infotip } from '@sl-design-system/infotip';
+import { MenuButton, MenuItem, MenuItemGroup } from '@sl-design-system/menu';
 import { Scrollbar } from '@sl-design-system/scrollbar';
-import { type EventEmitter, event, isSafari, positionPopover } from '@sl-design-system/shared';
+import {
+  type EventEmitter,
+  event,
+  getValueByPath,
+  isSafari,
+  positionPopover
+} from '@sl-design-system/shared';
 import { ForwardAriaMixin } from '@sl-design-system/shared/mixins/forward-aria.js';
 import { type SlSelectEvent, type SlToggleEvent } from '@sl-design-system/shared/events.js';
+import { LocaleMixin } from '@sl-design-system/shared/mixins/locale.js';
 import { Skeleton } from '@sl-design-system/skeleton';
 import { ToggleGroup } from '@sl-design-system/toggle-group';
 import { ToolBar } from '@sl-design-system/tool-bar';
@@ -49,6 +58,13 @@ import { GridDragHandleColumn } from './drag-handle-column.js';
 import { GridFilterColumn } from './filter-column.js';
 import { type GridFilter, type SlFilterRegisterEvent } from './filter.js';
 import { GridFlowLayout } from './flow-layout.js';
+import {
+  type GridGrandTotals,
+  type GridGrandTotalsFormat,
+  type GridGrandTotalsPosition,
+  type GridGrandTotalsScope,
+  calculateGrandTotals
+} from './grand-totals.js';
 import styles from './grid.css' with { type: 'css' };
 import { GridGroupHeader } from './group-header.js';
 import { GridKeyboardNavigation } from './keyboard-navigation.js';
@@ -72,11 +88,10 @@ declare global {
   }
 }
 
-// Prevents "ResizeObserver loop completed with undelivered notifications." errors while
 /**
-* Prevents "ResizeObserver loop completed with undelivered notifications." errors while scrolling; 
-* this applies to every virtualizer created after this module has loaded.
-*/
+ * Prevents "ResizeObserver loop completed with undelivered notifications." errors while scrolling;
+ * this applies to every virtualizer created after this module has loaded.
+ */
 provideResizeObserver(DeferredResizeObserver);
 
 /** Callback method for setting the parts on the `<tr>` for this item. */
@@ -127,17 +142,34 @@ export type SlSelectionChangeEvent<T = any> = CustomEvent<{ grid: Grid<T> }>;
 // oxlint-disable-next-line typescript/no-explicit-any
 export type SlStateChangeEvent<T = any> = CustomEvent<{ grid: Grid<T> }>;
 
-@localized()
 /**
  * Data grid component. This component is designed to be highly customizable and can be used to
  * display a wide variety of data. It supports sorting, filtering, grouping, and more.
  *
  * Collapsing a sticky group whose original row was virtualized returns its header to view.
+ *
+ * @csspart table - The table element
+ * @csspart thead - The table header element containing the header rows
+ * @csspart tbody - The scrollable table body element containing the data rows
+ * @csspart row - A data row (`<tr>`) in the table body
+ * @csspart odd - A data row with an odd index; combined with `row`
+ * @csspart even - A data row with an even index; combined with `row`
+ * @csspart selected - A selected data row; combined with `row`
+ * @csspart active - The active data row (when `row-action` is `activate`); combined with `row`
+ * @csspart dragging - The data row that is currently being dragged; combined with `row`
+ * @csspart group - A group row (`<tr>`) in the table body
+ * @csspart group-header - The cell containing the group header in a group row
+ * @csspart grand-totals-row - The row containing the grand totals
+ * @csspart bulk-actions - The popover with the selection status and bulk actions
+ *
+ * @slot default - The column definitions of the grid (such as `<sl-grid-column>`)
+ * @slot bulk-actions - Actions shown in the tool-bar when one or more rows are selected
  */
+@localized()
 // oxlint-disable-next-line typescript/no-explicit-any
-export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitElement), [
-  'aria-label'
-]) {
+export class Grid<T = any> extends LocaleMixin(
+  ForwardAriaMixin(ScopedElementsMixin(LitElement), ['aria-label'])
+) {
   /** @internal */
   static override get scopedElements(): ScopedElementsMap {
     return {
@@ -145,6 +177,10 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
       'sl-ellipsize-text': EllipsizeText,
       'sl-grid-group-header': GridGroupHeader,
       'sl-icon': Icon,
+      'sl-infotip': Infotip,
+      'sl-menu-button': MenuButton,
+      'sl-menu-item': MenuItem,
+      'sl-menu-item-group': MenuItemGroup,
       'sl-skeleton': Skeleton,
       'sl-scrollbar': Scrollbar,
       'sl-toggle-group': ToggleGroup,
@@ -404,6 +440,39 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
   /** Uses alternating background colors for the rows when set. */
   @property({ type: Boolean, reflect: true }) striped?: boolean;
 
+  /**
+   * The format of all Boolean totals. Use `grand-totals-menu` on the grid to let users change it.
+   *
+   * @default 'fraction'
+   */
+  @property({ reflect: true, attribute: 'grand-totals-format' })
+  grandTotalsFormat?: GridGrandTotalsFormat;
+
+  /** Show the format menu for the Boolean totals in the summary row. */
+  @property({ type: Boolean, attribute: 'grand-totals-menu' })
+  grandTotalsMenu?: boolean;
+
+  /** @internal Whether the grand totals format menu is open. */
+  @state() grandTotalsMenuOpen = false;
+
+  /**
+   * Where the grand totals row is displayed. The grand totals row is only shown when at least one
+   * column has a `grand-totals-type` or `grandTotals`.
+   *
+   * @default 'bottom'
+   */
+  @property({ reflect: true, attribute: 'grand-totals-position' })
+  grandTotalsPosition?: GridGrandTotalsPosition;
+
+  /**
+   * Whether the totals are calculated for all the rows matching the active filters (`all`) or only
+   * for the rows on the current page (`page`).
+   *
+   * @default 'all'
+   */
+  @property({ reflect: true, attribute: 'grand-totals-scope' })
+  grandTotalsScope?: GridGrandTotalsScope;
+
   /** The table body element. */
   @query('tbody') tbody!: HTMLTableSectionElement;
 
@@ -552,11 +621,28 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
       this.#headerRows.at(-1)?.forEach(col => (col.ellipsizeText = this.ellipsizeText));
     }
 
+    if (changes.has('grandTotalsMenu') && !this.grandTotalsMenu) {
+      this.grandTotalsMenuOpen = false;
+    }
+
     // Group header texts can change after the first render; keep the copied labels up to date
     this.#setColumnAccessibility(this.#columnDefinitions);
   }
 
   override updated(changes: PropertyValues<this>): void {
+    super.updated(changes);
+
+    if (
+      this.grandTotalsMenuOpen &&
+      !this.renderRoot.querySelector('tr[part~="grand-totals-row"] sl-menu-button')
+    ) {
+      this.grandTotalsMenuOpen = false;
+    }
+
+    if (this.#hasBottomGrandTotals && this.tfoot) {
+      this.#syncScrollLeft(this.tbody, this.tfoot);
+    }
+
     if (this.arrowNavigation) {
       this.#keyboard.refresh();
     } else if (changes.has('arrowNavigation')) {
@@ -564,16 +650,8 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
     }
   }
 
-  get #headerRowCount(): number {
-    return this.#headerRows.reduce(
-      (count, columns) => count + Math.max(0, ...columns.map(column => column.headerRowCount)),
-      0
-    );
-  }
-
   override render(): TemplateResult {
     const arrows = this.arrowNavigation,
-      headerCount = this.#headerRowCount,
       items = this.dataSource?.items ?? [],
       stickyIndex = this.stickyGroup
         ? Number(
@@ -582,7 +660,6 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
             ) ?? -1
           )
         : -1;
-    let headerOffset = 0;
     return html`
       <slot
         @sl-column-update=${this.#onColumnUpdate}
@@ -646,7 +723,7 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
         @focusout=${this.#keyboard.onFocusOut}
         @pointerdown=${{ handleEvent: this.#keyboard.onPointerDown, capture: true }}
         aria-colcount=${this.#headerRows.at(-1)?.length || 0}
-        aria-rowcount=${(this.dataSource?.items.length ?? 0) + (arrows ? headerCount : 0)}
+        aria-rowcount=${this.#headerRowCount + this.#bodyRowCount + Number(this.#hasGrandTotals)}
         part="table"
         style=${
           !this.#initialColumnWidthsReady &&
@@ -663,11 +740,8 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
           @sl-sorter-change=${this.#onSorterChange}
           @sl-sorter-register=${this.#onSorterRegister}
           part="thead">
-          ${this.#headerRows.map(row => {
-            const result = this.renderHeaderRow(row, headerOffset);
-            headerOffset += Math.max(0, ...row.map(column => column.headerRowCount));
-            return result;
-          })}
+          ${this.#headerRows.map(row => this.renderHeaderRow(row))}
+          ${this.grandTotalsPosition === 'top' ? this.renderGrandTotalsRow() : nothing}
         </thead>
         <tbody
           id="tbody"
@@ -690,14 +764,21 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
           })}
         </tbody>
         ${
-          this.scrollbar
+          this.scrollbar || this.#hasBottomGrandTotals
             ? html`
-                <tfoot>
-                  <tr class="scrollbar">
-                    <td>
-                      <sl-scrollbar scroller="tbody"></sl-scrollbar>
-                    </td>
-                  </tr>
+                <tfoot @scroll=${this.#onFooterScroll}>
+                  ${this.#hasBottomGrandTotals ? this.renderGrandTotalsRow() : nothing}
+                  ${
+                    this.scrollbar
+                      ? html`
+                          <tr class="scrollbar" role="presentation">
+                            <td role="presentation">
+                              <sl-scrollbar scroller="tbody"></sl-scrollbar>
+                            </td>
+                          </tr>
+                        `
+                      : nothing
+                  }
                 </tfoot>
               `
             : nothing
@@ -762,7 +843,7 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
       })}
       ${rows[rows.length - 1].map((col, index) => {
         return `
-          :where(tbody tr:not([part~='group']) td, thead tr th):nth-child(${index + 1}) {
+          :where(tbody tr:not([part~='group']) td, thead tr th, tr[part~='grand-totals-row'] td):nth-child(${index + 1}) {
             flex-grow: ${col.grow};
             inline-size: ${col.width || '100'}px;
             justify-content: ${col.computedAlign};
@@ -782,14 +863,15 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
     `;
   }
 
-  renderHeaderRow(columns: GridColumn[], offset = 0): TemplateResult {
-    const rowCount = columns.reduce((acc, column) => Math.max(acc, column.headerRowCount), 0);
+  renderHeaderRow(columns: Array<GridColumn<T>>): TemplateResult {
+    const rowCount = this.#countHeaderRows([columns]),
+      precedingRows = this.#headerRows.slice(0, Math.max(0, this.#headerRows.indexOf(columns))),
+      offset = this.#countHeaderRows(precedingRows);
 
-    // In table mode, header and body indices each start at 1 for NVDA (see #3377).
     return html`
       ${Array.from({ length: rowCount }).map(
         (_, rowIndex) => html`
-          <tr aria-rowindex=${rowIndex + 1 + (this.arrowNavigation ? offset : 0)} role="row">
+          <tr aria-rowindex=${offset + rowIndex + 1} role="row">
             ${repeat(
               columns,
               col => col,
@@ -798,6 +880,49 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
           </tr>
         `
       )}
+    `;
+  }
+
+  /**
+   * Renders the grand totals row with the totals of the columns. The row is only rendered when at
+   * least one column has grand totals configured. Override this method if you want to customize how
+   * the whole row is rendered.
+   */
+  renderGrandTotalsRow(): TemplateResult | typeof nothing {
+    const columns = this.#headerRows.at(-1) ?? [];
+
+    if (!this.#hasGrandTotals) {
+      return nothing;
+    }
+
+    const totals = this.#calculateGrandTotals(columns),
+      summaryColumn = columns.find(
+        col =>
+          !col.hidden &&
+          !(col instanceof GridSelectionColumn) &&
+          !(col instanceof GridDragHandleColumn)
+      ),
+      formatColumns = columns.filter(
+        col => col.grandTotalsType === 'boolean' && col.grandTotals === undefined
+      ),
+      showMenu = !!this.grandTotalsMenu && formatColumns.length > 0;
+
+    return html`
+      <tr
+        aria-rowindex=${
+          this.#headerRowCount + (this.grandTotalsPosition === 'top' ? 0 : this.#bodyRowCount) + 1
+        }
+        part="grand-totals-row"
+        role="row">
+        ${columns.map(col =>
+          col.renderGrandTotals(totals.get(col), {
+            summary: col === summaryColumn,
+            menu: showMenu && col === summaryColumn,
+            highlighted: showMenu && this.grandTotalsMenuOpen && formatColumns.includes(col),
+            formatColumns
+          })
+        )}
+      </tr>
     `;
   }
 
@@ -842,7 +967,7 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
         @dragover=${(event: DragEvent) => this.#onDragOver(event, item)}
         @dragend=${(event: DragEvent) => this.#onDragEnd(event, item)}
         @drop=${(event: DragEvent) => this.#onDrop(event, item)}
-        aria-rowindex=${index + 1 + (this.arrowNavigation ? this.#headerRowCount : 0)}
+        aria-rowindex=${this.#bodyRowOffset + index + 1}
         aria-selected=${ariaSelected}
         index=${index}
         role="row"
@@ -872,7 +997,7 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
         @drop=${(event: DragEvent) => this.#onGroupDrop(event, item)}
         aria-hidden=${hidden ? 'true' : 'false'}
         id=${ifDefined(sticky ? 'grid-sticky-group' : undefined)}
-        aria-rowindex=${sticky && !this.arrowNavigation ? nothing : index + 1 + (this.arrowNavigation ? this.#headerRowCount : 0)}
+        aria-rowindex=${sticky && !this.arrowNavigation ? nothing : this.#bodyRowOffset + index + 1}
         class=${sticky ? 'sticky-group-content' : ''}
         .draggable=${groupDraggable}
         .inert=${hidden}
@@ -994,7 +1119,7 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
           const index = rows[rows.length - 1].indexOf(col),
             cells = Array.from(
               this.renderRoot.querySelectorAll<HTMLElement>(
-                `:where(tbody tr:not([part~='group']) td, th):nth-child(${index + 1})`
+                `:where(tbody tr:not([part~='group']) td, th, tr[part~='grand-totals-row'] td):nth-child(${index + 1})`
               )
             ).map(cell => ({
               cell,
@@ -1123,8 +1248,7 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
           ? this.activeRow === item.data
           : !!this.dataSource?.isSelected(item);
 
-    const headerRowCount = this.thead?.querySelectorAll('tr').length ?? 0,
-      rowNumber = index + headerRowCount;
+    const rowNumber = index + this.#bodyRowOffset;
 
     announce(
       isSelected
@@ -1135,6 +1259,27 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
   }
 
   #onFocusIn(event: FocusEvent): void {
+    const path = event.composedPath(),
+      focused = path[0],
+      cellIndex = path.findIndex(el => el instanceof HTMLTableCellElement),
+      // Some custom controls focus a tiny input while drawing their focus indicator on the host.
+      control =
+        (cellIndex >= 0
+          ? path
+              .slice(0, cellIndex)
+              .find(
+                (el): el is HTMLElement => el instanceof HTMLElement && el.localName.includes('-')
+              )
+          : undefined) ?? event.target;
+
+    if (
+      control instanceof Element &&
+      focused instanceof Element &&
+      this.tfoot?.querySelector('[part~="grand-totals-row"]')
+    ) {
+      requestAnimationFrame(() => this.#scrollFocusedControlAboveFooter(control, focused));
+    }
+
     // Skip the focus announcement if it was triggered by a click that is already announced
     if (this.#skipNextFocusAnnounce) {
       this.#skipNextFocusAnnounce = false;
@@ -1150,8 +1295,7 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
     const index = row.getAttribute('aria-rowindex');
 
     if (index) {
-      const headerRowCount = this.thead?.querySelectorAll('tr').length ?? 0,
-        rowNumber = Number(index) + (this.arrowNavigation ? 0 : headerRowCount);
+      const rowNumber = Number(index);
 
       // Use 'assertive' so the user knows right away which row they are in
       announce(
@@ -1160,6 +1304,49 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
         true
       );
     }
+  }
+
+  #scrollFocusedControlAboveFooter(control: Element, focused: Element): void {
+    const footer = this.tfoot;
+
+    if (
+      !control.isConnected ||
+      !focused.isConnected ||
+      !focused.matches(':focus') ||
+      !footer?.querySelector('[part~="grand-totals-row"]')
+    ) {
+      return;
+    }
+
+    const controlRect = control.getBoundingClientRect(),
+      footerRect = footer.getBoundingClientRect();
+
+    if (
+      controlRect.bottom <= footerRect.top ||
+      controlRect.top >= footerRect.bottom ||
+      controlRect.right <= footerRect.left ||
+      controlRect.left >= footerRect.right
+    ) {
+      return;
+    }
+
+    let ancestor: Element | null = footer;
+
+    while (ancestor) {
+      const root = ancestor.getRootNode();
+      ancestor = ancestor.parentElement ?? (root instanceof ShadowRoot ? root.host : null);
+
+      if (
+        ancestor instanceof HTMLElement &&
+        /(auto|scroll|hidden|overlay)/.test(getComputedStyle(ancestor).overflowY) &&
+        ancestor.scrollHeight > ancestor.clientHeight
+      ) {
+        ancestor.scrollBy({ top: controlRect.bottom - footerRect.top + 2, behavior: 'instant' });
+        return;
+      }
+    }
+
+    window.scrollBy({ top: controlRect.bottom - footerRect.top + 2, behavior: 'instant' });
   }
 
   #onDataSourceUpdate = () => {
@@ -1777,12 +1964,26 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
     this.#onScroll();
   }
 
+  #onFooterScroll = (): void => {
+    if (this.tfoot.scrollLeft === this.tbody.scrollLeft) {
+      return;
+    }
+
+    // Scrolling the grand totals row (e.g. by moving focus to the format menu) scrolls the body
+    this.#syncScrollLeft(this.tfoot, this.tbody);
+    this.#onScroll();
+  };
+
   #onScroll(): void {
     const { offsetWidth, scrollLeft, scrollWidth } = this.tbody;
 
     this.scrollbar = scrollWidth > offsetWidth;
     this.#syncScrollLeft(this.tbody, this.thead);
     this.#scheduleStickyGroupUpdate();
+
+    if (this.#hasBottomGrandTotals && this.tfoot) {
+      this.#syncScrollLeft(this.tbody, this.tfoot);
+    }
 
     this.toggleAttribute('scrollable', this.scrollbar);
     this.toggleAttribute('scrollable-start', this.scrollbar && scrollLeft > 0);
@@ -2109,6 +2310,86 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
     return columns
       .filter(col => !col.hidden)
       .reduce((acc, col) => acc + this.#getColumnWidth(col), 0);
+  }
+
+  #countHeaderRows(rows: Array<Array<GridColumn<T>>>): number {
+    return rows.reduce(
+      (total, columns) =>
+        total + columns.reduce((count, column) => Math.max(count, column.headerRowCount), 0),
+      0
+    );
+  }
+
+  get #headerRowCount(): number {
+    return this.#countHeaderRows(this.#headerRows);
+  }
+
+  get #bodyRowCount(): number {
+    return this.#headerRows.length ? (this.dataSource?.items.length ?? 0) : 0;
+  }
+
+  get #bodyRowOffset(): number {
+    return (
+      this.#headerRowCount + Number(this.grandTotalsPosition === 'top' && this.#hasGrandTotals)
+    );
+  }
+
+  /** Whether at least one column has grand totals configured. */
+  get #hasGrandTotals(): boolean {
+    return !!this.#headerRows.at(-1)?.some(col => col.grandTotalsType || col.grandTotals);
+  }
+
+  /** Whether the grand totals row is rendered in the footer. */
+  get #hasBottomGrandTotals(): boolean {
+    return this.grandTotalsPosition !== 'top' && this.#hasGrandTotals;
+  }
+
+  /**
+   * Calculates the totals for the grand totals row. The totals are calculated over all rows
+   * matching the active filters (not only the current page, unless `grandTotalsScope` is `page`)
+   * and never over group rows. Data sources that don't have all the rows available (such as the
+   * `FetchListDataSource`) provide the raw totals themselves.
+   *
+   * The totals are calculated on every render, so they always reflect in-place edits of the rows
+   * (followed by `requestUpdate()`), without having to invalidate a cache. That costs time
+   * proportional to the number of rows and totals columns. For very large datasets, use a
+   * `FetchListDataSource` that returns the raw totals from the server instead.
+   */
+  #calculateGrandTotals(columns: Array<GridColumn<T>>): Map<GridColumn<T>, GridGrandTotals> {
+    const dataSource = this.dataSource,
+      totals = new Map<GridColumn<T>, GridGrandTotals>(),
+      pageItems =
+        this.grandTotalsScope === 'page' && dataSource?.pagination ? dataSource.items : undefined,
+      pageHasPlaceholders =
+        pageItems?.some(
+          item =>
+            isListDataSourceDataItem(item) && (item.data as unknown) === ListDataSourcePlaceholder
+        ) ?? false,
+      // Only read `items` when paginated: without pagination the items of a remote data source
+      // span the whole dataset, and reading them would fetch every unloaded page
+      rows = (pageItems ?? dataSource?.filteredItems)
+        ?.filter((item): item is ListDataSourceDataItem<T> => isListDataSourceDataItem(item))
+        .filter(item => (item.data as unknown) !== ListDataSourcePlaceholder)
+        .map(item => item.data);
+
+    for (const col of columns) {
+      if (!col.grandTotalsType || !col.path) {
+        continue;
+      }
+
+      const path = col.path as string,
+        result = pageHasPlaceholders
+          ? undefined
+          : rows
+            ? calculateGrandTotals(rows.map(row => getValueByPath(row, col.path!)))
+            : (dataSource?.grandTotals?.[path] as GridGrandTotals | undefined);
+
+      if (result) {
+        totals.set(col, result);
+      }
+    }
+
+    return totals;
   }
 
   #getStickyStartColumns(): Array<GridColumn<T>> {

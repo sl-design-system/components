@@ -2,6 +2,12 @@
 
 The **MessageDialogService** provides an API for displaying and managing message dialogs in Angular applications.
 
+### Registration and microfrontends
+
+The service opens dialogs by creating an `<sl-message-dialog>` element with `document.createElement()`, so the element has to be registered in the global custom element registry. A custom element can only be registered there once. The service registers it for you by importing `@sl-design-system/message-dialog/register.js`.
+
+In a microfrontend setup, `<sl-message-dialog>` should be registered once, by the host application. When a second copy of `register.js` runs, for example from a microfrontend that bundles its own copy of the design system, it does not throw but logs an error to the console. Dialogs keep working: they use the `<sl-message-dialog>` that was registered first.
+
 ### Main Methods
 
 #### `showModal(config): MessageDialogRef`

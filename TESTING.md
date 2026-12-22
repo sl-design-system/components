@@ -37,6 +37,7 @@ Settings to turn on:
 
 - **Remote automation in Safari and Safari Technology Preview:** run `safaridriver --enable`, or tick _Develop → Allow Remote Automation_ in each app.
 - _Optional, 5.1:_ **AppleScript control of VoiceOver:** VoiceOver Utility → _General → Allow VoiceOver to be controlled with AppleScript_.
+- _Optional, 5.1:_ **Silent VoiceOver:** VoiceOver Utility → _Speech → Voices → Mute speech_, and _Sound → Mute sound effects_.
 
 **In the Windows 11 VM**
 
@@ -509,7 +510,17 @@ There is only one heading because "Explore", which looks like a second one, is a
 - Open VoiceOver Utility (`/System/Library/CoreServices/Applications/VoiceOver Utility.app`).
 - Tick _General → Allow VoiceOver to be controlled with AppleScript_ and confirm with your password. You can check that it's on: the file `/private/var/db/Accessibility/.VoiceOverAppleScriptEnabled` should exist.
 
-**Keeping it silent:** VoiceOver has no scriptable mute or volume. Mute the Mac's sound output for the duration of the test, and restore it afterwards. Note the current settings first:
+**Keeping it silent:** turn off VoiceOver's speech in VoiceOver Utility. VoiceOver stays on, and other apps and the Parallels VM keep their sound ([Apple's instructions](https://support.apple.com/en-ke/guide/voiceover/vo2682/mac)):
+
+1. Open VoiceOver Utility (or press VO-Fn-F8 while VoiceOver is on; VO is Control-Option by default).
+2. Speech: _Speech → Voices_, select _Mute speech_.
+3. Sound effects: _Sound_, select _Mute sound effects_.
+
+Deselect both after the test if you use VoiceOver yourself. Pressing Control only pauses the speech: VoiceOver starts speaking again as soon as its cursor moves, so that doesn't work for a test.
+
+> **Not tested yet:** the results in this guide were captured with the Mac's sound muted (below), not with _Mute speech_. Check first that `last phrase` still returns text with speech muted. macOS also lists a VoiceOver command called `mute speech toggle`, which may work through `perform command`. It's a toggle, so it turns speech back on if it was already muted.
+
+**Alternative: mute the whole Mac.** This also silences all other apps and the Parallels VM. Save the current settings first and restore them afterwards:
 
 ```bash
 # Save the current volume and mute state
@@ -521,9 +532,7 @@ osascript -e "set volume output volume $vol"
 [ "$muted" = "false" ] && osascript -e 'set volume without output muted'
 ```
 
-If `vol` and `muted` come back as `missing value`, the current output device (some external, HDMI or AirPlay devices) has no software volume. Muting then does nothing and VoiceOver stays audible, so switch to the built-in speakers or headphones first, or lower VoiceOver's own volume in VoiceOver Utility.
-
-This mutes all sound on the Mac, including the Parallels VM.
+If `vol` and `muted` come back as `missing value`, the current output device (some external, HDMI or AirPlay devices) has no software volume. Muting then does nothing and VoiceOver stays audible, so use _Mute speech_ instead, or switch to the built-in speakers or headphones first.
 
 **Starting and reading VoiceOver:**
 

@@ -5,7 +5,8 @@ import {
 } from '@open-wc/scoped-elements/lit-element.js';
 import { Button } from '@sl-design-system/button';
 import { Icon } from '@sl-design-system/icon';
-import { type EventEmitter, ariaNotify, event } from '@sl-design-system/shared';
+import { type EventEmitter, event } from '@sl-design-system/shared';
+import { ariaNotify } from '@sl-design-system/shared/helpers/aria-notify.js';
 import {
   type CSSResultGroup,
   LitElement,

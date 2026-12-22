@@ -2,7 +2,8 @@ import {
   type ScopedElementsMap,
   ScopedElementsMixin
 } from '@open-wc/scoped-elements/lit-element.js';
-import { type EventEmitter, ariaNotify, event } from '@sl-design-system/shared';
+import { type EventEmitter, event } from '@sl-design-system/shared';
+import { ariaNotify } from '@sl-design-system/shared/helpers/aria-notify.js';
 import {
   type CSSResultGroup,
   LitElement,

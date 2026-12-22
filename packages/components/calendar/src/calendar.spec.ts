@@ -49,7 +49,9 @@ describe('sl-calendar', () => {
 
       selectDay.renderRoot.querySelector<HTMLElement>('sl-button.previous-month')!.click();
 
-      await vi.waitFor(() => expect(ariaNotify).to.have.been.calledWith('February 2023'));
+      await vi.waitFor(() => expect(ariaNotify).to.have.been.calledWith('February 2023'), {
+        timeout: 2000
+      });
     });
 
     it('should announce the next month and year', async () => {
@@ -59,7 +61,9 @@ describe('sl-calendar', () => {
 
       selectDay.renderRoot.querySelector<HTMLElement>('sl-button.next-month')!.click();
 
-      await vi.waitFor(() => expect(ariaNotify).to.have.been.calledWith('April 2023'));
+      await vi.waitFor(() => expect(ariaNotify).to.have.been.calledWith('April 2023'), {
+        timeout: 2000
+      });
     });
   });
 

@@ -9,7 +9,8 @@ import {
   type DataSourceSortFunction
 } from '@sl-design-system/data-source';
 import { Icon } from '@sl-design-system/icon';
-import { type EventEmitter, ariaNotify, event, getNameByPath } from '@sl-design-system/shared';
+import { type EventEmitter, event, getNameByPath } from '@sl-design-system/shared';
+import { ariaNotify } from '@sl-design-system/shared/helpers/aria-notify.js';
 import { type CSSResultGroup, LitElement, type TemplateResult, html } from 'lit';
 import { property } from 'lit/decorators.js';
 import { choose } from 'lit/directives/choose.js';

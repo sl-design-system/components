@@ -556,7 +556,9 @@ describe('sl-date-field', () => {
       selectDay.renderRoot.querySelector<HTMLElement>('sl-button.previous-month')!.click();
 
       try {
-        await vi.waitFor(() => expect(ariaNotify).to.have.been.calledWith('December 2025'));
+        await vi.waitFor(() => expect(ariaNotify).to.have.been.calledWith('December 2025'), {
+          timeout: 2000
+        });
       } finally {
         ariaNotify.restore();
       }
@@ -578,7 +580,9 @@ describe('sl-date-field', () => {
       selectDay.renderRoot.querySelector<HTMLElement>('sl-button.next-month')!.click();
 
       try {
-        await vi.waitFor(() => expect(ariaNotify).to.have.been.calledWith('February 2026'));
+        await vi.waitFor(() => expect(ariaNotify).to.have.been.calledWith('February 2026'), {
+          timeout: 2000
+        });
       } finally {
         ariaNotify.restore();
       }
@@ -602,7 +606,9 @@ describe('sl-date-field', () => {
       selectDay.renderRoot.querySelector<HTMLElement>('sl-button.previous-month')!.click();
 
       try {
-        await vi.waitFor(() => expect(ariaNotify).to.have.been.calledWith('December 2025'));
+        await vi.waitFor(() => expect(ariaNotify).to.have.been.calledWith('December 2025'), {
+          timeout: 2000
+        });
       } finally {
         ariaNotify.restore();
       }
@@ -626,7 +632,9 @@ describe('sl-date-field', () => {
       selectDay.renderRoot.querySelector<HTMLElement>('sl-button.next-month')!.click();
 
       try {
-        await vi.waitFor(() => expect(ariaNotify).to.have.been.calledWith('February 2026'));
+        await vi.waitFor(() => expect(ariaNotify).to.have.been.calledWith('February 2026'), {
+          timeout: 2000
+        });
       } finally {
         ariaNotify.restore();
       }

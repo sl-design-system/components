@@ -3,7 +3,8 @@ import {
   LIST_DATA_SOURCE_DEFAULT_PAGE_SIZE,
   type ListDataSource
 } from '@sl-design-system/data-source';
-import { ariaNotify, getPluralCategory } from '@sl-design-system/shared';
+import { getPluralCategory } from '@sl-design-system/shared';
+import { ariaNotify } from '@sl-design-system/shared/helpers/aria-notify.js';
 import {
   type CSSResultGroup,
   LitElement,

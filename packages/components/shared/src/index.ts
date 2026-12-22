@@ -1,4 +1,3 @@
-export * from './aria-notify.js';
 export * from './browser.js';
 export * from './config.js';
 export * from './controllers/anchor.js';

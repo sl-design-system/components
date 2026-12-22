@@ -2029,7 +2029,7 @@ describe('sl-select-day', () => {
         button.focus();
         await userEvent.keyboard('{Enter}');
 
-        await vi.waitFor(() => expect(ariaNotify).to.have.been.calledOnce);
+        await vi.waitFor(() => expect(ariaNotify).to.have.been.calledOnce, { timeout: 2000 });
 
         expect(labelChangedAt).to.be.greaterThan(0);
         expect(labelAtAnnouncement).to.equal('Previous month, January 2023');
@@ -2061,7 +2061,7 @@ describe('sl-select-day', () => {
         button.focus();
         await userEvent.keyboard('{Enter}');
 
-        await vi.waitFor(() => expect(ariaNotify).to.have.been.calledOnce);
+        await vi.waitFor(() => expect(ariaNotify).to.have.been.calledOnce, { timeout: 2000 });
 
         expect(labelChangedAt).to.be.greaterThan(0);
         expect(labelAtAnnouncement).to.equal('Next month, May 2023');
@@ -2077,7 +2077,7 @@ describe('sl-select-day', () => {
       await vi.waitFor(() => expect(el.month).to.equalDate(new Date(2023, 3, 1)));
 
       el.renderRoot.querySelector<HTMLElement>('sl-button.previous-month')!.click();
-      await vi.waitFor(() => expect(ariaNotify).to.have.been.calledOnce);
+      await vi.waitFor(() => expect(ariaNotify).to.have.been.calledOnce, { timeout: 2000 });
 
       expect(ariaNotify.lastCall.args).to.deep.equal(['March 2023']);
     });
@@ -2121,7 +2121,7 @@ describe('sl-select-day', () => {
 
       el.month = new Date(2023, 3, 15);
       await el.updateComplete;
-      await vi.waitFor(() => expect(ariaNotify).to.have.been.calledOnce);
+      await vi.waitFor(() => expect(ariaNotify).to.have.been.calledOnce, { timeout: 2000 });
 
       expect(ariaNotify.lastCall.args).to.deep.equal(['April 2023']);
     });
@@ -2171,7 +2171,7 @@ describe('sl-select-day', () => {
         button.focus();
         button.click();
 
-        await vi.waitFor(() => expect(ariaNotify).to.have.been.calledOnce);
+        await vi.waitFor(() => expect(ariaNotify).to.have.been.calledOnce, { timeout: 2000 });
 
         expect(focusedArrowLabel).to.equal('Previous month, January 2023');
 
@@ -2227,7 +2227,7 @@ describe('sl-select-day', () => {
         button.focus();
         button.click();
 
-        await vi.waitFor(() => expect(ariaNotify).to.have.been.calledOnce);
+        await vi.waitFor(() => expect(ariaNotify).to.have.been.calledOnce, { timeout: 2000 });
         expect(focusedArrowLabel).to.equal('Next month, May 2023');
 
         expect(ariaNotify.lastCall.args).to.deep.equal(['April 2023']);

@@ -563,6 +563,19 @@ describe('sl-text-field', () => {
       expect(form.requestSubmit).to.have.been.calledOnce;
     });
 
+    it('should not call requestSubmit after pressing Enter if the keydown was default-prevented', async () => {
+      const form = el.renderRoot.querySelector('sl-form')!,
+        input = el.renderRoot.querySelector('input')!;
+
+      spy(form, 'requestSubmit');
+
+      input.addEventListener('keydown', event => event.preventDefault());
+      input.focus();
+      await userEvent.keyboard('{Enter}');
+
+      expect(form.requestSubmit).not.to.have.been.called;
+    });
+
     it('should not call requestSubmit after pressing Enter if readonly', async () => {
       const form = el.renderRoot.querySelector('sl-form')!;
 

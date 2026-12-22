@@ -374,6 +374,28 @@ describe('sl-message-dialog', () => {
       expect(textField).to.have.attribute('show-validity', 'invalid');
     });
 
+    it('should link the error to the input before focusing it when the OK button is clicked', async () => {
+      let description: string | undefined, invalid: string | null | undefined;
+
+      okButton.focus();
+
+      // Screen readers read the description at the moment the input receives focus
+      input.addEventListener('focus', () => {
+        const ids = input.getAttribute('aria-describedby')?.split(' ') ?? [];
+
+        description = ids
+          .map(id => formField.querySelector(`#${id}`)?.textContent?.trim())
+          .join(' ');
+        invalid = input.getAttribute('aria-invalid');
+      });
+
+      await userEvent.keyboard('{Enter}');
+      await waitForUpdate();
+
+      expect(description).to.equal('Type "jane.doe" exactly as shown');
+      expect(invalid).to.equal('true');
+    });
+
     it('should focus the text field when the OK button is clicked before typing the text', async () => {
       await userEvent.click(okButton);
       await waitForUpdate();

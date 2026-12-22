@@ -197,6 +197,9 @@ export class MessageDialog<T = any> extends ScopedElementsMixin(LitElement) {
   @query('dialog') dialog?: HTMLDialogElement;
 
   /** @internal */
+  @query('sl-form-field') formField?: FormField;
+
+  /** @internal */
   @query('sl-text-field') textField?: TextField;
 
   override render(): TemplateResult {
@@ -265,6 +268,10 @@ export class MessageDialog<T = any> extends ScopedElementsMixin(LitElement) {
       this.#validate(this.textField);
 
       if (!this.textField.reportValidity()) {
+        // Wait for the error to render, otherwise the input has no description yet when it receives
+        // focus and screen readers only announce the label
+        await Promise.all([this.formField?.updateComplete, this.textField.updateComplete]);
+
         this.textField.focus();
 
         return;

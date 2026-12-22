@@ -395,6 +395,7 @@ cat ~/.ssh/parallels_vm.pub
 # elevated, in the VM; paste the public key
 $f = 'C:\ProgramData\ssh\administrators_authorized_keys'
 Add-Content -Path $f -Value 'ssh-ed25519 AAAA… parallels_vm' -Encoding ascii
+icacls $f /reset            # drop permissions set on the file earlier; /inheritance:r alone keeps them
 icacls $f /inheritance:r /grant '*S-1-5-32-544:F' /grant 'SYSTEM:F'
 ```
 

@@ -89,6 +89,17 @@ export class Menu extends LitElement {
   /** Stops tracking anchor movement and size changes while the menu is closed. */
   #sizingCleanup?: () => void;
 
+  /** @internal Hover can open a submenu while focus stays in a parent menu. */
+  get deepestOpenMenu(): Menu | undefined {
+    if (!this.matches(':popover-open')) {
+      return undefined;
+    }
+
+    const item = this.#menuItems.find(item => item.submenu?.matches(':popover-open'));
+
+    return item?.submenu?.deepestOpenMenu ?? this;
+  }
+
   /**
    * The emphasis of the menu.
    *
@@ -164,7 +175,8 @@ export class Menu extends LitElement {
   override render(): TemplateResult {
     return html`
       <slot
-        @slotchange=${this.#onSlotchange}
+        @slotchange=${this.#onItemsChange}
+        @sl-menu-items-change=${this.#onItemsChange}
         @sl-select=${this.#onSelect}
         style="--sl-menu-item-indent: ${
           this.selects || this.selectableChildren ? '1' : '0'
@@ -232,8 +244,12 @@ export class Menu extends LitElement {
   }
 
   #onAnchorKeydown: EventListener = event => {
-    // A closed submenu must let Escape reach its parent menu.
-    if ((event as KeyboardEvent).key === 'Escape' && this.matches(':popover-open')) {
+    // Let the parent menu handle Escape for hovered submenus and restore focus.
+    if (
+      (event as KeyboardEvent).key === 'Escape' &&
+      !(event.currentTarget instanceof MenuItem) &&
+      this.matches(':popover-open')
+    ) {
       event.stopPropagation();
     }
   };
@@ -272,6 +288,66 @@ export class Menu extends LitElement {
     this.hidePopover();
   }
 
+  #onItemsChange(event: Event & { currentTarget: HTMLSlotElement }): void {
+    if (event.type === 'sl-menu-items-change') {
+      event.stopPropagation();
+    }
+
+    const elements = event.currentTarget.assignedElements({ flatten: true });
+
+    // Separators are decorative and should not be announced by screen readers.
+    elements.forEach(element => {
+      if (element instanceof HTMLHRElement) {
+        element.setAttribute('aria-hidden', 'true');
+      }
+    });
+
+    let menuItems: MenuItem[];
+
+    if (this.querySelector('slot:not([name])')) {
+      menuItems = elements.flatMap(element => {
+        if (element instanceof MenuItem) {
+          return [element];
+        }
+
+        // Items inside a nested menu belong to that menu, even when the group is forwarded.
+        return Array.from(element.querySelectorAll('sl-menu-item')).filter(
+          item => !element.contains(item.closest('sl-menu'))
+        );
+      });
+    } else {
+      // Find all nested menu items in the light DOM
+      menuItems = Array.from(this.querySelectorAll('sl-menu-item')).filter(
+        element => element.closest('sl-menu') === this
+      );
+    }
+
+    this.#menuItems = menuItems;
+
+    menuItems.forEach(item => {
+      item.menu = this;
+    });
+
+    this.selectableChildren = menuItems.some(element => {
+      return (
+        (element instanceof MenuItem && element.selectable) ||
+        (element instanceof MenuItemGroup && element.selects)
+      );
+    });
+
+    this.#propagateEmphasis();
+
+    this.#rovingTabindexController.clearElementCache();
+
+    const focusedIndex = menuItems.findIndex(item => item.matches(':focus-within'));
+
+    if (focusedIndex !== -1) {
+      this.#rovingTabindexController.currentIndex = focusedIndex;
+    }
+
+    this.#updatePosition();
+  }
+
   #onKeydown(event: KeyboardEvent): void {
     // Prevent arrow keys from bubbling up to parent elements (e.g. toolbar)
     // This applies to all menus, not just submenus
@@ -284,13 +360,18 @@ export class Menu extends LitElement {
       // does not close parent containers (such as dialogs).
       event.stopPropagation();
 
-      // If this is a submenu, close it and focus the parent menu item
-      if (this.anchorElement instanceof MenuItem) {
+      if (event.defaultPrevented) {
+        return;
+      }
+
+      const menu = this.deepestOpenMenu;
+
+      if (menu?.anchorElement instanceof MenuItem) {
         // Prevents closing all popovers at once
         event.preventDefault();
 
-        this.hidePopover();
-        this.anchorElement.focus();
+        menu.hidePopover();
+        menu.anchorElement.focus();
       }
     }
 
@@ -329,54 +410,6 @@ export class Menu extends LitElement {
 
       this.selectEvent.emit();
     }
-  }
-
-  #onSlotchange(event: Event & { target: HTMLSlotElement }): void {
-    // Separators are decorative and should not be announced by screen readers.
-    event.target.assignedElements({ flatten: true }).forEach(element => {
-      if (element instanceof HTMLHRElement) {
-        element.setAttribute('aria-hidden', 'true');
-      }
-    });
-
-    let menuItems: MenuItem[];
-
-    if (this.querySelector('slot:not([name])')) {
-      // Find all slotted nested menu items
-      menuItems = event.target
-        .assignedElements({ flatten: true })
-        .map(element => {
-          if (element instanceof MenuItem) {
-            return [element];
-          } else {
-            return Array.from(element.querySelectorAll('sl-menu-item'));
-          }
-        })
-        .flat(2);
-    } else {
-      // Find all nested menu items in the light DOM
-      menuItems = Array.from(this.querySelectorAll('sl-menu-item')).filter(
-        element => element.closest('sl-menu') === this
-      );
-    }
-
-    this.#menuItems = menuItems;
-
-    menuItems.forEach(item => {
-      item.menu = this;
-    });
-
-    this.selectableChildren = menuItems.some(element => {
-      return (
-        (element instanceof MenuItem && element.selectable) ||
-        (element instanceof MenuItemGroup && element.selects)
-      );
-    });
-
-    this.#propagateEmphasis();
-
-    this.#rovingTabindexController.clearElementCache();
-    this.#updatePosition();
   }
 
   #onToggle = (): void => {

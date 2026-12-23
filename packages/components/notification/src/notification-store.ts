@@ -144,17 +144,17 @@ export class NotificationStore extends EventTarget {
     this.notify();
   }
 
-  /** Marks all notifications as read. */
+  /** Marks all notifications as read; the ones still on screen are dismissed. */
   markAllRead(): void {
-    let changed = false;
+    const unread = this.#items.filter(n => !n.read),
+      active = this.#items.filter(n => n.active);
 
-    this.#items.forEach(n => {
-      if (!n.read) {
-        n.read = changed = true;
-      }
-    });
+    unread.forEach(n => (n.read = true));
 
-    if (changed) {
+    // Dismissing lets listeners know itself
+    if (active.length) {
+      active.forEach(n => n.dismiss('api'));
+    } else if (unread.length) {
       this.notify();
     }
   }
@@ -367,10 +367,17 @@ export class Notification {
     this.#store.notify();
   }
 
-  /** Marks the notification as read. */
+  /** Marks the notification as read; when it is still on screen, it is dismissed. */
   markRead(): void {
-    if (!this.#read) {
-      this.#read = true;
+    if (this.#read && !this.#active) {
+      return;
+    }
+
+    this.#read = true;
+
+    if (this.#active) {
+      this.dismiss('api');
+    } else {
       this.#store.notify();
     }
   }

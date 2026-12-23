@@ -90,6 +90,32 @@ describe('NotificationStore', () => {
     expect(store.unreadCount).to.equal(0);
   });
 
+  it('should dismiss the notifications on screen when marking all as read', async () => {
+    const a = store.add({ label: 'A', variant: 'error' }),
+      b = store.add({ label: 'B' }),
+      onChange = spy();
+
+    store.addEventListener('change', onChange);
+    store.markAllRead();
+
+    expect(store.active).to.deep.equal([]);
+    expect(store.all).to.have.members([a, b]);
+    expect(await a.closed).to.equal('api');
+    expect(onChange).to.have.been.called;
+  });
+
+  it('should let listeners know when marking all as read with nothing on screen', () => {
+    store.add({ label: 'A' }).dismiss('timeout');
+    store.add({ label: 'B', variant: 'error' }).dismiss('timeout');
+
+    const onChange = spy();
+    store.addEventListener('change', onChange);
+    store.markAllRead();
+
+    expect(store.unreadCount).to.equal(0);
+    expect(onChange).to.have.been.calledOnce;
+  });
+
   it('should clear', () => {
     store.add({ label: 'A' });
     store.clear();
@@ -182,6 +208,8 @@ describe('Notification', () => {
 
     expect(n.read).to.be.true;
     expect(store.unreadCount).to.equal(0);
+    expect(n.active).to.be.false;
+    expect(store.all).to.include(n);
   });
 
   it('should use the default store for the static methods', () => {

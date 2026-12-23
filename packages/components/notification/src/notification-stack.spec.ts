@@ -201,6 +201,22 @@ describe('sl-notification-stack', () => {
     expect(el.shadowRoot?.activeElement).to.equal(two);
   });
 
+  it('should remove the notifications once they are all marked as read', async () => {
+    store.add({ label: 'Oops', variant: 'error' });
+    store.add({ label: 'Two' });
+    await el.updateComplete;
+
+    store.markAllRead();
+    await el.updateComplete;
+
+    // Reduced motion is on in the test runner, so they leave without an animation
+    await new Promise(resolve => setTimeout(resolve));
+    await el.updateComplete;
+
+    expect(notifications()).to.have.length(0);
+    expect(el.matches(':popover-open')).to.be.false;
+  });
+
   describe('available space', () => {
     let button: NotificationButton;
 

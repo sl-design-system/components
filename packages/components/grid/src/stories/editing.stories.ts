@@ -28,6 +28,32 @@ export const TextField: Story = {
   `
 };
 
+export const TextFieldRequired: Story = {
+  render: (_, { loaded: { people } }) => html`
+    <sl-grid .items=${people}>
+      <sl-grid-column path="firstName"></sl-grid-column>
+      <sl-grid-column path="lastName"></sl-grid-column>
+      <sl-grid-text-field-column
+        path="address.zip"
+        required
+        .formControlLabel=${personLabel}></sl-grid-text-field-column>
+    </sl-grid>
+  `
+};
+
+export const TextFieldMaxLength: Story = {
+  render: (_, { loaded: { people } }) => html`
+    <sl-grid .items=${people}>
+      <sl-grid-column path="firstName"></sl-grid-column>
+      <sl-grid-column path="lastName"></sl-grid-column>
+      <sl-grid-text-field-column
+        path="address.zip"
+        maxlength="5"
+        .formControlLabel=${personLabel}></sl-grid-text-field-column>
+    </sl-grid>
+  `
+};
+
 export const Select: Story = {
   render: (_, { loaded: { people } }) => html`
     <sl-grid .items=${people}>

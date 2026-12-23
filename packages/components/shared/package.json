@@ -7,6 +7,7 @@
     "registry": "https://npm.pkg.github.com",
     "exports": {
       ".": "./dist/index.js",
+      "./controllers/media-query.js": "./dist/controllers/media-query.js",
       "./controllers/new-focus-group.js": "./dist/controllers/new-focus-group.js",
       "./controllers/visual-viewport.js": "./dist/controllers/visual-viewport.js",
       "./converters.js": "./dist/converters.js",
@@ -33,6 +34,10 @@
     ".": {
       "@sl-design-system/source": "./src/index.ts",
       "default": "./dist/index.js"
+    },
+    "./controllers/media-query.js": {
+      "@sl-design-system/source": "./src/controllers/media-query.ts",
+      "default": "./dist/controllers/media-query.js"
     },
     "./controllers/new-focus-group.js": {
       "@sl-design-system/source": "./src/controllers/new-focus-group.ts",
@@ -99,6 +104,7 @@
   "tsdown": {
     "entry": [
       "src/index.ts",
+      "src/controllers/media-query.ts",
       "src/controllers/new-focus-group.ts",
       "src/controllers/visual-viewport.ts",
       "src/converters.ts",

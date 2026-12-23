@@ -90,6 +90,36 @@ describe('sl-notification-button', () => {
       expect(el.managerElement?.closable).to.be.true;
     });
 
+    it('should fit the screen in drawer and full screen mode after being a popover', async () => {
+      await el.show();
+      await new Promise(resolve => requestAnimationFrame(resolve));
+
+      expect(el.dialog?.style.insetInlineStart).not.to.equal('');
+
+      el.hide();
+      await new Promise(resolve => setTimeout(resolve, 300));
+
+      for (const mode of ['drawer', 'fullscreen'] as const) {
+        el.drawerBelow = 4000;
+        el.fullscreenBelow = mode === 'fullscreen' ? 4000 : undefined;
+        await el.show();
+        await new Promise(resolve => setTimeout(resolve, 300));
+
+        const rect = el.dialog!.getBoundingClientRect();
+
+        expect(el.mode).to.equal(mode);
+        expect(el.dialog).not.to.have.attribute('actual-placement');
+        expect(el.dialog?.style.insetInlineStart).to.equal('');
+        expect(el.dialog?.style.insetBlockStart).to.equal('');
+        expect(rect.left).to.be.at.least(0);
+        expect(rect.right).to.be.at.most(innerWidth + 1);
+        expect(rect.top).to.equal(0);
+
+        el.hide();
+        await new Promise(resolve => setTimeout(resolve, 300));
+      }
+    });
+
     it('should show the manager full screen below fullscreen-below', async () => {
       el.fullscreenBelow = 4000;
       await el.show();

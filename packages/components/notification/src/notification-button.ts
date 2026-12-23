@@ -297,6 +297,8 @@ export class NotificationButton extends ScopedElementsMixin(ElementInternalsMixi
         });
       }
     } else {
+      // Clear the position of the popover, also when it was set after it stopped
+      this.#stopPositioning();
       dialog.removeAttribute('popover');
       dialog.showModal();
       dispatchDialogToggle(this, dialog, true);
@@ -347,6 +349,24 @@ export class NotificationButton extends ScopedElementsMixin(ElementInternalsMixi
     });
   }
 
+  /** Stops positioning the popover, and clears its position so the drawer and full screen modes fit. */
+  #stopPositioning(): void {
+    this.#cleanup?.();
+    this.#cleanup = undefined;
+
+    const dialog = this.dialog;
+    if (dialog) {
+      [
+        'inset-block-start',
+        'inset-inline-start',
+        'max-block-size',
+        'max-inline-size',
+        'min-block-size'
+      ].forEach(property => dialog.style.removeProperty(property));
+      dialog.removeAttribute('actual-placement');
+    }
+  }
+
   #isOpen(): boolean {
     return !!this.dialog && (this.dialog.open || this.dialog.matches(':popover-open'));
   }
@@ -370,8 +390,7 @@ export class NotificationButton extends ScopedElementsMixin(ElementInternalsMixi
       return;
     }
 
-    this.#cleanup?.();
-    this.#cleanup = undefined;
+    this.#stopPositioning();
 
     this.#unwatchMedia();
     this.#lastClosed = performance.now();
@@ -440,8 +459,7 @@ export class NotificationButton extends ScopedElementsMixin(ElementInternalsMixi
 
     // Reopen in the new mode
     this.#switching = true;
-    this.#cleanup?.();
-    this.#cleanup = undefined;
+    this.#stopPositioning();
     this.hide();
     void this.show().then(() => (this.#switching = false));
   };

@@ -149,6 +149,18 @@
   },
   "overrides": [
     {
+      // Plain JavaScript has no type annotations, so almost every value is `any` to the
+      // type checker. The type-aware `no-unsafe-*` rules only make sense for TypeScript.
+      "files": ["**/*.js", "**/*.mjs", "**/*.cjs"],
+      "rules": {
+        "typescript/no-unsafe-argument": "off",
+        "typescript/no-unsafe-assignment": "off",
+        "typescript/no-unsafe-call": "off",
+        "typescript/no-unsafe-member-access": "off",
+        "typescript/no-unsafe-return": "off"
+      }
+    },
+    {
       "files": ["**/*.spec.ts"],
       "jsPlugins": ["eslint-plugin-chai-expect", "eslint-plugin-chai-friendly"],
       "rules": {

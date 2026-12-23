@@ -1,0 +1,10 @@
+{
+  "_readme": "Fill in only confirmed values. Leave null to omit. Team counts must not be inferred from GitHub contributors. Then run: node wrapped-2026/build.mjs",
+  "teamMembersStartOfYear": null,
+  "teamMembersNow": null,
+  "productsUsingSystem": null,
+  "workshopsOrTeamEvents": null,
+  "favoriteTeamMoment": null,
+  "otherMilestone": null,
+  "ambitionForNextYear": null
+}

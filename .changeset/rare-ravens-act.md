@@ -8,6 +8,7 @@
 '@sl-design-system/inline-message': minor
 '@sl-design-system/paginator': minor
 '@sl-design-system/progress-bar': minor
+'@sl-design-system/search-field': minor
 '@sl-design-system/shared': minor
 '@sl-design-system/text-area': minor
 ---

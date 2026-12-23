@@ -19,8 +19,6 @@
   /* A block-level field with the toolbar, content and footer stacked */
   display: flex;
   flex-direction: column;
-  outline: transparent solid var(--sl-size-borderWidth-focusRing);
-  outline-offset: var(--sl-size-outlineOffset-default);
 
   /* For the full-screen button in the corner */
   position: relative;
@@ -28,11 +26,6 @@
 
 :host(:hover:not(:focus-within)) {
   --_bg-opacity: var(--sl-opacity-interactive-plain-hover);
-}
-
-/* The ring goes around the whole field, also while the toolbar has focus. */
-:host(:focus-within) {
-  outline-color: var(--sl-color-border-focused);
 }
 
 :host([show-validity='invalid']) {
@@ -64,7 +57,11 @@
 @media (prefers-reduced-motion: no-preference) {
   :host(:where(:hover, :focus-within)) {
     transition: 200ms ease-in-out;
-    transition-property: background, border, outline-color;
+    transition-property: background, border;
+  }
+
+  slot[name='content'] {
+    transition: outline-color 200ms ease-in-out;
   }
 }
 
@@ -205,8 +202,19 @@ sl-toggle-button:not([pressed])::part(button) {
 }
 
 slot[name='content'] {
+  border-radius: calc(var(--sl-size-borderRadius-default) - var(--sl-size-borderWidth-default));
   display: block;
   flex: 1;
+  outline: transparent solid var(--sl-size-borderWidth-focusRing);
+  outline-offset: calc(var(--sl-size-borderWidth-focusRing) * -1);
+}
+
+/*
+ * The ring goes around the text only, inside its edges so it stays clear of the toolbar and
+ * footer. Full screen has no ring, since the text fills the page.
+ */
+:host > slot[name='content']:focus-within {
+  outline-color: var(--sl-color-border-focused);
 }
 
 [part='footer'] {

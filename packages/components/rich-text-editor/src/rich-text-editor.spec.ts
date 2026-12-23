@@ -284,6 +284,35 @@ describe('sl-rich-text-editor', () => {
     });
   });
 
+  describe('focus ring', () => {
+    let slot: HTMLSlotElement;
+
+    const ringColor = (): string => getComputedStyle(slot).outlineColor;
+
+    beforeEach(async () => {
+      el = await fixture(html`<sl-rich-text-editor></sl-rich-text-editor>`);
+      slot = el.renderRoot.querySelector<HTMLSlotElement>('slot[name="content"]')!;
+    });
+
+    it('should show around the text only', () => {
+      const color = ringColor();
+
+      el.focus();
+
+      expect(ringColor()).not.to.equal(color);
+      expect(getComputedStyle(el).outlineStyle).to.equal('none');
+    });
+
+    it('should not show around the text while the toolbar has focus', () => {
+      const color = ringColor();
+
+      el.renderRoot.querySelector<HTMLElement>('sl-toggle-button')!.focus();
+
+      expect(el.matches(':focus-within')).to.be.true;
+      expect(ringColor()).to.equal(color);
+    });
+  });
+
   describe('features', () => {
     it('should only show the toolbar buttons for the given features', async () => {
       el = await fixture(html`<sl-rich-text-editor features="bold italic"></sl-rich-text-editor>`);

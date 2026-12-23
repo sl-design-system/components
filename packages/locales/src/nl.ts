@@ -5,6 +5,7 @@ import { str } from '@lit/localize';
 
 export const templates = {
   'link.opens-in-new-tab': 'opent in een nieuw tabblad',
+  'sl.avatarMenu.accountMenu': str`Accountmenu, ${0}`,
   'sl.breadcrumbs.breadcrumbTrail': 'Kruimelpad',
   'sl.breadcrumbs.home': 'Home',
   'sl.breadcrumbs.moreBreadcrumbs': 'Meer links',

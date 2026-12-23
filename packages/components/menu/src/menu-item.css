@@ -2,6 +2,7 @@
   --_bg-color: transparent;
   --_bg-mix-color: var(--sl-color-background-primary-interactive-plain);
   --_bg-opacity: var(--sl-opacity-interactive-plain-idle);
+  --_indicator-color: var(--sl-color-background-selected-bold);
 
   border-radius: var(--sl-size-borderRadius-default);
   color: var(--sl-color-foreground-plain);
@@ -14,9 +15,10 @@
 }
 
 :host(:hover),
-:host(:focus-visible) {
+:host(:focus-visible),
+.container:has(a:focus-visible) {
   &::before {
-    background: var(--sl-color-background-selected-bold);
+    background: var(--_indicator-color);
     border-radius: var(--sl-size-borderRadius-none) var(--sl-size-borderRadius-child)
       var(--sl-size-borderRadius-child) var(--sl-size-borderRadius-none);
     content: '';
@@ -53,12 +55,9 @@
 
 :host([variant='danger']) {
   --_bg-mix-color: var(--sl-color-background-negative-interactive-plain);
+  --_indicator-color: var(--sl-color-background-negative-bold);
 
   color: var(--sl-color-foreground-negative-bold);
-
-  &::before {
-    background: var(--sl-color-background-negative-bold);
-  }
 }
 
 :host([variant='danger'][selected]) {
@@ -138,6 +137,16 @@ sl-switch::part(input) {
 
   &:active {
     --_bg-opacity: var(--sl-opacity-interactive-plain-active);
+  }
+}
+
+a[part='wrapper'] {
+  color: inherit;
+  text-decoration: none;
+
+  &:focus-visible {
+    outline: var(--sl-color-border-focused) solid var(--sl-size-borderWidth-focusRing);
+    outline-offset: var(--sl-size-outlineOffset-default);
   }
 }
 

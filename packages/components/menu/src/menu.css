@@ -49,10 +49,6 @@
 }
 
 /* Physical margins match the physical top/right/bottom/left placement API in both LTR and RTL. */
-:host([position='top']) {
-  position-area: top;
-}
-
 :host([position='top-start']) {
   position-area: top span-right;
 }
@@ -65,16 +61,8 @@
   margin: var(--menu-viewport-margin) 0 var(--_menu-offset);
 }
 
-:host([position='right']) {
-  position-area: right;
-}
-
 :host([position='right-end']) {
   position-area: right span-top;
-}
-
-:host([position='bottom']) {
-  position-area: bottom;
 }
 
 :host([position='bottom-start']) {
@@ -87,10 +75,6 @@
 
 :host([position^='bottom']) {
   margin: var(--_menu-offset) 0 var(--menu-viewport-margin);
-}
-
-:host([position='left']) {
-  position-area: left;
 }
 
 :host([position='left-start']) {
@@ -119,6 +103,26 @@
 
 :host(:dir(rtl)[position='bottom-end']) {
   position-area: bottom span-right;
+}
+
+:host([position='top']),
+:host([data-center-cross-axis][position^='top']) {
+  position-area: top;
+}
+
+:host([position='right']),
+:host([data-center-cross-axis][position^='right']) {
+  position-area: right;
+}
+
+:host([position='bottom']),
+:host([data-center-cross-axis][position^='bottom']) {
+  position-area: bottom;
+}
+
+:host([position='left']),
+:host([data-center-cross-axis][position^='left']) {
+  position-area: left;
 }
 
 :host([position^='top']),

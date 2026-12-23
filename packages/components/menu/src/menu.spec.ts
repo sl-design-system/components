@@ -36,6 +36,18 @@ describe('sl-menu', () => {
       expect(el).to.have.attribute('popover');
     });
 
+    it('should return undefined for deepestOpenMenu when closed', () => {
+      expect(el.deepestOpenMenu).to.be.undefined;
+
+      el.showPopover();
+
+      expect(el.deepestOpenMenu).to.equal(el);
+
+      el.hidePopover();
+
+      expect(el.deepestOpenMenu).to.be.undefined;
+    });
+
     it('should have a position', () => {
       expect(el.position).to.equal('right-start');
     });
@@ -905,6 +917,50 @@ describe('sl-menu', () => {
       expect(menuRect.bottom).to.be.at.most(anchorRect.bottom);
       expect(anchorRect.left - menuRect.right).to.be.closeTo(6, 1);
       expect(el.getPositionSide()).to.equal('left');
+    });
+
+    it('should flip a tall right-start menu without overlapping the anchor', async () => {
+      anchor.style.cssText = 'position: fixed; right: 8px; top: 50%; width: 40px';
+      el.position = 'right-start';
+      el.style.inlineSize = '200px';
+
+      const item = el.querySelector('sl-menu-item')!;
+
+      item.style.minBlockSize = '120vh';
+      await el.updateComplete;
+
+      el.showPopover();
+      await waitForLayout();
+
+      const rect = el.getBoundingClientRect(),
+        trigger = anchor.getBoundingClientRect();
+
+      expect(trigger.left - rect.right).to.be.closeTo(6, 1);
+      expect(rect.top).to.be.closeTo(8, 1);
+      expect(rect.bottom).to.be.closeTo(document.documentElement.clientHeight - 8, 1);
+      expect(el.scrollHeight).to.be.greaterThan(el.clientHeight);
+
+      item.style.minBlockSize = '';
+
+      await expect.poll(() => el.getBoundingClientRect().top).to.be.closeTo(trigger.top, 1);
+    });
+
+    it('should flip a wide bottom-end menu in RTL without overlapping the anchor', async () => {
+      el.dir = 'rtl';
+      anchor.style.cssText = 'position: fixed; bottom: 8px; left: 50%; height: 40px';
+      el.position = 'bottom-end';
+      el.offset = 12;
+      el.style.inlineSize = '120vw';
+      await el.updateComplete;
+
+      el.showPopover();
+      await waitForLayout();
+
+      const rect = el.getBoundingClientRect();
+
+      expect(anchor.getBoundingClientRect().top - rect.bottom).to.be.closeTo(12, 1);
+      expect(rect.left).to.be.closeTo(8, 1);
+      expect(rect.right).to.be.closeTo(document.documentElement.clientWidth - 8, 1);
     });
 
     it('should apply the offset on the flipped placement axis', async () => {

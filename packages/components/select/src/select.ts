@@ -152,9 +152,10 @@ export class Select<T = any> extends ObserveAttributesMixin(
     focusInIndex: (elements: Option[]) => {
       const index = elements.findIndex(el => el.selected);
 
-      return index !== -1 ? index : elements.findIndex(el => !el.disabled);
+      return index !== -1 ? index : 0;
     },
-    isFocusableElement: (el: Option) => !el.disabled,
+    // Disabled options stay focusable, so assistive technology users can discover them
+    isFocusableElement: () => true,
     listenerScope: (): HTMLElement => this.listbox!
   });
 
@@ -703,7 +704,7 @@ export class Select<T = any> extends ObserveAttributesMixin(
   #onListboxClick(event: Event & { target: HTMLElement }): void {
     const option = event.target?.closest<Option<T>>('sl-option');
 
-    if (option) {
+    if (option && !option.disabled) {
       this.#setSelectedOption(option);
       // Programmatically closing, not because user moved focus away
       this.#popoverClosing = true;
@@ -733,6 +734,10 @@ export class Select<T = any> extends ObserveAttributesMixin(
     if (event.target instanceof Option && [' ', 'Enter'].includes(event.key)) {
       event.preventDefault();
       event.stopPropagation();
+
+      if (event.target.disabled) {
+        return;
+      }
 
       this.#setSelectedOption(event.target);
       // Programmatically closing, not because user moved focus away

@@ -480,6 +480,11 @@ export class Checkbox<T = any> extends ForwardAriaMixin(
   }
 
   #onKeydown(event: KeyboardEvent): void {
+    // Leave the infotip alone; preventing the default would keep its button from being activated.
+    if (this.infotip && event.composedPath().includes(this.infotip)) {
+      return;
+    }
+
     if (['Enter', ' '].includes(event.key)) {
       event.preventDefault();
       event.stopPropagation();
@@ -889,9 +894,6 @@ export class Checkbox<T = any> extends ForwardAriaMixin(
       assignedElements.find(
         (el): el is Infotip => el instanceof HTMLElement && el.tagName === 'SL-INFOTIP'
       ) || undefined;
-    if (this.infotip) {
-      this.infotip.setAttribute('size', 'sm');
-    }
     if (this.infotip && !this.infotip.describes) {
       // Ensure label is synthesized before reading it
       this.#onLabelSlotChange();

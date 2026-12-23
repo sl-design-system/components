@@ -343,20 +343,6 @@ export const DialogWithOverlayComponents: Story = {
     const onClick = async (event: Event & { target: HTMLElement }) => {
       const dialog = document.createElement('sl-dialog');
 
-      const onClickPopover = (): void => {
-        const popover = document.getElementById('popover-example') as HTMLElement & {
-          togglePopover(): void;
-        };
-        popover?.togglePopover();
-      };
-
-      const hidePopover = (): void => {
-        const popover = document.getElementById('popover-example') as HTMLElement & {
-          togglePopover(): void;
-        };
-        popover?.hidePopover();
-      };
-
       dialog.innerHTML = `
         <h1 slot="title">Dialog with overlay components</h1>
         <div class="container">
@@ -383,15 +369,15 @@ export const DialogWithOverlayComponents: Story = {
               </sl-listbox>
             </sl-combobox>
 
-            <sl-button id="anchor" variant="primary">Show definition</sl-button>
-            <sl-popover id="popover-example" anchor="anchor">
+            <sl-button command="toggle-popover" commandfor="popover-example" variant="primary">Show definition</sl-button>
+            <sl-popover id="popover-example">
               <header style="font-size: 1.1em; padding-block-end: 1rem;">Word Definition</header>
               <section style="padding-block-end: 1rem;">
                 <strong>Photosynthesis</strong> is the process by which green plants and some other organisms <br aria-hidden="true" />
                 use sunlight to synthesize foods from carbon dioxide and water.
               </section>
               <footer>
-                <sl-button id="closeButton" size="sm" variant="primary">Got it</sl-button>
+                <sl-button command="hide-popover" commandfor="popover-example" size="sm" variant="primary">Got it</sl-button>
               </footer>
             </sl-popover>
 
@@ -413,10 +399,6 @@ export const DialogWithOverlayComponents: Story = {
       });
 
       event.target.insertAdjacentElement('afterend', dialog);
-
-      dialog.querySelector('#anchor')?.addEventListener('click', onClickPopover);
-
-      dialog.querySelector('#closeButton')?.addEventListener('click', hidePopover);
 
       await dialog.updateComplete;
 

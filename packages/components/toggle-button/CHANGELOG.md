@@ -1,5 +1,17 @@
 # @sl-design-system/toggle-button
 
+## 2.0.2
+
+### Patch Changes
+
+- [#3904](https://github.com/sl-design-system/components/pull/3904) [`f2b90d3`](https://github.com/sl-design-system/components/commit/f2b90d30c46af27f179591a1f952d57dc38246a3) - Fix disabled background styling for toggle buttons, including `aria-disabled` buttons.
+
+- Updated dependencies [[`8027fb2`](https://github.com/sl-design-system/components/commit/8027fb262aeb53b743b6dc62e6e4b60403b21c45), [`a026637`](https://github.com/sl-design-system/components/commit/a026637100213990b1f321b9503767c4a1cfc3a2), [`bffe27f`](https://github.com/sl-design-system/components/commit/bffe27f68ed1ac39d56d6b7abbdbbf95cedf676c)]:
+  - @sl-design-system/shared@0.15.0
+  - @sl-design-system/button@2.3.3
+  - @sl-design-system/icon@1.4.7
+  - @sl-design-system/tooltip@3.0.3
+
 ## 2.0.1
 
 ### Patch Changes

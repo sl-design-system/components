@@ -1,5 +1,12 @@
 # @sl-design-system/icon
 
+## 1.4.7
+
+### Patch Changes
+
+- Updated dependencies [[`8027fb2`](https://github.com/sl-design-system/components/commit/8027fb262aeb53b743b6dc62e6e4b60403b21c45), [`bffe27f`](https://github.com/sl-design-system/components/commit/bffe27f68ed1ac39d56d6b7abbdbbf95cedf676c)]:
+  - @sl-design-system/shared@0.15.0
+
 ## 1.4.6
 
 ### Patch Changes

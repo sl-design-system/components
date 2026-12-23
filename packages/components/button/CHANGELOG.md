@@ -1,5 +1,15 @@
 # @sl-design-system/button
 
+## 2.3.3
+
+### Patch Changes
+
+- [#4013](https://github.com/sl-design-system/components/pull/4013) [`a026637`](https://github.com/sl-design-system/components/commit/a026637100213990b1f321b9503767c4a1cfc3a2) - The `icon-only` state now ignores content that is hidden with `display: none`, and updates when content is shown or hidden with CSS. A button with a text label that a media query hides, next to an icon that it shows, is now drawn as an icon-only button.
+
+- Updated dependencies [[`8027fb2`](https://github.com/sl-design-system/components/commit/8027fb262aeb53b743b6dc62e6e4b60403b21c45), [`bffe27f`](https://github.com/sl-design-system/components/commit/bffe27f68ed1ac39d56d6b7abbdbbf95cedf676c)]:
+  - @sl-design-system/shared@0.15.0
+  - @sl-design-system/tooltip@3.0.3
+
 ## 2.3.2
 
 ### Patch Changes

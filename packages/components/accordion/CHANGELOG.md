@@ -1,5 +1,15 @@
 # @sl-design-system/accordion
 
+## 1.2.11
+
+### Patch Changes
+
+- [#4037](https://github.com/sl-design-system/components/pull/4037) [`b60d38e`](https://github.com/sl-design-system/components/commit/b60d38e9f24f173458a26fe6b95448eddafee1fd) - Fix the missing chevron in `sl-accordion-item` when `sl-icon` is not registered globally.
+
+- Updated dependencies [[`8027fb2`](https://github.com/sl-design-system/components/commit/8027fb262aeb53b743b6dc62e6e4b60403b21c45), [`bffe27f`](https://github.com/sl-design-system/components/commit/bffe27f68ed1ac39d56d6b7abbdbbf95cedf676c)]:
+  - @sl-design-system/shared@0.15.0
+  - @sl-design-system/icon@1.4.7
+
 ## 1.2.10
 
 ### Patch Changes

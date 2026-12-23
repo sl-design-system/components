@@ -1,5 +1,30 @@
 # @sl-design-system/menu
 
+## 1.1.2
+
+### Patch Changes
+
+- [#3944](https://github.com/sl-design-system/components/pull/3944) [`3edf0ad`](https://github.com/sl-design-system/components/commit/3edf0ad2f04e964f4bd7a9672e180bddd006bd93) - Fix menus jumping while closing inside a grid.
+
+- [#4021](https://github.com/sl-design-system/components/pull/4021) [`0c168b8`](https://github.com/sl-design-system/components/commit/0c168b841e6920d082fed0f89a36b77cbc7c5da0) - Fix clicks on menu items added to an existing group after a menu button has rendered.
+
+- [#3941](https://github.com/sl-design-system/components/pull/3941) [`a5aee4b`](https://github.com/sl-design-system/components/commit/a5aee4be8245176df02bf651e7924eeec3289e20) - Expose more elements as CSS parts:
+
+  - `sl-menu-item-group`: add `heading` part to the group heading
+  - `sl-message-dialog`: add `dialog` part to the native `<dialog>` element
+
+- [#4021](https://github.com/sl-design-system/components/pull/4021) [`0c168b8`](https://github.com/sl-design-system/components/commit/0c168b841e6920d082fed0f89a36b77cbc7c5da0) - Restore focus to the menu button when Escape closes the menu in Firefox.
+
+- [#3937](https://github.com/sl-design-system/components/pull/3937) [`843591b`](https://github.com/sl-design-system/components/commit/843591bf8f0af171d7e6bb0e28182ba847b031de) - Fix page scrolling when opening the menu of `sl-menu-button` with the arrow keys
+
+- [#4032](https://github.com/sl-design-system/components/pull/4032) [`b1a2354`](https://github.com/sl-design-system/components/commit/b1a235437c4208ce23315ffbbce8475888314854) - Fix menu switches closing the menu before toggling when clicked in Safari.
+
+- Updated dependencies [[`8027fb2`](https://github.com/sl-design-system/components/commit/8027fb262aeb53b743b6dc62e6e4b60403b21c45), [`a026637`](https://github.com/sl-design-system/components/commit/a026637100213990b1f321b9503767c4a1cfc3a2), [`bffe27f`](https://github.com/sl-design-system/components/commit/bffe27f68ed1ac39d56d6b7abbdbbf95cedf676c)]:
+  - @sl-design-system/shared@0.15.0
+  - @sl-design-system/button@2.3.3
+  - @sl-design-system/icon@1.4.7
+  - @sl-design-system/switch@2.1.1
+
 ## 1.1.1
 
 ### Patch Changes

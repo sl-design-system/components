@@ -1,5 +1,14 @@
 # @sl-design-system/segmented-control
 
+## 0.1.1
+
+### Patch Changes
+
+- Updated dependencies [[`c9c7ed6`](https://github.com/sl-design-system/components/commit/c9c7ed6fe48ef6aa3eda18848787988e16adddb8), [`8027fb2`](https://github.com/sl-design-system/components/commit/8027fb262aeb53b743b6dc62e6e4b60403b21c45), [`cc49ebe`](https://github.com/sl-design-system/components/commit/cc49ebeb2edc4c3ec5389428369ed020c38906a6), [`bffe27f`](https://github.com/sl-design-system/components/commit/bffe27f68ed1ac39d56d6b7abbdbbf95cedf676c)]:
+  - @sl-design-system/select@2.4.3
+  - @sl-design-system/shared@0.15.0
+  - @sl-design-system/icon@1.4.7
+
 ## 0.1.0
 
 ### Minor Changes

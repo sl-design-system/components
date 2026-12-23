@@ -1,5 +1,19 @@
 # @sl-design-system/calendar
 
+## 0.2.1
+
+### Patch Changes
+
+- [#3836](https://github.com/sl-design-system/components/pull/3836) [`c253b6a`](https://github.com/sl-design-system/components/commit/c253b6a19117c1a81c7abe7fb7dc19cfed4ece76) - Fix month and year tables overflowing the calendar and overlapping helper text or date field controls in Safari.
+
+- Updated dependencies [[`8027fb2`](https://github.com/sl-design-system/components/commit/8027fb262aeb53b743b6dc62e6e4b60403b21c45), [`a026637`](https://github.com/sl-design-system/components/commit/a026637100213990b1f321b9503767c4a1cfc3a2), [`bffe27f`](https://github.com/sl-design-system/components/commit/bffe27f68ed1ac39d56d6b7abbdbbf95cedf676c)]:
+  - @sl-design-system/shared@0.15.0
+  - @sl-design-system/button@2.3.3
+  - @sl-design-system/announcer@0.1.4
+  - @sl-design-system/format-date@0.1.10
+  - @sl-design-system/icon@1.4.7
+  - @sl-design-system/tooltip@3.0.3
+
 ## 0.2.0
 
 ### Minor Changes

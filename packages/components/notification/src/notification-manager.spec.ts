@@ -3,6 +3,7 @@ import { html } from 'lit';
 import { type Button } from '@sl-design-system/button';
 import { spy } from 'sinon';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { type NotificationButton } from './notification-button.js';
 import { type NotificationList } from './notification-list.js';
 import { type NotificationManager } from './notification-manager.js';
@@ -55,11 +56,10 @@ describe('sl-notification-button', () => {
 
     it('should be closed by default', () => {
       expect(el.open).not.to.be.true;
-      expect(el.dialog?.matches(':popover-open')).to.be.false;
       expect(el.dialog?.open).to.be.false;
     });
 
-    it('should show the manager in a popover on a wide screen', async () => {
+    it('should show the manager in a modal popover with a close button on a wide screen', async () => {
       const onOpen = spy();
       el.addEventListener('sl-open', onOpen);
 
@@ -69,8 +69,9 @@ describe('sl-notification-button', () => {
       expect(el).to.have.attribute('open');
       expect(el.matches(':state(expanded)')).to.be.true;
       expect(el.mode).to.equal('popover');
-      expect(el.dialog?.matches(':popover-open')).to.be.true;
-      expect(el.managerElement?.closable).not.to.be.true;
+      expect(el.dialog?.matches(':modal')).to.be.true;
+      expect(el.dialog).not.to.have.attribute('popover');
+      expect(el.managerElement?.closable).to.be.true;
       expect(onOpen).to.have.been.calledOnce;
     });
 
@@ -155,6 +156,53 @@ describe('sl-notification-button', () => {
       expect(el.open).to.be.false;
     });
 
+    it('should close the popover with the close button of the manager', async () => {
+      await el.show();
+      await el.managerElement?.updateComplete;
+
+      el.managerElement?.renderRoot.querySelector<HTMLElement>('sl-button.close')?.click();
+      await new Promise(resolve => setTimeout(resolve));
+
+      expect(el.open).to.be.false;
+      expect(el.shadowRoot?.activeElement).to.equal(el.button);
+    });
+
+    it('should close the popover with Escape', async () => {
+      await el.show();
+
+      await userEvent.keyboard('{Escape}');
+      await new Promise(resolve => setTimeout(resolve));
+
+      expect(el.open).to.be.false;
+    });
+
+    it('should close the popover when clicking outside it', async () => {
+      await el.show();
+      await new Promise(resolve => setTimeout(resolve, 100));
+
+      const rect = el.dialog!.getBoundingClientRect();
+      expect(rect.left).to.be.above(1);
+
+      el.dialog?.dispatchEvent(
+        new MouseEvent('click', { bubbles: true, clientX: 1, clientY: innerHeight - 1 })
+      );
+      await new Promise(resolve => setTimeout(resolve, 50));
+
+      expect(el.open).to.be.false;
+    });
+
+    it('should keep focus inside the popover', async () => {
+      const outside = document.createElement('button');
+      document.body.append(outside);
+
+      await el.show();
+      outside.focus();
+
+      expect(document.activeElement).not.to.equal(outside);
+
+      outside.remove();
+    });
+
     it('should toggle and emit sl-close once closed', async () => {
       const onClose = spy();
       el.addEventListener('sl-close', onClose);
@@ -164,7 +212,7 @@ describe('sl-notification-button', () => {
       expect(el.open).to.be.true;
 
       el.toggle();
-      await new Promise(resolve => setTimeout(resolve));
+      await new Promise(resolve => setTimeout(resolve, 50));
 
       expect(el.open).to.be.false;
       expect(onClose).to.have.been.calledOnce;

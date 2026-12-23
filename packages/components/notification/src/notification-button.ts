@@ -43,7 +43,7 @@ export type SlNotificationButtonCloseEvent = CustomEvent<void>;
 /** How the manager is shown; picked from the viewport width each time it opens. */
 export type NotificationButtonMode = 'popover' | 'drawer' | 'fullscreen';
 
-/** Time in which a click on the button that light-dismissed the popover should not reopen it. */
+/** Time in which a click on the button that closed the manager should not reopen it. */
 const REOPEN_GUARD = 300;
 
 /**
@@ -51,11 +51,13 @@ const REOPEN_GUARD = 300;
  * `<sl-notification-manager>` with the history. How it shows the manager depends on the width of
  * the viewport, each time it opens:
  *
- * - From `drawer-below` (1024px) up: a light, non-modal popover anchored to the button.
- * - From `fullscreen-below` (600px) up: a modal drawer at the end side of the screen.
- * - Below that: a modal, full screen panel.
+ * - From `drawer-below` (1024px) up: a popover anchored to the button.
+ * - From `fullscreen-below` (600px) up: a drawer at the end side of the screen.
+ * - Below that: a full screen panel.
  *
- * Focus goes to the heading of the manager on open, and back to the button on close.
+ * In every mode the manager is a modal dialog with a close button: focus stays inside until it is
+ * closed, with the close button, Escape or a click outside it. Focus goes to the heading of the
+ * manager on open, and back to the button on close.
  *
  * ```html
  * <sl-notification-button></sl-notification-button>
@@ -216,7 +218,7 @@ export class NotificationButton extends ScopedElementsMixin(ElementInternalsMixi
           : this.count > 0
             ? msg(str`Notifications, ${this.count} unread`, { id: 'sl.notification.buttonLabel' })
             : msg('Notifications', { id: 'sl.notification.title' }),
-      modal = this.mode !== 'popover';
+      popover = this.mode === 'popover';
 
     return html`
       <sl-button
@@ -242,25 +244,24 @@ export class NotificationButton extends ScopedElementsMixin(ElementInternalsMixi
         @cancel=${this.#onCancel}
         @click=${this.#onDialogClick}
         @close=${this.#onClose}
-        @toggle=${this.#onToggle}
         aria-label=${msg('Notifications', { id: 'sl.notification.title' })}
         class=${this.mode}
         part="dialog">
         <sl-notification-manager
           @sl-close=${this.#onManagerClose}
           .store=${this.store}
-          ?closable=${modal}
+          closable
           part="manager"></sl-notification-manager>
         ${
-          modal
-            ? nothing
-            : html`
+          popover
+            ? html`
                 <div part="arrow" aria-hidden="true">
                   <svg viewBox="0 0 20 11" xmlns="http://www.w3.org/2000/svg">
                     <path d="M0 11 20 11 10 1 0 11" paint-order="stroke" />
                   </svg>
                 </div>
               `
+            : nothing
         }
       </dialog>
     `;
@@ -280,12 +281,7 @@ export class NotificationButton extends ScopedElementsMixin(ElementInternalsMixi
     }
 
     if (this.mode === 'popover') {
-      dialog.setAttribute('popover', 'auto');
-
-      // With the button as its source, clicking the button doesn't light-dismiss the popover
-      dialog.showPopover({
-        source: this.button
-      });
+      dialog.showModal();
 
       if (this.button) {
         this.#cleanup = positionPopover(dialog, this.button, {
@@ -299,10 +295,10 @@ export class NotificationButton extends ScopedElementsMixin(ElementInternalsMixi
     } else {
       // Clear the position of the popover, so the drawer and full screen modes fit
       this.#clearPosition();
-      dialog.removeAttribute('popover');
       dialog.showModal();
-      dispatchDialogToggle(this, dialog, true);
     }
+
+    dispatchDialogToggle(this, dialog, true);
 
     this.#watchMedia();
 
@@ -320,9 +316,7 @@ export class NotificationButton extends ScopedElementsMixin(ElementInternalsMixi
   hide(): void {
     const dialog = this.dialog;
 
-    if (dialog?.matches(':popover-open')) {
-      dialog.hidePopover();
-    } else if (dialog?.open) {
+    if (dialog?.open) {
       dialog.close();
     } else {
       this.open = false;
@@ -368,7 +362,7 @@ export class NotificationButton extends ScopedElementsMixin(ElementInternalsMixi
   }
 
   #isOpen(): boolean {
-    return !!this.dialog && (this.dialog.open || this.dialog.matches(':popover-open'));
+    return !!this.dialog?.open;
   }
 
   #pickMode(): NotificationButtonMode {
@@ -383,7 +377,7 @@ export class NotificationButton extends ScopedElementsMixin(ElementInternalsMixi
     return 'popover';
   }
 
-  /** Called when the dialog or popover has closed, however that happened. */
+  /** Called when the dialog has closed, however that happened. */
   #closed(): void {
     // Ignore late events from the previous mode, after reopening in a new one
     if (this.#switching || this.#isOpen()) {
@@ -398,7 +392,7 @@ export class NotificationButton extends ScopedElementsMixin(ElementInternalsMixi
     this.#lastClosed = performance.now();
     this.open = false;
 
-    // Return focus to the button, unless focus already moved somewhere else (light dismiss)
+    // Return focus to the button, unless focus already moved somewhere else
     const active = document.activeElement;
     if (!active || active === document.body || active === this) {
       this.button?.focus();
@@ -425,8 +419,8 @@ export class NotificationButton extends ScopedElementsMixin(ElementInternalsMixi
   }
 
   #onDialogClick(event: PointerEvent & { target: HTMLElement }): void {
-    // Clicking the backdrop of the drawer closes it
-    if (event.target === this.dialog && this.mode !== 'popover') {
+    // Clicking outside the manager closes it
+    if (event.target === this.dialog) {
       const rect = this.dialog.getBoundingClientRect();
 
       if (
@@ -445,13 +439,6 @@ export class NotificationButton extends ScopedElementsMixin(ElementInternalsMixi
     event.stopPropagation();
 
     this.hide();
-  }
-
-  #onToggle(event: ToggleEvent): void {
-    // Only the popover mode fires `toggle` with `closed` without a `close` event
-    if (event.newState === 'closed' && this.mode === 'popover') {
-      this.#closed();
-    }
   }
 
   #onMediaChange = (): void => {

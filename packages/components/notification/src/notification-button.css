@@ -56,7 +56,6 @@ dialog {
   }
 }
 
-dialog:popover-open,
 dialog[open] {
   display: flex;
 }
@@ -65,7 +64,7 @@ dialog.popover {
   inset: auto;
   opacity: 0;
 
-  &:popover-open {
+  &[open] {
     opacity: 1;
 
     @starting-style {
@@ -146,6 +145,11 @@ dialog[open]::backdrop {
   @starting-style {
     opacity: 0;
   }
+}
+
+/* The popover is modal too, but doesn't cover the page */
+dialog.popover::backdrop {
+  background: transparent;
 }
 
 dialog sl-notification-manager {

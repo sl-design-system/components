@@ -302,13 +302,13 @@ describe('sl-select-day', () => {
     const container = await fixture<HTMLDivElement>(html`
       <div>
         <span
-          style="display: inline-block; font-family: Georgia, serif; font-size: 20px; font-weight: 600; font-variant-numeric: proportional-nums"
+          style="display: inline-block; --sl-label-fontFamily: Georgia, serif; --sl-label-lg-fontSize: 20px; --sl-label-lg-fontWeight: 600; font-family: Georgia, serif; font-size: 20px; font-weight: 600;  font-variant-numeric: proportional-nums"
           >September</span
         >
         <sl-select-day
           locale="en-GB"
           .month=${new Date(2026, 8, 1)}
-          style="font-family: Georgia, serif; font-size: 20px; font-variant-numeric: proportional-nums"></sl-select-day>
+          style="--sl-label-fontFamily: Georgia, serif; --sl-label-lg-fontSize: 20px; font-family: Georgia, serif; font-size: 20px; font-variant-numeric: proportional-nums"></sl-select-day>
       </div>
     `);
     el = container.querySelector('sl-select-day')!;
@@ -327,15 +327,22 @@ describe('sl-select-day', () => {
     );
   });
 
-  it('should load the header font when its computed shorthand is empty', async () => {
+  it('should load the label font instead of the host font when its computed shorthand is empty', async () => {
     const loadFont = vi.spyOn(document.fonts, 'load');
 
     try {
       el = await fixture(html`
         <sl-select-day
           locale="en-GB"
-          style="font-family: Georgia, serif; font-size: 20px; font-variant-numeric: proportional-nums"></sl-select-day>
+          style="--sl-label-fontFamily: Georgia, serif; --sl-label-lg-fontSize: 20px; font-family: Arial, sans-serif; font-size: 15px; font-variant-numeric: proportional-nums"></sl-select-day>
       `);
+
+      const month = el.renderRoot.querySelector('.current-month')!,
+        labelSizer = month.querySelector<HTMLElement>('.label-sizer')!;
+      labelSizer.style.fontVariantNumeric = 'proportional-nums';
+      expect(getComputedStyle(month).fontFamily).to.equal('Arial, sans-serif');
+      expect(getComputedStyle(labelSizer).fontFamily).to.equal('Georgia, serif');
+      expect(getComputedStyle(labelSizer).font).to.equal('');
 
       await vi.waitFor(() => {
         expect(loadFont).toHaveBeenCalledWith('normal 600 20px Georgia, serif');
@@ -387,7 +394,7 @@ describe('sl-select-day', () => {
       <sl-select-day
         locale="en-GB"
         .month=${new Date(2026, 8, 1)}
-        style="font-family: Georgia, serif; font-size: 20px; font-variant-numeric: proportional-nums"></sl-select-day>
+        style="--sl-label-fontFamily: Georgia, serif; --sl-label-lg-fontSize: 20px; font-family: Georgia, serif; font-size: 20px;font-variant-numeric: proportional-nums"></sl-select-day>
     `);
     await vi.waitFor(() =>
       expect(el.style.getPropertyValue('--_month-control-inline-size')).not.to.equal('')
@@ -400,6 +407,7 @@ describe('sl-select-day', () => {
     const initialWidth = Number.parseFloat(
       el.style.getPropertyValue('--_month-control-inline-size')
     );
+    el.style.setProperty('--sl-label-lg-fontSize', '24px');
     el.style.fontSize = '24px';
     el.month = new Date(2027, 8, 1);
     await el.updateComplete;

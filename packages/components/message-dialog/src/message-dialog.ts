@@ -202,9 +202,16 @@ export class MessageDialog<T = any> extends ScopedElementsMixin(LitElement) {
   /** @internal */
   @query('sl-text-field') textField?: TextField;
 
+  /** @internal */
+  get typeToConfirm(): MessageDialogTypeToConfirm | undefined {
+    const typeToConfirm = this.config?.typeToConfirm;
+
+    return typeof typeToConfirm === 'string' ? { text: typeToConfirm } : typeToConfirm;
+  }
+
   override render(): TemplateResult {
     const { buttons, message, title } = this.config ?? {},
-      typeToConfirm = this.#typeToConfirm;
+      typeToConfirm = this.typeToConfirm;
 
     return html`
       <dialog
@@ -362,18 +369,12 @@ export class MessageDialog<T = any> extends ScopedElementsMixin(LitElement) {
     this.#validate(event.target);
   }
 
-  get #typeToConfirm(): MessageDialogTypeToConfirm | undefined {
-    const typeToConfirm = this.config?.typeToConfirm;
-
-    return typeof typeToConfirm === 'string' ? { text: typeToConfirm } : typeToConfirm;
-  }
-
   /**
    * Marks the text field as invalid until it contains the `typeToConfirm` text. This ignores case
    * and surrounding whitespace, since those differences are hard to notice for some users.
    */
   #validate(textField: HTMLElement & FormControl): void {
-    const text = this.#typeToConfirm?.text ?? '',
+    const text = this.typeToConfirm?.text ?? '',
       normalize = (value: string) => value.normalize().trim().toLowerCase();
 
     textField.setCustomValidity(

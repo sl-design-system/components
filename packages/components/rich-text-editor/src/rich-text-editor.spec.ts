@@ -284,10 +284,14 @@ describe('sl-rich-text-editor', () => {
     });
   });
 
-  describe('focus ring', () => {
+  describe('focus styles', () => {
     let slot: HTMLSlotElement;
 
-    const ringColor = (): string => getComputedStyle(slot).outlineColor;
+    const colors = (): string[] => {
+      const { borderColor, outlineColor } = getComputedStyle(slot);
+
+      return [borderColor, outlineColor];
+    };
 
     beforeEach(async () => {
       el = await fixture(html`<sl-rich-text-editor></sl-rich-text-editor>`);
@@ -295,21 +299,23 @@ describe('sl-rich-text-editor', () => {
     });
 
     it('should show around the text only', () => {
-      const color = ringColor();
+      const [borderColor, outlineColor] = colors();
 
       el.focus();
 
-      expect(ringColor()).not.to.equal(color);
+      expect(content(el).matches(':focus-visible')).to.be.true;
+      expect(colors()[0]).not.to.equal(borderColor);
+      expect(colors()[1]).not.to.equal(outlineColor);
       expect(getComputedStyle(el).outlineStyle).to.equal('none');
     });
 
     it('should not show around the text while the toolbar has focus', () => {
-      const color = ringColor();
+      const before = colors();
 
       el.renderRoot.querySelector<HTMLElement>('sl-toggle-button')!.focus();
 
       expect(el.matches(':focus-within')).to.be.true;
-      expect(ringColor()).to.equal(color);
+      expect(colors()).to.deep.equal(before);
     });
   });
 

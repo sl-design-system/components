@@ -98,6 +98,8 @@ export const templates = {
   'sl.messageDialog.cancelButton': 'Annuleren',
   'sl.messageDialog.confirmTitle': 'Bevestig',
   'sl.messageDialog.okButton': 'Ok',
+  'sl.messageDialog.typeToConfirm': str`Typ "${0}" om te bevestigen`,
+  'sl.messageDialog.typeToConfirmError': str`De tekst komt niet overeen. Typ "${0}".`,
   'sl.monthView.week': str`Week ${0}`,
   'sl.numberField.stepDown': 'Stap omlaag',
   'sl.numberField.stepUp': 'Stap omhoog',

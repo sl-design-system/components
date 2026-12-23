@@ -305,7 +305,7 @@ describe('sl-notification-manager', () => {
     const button = el.renderRoot.querySelector<Button>('[part="header"] sl-button')!,
       inner = button.renderRoot.querySelector('button');
 
-    expect(inner).to.have.attribute('aria-disabled', 'false');
+    expect(inner).not.to.have.attribute('aria-disabled');
 
     store.markAllRead();
     await el.updateComplete;
@@ -315,6 +315,13 @@ describe('sl-notification-manager', () => {
     expect(button).not.to.have.attribute('disabled');
     expect(inner).not.to.have.attribute('disabled');
     expect(inner).to.have.attribute('aria-disabled', 'true');
+
+    // Enabled again, and no longer looking disabled, when a new notification arrives
+    store.add({ label: 'Two' });
+    await el.updateComplete;
+    await button.updateComplete;
+
+    expect(inner).not.to.have.attribute('aria-disabled');
   });
 
   it('should keep focus on "Mark all as read" after using it', async () => {

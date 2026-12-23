@@ -97,13 +97,14 @@ export class NotificationManager extends ScopedElementsMixin(LitElement) {
   }
 
   override render(): TemplateResult {
-    // "Mark all as read" uses `aria-disabled`, not `disabled`, so it keeps focus once it is used
+    // "Mark all as read" uses `aria-disabled`, not `disabled`, so it keeps focus once it is used;
+    // only while disabled, since the button looks disabled with any `aria-disabled` value
     return html`
       <div part="header">
         <h2 id="title" tabindex="-1">${msg('Notifications', { id: 'sl.notification.title' })}</h2>
         <sl-button
           @click=${this.#onMarkAllRead}
-          aria-disabled=${this.unreadCount === 0 ? 'true' : 'false'}
+          .ariaDisabled=${this.unreadCount === 0 ? 'true' : null}
           fill="link"
           size="sm">
           ${msg('Mark all as read', { id: 'sl.notification.markAllRead' })}

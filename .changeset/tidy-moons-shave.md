@@ -62,6 +62,8 @@ side when there is not enough room.
   popover.showPopover({ source: button });
   ```
 
+- The popover no longer inherits the font weight of the element it is in, so its content is not bold
+  inside a table header.
 - The popover no longer slides along its anchor to stay in view; it flips instead.
 - The invoker is described by the popover with `aria-describedby` when the content is plain text
   and `no-describedby` is not set, just as the anchor was before. An `aria-describedby` you set

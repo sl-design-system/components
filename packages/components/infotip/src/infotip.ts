@@ -60,6 +60,13 @@ export class Infotip extends ScopedElementsMixin(LitElement) {
    * button ("More information about {describes}"), so it is clear which element the infotip
    * provides information about when a page has several of them. Form controls such as `sl-checkbox`
    * fill this with their own label text, unless it is already set.
+   *
+   * This is not something `aria-describedby` can do. That sets the description of an element, not
+   * its name: every infotip on the page would still be called "More information", which is all that
+   * is shown in a screen reader's list of buttons, and descriptions are not always announced. The
+   * `<button>` also lives in the shadow root, where an id in `aria-describedby` cannot refer to a
+   * label in the light DOM. And between an infotip and its form control, `aria-describedby` already
+   * points the other way: the control uses it to refer to the content of the infotip.
    */
   @property() describes?: string;
 

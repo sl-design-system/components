@@ -474,7 +474,7 @@ describe('sl-sort-column', () => {
             path="firstName"
             .header=${() => html`
               <span>First name</span>
-              <sl-infotip describes="First name"> Sort students by their first name </sl-infotip>
+              <sl-infotip describes="First name">Sort students by their first name</sl-infotip>
             `}
             .scopedElements=${{ 'sl-infotip': Infotip }}></sl-grid-sort-column>
         </sl-grid>

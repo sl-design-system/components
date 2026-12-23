@@ -51,6 +51,12 @@ describe('sl-popover', () => {
       expect(popover.id).to.match(/sl-popover-(\d+)/);
     });
 
+    it('should not inherit the font weight of its surroundings', () => {
+      el.style.fontWeight = 'bold';
+
+      expect(getComputedStyle(popover).fontWeight).to.equal('400');
+    });
+
     it('should not show the popover by default', () => {
       expect(popover.matches(':popover-open')).to.be.false;
     });

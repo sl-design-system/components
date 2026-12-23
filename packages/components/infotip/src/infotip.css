@@ -26,8 +26,6 @@ sl-icon,
   color: var(--sl-color-foreground-subtlest);
 }
 
-sl-popover {
-  &::part(container) {
-    max-inline-size: min(80dvw, 400px);
-  }
+sl-popover::part(container) {
+  max-inline-size: min(80dvw, 400px);
 }

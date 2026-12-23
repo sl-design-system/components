@@ -3,26 +3,25 @@ import '@sl-design-system/form/register.js';
 import { Icon } from '@sl-design-system/icon';
 import '@sl-design-system/icon/register.js';
 import '@sl-design-system/text-field/register.js';
-import { type Meta, type StoryObj } from '@storybook/web-components-vite';
 import { html } from 'lit';
 import './register.js';
+import preview from '#storybook/preview.js';
 
 type Props = { content: string };
-type Story = StoryObj<Props>;
 
 Icon.register(faStrawberry);
 
-export default {
+const meta = preview.type<{ args: Props }>().meta({
   title: 'Overlay/Infotip',
   args: {
     content: 'This field requires a unique identifier used for account login.'
   },
   render: ({ content }) => html`<sl-infotip>${content}</sl-infotip>`
-} satisfies Meta<Props>;
+});
 
-export const Basic: Story = {};
+export const Basic = meta.story();
 
-export const CustomIcon: Story = {
+export const CustomIcon = meta.story({
   args: {
     content: 'Strawberries are good for you.'
   },
@@ -32,9 +31,9 @@ export const CustomIcon: Story = {
       ${content}
     </sl-infotip>
   `
-};
+});
 
-export const RichContent: Story = {
+export const RichContent = meta.story({
   render: () => html`
     <sl-infotip>
       <strong>Password requirements</strong>
@@ -45,9 +44,9 @@ export const RichContent: Story = {
       </ul>
     </sl-infotip>
   `
-};
+});
 
-export const InContext: Story = {
+export const InContext = meta.story({
   render: ({ content }) => html`
     <sl-form-field>
       <sl-label>
@@ -57,4 +56,4 @@ export const InContext: Story = {
       <sl-text-field placeholder="Username"></sl-text-field>
     </sl-form-field>
   `
-};
+});

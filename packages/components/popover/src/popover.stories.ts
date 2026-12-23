@@ -4,24 +4,23 @@ import '@sl-design-system/button/register.js';
 import '@sl-design-system/button-bar/register.js';
 import { Icon } from '@sl-design-system/icon';
 import '@sl-design-system/icon/register.js';
-import { type Meta, type StoryObj } from '@storybook/web-components-vite';
 import { type TemplateResult, html } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
 import './register.js';
+import preview from '#storybook/preview.js';
 
 Icon.register(faGear, faPen);
 
 type Props = {
   alignSelf: string;
   body: string | (() => TemplateResult);
-  maxWidth: number;
-  noDescribedby: boolean;
+  maxWidth?: number;
+  noDescribedby?: boolean;
   justifySelf: string;
-  positionArea: string;
+  positionArea?: string;
 };
-type Story = StoryObj<Props>;
 
-export default {
+const meta = preview.type<{ args: Props }>().meta({
   title: 'Overlay/Popover',
   args: {
     alignSelf: 'center',
@@ -71,9 +70,9 @@ export default {
       </sl-popover>
     `;
   }
-} satisfies Meta<Props>;
+});
 
-export const Basic: Story = {
+export const Basic = meta.story({
   args: {
     maxWidth: 400,
     body: () => html`
@@ -88,9 +87,9 @@ export const Basic: Story = {
       <sl-button command="hide-popover" commandfor="popover" variant="primary">Close</sl-button>
     `
   }
-};
+});
 
-export const NoDescribedBy: Story = {
+export const NoDescribedBy = meta.story({
   args: {
     maxWidth: 400,
     noDescribedby: true,
@@ -106,9 +105,9 @@ export const NoDescribedBy: Story = {
       `;
     }
   }
-};
+});
 
-export const VerticalOverflow: Story = {
+export const VerticalOverflow = meta.story({
   args: {
     body: () => {
       return html`
@@ -124,9 +123,9 @@ export const VerticalOverflow: Story = {
       `;
     }
   }
-};
+});
 
-export const RichContent: Story = {
+export const RichContent = meta.story({
   args: {
     body: () => {
       const onClick = (): void => {
@@ -166,9 +165,9 @@ export const RichContent: Story = {
       `;
     }
   }
-};
+});
 
-export const WithTooltips: Story = {
+export const WithTooltips = meta.story({
   parameters: {
     a11y: {
       config: {
@@ -251,9 +250,9 @@ export const WithTooltips: Story = {
       </div>
     `;
   }
-};
+});
 
-export const All: Story = {
+export const All = meta.story({
   render: () => {
     // There is no invoker here, so every popover is opened against the button programmatically.
     setTimeout(() => {
@@ -282,4 +281,4 @@ export const All: Story = {
       <sl-popover popover="manual" style="position-area: left">Left</sl-popover>
     `;
   }
-};
+});

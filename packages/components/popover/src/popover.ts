@@ -31,10 +31,10 @@ const anchorNames = (value?: string): string[] =>
  * @csspart container - The container for the slotted content
  * @csspart wrapper - The wrapper around the container and its arrow
  *
- * @cssState anchored-top - Set when the popover ended up above its anchor.
- * @cssState anchored-right - Set when the popover ended up to the right of its anchor.
- * @cssState anchored-bottom - Set when the popover ended up below its anchor.
- * @cssState anchored-left - Set when the popover ended up to the left of its anchor.
+ * @cssstate anchored-top - Set when the popover ended up above its anchor.
+ * @cssstate anchored-right - Set when the popover ended up to the right of its anchor.
+ * @cssstate anchored-bottom - Set when the popover ended up below its anchor.
+ * @cssstate anchored-left - Set when the popover ended up to the left of its anchor.
  */
 export class Popover extends ElementInternalsMixin(LitElement) {
   /** @internal */

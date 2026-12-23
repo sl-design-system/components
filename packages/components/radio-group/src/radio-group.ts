@@ -1,6 +1,5 @@
 import { LOCALE_STATUS_EVENT, localized, msg } from '@lit/localize';
 import { FormControlMixin } from '@sl-design-system/form';
-import { type Infotip } from '@sl-design-system/infotip';
 import {
   type EventEmitter,
   EventsController,
@@ -84,33 +83,19 @@ export class RadioGroup<T = any> extends FormControlMixin(ElementInternalsMixin(
     this.#observer.observe(this, OBSERVER_OPTIONS);
   });
 
-  /** Manage the keyboard navigation. */
-  #rovingTabindexController = new RovingTabindexController<Radio<T> | Infotip>(this, {
+  /**
+   * Manage the keyboard navigation. Only the radios take part in it; an infotip inside a radio is
+   * reached by pressing Tab while that radio has focus.
+   */
+  #rovingTabindexController = new RovingTabindexController<Radio<T>>(this, {
     direction: () => (this.horizontal ? 'horizontal' : 'vertical'),
-    focusInIndex: (elements: Array<Radio<T> | Infotip>) => {
-      return elements.findIndex(el => {
-        return this.#isRadioElement(el)
-          ? this.value
-            ? !el.disabled && el.value === this.value
-            : !el.disabled
-          : this.#isRadioElement(el.parentElement) &&
-              (this.value
-                ? !el.parentElement.disabled && el.parentElement.value === this.value
-                : !el.parentElement.disabled);
-      });
+    focusInIndex: (elements: Array<Radio<T>>) =>
+      elements.findIndex(el => !el.disabled && (!this.value || el.value === this.value)),
+    elementEnterAction: (el: Radio<T>) => {
+      this.value = el.value;
     },
-    elementEnterAction: (el: Radio<T> | Infotip) => {
-      if (this.#isRadioElement(el)) {
-        this.value = el.value;
-      } else if (this.#isRadioElement(el.parentElement)) {
-        this.value = el.parentElement.value;
-      }
-    },
-    elements: () => this.#focusableOptions(),
-    isFocusableElement: (el: Radio<T> | Infotip) =>
-      this.#isRadioElement(el)
-        ? !el.disabled
-        : this.#isRadioElement(el.parentElement) && !el.parentElement.disabled
+    elements: () => this.radios?.filter(el => el.tagName === 'SL-RADIO') ?? [],
+    isFocusableElement: (el: Radio<T>) => !el.disabled
   });
 
   /** @internal The slotted radios. */
@@ -298,23 +283,5 @@ export class RadioGroup<T = any> extends FormControlMixin(ElementInternalsMixin(
     );
 
     this.updateValidity();
-  }
-
-  #focusableOptions(): Array<Radio<T> | Infotip> {
-    const options: Array<Radio<T> | Infotip> = [];
-
-    this.radios?.forEach(radio => {
-      options.push(radio);
-
-      if (radio.infotip) {
-        options.push(radio.infotip);
-      }
-    });
-
-    return options;
-  }
-
-  #isRadioElement(element: unknown): element is Radio<T> {
-    return element instanceof HTMLElement && element.tagName === 'SL-RADIO';
   }
 }

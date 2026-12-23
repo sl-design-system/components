@@ -1,5 +1,6 @@
 import { type SlFormControlEvent } from '@sl-design-system/form';
 import '@sl-design-system/form/register.js';
+import { type Infotip } from '@sl-design-system/infotip';
 import '@sl-design-system/infotip/register.js';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { LitElement, type TemplateResult, html } from 'lit';
@@ -7,6 +8,7 @@ import { spy } from 'sinon';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { RadioGroup } from './radio-group.js';
+import { type Radio } from './radio.js';
 import './register.js';
 
 describe('sl-radio-group', () => {
@@ -295,58 +297,128 @@ describe('sl-radio-group', () => {
       expect(radios.at(0)?.checked).to.be.false;
       expect(radios.at(1)?.checked).to.be.true;
     });
+  });
 
-    it('should navigate radio -> infotip -> next radio', async () => {
-      el = await fixture(html`
-        <sl-radio-group aria-label="Options">
-          <sl-radio value="1"
-            >Option 1<sl-infotip slot="infotip">More info option 1</sl-infotip></sl-radio
-          >
-          <sl-radio value="2">Option 2</sl-radio>
-        </sl-radio-group>
+  describe('with infotips', () => {
+    let radios: Radio[], infotips: Infotip[];
+
+    beforeEach(async () => {
+      const container = await fixture(html`
+        <div>
+          <button>Before</button>
+          <sl-radio-group aria-label="Options">
+            <sl-radio value="1">
+              Option 1
+              <sl-infotip slot="infotip">More info option 1</sl-infotip>
+            </sl-radio>
+            <sl-radio disabled value="2">
+              Option 2
+              <sl-infotip slot="infotip">More info option 2</sl-infotip>
+            </sl-radio>
+            <sl-radio value="3">Option 3</sl-radio>
+            <sl-radio value="4">
+              Option 4
+              <sl-infotip slot="infotip">More info option 4</sl-infotip>
+            </sl-radio>
+          </sl-radio-group>
+          <button>After</button>
+        </div>
       `);
 
-      const firstRadio = el.querySelectorAll('sl-radio')[0],
-        firstInfotip = el.querySelectorAll('sl-infotip')[0],
-        secondRadio = el.querySelectorAll('sl-radio')[1];
+      el = container.querySelector('sl-radio-group')!;
+      radios = Array.from(el.querySelectorAll('sl-radio'));
+      infotips = Array.from(el.querySelectorAll('sl-infotip'));
 
-      el.focus();
-      expect(document.activeElement).to.equal(firstRadio);
-
-      await userEvent.keyboard('{ArrowDown}');
-      expect(document.activeElement).to.equal(firstInfotip);
-
-      await userEvent.keyboard('{ArrowDown}');
-      expect(document.activeElement).to.equal(secondRadio);
+      // Wait for the roving tabindex to be applied
+      await new Promise(resolve => requestAnimationFrame(resolve));
     });
 
-    it('should skip infotips of disabled radios during roving navigation', async () => {
-      el = await fixture(html`
-        <sl-radio-group aria-label="Options">
-          <sl-radio value="1"
-            >Option 1<sl-infotip slot="infotip">More info option 1</sl-infotip></sl-radio
-          >
-          <sl-radio disabled value="2"
-            >Option 2<sl-infotip slot="infotip">More info option 2</sl-infotip></sl-radio
-          >
-          <sl-radio value="3">Option 3</sl-radio>
-        </sl-radio-group>
-      `);
-
-      const firstRadio = el.querySelectorAll('sl-radio')[0],
-        firstInfotip = el.querySelectorAll('sl-infotip')[0],
-        secondInfotip = el.querySelectorAll('sl-infotip')[1],
-        thirdRadio = el.querySelectorAll('sl-radio')[2];
-
+    it('should only focus the radios when pressing the down arrow key', async () => {
       el.focus();
-      expect(document.activeElement).to.equal(firstRadio);
+      expect(document.activeElement).to.equal(radios[0]);
 
       await userEvent.keyboard('{ArrowDown}');
-      expect(document.activeElement).to.equal(firstInfotip);
+      expect(document.activeElement).to.equal(radios[2]);
 
       await userEvent.keyboard('{ArrowDown}');
-      expect(document.activeElement).to.equal(thirdRadio);
-      expect(document.activeElement).not.to.equal(secondInfotip);
+      expect(document.activeElement).to.equal(radios[3]);
+
+      await userEvent.keyboard('{ArrowDown}');
+      expect(document.activeElement).to.equal(radios[0]);
+    });
+
+    it('should only focus the radios when pressing the up arrow key', async () => {
+      el.focus();
+
+      await userEvent.keyboard('{ArrowUp}');
+      expect(document.activeElement).to.equal(radios[3]);
+
+      await userEvent.keyboard('{ArrowUp}');
+      expect(document.activeElement).to.equal(radios[2]);
+
+      await userEvent.keyboard('{ArrowUp}');
+      expect(document.activeElement).to.equal(radios[0]);
+    });
+
+    it('should focus the infotip of the focused radio when pressing Tab', async () => {
+      el.focus();
+
+      await userEvent.tab();
+      expect(document.activeElement).to.equal(infotips[0]);
+
+      await userEvent.tab({ shift: true });
+      expect(document.activeElement).to.equal(radios[0]);
+
+      await userEvent.keyboard('{ArrowUp}');
+      await userEvent.tab();
+      expect(document.activeElement).to.equal(infotips[2]);
+      expect(el.value).to.equal('4');
+    });
+
+    it('should leave the group when pressing Tab on an infotip', async () => {
+      el.focus();
+
+      await userEvent.tab();
+      await userEvent.tab();
+
+      expect(document.activeElement).to.have.text('After');
+    });
+
+    it('should leave the group when pressing Tab on a radio without an infotip', async () => {
+      radios[2].focus();
+
+      await userEvent.tab();
+
+      expect(document.activeElement).to.have.text('After');
+    });
+
+    it('should leave the group when pressing Shift+Tab on a radio', async () => {
+      radios[2].focus();
+
+      await userEvent.tab({ shift: true });
+
+      expect(document.activeElement).to.have.text('Before');
+    });
+
+    it('should focus the selected radio when pressing Tab before the group', async () => {
+      el.value = '3';
+      await el.updateComplete;
+
+      // Moving focus through the group applies the roving tabindex for the new value
+      radios[2].focus();
+      await userEvent.tab({ shift: true });
+      await userEvent.tab();
+
+      expect(document.activeElement).to.equal(radios[2]);
+    });
+
+    it('should focus and select the next radio when pressing the down arrow key on an infotip', async () => {
+      infotips[0].focus();
+
+      await userEvent.keyboard('{ArrowDown}');
+
+      expect(document.activeElement).to.equal(radios[2]);
+      expect(el.value).to.equal('3');
     });
   });
 

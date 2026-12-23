@@ -143,14 +143,7 @@ export class Radio<T = any> extends ScopedElementsMixin(LitElement) {
   }
 
   override set tabIndex(value: number) {
-    const oldValue = this.#tabIndex;
     this.#tabIndex = value;
-
-    // Sync wrapper tabIndex immediately when host tabIndex changes
-    // This ensures RovingTabindexController changes are reflected in the wrapper
-    if (this.wrapper && oldValue !== value) {
-      this.wrapper.tabIndex = value;
-    }
 
     // Always serialize tabIndex to the attribute to match native behavior
     this.setAttribute('tabindex', value.toString());
@@ -216,8 +209,10 @@ export class Radio<T = any> extends ScopedElementsMixin(LitElement) {
         this.tabIndex = this.disabled ? -1 : 0;
       }
 
-      // Always ensure wrapper tabIndex is synced (especially on first render)
-      this.wrapper.tabIndex = this.tabIndex;
+      // A negative tabindex on the host, such as the one RovingTabindexController sets, already takes
+      // everything inside the radio out of the tab order. The wrapper does not copy it, otherwise
+      // Shift+Tab on the infotip would skip the radio it belongs to.
+      this.wrapper.tabIndex = this.disabled ? -1 : 0;
     }
 
     if (changes.has('description')) {

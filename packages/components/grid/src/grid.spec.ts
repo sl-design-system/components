@@ -78,7 +78,7 @@ describe('sl-grid', () => {
 
       await expect.poll(() => getComputedStyle(el.table).visibility).toBe('visible');
 
-      const selector = mode === 'multiple' ? 'sl-checkbox input' : 'sl-button',
+      const selector = mode === 'multiple' ? 'sl-checkbox' : 'sl-button',
         rows = el.tbody.querySelectorAll('tr'),
         control = rows[1].querySelector<HTMLElement>(selector)!,
         nextControl =
@@ -1203,7 +1203,7 @@ describe('sl-grid', () => {
         const checkbox = el.renderRoot.querySelector<Checkbox>(selector)!;
         checkbox.focus();
 
-        expect(checkbox.input.matches(':focus-visible')).to.be.true;
+        expect(checkbox.matches(':focus-visible')).to.be.true;
 
         const inner = checkbox.renderRoot.querySelector<HTMLElement>('[part="inner"]')!;
 
@@ -2040,7 +2040,7 @@ describe('sl-grid', () => {
 
       const groupHeader = el.renderRoot.querySelector('sl-grid-group-header'),
         checkbox = groupHeader?.renderRoot.querySelector<Checkbox>('sl-checkbox'),
-        [label, heading] = checkbox?.getProxyTarget()?.ariaLabelledByElements ?? [];
+        [label, heading] = checkbox?.ariaLabelledByElements ?? [];
 
       expect(checkbox).to.exist;
 
@@ -2069,7 +2069,7 @@ describe('sl-grid', () => {
       await Promise.all(checkboxes.map(checkbox => checkbox.updateComplete));
 
       const names = checkboxes.map(checkbox =>
-        (checkbox.getProxyTarget()?.ariaLabelledByElements ?? [])
+        (checkbox.ariaLabelledByElements ?? [])
           .map(label => label.textContent?.replaceAll(/\s+/g, ' ').trim())
           .join(' ')
       );

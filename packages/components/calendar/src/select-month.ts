@@ -477,7 +477,8 @@ export class SelectMonth extends LocaleMixin(ScopedElementsMixin(LitElement)) {
 
     // Set a short timeout to debounce multiple calls
     this.#announceTimeoutId = setTimeout(() => {
-      ariaNotify(
+      // Keep tracking the timer, so the announcement can still be cancelled while it is delayed
+      this.#announceTimeoutId = ariaNotify(
         msg(
           str`Months of the year ${Intl.DateTimeFormat(this.locale, { year: 'numeric' }).format(month)}`,
           {
@@ -485,8 +486,6 @@ export class SelectMonth extends LocaleMixin(ScopedElementsMixin(LitElement)) {
           }
         )
       );
-
-      this.#announceTimeoutId = undefined;
     }, 50);
   }
 }

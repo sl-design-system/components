@@ -2,8 +2,8 @@ import { Button } from '@sl-design-system/button';
 import { getForwardedAccessibleName } from '@sl-design-system/shared/helpers/forward-aria.js';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
-import { spy } from 'sinon';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { type SinonSpy, spy } from 'sinon';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { SelectMonth } from './select-month.js';
 
@@ -666,6 +666,42 @@ describe('sl-select-month', () => {
       expect(el.month.getFullYear()).to.equal(2026);
       expect(el.months).to.have.lengthOf(24);
       expect(el.shadowRoot?.activeElement).to.have.attribute('aria-label', 'November 2026');
+    });
+  });
+
+  describe('announcements', () => {
+    let ariaNotify: SinonSpy<Parameters<Document['ariaNotify']>>, next: HTMLElement;
+
+    beforeEach(async () => {
+      el = await fixture(html`<sl-select-month .month=${new Date(2023, 2, 1)}></sl-select-month>`);
+      next = el.renderRoot.querySelector<HTMLElement>('.arrows sl-button:last-of-type')!;
+
+      ariaNotify = spy(document, 'ariaNotify');
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+      ariaNotify.restore();
+    });
+
+    it('should only announce the last change when changing again during the delay', () => {
+      next.click();
+      vi.advanceTimersByTime(100);
+      next.click();
+      vi.advanceTimersByTime(500);
+
+      expect(ariaNotify).to.have.been.calledOnce;
+      expect(ariaNotify.lastCall.args).to.deep.equal(['Months of the year 2025']);
+    });
+
+    it('should not announce when removed during the delay', () => {
+      next.click();
+      vi.advanceTimersByTime(100);
+      el.remove();
+      vi.advanceTimersByTime(500);
+
+      expect(ariaNotify).not.to.have.been.called;
     });
   });
 

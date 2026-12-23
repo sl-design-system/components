@@ -1,7 +1,7 @@
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
 import { type SinonSpy, spy } from 'sinon';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import './register.js';
 import { PaginatorStatus } from './status.js';
 
@@ -135,6 +135,41 @@ describe('sl-paginator-status', () => {
       expect(ariaNotify).to.have.been.calledOnce;
 
       expect(ariaNotify.lastCall.args).to.deep.equal(['Currently showing 106 to 120 of 300 items']);
+    });
+
+    it('should only announce the last status when it changes again during the delay', async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+
+      try {
+        el.page = 8;
+        await el.updateComplete;
+        vi.advanceTimersByTime(200);
+
+        el.page = 9;
+        await el.updateComplete;
+        vi.advanceTimersByTime(500);
+      } finally {
+        vi.useRealTimers();
+      }
+
+      expect(ariaNotify.args).to.deep.equal([['Currently showing 136 to 150 of 209 items']]);
+    });
+
+    it('should not announce when removed during the delay', async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+
+      try {
+        el.page = 8;
+        await el.updateComplete;
+        vi.advanceTimersByTime(200);
+
+        el.remove();
+        vi.advanceTimersByTime(500);
+      } finally {
+        vi.useRealTimers();
+      }
+
+      expect(ariaNotify).not.to.have.been.called;
     });
   });
 

@@ -158,7 +158,8 @@ export class PaginatorStatus<T = any> extends LitElement {
         const [start, end] = this.range ?? [1, 1],
           itemLabel = this.itemLabel ?? this.#getDefaultItemLabel(this.totalItems);
 
-        ariaNotify(
+        // Keep tracking the timer, so the announcement can still be cancelled while it is delayed
+        this.#timeoutId = ariaNotify(
           msg(str`Currently showing ${start} to ${end} of ${this.totalItems + ' ' + itemLabel}`, {
             id: 'sl.paginator.currentlyShowingAmount'
           })

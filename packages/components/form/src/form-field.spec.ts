@@ -1,9 +1,10 @@
 import '@sl-design-system/radio-group/register.js';
+import { type TextField } from '@sl-design-system/text-field';
 import '@sl-design-system/text-field/register.js';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
 import { type SinonSpy, spy } from 'sinon';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { FormField } from './form-field.js';
 import './register.js';
@@ -226,6 +227,51 @@ describe('sl-form-field', () => {
       await waitForAnnouncement();
 
       expect(ariaNotify).not.to.have.been.called;
+    });
+
+    describe('while the announcement is delayed by ariaNotify()', () => {
+      let ariaNotify: SinonSpy<Parameters<Document['ariaNotify']>>, control: TextField;
+
+      beforeEach(() => {
+        ariaNotify = listenForAnnouncements();
+        control = el.querySelector<TextField>('sl-text-field')!;
+
+        // Go past the 250ms of the form field, but not the extra 150ms of ariaNotify()
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+        control.reportValidity();
+        vi.advanceTimersByTime(300);
+      });
+
+      afterEach(() => vi.useRealTimers());
+
+      it('should announce when nothing changes', () => {
+        vi.advanceTimersByTime(200);
+
+        expect(ariaNotify).to.have.been.calledOnce;
+      });
+
+      it('should not announce when the control becomes valid', async () => {
+        control.value = 'Name';
+        await control.updateComplete;
+        control.reportValidity();
+        vi.advanceTimersByTime(500);
+
+        expect(ariaNotify).not.to.have.been.called;
+      });
+
+      it('should not announce when the field is disconnected', () => {
+        el.remove();
+        vi.advanceTimersByTime(500);
+
+        expect(ariaNotify).not.to.have.been.called;
+      });
+
+      it('should not announce when the control is removed', () => {
+        control.remove();
+        vi.advanceTimersByTime(500);
+
+        expect(ariaNotify).not.to.have.been.called;
+      });
     });
 
     it('should keep the pending announcement when the same error is reported again', async () => {

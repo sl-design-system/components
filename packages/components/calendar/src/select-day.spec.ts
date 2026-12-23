@@ -2093,6 +2093,29 @@ describe('sl-select-day', () => {
       expect(ariaNotify).not.to.have.been.called;
     });
 
+    it('should skip an announcement that is already delayed by ariaNotify()', async () => {
+      const setTimeoutSpy = spy(window, 'setTimeout');
+
+      try {
+        el.renderRoot.querySelector<HTMLElement>('sl-button.next-month')!.click();
+
+        // Wait for the last delay, which starts after the 250ms of the day view itself
+        await vi.waitFor(
+          () => expect(setTimeoutSpy).to.have.been.calledWith(sinon.match.func, 150),
+          {
+            interval: 10,
+            timeout: 2000
+          }
+        );
+        el.inert = true;
+        await new Promise(resolve => setTimeout(resolve, 250));
+
+        expect(ariaNotify).not.to.have.been.called;
+      } finally {
+        setTimeoutSpy.restore();
+      }
+    });
+
     it('should skip a pending announcement when the month changes without a navigation button', async () => {
       el.renderRoot.querySelector<HTMLElement>('sl-button.next-month')!.click();
       await vi.waitFor(() => expect(el.month).to.equalDate(new Date(2023, 3, 1)));

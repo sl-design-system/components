@@ -283,19 +283,25 @@ export class InlineMessage extends ScopedElementsMixin(LitElement) {
 
     // Set a short timeout to debounce multiple calls, announce only when content actually changed
     this.#announceTimeoutId = setTimeout(() => {
-      if (
-        this.#content !== this.#lastAnnouncedContent ||
-        this.#title !== this.#lastAnnouncedTitle
-      ) {
-        this.#lastAnnouncedContent = this.#content;
-        this.#lastAnnouncedTitle = this.#title;
+      // Keep tracking the timer, so the announcement can still be cancelled while it is delayed
+      this.#announceTimeoutId = ariaNotify(
+        () => {
+          this.#announceTimeoutId = undefined;
 
-        ariaNotify(`${this.#title ?? ''} ${this.#content ?? ''}`, {
-          priority: this.variant === 'danger' ? 'high' : 'normal'
-        });
-      }
+          if (
+            this.#content === this.#lastAnnouncedContent &&
+            this.#title === this.#lastAnnouncedTitle
+          ) {
+            return undefined;
+          }
 
-      this.#announceTimeoutId = undefined;
+          this.#lastAnnouncedContent = this.#content;
+          this.#lastAnnouncedTitle = this.#title;
+
+          return `${this.#title ?? ''} ${this.#content ?? ''}`;
+        },
+        { priority: this.variant === 'danger' ? 'high' : 'normal' }
+      );
     }, 50);
   }
 }

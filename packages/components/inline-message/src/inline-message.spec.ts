@@ -219,5 +219,17 @@ describe('sl-inline-message', () => {
         { priority: 'normal' }
       ]);
     });
+
+    it('should not announce outdated content', async () => {
+      // Go past the 50ms of the inline message, but not the extra 150ms of ariaNotify()
+      await new Promise(resolve => setTimeout(resolve, 100));
+      el.querySelector('h2')!.nextSibling!.remove();
+      el.append('Updated message');
+      await waitForAnnouncement();
+      await waitForAnnouncement();
+
+      expect(ariaNotify).to.have.been.calledOnce;
+      expect(ariaNotify.lastCall.args[0]).to.contain('Updated message');
+    });
   });
 });

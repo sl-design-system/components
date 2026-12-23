@@ -50,6 +50,35 @@ describe('ariaNotify', () => {
     ]);
   });
 
+  it('should decide on the message right before notifying when given a function', () => {
+    let message = 'Old';
+
+    ariaNotify(() => message, { priority: 'high' });
+    vi.advanceTimersByTime(149);
+    message = 'New';
+    vi.advanceTimersByTime(1);
+
+    expect(nativeAriaNotify).to.have.been.calledOnce;
+    expect(nativeAriaNotify.firstCall.args).to.deep.equal(['New', { priority: 'high' }]);
+  });
+
+  it('should not notify when the function returns undefined', () => {
+    ariaNotify(() => undefined);
+    vi.runAllTimers();
+
+    expect(nativeAriaNotify).not.to.have.been.called;
+  });
+
+  it('should not notify when the returned timer is cleared', () => {
+    const timer = ariaNotify('Message');
+
+    vi.advanceTimersByTime(149);
+    clearTimeout(timer);
+    vi.runAllTimers();
+
+    expect(nativeAriaNotify).not.to.have.been.called;
+  });
+
   it('should do nothing when the browser does not support ariaNotify', () => {
     nativeAriaNotify.restore();
     Object.defineProperty(document, 'ariaNotify', { configurable: true, value: undefined });

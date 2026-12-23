@@ -33,6 +33,53 @@ describe('sl-menu-button', () => {
     await expect.poll(() => el.querySelector('hr')?.getAttribute('aria-hidden')).toBe('true');
   });
 
+  it('should toggle a switch before closing the menu when its track is clicked', async () => {
+    el = await fixture(html`
+      <sl-menu-button>
+        <span slot="button">Button</span>
+        <sl-menu-item switch>Settings</sl-menu-item>
+      </sl-menu-button>
+    `);
+
+    const item = el.querySelector('sl-menu-item')!,
+      track = item.switchElement!.renderRoot.querySelector<HTMLElement>('[part="track"]')!;
+
+    await userEvent.click(el.button);
+    await userEvent.click(track);
+
+    expect(el.menu).not.to.match(':popover-open');
+
+    await userEvent.click(el.button);
+    expect(el.menu).to.match(':popover-open');
+    expect(item.selected).to.be.true;
+    expect(item.switchElement!.checked).to.be.true;
+  });
+
+  it('should turn off a selected switch in a submenu', async () => {
+    el = await fixture(html`
+      <sl-menu-button>
+        <span slot="button">Button</span>
+        <sl-menu-item>
+          Profile
+          <sl-menu slot="submenu">
+            <sl-menu-item switch selected>Avatar</sl-menu-item>
+          </sl-menu>
+        </sl-menu-item>
+      </sl-menu-button>
+    `);
+
+    await userEvent.click(el.button);
+    await userEvent.hover(el.querySelector('sl-menu-item')!);
+
+    const item = el.querySelector('sl-menu')!.querySelector('sl-menu-item')!,
+      track = item.switchElement!.renderRoot.querySelector<HTMLElement>('[part="track"]')!;
+
+    await userEvent.click(track);
+
+    expect(item.selected).to.be.false;
+    expect(el.menu).not.to.match(':popover-open');
+  });
+
   it('should handle clicks on items added to an existing group after render', async () => {
     el = await fixture(html`
       <sl-menu-button>

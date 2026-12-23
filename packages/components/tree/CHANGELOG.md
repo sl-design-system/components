@@ -1,5 +1,19 @@
 # @sl-design-system/tree
 
+## 0.3.4
+
+### Patch Changes
+
+- [#3866](https://github.com/sl-design-system/components/pull/3866) [`e19fc9f`](https://github.com/sl-design-system/components/commit/e19fc9f24adcad7cf434428dc366d0c74a20ae00) - Fixes screenreader not announcing disabled tree nodes correctly and fixes the amount of rows mentioned by screenreader
+
+- Updated dependencies [[`3edf0ad`](https://github.com/sl-design-system/components/commit/3edf0ad2f04e964f4bd7a9672e180bddd006bd93), [`0c168b8`](https://github.com/sl-design-system/components/commit/0c168b841e6920d082fed0f89a36b77cbc7c5da0), [`61cd74d`](https://github.com/sl-design-system/components/commit/61cd74df6e1e0d9ee14f0fe610f32355d9d8268a), [`8027fb2`](https://github.com/sl-design-system/components/commit/8027fb262aeb53b743b6dc62e6e4b60403b21c45), [`bffe27f`](https://github.com/sl-design-system/components/commit/bffe27f68ed1ac39d56d6b7abbdbbf95cedf676c), [`a5aee4b`](https://github.com/sl-design-system/components/commit/a5aee4be8245176df02bf651e7924eeec3289e20), [`0c168b8`](https://github.com/sl-design-system/components/commit/0c168b841e6920d082fed0f89a36b77cbc7c5da0), [`843591b`](https://github.com/sl-design-system/components/commit/843591bf8f0af171d7e6bb0e28182ba847b031de), [`b1a2354`](https://github.com/sl-design-system/components/commit/b1a235437c4208ce23315ffbbce8475888314854), [`178ca0a`](https://github.com/sl-design-system/components/commit/178ca0a0d52ed602011566fd0f2e4cd02b6f70f2), [`bffe27f`](https://github.com/sl-design-system/components/commit/bffe27f68ed1ac39d56d6b7abbdbbf95cedf676c)]:
+  - @sl-design-system/menu@1.1.2
+  - @sl-design-system/checkbox@2.4.4
+  - @sl-design-system/shared@0.15.0
+  - @sl-design-system/data-source@0.4.7
+  - @sl-design-system/icon@1.4.7
+  - @sl-design-system/virtual-list@0.2.4
+
 ## 0.3.3
 
 ### Patch Changes

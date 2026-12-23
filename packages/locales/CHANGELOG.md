@@ -1,5 +1,31 @@
 # @sl-design-system/locales
 
+## 0.6.0
+
+### Minor Changes
+
+- [#3829](https://github.com/sl-design-system/components/pull/3829) [`817e64e`](https://github.com/sl-design-system/components/commit/817e64ed4d77c1629b0f7126707214ab9d83a118) - New Dutch, Italian, Spanish and Polish translations for `sl-search-field` suggestions:
+
+  - `sl.searchField.empty`,
+  - `sl.searchField.inlineCompletion`,
+  - `sl.searchField.loading`,
+  - `sl.searchField.suggestions`,
+  - `sl.searchField.unavailable`.
+
+### Patch Changes
+
+- [#3884](https://github.com/sl-design-system/components/pull/3884) [`08444b0`](https://github.com/sl-design-system/components/commit/08444b0dacd1096532cacd5312232a8463108da3) - Include the column name in the accessible label of each grid sorting button. Announce the column name and current sorting state via `sl-announcer` when users change or remove grid sorting. Add translations for Dutch, Italian, Polish, and Spanish.
+
+- [#3883](https://github.com/sl-design-system/components/pull/3883) [`c5eb9c8`](https://github.com/sl-design-system/components/commit/c5eb9c8e7a682e2dd0ef59f5091cb4e42afc2af4) - Add grid arrow-navigation translations in Spanish (es-ES), Italian (it), Dutch (nl), and Polish (pl).
+
+  Message IDs are `sl.grid.accessInstructions`, `sl.grid.editInstructions`, `sl.grid.edit`, `sl.grid.editCell`, `sl.grid.editCellFallback`, `sl.grid.actionsForCell`, `sl.grid.cellActions`, `sl.grid.actionCellContext`, `sl.grid.cell`, `sl.grid.editEmptyCell`.
+
+- [#4028](https://github.com/sl-design-system/components/pull/4028) [`683ab85`](https://github.com/sl-design-system/components/commit/683ab85e6cbb5abf11fac7924ac7bc877bc6dec9) - New `typeToConfirm` option: the dialog shows a text field, and a button marked with `requiresConfirmation` only continues once the user has typed the given text, ignoring case and surrounding whitespace. Until then, clicking it shows an error on the text field and keeps the dialog open. Use it for destructive actions that are hard to undo. Pass a string, or `{ text, label }` for a custom label. `MessageDialog.confirm()` takes it as a third `options` argument and marks its OK button for you. The message dialog now depends on `@sl-design-system/form` and `@sl-design-system/text-field`.
+
+  Pressing Enter or Space on a button no longer cancels the dialog as if the backdrop was clicked.
+
+  Add the `sl.messageDialog.typeToConfirm` and `sl.messageDialog.typeToConfirmError` translations in Dutch, Italian, Polish and Spanish.
+
 ## 0.5.1
 
 ### Patch Changes

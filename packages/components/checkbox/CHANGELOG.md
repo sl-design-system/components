@@ -1,5 +1,16 @@
 # @sl-design-system/checkbox
 
+## 2.4.4
+
+### Patch Changes
+
+- [#3799](https://github.com/sl-design-system/components/pull/3799) [`61cd74d`](https://github.com/sl-design-system/components/commit/61cd74df6e1e0d9ee14f0fe610f32355d9d8268a) - Initialize the form control element before connection so synchronous validation by Angular reactive forms does not throw when checkbox and radio groups first render.
+
+- Updated dependencies [[`8027fb2`](https://github.com/sl-design-system/components/commit/8027fb262aeb53b743b6dc62e6e4b60403b21c45), [`bffe27f`](https://github.com/sl-design-system/components/commit/bffe27f68ed1ac39d56d6b7abbdbbf95cedf676c)]:
+  - @sl-design-system/shared@0.15.0
+  - @sl-design-system/form@1.7.2
+  - @sl-design-system/tooltip@3.0.3
+
 ## 2.4.3
 
 ### Patch Changes

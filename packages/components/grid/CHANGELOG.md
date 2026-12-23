@@ -1,5 +1,49 @@
 # @sl-design-system/grid
 
+## 0.9.0
+
+### Minor Changes
+
+- [#3980](https://github.com/sl-design-system/components/pull/3980) [`bffe27f`](https://github.com/sl-design-system/components/commit/bffe27f68ed1ac39d56d6b7abbdbbf95cedf676c) - Added a `type` property to grid columns; a column without a type behaves as a `string` column:
+
+  - `type="number"` formats values with `Intl.NumberFormat`, aligns them to the end and renders tabular numbers
+  - `type="date"` formats `Date` objects, timestamps and date strings with `Intl.DateTimeFormat` and renders tabular numbers
+  - the new `formatOptions` property is passed to the formatter for the column type, for example for currencies, percentages or date and time styles
+
+- [#3883](https://github.com/sl-design-system/components/pull/3883) [`c5eb9c8`](https://github.com/sl-design-system/components/commit/c5eb9c8e7a682e2dd0ef59f5091cb4e42afc2af4) - Add an opt-in `arrow-navigation` variant with arrow-key navigation across cells and headers, a single tab stop and restoration of the last focused cell.
+
+  Support configurable page navigation through `keyboard-page-size`, text editing with Enter to save and Escape to discard, and access to multiple controls by pressing Enter or Space on the focused cell. Edits are also saved when focus leaves the cell. Include support for virtualized rows, select components, grouped rows, bulk actions and disabled controls. Cells with multiple controls receive focus as a whole. Restore focus to the menu trigger after Escape closes its popup, and keep edit focus indicators visible inside the cell.
+
+  Preserve column indices, header associations and sticky positioning in text-field and select columns.
+
+- [#4000](https://github.com/sl-design-system/components/pull/4000) [`16f49f6`](https://github.com/sl-design-system/components/commit/16f49f6888bdc988b3a29748a3c82549dd8dfb58) - Add `required` and `maxlength` properties to `sl-grid-text-field-column`
+
+  Both properties apply to every text field in the column. Changing them after the grid has rendered updates the existing fields.
+
+- [#3894](https://github.com/sl-design-system/components/pull/3894) [`178ca0a`](https://github.com/sl-design-system/components/commit/178ca0a0d52ed602011566fd0f2e4cd02b6f70f2) - Keep the current grid group header below the sticky column header while scrolling vertically, including when its rows are virtualized or loading. Preserve sticky columns and group controls.
+
+### Patch Changes
+
+- [#3884](https://github.com/sl-design-system/components/pull/3884) [`08444b0`](https://github.com/sl-design-system/components/commit/08444b0dacd1096532cacd5312232a8463108da3) - Include the column name in the accessible label of each grid sorting button. Announce the column name and current sorting state via `sl-announcer` when users change or remove grid sorting. Add translations for Dutch, Italian, Polish, and Spanish.
+
+- [#3936](https://github.com/sl-design-system/components/pull/3936) [`eede43e`](https://github.com/sl-design-system/components/commit/eede43e622c32b8f795b19fbe20453db7abfef7e) - Fix "ResizeObserver loop completed with undelivered notifications." errors while scrolling the grid
+
+- [#3894](https://github.com/sl-design-system/components/pull/3894) [`178ca0a`](https://github.com/sl-design-system/components/commit/178ca0a0d52ed602011566fd0f2e4cd02b6f70f2) - Makes group header sticky when scrolling vertically.
+
+- Updated dependencies [[`c9c7ed6`](https://github.com/sl-design-system/components/commit/c9c7ed6fe48ef6aa3eda18848787988e16adddb8), [`61cd74d`](https://github.com/sl-design-system/components/commit/61cd74df6e1e0d9ee14f0fe610f32355d9d8268a), [`8027fb2`](https://github.com/sl-design-system/components/commit/8027fb262aeb53b743b6dc62e6e4b60403b21c45), [`bffe27f`](https://github.com/sl-design-system/components/commit/bffe27f68ed1ac39d56d6b7abbdbbf95cedf676c), [`a026637`](https://github.com/sl-design-system/components/commit/a026637100213990b1f321b9503767c4a1cfc3a2), [`16f49f6`](https://github.com/sl-design-system/components/commit/16f49f6888bdc988b3a29748a3c82549dd8dfb58), [`cc49ebe`](https://github.com/sl-design-system/components/commit/cc49ebeb2edc4c3ec5389428369ed020c38906a6), [`817e64e`](https://github.com/sl-design-system/components/commit/817e64ed4d77c1629b0f7126707214ab9d83a118), [`178ca0a`](https://github.com/sl-design-system/components/commit/178ca0a0d52ed602011566fd0f2e4cd02b6f70f2), [`bffe27f`](https://github.com/sl-design-system/components/commit/bffe27f68ed1ac39d56d6b7abbdbbf95cedf676c)]:
+  - @sl-design-system/select@2.4.3
+  - @sl-design-system/checkbox@2.4.4
+  - @sl-design-system/shared@0.15.0
+  - @sl-design-system/data-source@0.4.7
+  - @sl-design-system/button@2.3.3
+  - @sl-design-system/text-field@1.7.3
+  - @sl-design-system/search-field@1.1.0
+  - @sl-design-system/announcer@0.1.4
+  - @sl-design-system/icon@1.4.7
+  - @sl-design-system/listbox@0.2.4
+  - @sl-design-system/toggle-group@1.1.1
+  - @sl-design-system/tooltip@3.0.3
+
 ## 0.8.5
 
 ### Patch Changes

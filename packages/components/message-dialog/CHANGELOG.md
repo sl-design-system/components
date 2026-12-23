@@ -1,5 +1,31 @@
 # @sl-design-system/message-dialog
 
+## 1.2.0
+
+### Minor Changes
+
+- [#4028](https://github.com/sl-design-system/components/pull/4028) [`683ab85`](https://github.com/sl-design-system/components/commit/683ab85e6cbb5abf11fac7924ac7bc877bc6dec9) - New `typeToConfirm` option: the dialog shows a text field, and a button marked with `requiresConfirmation` only continues once the user has typed the given text, ignoring case and surrounding whitespace. Until then, clicking it shows an error on the text field and keeps the dialog open. Use it for destructive actions that are hard to undo. Pass a string, or `{ text, label }` for a custom label. `MessageDialog.confirm()` takes it as a third `options` argument and marks its OK button for you. The message dialog now depends on `@sl-design-system/form` and `@sl-design-system/text-field`.
+
+  Pressing Enter or Space on a button no longer cancels the dialog as if the backdrop was clicked.
+
+  Add the `sl.messageDialog.typeToConfirm` and `sl.messageDialog.typeToConfirmError` translations in Dutch, Italian, Polish and Spanish.
+
+### Patch Changes
+
+- [#3941](https://github.com/sl-design-system/components/pull/3941) [`a5aee4b`](https://github.com/sl-design-system/components/commit/a5aee4be8245176df02bf651e7924eeec3289e20) - Expose more elements as CSS parts:
+
+  - `sl-menu-item-group`: add `heading` part to the group heading
+  - `sl-message-dialog`: add `dialog` part to the native `<dialog>` element
+
+- [#4002](https://github.com/sl-design-system/components/pull/4002) [`edaa8bf`](https://github.com/sl-design-system/components/commit/edaa8bf3e695fc0950ea9818cd6f4d6fcd4fed6e) - Log a clear console error instead of throwing when `register.js` is imported after `<sl-message-dialog>` has already been registered
+
+- Updated dependencies [[`8027fb2`](https://github.com/sl-design-system/components/commit/8027fb262aeb53b743b6dc62e6e4b60403b21c45), [`a026637`](https://github.com/sl-design-system/components/commit/a026637100213990b1f321b9503767c4a1cfc3a2), [`16f49f6`](https://github.com/sl-design-system/components/commit/16f49f6888bdc988b3a29748a3c82549dd8dfb58), [`cc49ebe`](https://github.com/sl-design-system/components/commit/cc49ebeb2edc4c3ec5389428369ed020c38906a6), [`bffe27f`](https://github.com/sl-design-system/components/commit/bffe27f68ed1ac39d56d6b7abbdbbf95cedf676c), [`a27f2d7`](https://github.com/sl-design-system/components/commit/a27f2d7140d381e2319df84bb535d3ec1dc02db2), [`8027fb2`](https://github.com/sl-design-system/components/commit/8027fb262aeb53b743b6dc62e6e4b60403b21c45)]:
+  - @sl-design-system/shared@0.15.0
+  - @sl-design-system/button@2.3.3
+  - @sl-design-system/text-field@1.7.3
+  - @sl-design-system/dialog@2.3.0
+  - @sl-design-system/form@1.7.2
+
 ## 1.1.7
 
 ### Patch Changes

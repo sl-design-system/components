@@ -1,5 +1,18 @@
 # @sl-design-system/text-field
 
+## 1.7.3
+
+### Patch Changes
+
+- [#4000](https://github.com/sl-design-system/components/pull/4000) [`16f49f6`](https://github.com/sl-design-system/components/commit/16f49f6888bdc988b3a29748a3c82549dd8dfb58) - Update the validation state when `required`, `pattern`, `minLength`, `maxLength` or `type` changes, so a field no longer keeps showing an error after it has become valid (or the other way around)
+
+- [#4008](https://github.com/sl-design-system/components/pull/4008) [`cc49ebe`](https://github.com/sl-design-system/components/commit/cc49ebeb2edc4c3ec5389428369ed020c38906a6) - Make disabled options reachable with the keyboard, so assistive technology users can discover them; they still cannot be selected. Pressing Enter on an option in an open combobox no longer submits the surrounding form, and the text field no longer submits the form when the Enter keydown was default-prevented.
+
+- Updated dependencies [[`8027fb2`](https://github.com/sl-design-system/components/commit/8027fb262aeb53b743b6dc62e6e4b60403b21c45), [`bffe27f`](https://github.com/sl-design-system/components/commit/bffe27f68ed1ac39d56d6b7abbdbbf95cedf676c)]:
+  - @sl-design-system/shared@0.15.0
+  - @sl-design-system/form@1.7.2
+  - @sl-design-system/icon@1.4.7
+
 ## 1.7.2
 
 ### Patch Changes

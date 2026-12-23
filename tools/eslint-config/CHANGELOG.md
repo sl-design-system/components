@@ -1,5 +1,14 @@
 # @sl-design-system/eslint-config
 
+## 0.6.2
+
+### Patch Changes
+
+- [#3942](https://github.com/sl-design-system/components/pull/3942) [`caf0505`](https://github.com/sl-design-system/components/commit/caf0505733d43e82ac70155a03c14f17d3108493) - Update `eslint-plugin-storybook` to v11 and support Storybook 11 as a peer dependency.
+
+- Updated dependencies [[`6f3f466`](https://github.com/sl-design-system/components/commit/6f3f466cf3c7d4387da8a459cad7a6533c2b6f55)]:
+  - @sl-design-system/eslint-plugin-slds@0.2.2
+
 ## 0.6.1
 
 ### Patch Changes

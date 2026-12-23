@@ -6,6 +6,7 @@ import '@sl-design-system/icon/register.js';
 import { type Meta, type StoryObj } from '@storybook/web-components-vite';
 import { type TemplateResult, html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
+import { ref } from 'lit/directives/ref.js';
 import { type DateField } from './date-field.js';
 import './register.js';
 
@@ -368,6 +369,119 @@ export const ExternalUndefinedValue: Story = {
 export const CustomCalendar: Story = {
   args: {
     slot: () => html`<sl-calendar slot="calendar" show-today></sl-calendar>`
+  }
+};
+
+/**
+ * Device check for #3908: open this story on a phone with VoiceOver or TalkBack and log which
+ * events reach the page when swiping through the days and using the exit gesture.
+ */
+export const ScreenReaderEventLog: Story = {
+  render: () => {
+    const describe = (target: EventTarget | null | undefined): string => {
+      if (!(target instanceof Element)) {
+        return target === window
+          ? 'window'
+          : target === document
+            ? 'document'
+            : (target?.constructor.name ?? 'none');
+      }
+
+      const label = target.getAttribute('aria-label'),
+        part = target.getAttribute('part');
+
+      return [
+        target.localName,
+        label ? `"${label}"` : '',
+        part ? `[${part}]` : '',
+        target.getAttribute('tabindex') !== null
+          ? `tabindex=${target.getAttribute('tabindex')}`
+          : ''
+      ]
+        .filter(Boolean)
+        .join(' ');
+    };
+
+    let log: HTMLOListElement | undefined;
+
+    const write = (source: string, event: Event): void => {
+      if (!log) {
+        return;
+      }
+
+      const item = document.createElement('li'),
+        target = event.composedPath()[0],
+        key = event instanceof KeyboardEvent ? ` key=${event.key}` : '',
+        focusVisible =
+          event.type === 'focusin' && target instanceof Element
+            ? ` focus-visible=${target.matches(':focus-visible')}`
+            : '';
+
+      item.textContent = `${new Date().toISOString().slice(11, 23)} ${source} ${event.type}${key}${focusVisible} → ${describe(target)}`;
+      log.prepend(item);
+    };
+
+    const setUp = (element?: Element): void => {
+      if (!(element instanceof HTMLElement) || element.dataset.listening) {
+        return;
+      }
+
+      element.dataset.listening = 'true';
+      log = element.querySelector('ol')!;
+
+      const calendar = element.querySelector('sl-calendar')!;
+      ['focusin', 'keydown', 'click'].forEach(type =>
+        calendar.addEventListener(type, event => write('calendar', event), { capture: true })
+      );
+
+      const dateField = element.querySelector<DateField>('sl-date-field')!;
+      void dateField.updateComplete.then(() => {
+        const dialog = dateField.renderRoot.querySelector('dialog')!;
+
+        ['cancel', 'close', 'focusin', 'keydown', 'click'].forEach(type =>
+          dialog.addEventListener(type, event => write('picker', event), { capture: true })
+        );
+      });
+
+      // Catch everything else, such as an exit gesture that reaches the document instead of the dialog
+      ['keydown', 'keyup'].forEach(type =>
+        window.addEventListener(type, event => write('window', event), { capture: true })
+      );
+    };
+
+    const onClear = (): void => log?.replaceChildren();
+
+    return html`
+      <style>
+        .event-log ol {
+          font-family: monospace;
+          font-size: 0.75rem;
+          max-block-size: 50vh;
+          overflow: auto;
+          padding-inline-start: 1.5rem;
+        }
+      </style>
+      <div class="event-log" ${ref(setUp)}>
+        <p>
+          pointer: coarse = ${matchMedia('(pointer: coarse)').matches}<br />
+          ${navigator.userAgent}
+        </p>
+
+        <h2>Calendar</h2>
+        <p>Swipe onto the days of the previous and next month.</p>
+        <sl-calendar show-today></sl-calendar>
+
+        <h2>Date picker</h2>
+        <p>Open the picker, swipe to a day and use the exit gesture twice.</p>
+        <sl-form-field label="Date">
+          <sl-date-field></sl-date-field>
+        </sl-form-field>
+
+        <h2>Event log (newest first)</h2>
+        <sl-button @click=${onClear}>Clear log</sl-button>
+        <ol></ol>
+      </div>
+    `;
   }
 };
 

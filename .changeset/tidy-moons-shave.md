@@ -15,7 +15,9 @@ side when there is not enough room.
 - The `position` property has been removed, along with the twelve `top`/`right`/`bottom`/`left`
   values and their `-start` and `-end` variants. The side is chosen in CSS instead, with
   `position-area` and `position-try-fallbacks` on the popover; the default is `bottom span-all`,
-  falling back to `flip-block`, `flip-inline` and `flip-block flip-inline`.
+  falling back to `flip-block`, `flip-inline` and `flip-block flip-inline`. A popover that fits on
+  none of those sides takes the larger of the space below and above its anchor, and its content
+  scrolls instead of covering the anchor.
 
   ```css
   sl-popover {

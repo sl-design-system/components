@@ -339,6 +339,77 @@ describe('sl-popover', () => {
     });
   });
 
+  describe('content that does not fit', () => {
+    let anchor: HTMLElement, container: HTMLElement;
+
+    /** Opens a popover on an anchor at the given percentage of the height of the viewport. */
+    const open = async (top: number, contentHeight: string, style = ''): Promise<void> => {
+      el = await fixture(html`
+        <div>
+          <button style="block-size: 20px; inset: ${top}dvh auto auto 200px; position: fixed">
+            Anchor
+          </button>
+          <sl-popover style=${style}>
+            <div style="block-size: ${contentHeight}">Popover content</div>
+          </sl-popover>
+        </div>
+      `);
+
+      anchor = el.querySelector('button')!;
+      popover = el.querySelector('sl-popover')!;
+      container = popover.renderRoot.querySelector<HTMLElement>('[part="container"]')!;
+
+      popover.showPopover({ source: anchor });
+      await new Promise(resolve => setTimeout(resolve));
+    };
+
+    it('should scroll below the anchor when that is the larger space', async () => {
+      await open(40, '200dvh');
+
+      const rect = popover.getBoundingClientRect();
+
+      expect(popover.placement).to.equal('bottom');
+      expect(rect.top).to.be.greaterThan(anchor.getBoundingClientRect().bottom);
+      expect(rect.bottom).to.be.at.most(window.innerHeight);
+      expect(container.getBoundingClientRect().height).to.be.closeTo(rect.height, 0.5);
+      expect(container.scrollHeight).to.be.greaterThan(container.clientHeight);
+    });
+
+    it('should scroll above the anchor when that is the larger space', async () => {
+      await open(60, '200dvh');
+
+      const rect = popover.getBoundingClientRect();
+
+      expect(popover.placement).to.equal('top');
+      expect(rect.top).to.be.at.least(0);
+      expect(rect.bottom).to.be.lessThan(anchor.getBoundingClientRect().top);
+      expect(container.getBoundingClientRect().height).to.be.closeTo(rect.height, 0.5);
+      expect(container.scrollHeight).to.be.greaterThan(container.clientHeight);
+    });
+
+    it('should not scroll when the content fits on the opposite side', async () => {
+      await open(80, '50dvh');
+
+      expect(popover.placement).to.equal('top');
+      expect(container.scrollHeight).to.equal(container.clientHeight);
+    });
+
+    it('should not scroll when the content fits below, even if there is more space above', async () => {
+      await open(60, '10dvh');
+
+      expect(popover.placement).to.equal('bottom');
+      expect(container.scrollHeight).to.equal(container.clientHeight);
+    });
+
+    it('should scroll when the content exceeds the maximum set by the consumer', async () => {
+      await open(10, '50dvh', 'max-block-size: 100px');
+
+      expect(popover.placement).to.equal('bottom');
+      expect(container.getBoundingClientRect().height).to.equal(100);
+      expect(container.scrollHeight).to.be.greaterThan(container.clientHeight);
+    });
+  });
+
   describe('reconnecting', () => {
     // The `toggle` event is queued as a task, so it fires after `updateComplete` has resolved.
     const afterToggle = () => new Promise(resolve => setTimeout(resolve));

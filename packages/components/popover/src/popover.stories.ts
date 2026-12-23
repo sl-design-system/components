@@ -107,21 +107,29 @@ export const NoDescribedBy = meta.story({
   }
 });
 
-export const VerticalOverflow = meta.story({
+/**
+ * More content than fits above or below the button: the popover takes the larger of the two spaces
+ * and its content scrolls, so the button stays visible and the arrow stays attached to it.
+ */
+export const ScrollingContent = meta.story({
   args: {
-    body: () => {
-      return html`
-        <style>
-          .wrapper {
-            background: var(--sl-color-background-accent-green-subtlest);
-            block-size: 50dvh;
-            padding-inline: var(--sl-size-200);
-            place-content: center;
-          }
-        </style>
-        <div class="wrapper">Block</div>
-      `;
-    }
+    maxWidth: 400,
+    body: () => html`
+      <h2 style="font: var(--sl-text-new-heading-sm); margin: 0">House rules for the library</h2>
+      ${Array.from(
+        { length: 6 },
+        () => html`
+          <p>
+            You can borrow up to ten books at a time, for a period of three weeks. If nobody else
+            has reserved the book, you can extend that period twice from your own account.
+          </p>
+          <p>
+            The study area is a quiet zone. Please make phone calls in the hallway, and use the
+            group rooms on the first floor when you want to work on an assignment together.
+          </p>
+        `
+      )}
+    `
   }
 });
 

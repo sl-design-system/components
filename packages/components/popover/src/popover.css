@@ -10,6 +10,7 @@
   font-weight: var(--sl-text-new-typeset-fontWeight-regular);
   inset: auto;
   margin: var(--sl-size-100);
+  max-block-size: calc(100dvh - var(--sl-size-100) * 2);
   opacity: 0;
   overflow: visible;
   padding: 0;
@@ -17,10 +18,34 @@
   position-try-fallbacks:
     flip-block,
     flip-inline,
-    flip-block flip-inline;
+    flip-block flip-inline,
+    --scroll-below,
+    --scroll-above;
+}
+
+/**
+ * When the popover fits on none of the sides, it gets the largest of the space below and above the
+ * anchor and its content scrolls. The minimum makes the first one only fit when there is at least as
+ * much space below the anchor as above it, otherwise the browser moves on to the second.
+ */
+@position-try --scroll-below {
+  max-block-size: calc(100% - var(--_offset) - var(--sl-size-100));
+  min-block-size: calc(
+    (100dvh - anchor-size(height, 0px)) / 2 - var(--_offset) - var(--sl-size-100)
+  );
+  /* stylelint-disable-next-line at-rule-descriptor-no-unknown */
+  position-area: bottom span-all;
+}
+
+@position-try --scroll-above {
+  max-block-size: calc(100% - var(--_offset) - var(--sl-size-100));
+  /* stylelint-disable-next-line at-rule-descriptor-no-unknown */
+  position-area: top span-all;
 }
 
 :host(:popover-open) {
+  display: flex;
+  flex-direction: column;
   opacity: 1;
 
   /* Enter animation only */
@@ -32,7 +57,7 @@
   }
 
   @starting-style {
-    display: block;
+    display: flex;
     opacity: 0;
   }
 }
@@ -101,9 +126,11 @@
   inset-block-start: calc(anchor(center) - var(--_arrow-size) / 2);
 }
 
-/* The maximum set on the popover has to reach the container for its `overflow` to kick in. */
+/* The maximum of the popover has to reach the container for its `overflow` to kick in. */
 [part='wrapper'] {
-  max-block-size: inherit;
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
 }
 
 [part='container'] {
@@ -113,7 +140,7 @@
   box-shadow: var(--sl-elevation-shadow-overlay);
   box-sizing: border-box;
   color: var(--sl-color-foreground-plain);
-  max-block-size: inherit;
+  min-block-size: 0;
   overflow: auto;
   padding: var(--sl-size-200);
 }

@@ -3,7 +3,6 @@ import {
   type ScopedElementsMap,
   ScopedElementsMixin
 } from '@open-wc/scoped-elements/lit-element.js';
-import { announce } from '@sl-design-system/announcer';
 import { Button } from '@sl-design-system/button';
 import {
   type DataSourceSortDirection,
@@ -11,6 +10,7 @@ import {
 } from '@sl-design-system/data-source';
 import { Icon } from '@sl-design-system/icon';
 import { type EventEmitter, event, getNameByPath } from '@sl-design-system/shared';
+import { ariaNotify } from '@sl-design-system/shared/helpers/aria-notify.js';
 import { type CSSResultGroup, LitElement, type TemplateResult, html } from 'lit';
 import { property } from 'lit/decorators.js';
 import { choose } from 'lit/directives/choose.js';
@@ -169,7 +169,7 @@ export class GridSorter<T = any> extends ScopedElementsMixin(LitElement) {
           ? msg(str`${columnName} sorting descending`, { id: 'sl.grid.sortingDescending' })
           : msg(str`${columnName} sorting removed`, { id: 'sl.grid.sortingRemoved' });
 
-    announce(message, 'polite');
+    ariaNotify(message);
   }
 
   #getColumnName(): string {

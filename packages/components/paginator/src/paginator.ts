@@ -3,7 +3,6 @@ import {
   type ScopedElementsMap,
   ScopedElementsMixin
 } from '@open-wc/scoped-elements/lit-element.js';
-import { announce } from '@sl-design-system/announcer';
 import { Button, type ButtonFill, type ButtonVariant } from '@sl-design-system/button';
 import {
   LIST_DATA_SOURCE_DEFAULT_PAGE_SIZE,
@@ -15,6 +14,7 @@ import { Menu, MenuButton, MenuItem } from '@sl-design-system/menu';
 import { Select } from '@sl-design-system/select';
 import { type EventEmitter, event, getPluralCategory } from '@sl-design-system/shared';
 import { type SlChangeEvent } from '@sl-design-system/shared/events.js';
+import { ariaNotify } from '@sl-design-system/shared/helpers/aria-notify.js';
 import {
   type CSSResultGroup,
   LitElement,
@@ -386,7 +386,7 @@ export class Paginator<T = any> extends ScopedElementsMixin(LitElement) {
     this.#updateVisibility();
 
     if (announcePage) {
-      announce(
+      ariaNotify(
         msg(str`Page ${this.page + 1} of ${this.pageCount}`, {
           id: 'sl.paginator.pageChangeAnnouncement'
         })

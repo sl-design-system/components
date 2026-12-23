@@ -1,9 +1,9 @@
 import { msg, str } from '@lit/localize';
 import { type ScopedElementsMap } from '@open-wc/scoped-elements/lit-element.js';
-import { announce } from '@sl-design-system/announcer';
 import { Listbox, Option } from '@sl-design-system/listbox';
 import { type EventEmitter, EventsController, event } from '@sl-design-system/shared';
 import { type SlClearEvent } from '@sl-design-system/shared/events.js';
+import { ariaNotify } from '@sl-design-system/shared/helpers/aria-notify.js';
 import { TextField } from '@sl-design-system/text-field';
 import { type CSSResultGroup, type PropertyValues, type TemplateResult, html, nothing } from 'lit';
 import { property, state } from 'lit/decorators.js';
@@ -118,6 +118,9 @@ export class SearchField extends TextField {
     }
   });
 
+  /** Pending announcement of the inline proposal. */
+  #announceTimeoutId?: ReturnType<typeof setTimeout>;
+
   /** @internal Debounce timer for search events */
   #debounceTimer?: ReturnType<typeof setTimeout>;
 
@@ -193,6 +196,7 @@ export class SearchField extends TextField {
   }
 
   override disconnectedCallback(): void {
+    clearTimeout(this.#announceTimeoutId);
     this.#clearDebounceTimer();
     this.#sourceObserver.disconnect();
     this.#closeSuggestions();
@@ -540,8 +544,11 @@ export class SearchField extends TextField {
     if (this.#inlineDescription.textContent !== description) {
       this.#inlineDescription.textContent = description;
 
+      // The previous proposal is out of date, so don't announce it anymore
+      clearTimeout(this.#announceTimeoutId);
+
       if (description) {
-        announce(description);
+        this.#announceTimeoutId = ariaNotify(description);
       }
     }
 

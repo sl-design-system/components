@@ -12,13 +12,13 @@ import {
   faTrash,
   faUnlock
 } from '@fortawesome/pro-regular-svg-icons';
-import { announce } from '@sl-design-system/announcer';
 import '@sl-design-system/avatar/register.js';
 import '@sl-design-system/badge/register.js';
 import '@sl-design-system/button/register.js';
 import { Icon } from '@sl-design-system/icon';
 import '@sl-design-system/icon/register.js';
 import { SlToggleEvent } from '@sl-design-system/shared/events.js';
+import { ariaNotify } from '@sl-design-system/shared/helpers/aria-notify.js';
 import { type Meta, type StoryObj } from '@storybook/web-components-vite';
 import { LitElement, type TemplateResult, html } from 'lit';
 import { type Panel, type PanelDensity, PanelElevation, type TogglePlacement } from './panel.js';
@@ -448,7 +448,7 @@ export const ToggleExternally: Story = {
 
           togglePanel() {
             this.renderRoot.querySelector('sl-panel')?.toggle();
-            announce(`Panel ${this.collapsed ? 'expanding' : 'collapsing'}`);
+            ariaNotify(`Panel ${this.collapsed ? 'expanding' : 'collapsing'}`);
             this.requestUpdate();
           }
 

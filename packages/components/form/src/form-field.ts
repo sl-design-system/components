@@ -2,8 +2,8 @@ import {
   type ScopedElementsMap,
   ScopedElementsMixin
 } from '@open-wc/scoped-elements/lit-element.js';
-import { announce } from '@sl-design-system/announcer';
 import { type EventEmitter, event } from '@sl-design-system/shared';
+import { ariaNotify } from '@sl-design-system/shared/helpers/aria-notify.js';
 import {
   type CSSResultGroup,
   LitElement,
@@ -434,17 +434,20 @@ export class FormField extends ScopedElementsMixin(LitElement) {
       // Add a 250ms delay before announcing to ensure focus has moved away from the invalid field
       // This improves compatibility with screen readers like VoiceOver and NVDA
       const timer = setTimeout(() => {
-        this.#announcementTimers.delete(control);
+        // Keep tracking the timer, so the announcement can still be cancelled while it is delayed
+        const notifyTimer = ariaNotify(() => {
+          this.#announcementTimers.delete(control);
 
-        if (
-          this.announceErrors &&
-          this.isConnected &&
-          control.isConnected &&
-          this.contains(control) &&
-          this.errors[control.id] === nextError
-        ) {
-          announce(this.#getValidationAnnouncement(control, nextError), 'polite', true);
-        }
+          return this.announceErrors &&
+            this.isConnected &&
+            control.isConnected &&
+            this.contains(control) &&
+            this.errors[control.id] === nextError
+            ? this.#getValidationAnnouncement(control, nextError)
+            : undefined;
+        });
+
+        this.#announcementTimers.set(control, notifyTimer);
       }, 250);
 
       this.#announcementTimers.set(control, timer);

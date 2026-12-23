@@ -1,10 +1,12 @@
-import { type SlAnnounceEvent } from '@sl-design-system/announcer';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
 import { type SinonSpy, spy } from 'sinon';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import './register.js';
 import { PaginatorStatus } from './status.js';
+
+// The status waits 100 ms, and `ariaNotify()` in the shared package another 150 ms
+const waitForAnnouncement = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 300));
 
 describe('sl-paginator-status', () => {
   let el: PaginatorStatus;
@@ -85,62 +87,89 @@ describe('sl-paginator-status', () => {
   });
 
   describe('announcements', () => {
-    let announce: SinonSpy;
+    let ariaNotify: SinonSpy<Parameters<Document['ariaNotify']>>;
 
     beforeEach(async () => {
-      announce = spy();
-      document.body.addEventListener('sl-announce', announce);
+      await waitForAnnouncement();
+      ariaNotify = spy(Document.prototype, 'ariaNotify');
 
       el = await fixture(
         html`<sl-paginator-status page="7" page-size="15" total-items="209"></sl-paginator-status>`
       );
     });
 
-    afterEach(() => document.body.removeEventListener('sl-announce', announce));
+    afterEach(() => ariaNotify.restore());
 
     it('should announce the status', async () => {
-      expect(announce).not.to.have.been.called;
+      expect(ariaNotify).not.to.have.been.called;
 
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await waitForAnnouncement();
 
-      expect(announce).to.have.been.calledOnce;
+      expect(ariaNotify).to.have.been.calledOnce;
 
-      const event = announce.lastCall.firstArg as SlAnnounceEvent;
-      expect(event.detail.message).to.equal('Currently showing 106 to 120 of 209 items');
-      expect(event.detail.urgency).to.be.undefined;
+      expect(ariaNotify.lastCall.args).to.deep.equal(['Currently showing 106 to 120 of 209 items']);
     });
 
     it('should announce the status when the page changes', async () => {
       el.page = 8;
-      await new Promise(resolve => setTimeout(resolve, 101));
+      await waitForAnnouncement();
 
-      expect(announce).to.have.been.calledOnce;
+      expect(ariaNotify).to.have.been.calledOnce;
 
-      const event = announce.lastCall.firstArg as SlAnnounceEvent;
-      expect(event.detail.message).to.equal('Currently showing 121 to 135 of 209 items');
-      expect(event.detail.urgency).to.be.undefined;
+      expect(ariaNotify.lastCall.args).to.deep.equal(['Currently showing 121 to 135 of 209 items']);
     });
 
     it('should announce the status when the page size changes', async () => {
       el.pageSize = 10;
-      await new Promise(resolve => setTimeout(resolve, 101));
+      await waitForAnnouncement();
 
-      expect(announce).to.have.been.calledOnce;
+      expect(ariaNotify).to.have.been.calledOnce;
 
-      const event = announce.lastCall.firstArg as SlAnnounceEvent;
-      expect(event.detail.message).to.equal('Currently showing 71 to 80 of 209 items');
-      expect(event.detail.urgency).to.be.undefined;
+      expect(ariaNotify.lastCall.args).to.deep.equal(['Currently showing 71 to 80 of 209 items']);
     });
 
     it('should announce the status when the total number of items changes', async () => {
       el.totalItems = 300;
-      await new Promise(resolve => setTimeout(resolve, 101));
+      await waitForAnnouncement();
 
-      expect(announce).to.have.been.calledOnce;
+      expect(ariaNotify).to.have.been.calledOnce;
 
-      const event = announce.lastCall.firstArg as SlAnnounceEvent;
-      expect(event.detail.message).to.equal('Currently showing 106 to 120 of 300 items');
-      expect(event.detail.urgency).to.be.undefined;
+      expect(ariaNotify.lastCall.args).to.deep.equal(['Currently showing 106 to 120 of 300 items']);
+    });
+
+    it('should only announce the last status when it changes again during the delay', async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+
+      try {
+        el.page = 8;
+        await el.updateComplete;
+        vi.advanceTimersByTime(200);
+
+        el.page = 9;
+        await el.updateComplete;
+        vi.advanceTimersByTime(500);
+      } finally {
+        vi.useRealTimers();
+      }
+
+      expect(ariaNotify.args).to.deep.equal([['Currently showing 136 to 150 of 209 items']]);
+    });
+
+    it('should not announce when removed during the delay', async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+
+      try {
+        el.page = 8;
+        await el.updateComplete;
+        vi.advanceTimersByTime(200);
+
+        el.remove();
+        vi.advanceTimersByTime(500);
+      } finally {
+        vi.useRealTimers();
+      }
+
+      expect(ariaNotify).not.to.have.been.called;
     });
   });
 

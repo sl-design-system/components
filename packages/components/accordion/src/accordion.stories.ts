@@ -1,7 +1,7 @@
-import { announce } from '@sl-design-system/announcer';
 import '@sl-design-system/button/register.js';
 import '@sl-design-system/icon/register.js';
 import { type SlToggleEvent } from '@sl-design-system/shared/events.js';
+import { ariaNotify } from '@sl-design-system/shared/helpers/aria-notify.js';
 import { type Meta, type StoryObj } from '@storybook/web-components-vite';
 import { LitElement, type TemplateResult, html } from 'lit';
 import { type Accordion } from './accordion.js';
@@ -363,13 +363,13 @@ export const ToggleExternally: Story = {
 
           toggleAlien() {
             this.alien = !this.alien;
-            announce(`Accordion Alien ${this.alien ? 'expanded' : 'collapsed'}`);
+            ariaNotify(`Accordion Alien ${this.alien ? 'expanded' : 'collapsed'}`);
             this.requestUpdate();
           }
 
           toggleDino() {
             this.dino = !this.dino;
-            announce(`Accordion Dino ${this.dino ? 'expanded' : 'collapsed'}`);
+            ariaNotify(`Accordion Dino ${this.dino ? 'expanded' : 'collapsed'}`);
             this.requestUpdate();
           }
 

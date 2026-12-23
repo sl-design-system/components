@@ -1,10 +1,12 @@
-import { type SlAnnounceEvent } from '@sl-design-system/announcer';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
 import { type SinonSpy, spy } from 'sinon';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { InlineMessage } from './inline-message.js';
 import './register.js';
+
+// The inline message waits 50 ms, and `ariaNotify()` in the shared package another 150 ms
+const waitForAnnouncement = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 250));
 
 describe('sl-inline-message', () => {
   let el: InlineMessage;
@@ -191,11 +193,11 @@ describe('sl-inline-message', () => {
   });
 
   describe('announcements', () => {
-    let announce: SinonSpy;
+    let ariaNotify: SinonSpy<Parameters<Document['ariaNotify']>>;
 
     beforeEach(async () => {
-      announce = spy();
-      document.body.addEventListener('sl-announce', announce);
+      await waitForAnnouncement();
+      ariaNotify = spy(Document.prototype, 'ariaNotify');
 
       el = await fixture(html`
         <sl-inline-message>
@@ -205,19 +207,29 @@ describe('sl-inline-message', () => {
       `);
     });
 
-    afterEach(() => document.body.removeEventListener('sl-announce', announce));
+    afterEach(() => ariaNotify.restore());
 
     it('should announce title and content', async () => {
+      await waitForAnnouncement();
+
+      expect(ariaNotify).to.have.been.calledOnce;
+
+      expect(ariaNotify.lastCall.args).to.deep.equal([
+        'Title  Inline message',
+        { priority: 'normal' }
+      ]);
+    });
+
+    it('should not announce outdated content', async () => {
+      // Go past the 50ms of the inline message, but not the extra 150ms of ariaNotify()
       await new Promise(resolve => setTimeout(resolve, 100));
+      el.querySelector('h2')!.nextSibling!.remove();
+      el.append('Updated message');
+      await waitForAnnouncement();
+      await waitForAnnouncement();
 
-      expect(announce).to.have.been.calledOnce;
-
-      const announcement = announce.lastCall.firstArg as SlAnnounceEvent;
-
-      expect(announcement.detail).to.deep.equal({
-        message: 'Title  Inline message',
-        urgency: 'polite'
-      });
+      expect(ariaNotify).to.have.been.calledOnce;
+      expect(ariaNotify.lastCall.args[0]).to.contain('Updated message');
     });
   });
 });

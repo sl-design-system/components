@@ -3,7 +3,6 @@ import {
   type ScopedElementsMap,
   ScopedElementsMixin
 } from '@open-wc/scoped-elements/lit-element.js';
-import { announce } from '@sl-design-system/announcer';
 import { FormControlMixin } from '@sl-design-system/form';
 import { Icon } from '@sl-design-system/icon';
 import {
@@ -17,6 +16,7 @@ import {
   type SlChangeEvent,
   type SlFocusEvent
 } from '@sl-design-system/shared/events.js';
+import { ariaNotify } from '@sl-design-system/shared/helpers/aria-notify.js';
 import { ObserveAttributesMixin } from '@sl-design-system/shared/mixins/observe-attributes.js';
 import {
   type CSSResultGroup,
@@ -669,7 +669,7 @@ export class TextArea extends ObserveAttributesMixin(
         this.#previousCountState !== undefined &&
         currentCountState !== this.#previousCountState
       ) {
-        announce(this.#getCountText(), 'polite');
+        ariaNotify(this.#getCountText());
       }
 
       this.#previousCountState = currentCountState;

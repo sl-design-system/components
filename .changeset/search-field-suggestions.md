@@ -26,5 +26,5 @@ Design
 
 Accessibility
 
-- Inline proposals are announced through `sl-announcer`.
+- Inline proposals are announced to screen readers.
 - Loading, empty and unavailable states are exposed in a status message.

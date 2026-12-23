@@ -644,7 +644,7 @@
 </trans-unit>
 <trans-unit id="sl.notification.buttonLabel">
   <source>Notifications, <x id="0" equiv-text="${this.count}"/> unread</source>
-  <target>Powiadomienia, nieprzeczytane: <x id="0" equiv-text="${this.count}"/></target>
+  <target>Powiadomienia, <x id="0" equiv-text="${this.count}"/> nieprzeczytane</target>
 </trans-unit>
 <trans-unit id="sl.notification.emptyTitle">
   <source>You’re all caught up</source>

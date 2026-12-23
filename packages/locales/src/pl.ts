@@ -99,7 +99,7 @@ export const templates = {
   'sl.messageDialog.confirmTitle': 'Potwierdź',
   'sl.messageDialog.okButton': 'OK',
   'sl.monthView.week': str`Tydzień ${0}`,
-  'sl.notification.buttonLabel': str`Powiadomienia, nieprzeczytane: ${0}`,
+  'sl.notification.buttonLabel': str`Powiadomienia, ${0} nieprzeczytane`,
   'sl.notification.buttonLabelOverflow': str`Powiadomienia, ponad ${0} nieprzeczytanych`,
   'sl.notification.close': 'Zamknij powiadomienia',
   'sl.notification.dismiss': 'Zamknij powiadomienie',

@@ -99,7 +99,7 @@ export const templates = {
   'sl.messageDialog.confirmTitle': 'Potwierdź',
   'sl.messageDialog.okButton': 'OK',
   'sl.messageDialog.typeToConfirm': str`Wpisz „${0}”, aby potwierdzić`,
-  'sl.messageDialog.typeToConfirmError': str`Wpisz „${0}” dokładnie tak, jak pokazano`,
+  'sl.messageDialog.typeToConfirmError': str`Tekst się nie zgadza. Wpisz „${0}”.`,
   'sl.monthView.week': str`Tydzień ${0}`,
   'sl.numberField.stepDown': 'Zmniejsz',
   'sl.numberField.stepUp': 'Zwiększ',

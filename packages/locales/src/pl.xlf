@@ -51,8 +51,8 @@
   <target>Wpisz „<x id="0" equiv-text="${typeToConfirm.text}"/>”, aby potwierdzić</target>
 </trans-unit>
 <trans-unit id="sl.messageDialog.typeToConfirmError">
-  <source>Type "<x id="0" equiv-text="${text}"/>" exactly as shown</source>
-  <target>Wpisz „<x id="0" equiv-text="${text}"/>” dokładnie tak, jak pokazano</target>
+  <source>The text doesn't match. Type "<x id="0" equiv-text="${text}"/>".</source>
+  <target>Tekst się nie zgadza. Wpisz „<x id="0" equiv-text="${text}"/>”.</target>
 </trans-unit>
 <trans-unit id="sl.numberField.validation.exceedsMaximum">
   <source>The value must be less than or equal to <x id="0" equiv-text="${this.max}"/>.</source>

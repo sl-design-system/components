@@ -31,8 +31,8 @@ export interface MessageDialogConfig<T = any> {
   /**
    * Asks the user to type this text before they can continue. Use this for destructive actions that
    * are hard to undo. When the user clicks a button marked with `requiresConfirmation` before the
-   * text field contains exactly this text, the field shows an error and the dialog stays open. You
-   * can also pass an object with a custom label for the text field.
+   * text field contains this text, the field shows an error and the dialog stays open. You can also
+   * pass an object with a custom label for the text field.
    */
   typeToConfirm?: string | MessageDialogTypeToConfirm;
 }
@@ -41,7 +41,7 @@ export interface MessageDialogTypeToConfirm {
   /** The label of the text field. Defaults to "Type "{text}" to confirm". */
   label?: string;
 
-  /** The text the user has to type; it is case-sensitive. */
+  /** The text the user has to type. Case and surrounding whitespace are ignored. */
   text: string;
 }
 
@@ -230,7 +230,14 @@ export class MessageDialog<T = any> extends ScopedElementsMixin(LitElement) {
                     @keydown=${this.#onTextFieldKeydown}
                     @sl-validate=${this.#onTextFieldValidate}
                     autocomplete="off"
-                    autofocus></sl-text-field>
+                    autofocus>
+                    <input
+                      autocapitalize="none"
+                      autocorrect="off"
+                      slot="input"
+                      spellcheck="false"
+                      writingsuggestions="false" />
+                  </sl-text-field>
                 </sl-form-field>
               `
             : nothing
@@ -361,14 +368,20 @@ export class MessageDialog<T = any> extends ScopedElementsMixin(LitElement) {
     return typeof typeToConfirm === 'string' ? { text: typeToConfirm } : typeToConfirm;
   }
 
-  /** Marks the text field as invalid until it contains exactly the `typeToConfirm` text. */
+  /**
+   * Marks the text field as invalid until it contains the `typeToConfirm` text. This ignores case
+   * and surrounding whitespace, since those differences are hard to notice for some users.
+   */
   #validate(textField: HTMLElement & FormControl): void {
-    const text = this.#typeToConfirm?.text ?? '';
+    const text = this.#typeToConfirm?.text ?? '',
+      normalize = (value: string) => value.normalize().trim().toLowerCase();
 
     textField.setCustomValidity(
-      textField.formValue === text
+      normalize((textField.formValue as string | undefined) ?? '') === normalize(text)
         ? ''
-        : msg(str`Type "${text}" exactly as shown`, { id: 'sl.messageDialog.typeToConfirmError' })
+        : msg(str`The text doesn't match. Type "${text}".`, {
+            id: 'sl.messageDialog.typeToConfirmError'
+          })
     );
   }
 }

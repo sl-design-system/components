@@ -336,16 +336,49 @@ describe('sl-message-dialog', () => {
 
       expect(textField).to.have.attribute('show-validity', 'invalid');
       expect(formField.querySelector('sl-error')).to.have.trimmed.text(
-        'Type "jane.doe" exactly as shown'
+        'The text doesn\'t match. Type "jane.doe".'
       );
     });
 
-    it('should show an error when the OK button is clicked and the case does not match', async () => {
-      await userEvent.type(input, 'Jane.Doe');
+    it('should show an error when the OK button is clicked and the text does not match', async () => {
+      await userEvent.type(input, 'jane.do');
       await userEvent.click(okButton);
       await waitForUpdate();
 
       expect(textField).to.have.attribute('show-validity', 'invalid');
+    });
+
+    it('should ignore case when matching the text', async () => {
+      const onResolve = spy();
+
+      void promise.then(onResolve);
+
+      await userEvent.type(input, 'Jane.DOE');
+      await userEvent.click(okButton);
+      await waitForUpdate();
+
+      expect(onResolve).to.have.been.calledWith(true);
+    });
+
+    it('should ignore surrounding whitespace when matching the text', async () => {
+      const onResolve = spy();
+
+      void promise.then(onResolve);
+
+      await userEvent.type(input, ' jane.doe ');
+      await userEvent.click(okButton);
+      await waitForUpdate();
+
+      expect(onResolve).to.have.been.calledWith(true);
+    });
+
+    it('should disable all typing assistance on the input', () => {
+      expect(textField.querySelectorAll('input')).to.have.length(1);
+      expect(input).to.have.attribute('autocapitalize', 'none');
+      expect(input).to.have.attribute('autocomplete', 'off');
+      expect(input).to.have.attribute('autocorrect', 'off');
+      expect(input).to.have.attribute('spellcheck', 'false');
+      expect(input).to.have.attribute('writingsuggestions', 'false');
     });
 
     it('should keep the dialog open when the OK button is clicked before typing the text', async () => {
@@ -392,7 +425,7 @@ describe('sl-message-dialog', () => {
       await userEvent.keyboard('{Enter}');
       await waitForUpdate();
 
-      expect(description).to.equal('Type "jane.doe" exactly as shown');
+      expect(description).to.equal('The text doesn\'t match. Type "jane.doe".');
       expect(invalid).to.equal('true');
     });
 

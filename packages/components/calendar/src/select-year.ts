@@ -371,7 +371,9 @@ export class SelectYear extends ScopedElementsMixin(LitElement) {
         msg(str`Years between ${yearsRange.at(0) ?? ''} and ${yearsRange.at(-1) ?? ''}`, {
           id: 'sl.calendar.announceYears'
         }),
-        'polite'
+        'polite',
+        false,
+        this
       );
 
       this.#announceTimeoutId = undefined;

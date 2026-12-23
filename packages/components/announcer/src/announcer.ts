@@ -1,6 +1,7 @@
 import { localized } from '@lit/localize';
 import { EventsController } from '@sl-design-system/shared';
 import { type CSSResultGroup, LitElement, type TemplateResult, html } from 'lit';
+import { property } from 'lit/decorators.js';
 import styles from './announcer.css' with { type: 'css' };
 
 declare global {
@@ -37,6 +38,9 @@ export class Announcer extends LitElement {
   /** Counter used to make forced announcements unique for screen reader deduplication. */
   #forceCounter = 0;
 
+  /** Receives only announcements sent directly to this instance. */
+  @property({ type: Boolean }) local?: boolean;
+
   override connectedCallback(): void {
     super.connectedCallback();
 
@@ -50,22 +54,21 @@ export class Announcer extends LitElement {
     `;
   }
 
-  #onLiveEvent(event: SlAnnounceEvent) {
-    const container = this.renderRoot.querySelector(
-      `[aria-live="${event.detail.urgency || 'polite'}"]`
-    );
+  /** Adds a message to this live region. */
+  announce(message: string, urgency: 'polite' | 'assertive' = 'polite', force = false): void {
+    const container = this.renderRoot.querySelector(`[aria-live="${urgency}"]`);
 
     const messageNode = document.createElement('li');
 
-    if (event.detail.force) {
+    if (force) {
       this.#forceCounter++;
       // Append invisible zero width spaces to make each message unique for screen readers.
       // We use % 4 so the suffix cycles through 1 – 4 characters, which is enough to avoid
       // duplicates while messages are still in the live region (removed after 500ms).
-      messageNode.innerText = event.detail.message + '\u200B'.repeat((this.#forceCounter % 4) + 1);
-    } else if (container?.textContent?.indexOf(event.detail.message) === -1) {
+      messageNode.innerText = message + '\u200B'.repeat((this.#forceCounter % 4) + 1);
+    } else if (container?.textContent?.indexOf(message) === -1) {
       // make sure the message is not already in the container
-      messageNode.innerText = event.detail.message;
+      messageNode.innerText = message;
     } else {
       return;
     }
@@ -74,5 +77,13 @@ export class Announcer extends LitElement {
     setTimeout(() => {
       messageNode.remove();
     }, 500);
+  }
+
+  #onLiveEvent(event: SlAnnounceEvent): void {
+    if (!this.local) {
+      const { message, urgency, force } = event.detail;
+
+      this.announce(message, urgency, force);
+    }
   }
 }

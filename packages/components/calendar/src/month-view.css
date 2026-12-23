@@ -107,7 +107,7 @@ button {
   background: transparent;
   border: 0;
   border-radius: var(--sl-size-borderRadius-default);
-  color: var(--sl-color-foreground-plain);
+  color: var(--_calendar-date-color, var(--sl-color-foreground-plain));
   cursor: pointer;
   display: inline-flex;
   font: inherit;

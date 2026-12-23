@@ -31,7 +31,7 @@ import styles from './calendar.css' with { type: 'css' };
 import { SelectDay } from './select-day.js';
 import { SelectMonth } from './select-month.js';
 import { SelectYear } from './select-year.js';
-import { Indicator, indicatorConverter } from './utils.js';
+import { Indicator, getRangeSelectionMessage, indicatorConverter } from './utils.js';
 
 declare global {
   interface HTMLElementTagNameMap {
@@ -75,6 +75,7 @@ export class Calendar extends LocaleMixin(ScopedElementsMixin(LitElement)) {
   // oxlint-disable-next-line no-unused-private-class-members
   #events = new EventsController(this, {
     focusin: this.#onFocusIn,
+    focusout: this.#onFocusOut,
     keydown: this.#onKeydown
   });
 
@@ -195,6 +196,7 @@ export class Calendar extends LocaleMixin(ScopedElementsMixin(LitElement)) {
         @sl-select=${this.#onSelect}
         @sl-toggle=${this.#onToggleMonthYear}
         ?autofocus=${this.view === 'day'}
+        ?data-range=${this.mode === 'range'}
         ?inert=${this.view !== 'day'}
         ?readonly=${this.readonly}
         ?show-today=${this.showToday}
@@ -222,6 +224,7 @@ export class Calendar extends LocaleMixin(ScopedElementsMixin(LitElement)) {
             <sl-select-month
               @sl-select=${this.#onSelectMonth}
               @sl-toggle=${this.#onToggleMonthYear}
+              ?data-range=${this.mode === 'range'}
               ?show-current=${this.showToday}
               .selected=${this.mode === 'range' ? undefined : this.selected}
               .range=${this.mode === 'range' ? this.range : undefined}
@@ -237,6 +240,7 @@ export class Calendar extends LocaleMixin(ScopedElementsMixin(LitElement)) {
           () => html`
             <sl-select-year
               @sl-select=${this.#onSelectYear}
+              ?data-range=${this.mode === 'range'}
               ?show-current=${this.showToday}
               .selected=${this.mode === 'range' ? undefined : this.selected}
               .range=${this.mode === 'range' ? this.range : undefined}
@@ -450,6 +454,12 @@ export class Calendar extends LocaleMixin(ScopedElementsMixin(LitElement)) {
     }
   }
 
+  #onFocusOut(event: FocusEvent): void {
+    if (this.rangeStart && !this.renderRoot.contains(event.relatedTarget as Node | null)) {
+      this.renderRoot.querySelector<SelectDay>('sl-select-day')?.clearRangePreview();
+    }
+  }
+
   #onKeydown(event: KeyboardEvent): void {
     if (event.key === 'Escape' && this.mode === 'range' && this.rangeStart) {
       event.preventDefault();
@@ -474,7 +484,9 @@ export class Calendar extends LocaleMixin(ScopedElementsMixin(LitElement)) {
           str`${format(date, this.locale, { day: 'numeric', month: 'long', year: 'numeric' })} selected. Select second date.`,
           { id: 'sl.calendar.rangeStartSelected' }
         ),
-        'polite'
+        'polite',
+        false,
+        this
       );
       return;
     }
@@ -484,14 +496,11 @@ export class Calendar extends LocaleMixin(ScopedElementsMixin(LitElement)) {
     this.range = range;
     this.month = new Date(month);
     this.rangeStart = undefined;
-    this.changeEvent.emit(range);
-    announce(
-      msg(
-        str`You selected range from ${format(range[0], this.locale, { day: 'numeric', month: 'long', year: 'numeric' })} to ${format(range[1], this.locale, { day: 'numeric', month: 'long', year: 'numeric' })}.`,
-        { id: 'sl.calendar.rangeSelected' }
-      ),
-      'polite'
-    );
+
+    // A containing picker can handle the announcement after it applies the range.
+    if (this.changeEvent.emit(range, { cancelable: true })) {
+      announce(getRangeSelectionMessage(range, this.locale), 'polite', false, this);
+    }
   }
 
   #normalizeRange(range: Date[]): [Date, Date] {

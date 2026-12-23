@@ -7,9 +7,20 @@
  * @param message - The message to send to the live aria.
  * @param urgency - The urgency of the message. Default is 'polite'.
  * @param force - If true, bypasses deduplication and always announces the message.
+ * @param source - An optional element to dispatch from so a containing component can handle the
+ *   announcement.
  */
-export function announce(message: string, urgency?: 'polite' | 'assertive', force?: boolean): void {
-  document.body.dispatchEvent(
-    new CustomEvent('sl-announce', { detail: { message, urgency, ...(force ? { force } : {}) } })
+export function announce(
+  message: string,
+  urgency?: 'polite' | 'assertive',
+  force?: boolean,
+  source?: HTMLElement
+): void {
+  (source ?? document.body).dispatchEvent(
+    new CustomEvent('sl-announce', {
+      bubbles: !!source,
+      composed: !!source,
+      detail: { message, urgency, ...(force ? { force } : {}) }
+    })
   );
 }

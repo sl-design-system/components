@@ -1,5 +1,6 @@
 import { type SlFormControlEvent } from '@sl-design-system/form';
 import '@sl-design-system/form/register.js';
+import { type Infotip } from '@sl-design-system/infotip';
 import '@sl-design-system/infotip/register.js';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { LitElement, type TemplateResult, html } from 'lit';
@@ -301,58 +302,106 @@ describe('sl-checkbox-group', () => {
       expect(el.boxes?.[0].checked).to.be.true;
       expect(el.boxes?.[1].checked).to.be.true;
     });
+  });
 
-    it('should navigate checkbox -> infotip -> next checkbox', async () => {
-      el = await fixture(html`
-        <sl-checkbox-group>
-          <sl-checkbox value="0"
-            >Option 1<sl-infotip slot="infotip">More info option 1</sl-infotip></sl-checkbox
-          >
-          <sl-checkbox value="1">Option 2</sl-checkbox>
-        </sl-checkbox-group>
+  describe('with infotips', () => {
+    let inputs: HTMLInputElement[], infotips: Infotip[];
+
+    beforeEach(async () => {
+      const container = await fixture(html`
+        <div>
+          <button>Before</button>
+          <sl-checkbox-group>
+            <sl-checkbox value="0">
+              Option 1
+              <sl-infotip slot="infotip">More info option 1</sl-infotip>
+            </sl-checkbox>
+            <sl-checkbox disabled value="1">
+              Option 2
+              <sl-infotip slot="infotip">More info option 2</sl-infotip>
+            </sl-checkbox>
+            <sl-checkbox value="2">Option 3</sl-checkbox>
+            <sl-checkbox value="3">
+              Option 4
+              <sl-infotip slot="infotip">More info option 4</sl-infotip>
+            </sl-checkbox>
+          </sl-checkbox-group>
+          <button>After</button>
+        </div>
       `);
 
-      const firstCheckboxInput = el.querySelectorAll('sl-checkbox input')[0],
-        firstInfotip = el.querySelectorAll('sl-infotip')[0],
-        secondCheckboxInput = el.querySelectorAll('sl-checkbox input')[1];
+      el = container.querySelector('sl-checkbox-group')!;
+      inputs = Array.from(el.querySelectorAll('input'));
+      infotips = Array.from(el.querySelectorAll('sl-infotip'));
 
-      el.focus();
-      expect(document.activeElement).to.equal(firstCheckboxInput);
-
-      await userEvent.keyboard('{ArrowDown}');
-      expect(document.activeElement).to.equal(firstInfotip);
-
-      await userEvent.keyboard('{ArrowDown}');
-      expect(document.activeElement).to.equal(secondCheckboxInput);
+      // Wait for the roving tabindex to be applied
+      await new Promise(resolve => requestAnimationFrame(resolve));
     });
 
-    it('should skip infotips of disabled checkboxes during roving navigation', async () => {
-      el = await fixture(html`
-        <sl-checkbox-group>
-          <sl-checkbox value="0"
-            >Option 1<sl-infotip slot="infotip">More info option 1</sl-infotip></sl-checkbox
-          >
-          <sl-checkbox disabled value="1"
-            >Option 2<sl-infotip slot="infotip">More info option 2</sl-infotip></sl-checkbox
-          >
-          <sl-checkbox value="2">Option 3</sl-checkbox>
-        </sl-checkbox-group>
-      `);
-
-      const firstCheckboxInput = el.querySelectorAll('sl-checkbox input')[0],
-        firstInfotip = el.querySelectorAll('sl-infotip')[0],
-        secondInfotip = el.querySelectorAll('sl-infotip')[1],
-        thirdCheckboxInput = el.querySelectorAll('sl-checkbox input')[2];
-
+    it('should only focus the checkboxes when pressing the down arrow key', async () => {
       el.focus();
-      expect(document.activeElement).to.equal(firstCheckboxInput);
+      expect(document.activeElement).to.equal(inputs[0]);
 
       await userEvent.keyboard('{ArrowDown}');
-      expect(document.activeElement).to.equal(firstInfotip);
+      expect(document.activeElement).to.equal(inputs[2]);
 
       await userEvent.keyboard('{ArrowDown}');
-      expect(document.activeElement).to.equal(thirdCheckboxInput);
-      expect(document.activeElement).not.to.equal(secondInfotip);
+      expect(document.activeElement).to.equal(inputs[3]);
+
+      await userEvent.keyboard('{ArrowDown}');
+      expect(document.activeElement).to.equal(inputs[0]);
+    });
+
+    it('should only focus the checkboxes when pressing the up arrow key', async () => {
+      el.focus();
+
+      await userEvent.keyboard('{ArrowUp}');
+      expect(document.activeElement).to.equal(inputs[3]);
+
+      await userEvent.keyboard('{ArrowUp}');
+      expect(document.activeElement).to.equal(inputs[2]);
+
+      await userEvent.keyboard('{ArrowUp}');
+      expect(document.activeElement).to.equal(inputs[0]);
+    });
+
+    it('should focus the infotip of the focused checkbox when pressing Tab', async () => {
+      el.focus();
+
+      await userEvent.tab();
+      expect(document.activeElement).to.equal(infotips[0]);
+
+      await userEvent.tab({ shift: true });
+      expect(document.activeElement).to.equal(inputs[0]);
+
+      await userEvent.keyboard('{ArrowUp}');
+      await userEvent.tab();
+      expect(document.activeElement).to.equal(infotips[2]);
+    });
+
+    it('should leave the group when pressing Tab on an infotip', async () => {
+      el.focus();
+
+      await userEvent.tab();
+      await userEvent.tab();
+
+      expect(document.activeElement).to.have.text('After');
+    });
+
+    it('should leave the group when pressing Tab on a checkbox without an infotip', async () => {
+      inputs[2].focus();
+
+      await userEvent.tab();
+
+      expect(document.activeElement).to.have.text('After');
+    });
+
+    it('should focus the next checkbox when pressing the down arrow key on an infotip', async () => {
+      infotips[0].focus();
+
+      await userEvent.keyboard('{ArrowDown}');
+
+      expect(document.activeElement).to.equal(inputs[2]);
     });
   });
 

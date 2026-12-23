@@ -90,6 +90,22 @@ describe('sl-notification-button', () => {
       expect(el.managerElement?.closable).to.be.true;
     });
 
+    it('should keep the position of the popover while it closes', async () => {
+      await el.show();
+      await new Promise(resolve => setTimeout(resolve, 100));
+
+      const { insetBlockStart, insetInlineStart } = el.dialog!.style;
+      expect(insetInlineStart).not.to.equal('');
+
+      el.hide();
+      await new Promise(resolve => setTimeout(resolve, 50));
+
+      // It fades out where it was, instead of jumping to the top left corner
+      expect(el.open).to.be.false;
+      expect(el.dialog?.style.insetInlineStart).to.equal(insetInlineStart);
+      expect(el.dialog?.style.insetBlockStart).to.equal(insetBlockStart);
+    });
+
     it('should fit the screen in drawer and full screen mode after being a popover', async () => {
       await el.show();
       await new Promise(resolve => requestAnimationFrame(resolve));

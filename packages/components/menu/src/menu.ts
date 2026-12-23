@@ -4,7 +4,8 @@ import {
   EventsController,
   type PopoverPosition,
   RovingTabindexController,
-  event
+  event,
+  isPopoverOpen
 } from '@sl-design-system/shared';
 import { type SlSelectEvent } from '@sl-design-system/shared/events.js';
 import {
@@ -67,7 +68,8 @@ export class Menu extends LitElement {
   // oxlint-disable-next-line no-unused-private-class-members
   #events = new EventsController(this, {
     keydown: this.#onKeydown,
-    focusout: this.#onFocusout
+    focusout: this.#onFocusout,
+    pointerover: this.#onPointerover
   });
 
   /** The menu items. */
@@ -389,6 +391,33 @@ export class Menu extends LitElement {
       this.hidePopover();
       this.anchorElement.focus();
     }
+  }
+
+  /**
+   * Leaving a submenu does not close it; moving the pointer over this menu does, unless the pointer
+   * is over the menu item of that submenu. Listening here instead of on the menu items also covers
+   * disabled menu items, which have `pointer-events: none`.
+   */
+  #onPointerover(event: PointerEvent): void {
+    let hoveredItem: MenuItem | undefined;
+
+    for (const node of event.composedPath()) {
+      if (node === this) {
+        break;
+      } else if (node instanceof Menu) {
+        // The pointer is over a submenu, which handles its own submenus
+        return;
+      } else if (node instanceof MenuItem && this.#menuItems.includes(node)) {
+        hoveredItem = node;
+        break;
+      }
+    }
+
+    this.#menuItems.forEach(item => {
+      if (item !== hoveredItem && item.submenu && isPopoverOpen(item.submenu)) {
+        item.submenu.hidePopover();
+      }
+    });
   }
 
   async #onSelect(event: Event): Promise<void> {

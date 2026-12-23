@@ -1,3 +1,4 @@
+import { type EventEmitter, event } from '@sl-design-system/shared';
 import {
   type CSSResultGroup,
   LitElement,
@@ -11,10 +12,16 @@ import styles from './menu-item-group.css' with { type: 'css' };
 import { MenuItem } from './menu-item.js';
 
 declare global {
+  interface GlobalEventHandlersEventMap {
+    'sl-menu-items-change': SlMenuItemsChangeEvent;
+  }
+
   interface HTMLElementTagNameMap {
     'sl-menu-item-group': MenuItemGroup;
   }
 }
+
+export type SlMenuItemsChangeEvent = CustomEvent<void>;
 
 /**
  * A group of menu items, use this if you want to group menu items in a menu with other menu items.
@@ -32,6 +39,10 @@ export class MenuItemGroup extends LitElement {
 
   /** The optional heading for the group. */
   @property() heading?: string;
+
+  /** @internal Notifies the parent menu when the group's items change. */
+  @event({ name: 'sl-menu-items-change', composed: false })
+  menuItemsChangeEvent!: EventEmitter<SlMenuItemsChangeEvent>;
 
   /** Determines whether if and how many menu items can be selected within this group. */
   @property() selects?: 'single' | 'multiple';
@@ -105,7 +116,6 @@ export class MenuItemGroup extends LitElement {
       .assignedElements({ flatten: true })
       .filter((element): element is MenuItem => element instanceof MenuItem);
 
-    /** @internal Changes inside the group don't trigger slotchange on the parent menu. */
-    this.dispatchEvent(new Event('sl-menu-items-change', { bubbles: true }));
+    this.menuItemsChangeEvent.emit();
   }
 }

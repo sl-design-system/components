@@ -70,7 +70,11 @@ export class Menu extends LitElement {
   });
 
   /** @internal Hover can open a submenu while focus stays in a parent menu. */
-  get deepestOpenMenu(): Menu {
+  get deepestOpenMenu(): Menu | undefined {
+    if (!this.matches(':popover-open')) {
+      return undefined;
+    }
+
     const item = this.#menuItems.find(item => item.submenu?.matches(':popover-open'));
 
     return item?.submenu?.deepestOpenMenu ?? this;
@@ -240,7 +244,7 @@ export class Menu extends LitElement {
 
       const menu = this.deepestOpenMenu;
 
-      if (menu.anchorElement instanceof MenuItem) {
+      if (menu?.anchorElement instanceof MenuItem) {
         // Prevents closing all popovers at once
         event.preventDefault();
 

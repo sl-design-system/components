@@ -173,7 +173,7 @@ export class MenuItem extends ScopedElementsMixin(LitElement) {
                   <sl-switch
                     aria-hidden="true"
                     ?checked=${this.selected}
-                    @mousedown=${this.#onSwitchMousedown}
+                    @pointerdown=${this.#onSwitchPointerDown}
                     @sl-change=${this.#onSwitchChange}
                     ?disabled=${this.#disabled}
                     reverse
@@ -310,7 +310,7 @@ export class MenuItem extends ScopedElementsMixin(LitElement) {
     this.selectEvent.emit(this.selected);
   }
 
-  #onSwitchMousedown(event: MouseEvent): void {
+  #onSwitchPointerDown(event: PointerEvent): void {
     // Keep focus on the menu item. In Safari, losing focus closes the menu before the click.
     event.preventDefault();
   }

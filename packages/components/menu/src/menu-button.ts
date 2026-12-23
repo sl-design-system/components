@@ -234,13 +234,13 @@ export class MenuButton extends ForwardAriaMixin(ScopedElementsMixin(LitElement)
       this.menu.showPopover();
       this.menu.focus();
     } else {
-      const actualPlacement = this.menu.getAttribute('actual-placement');
+      const side = this.menu.getPositionSide();
 
-      if (actualPlacement?.startsWith('top') && event.key === 'ArrowUp') {
+      if (side === 'top' && event.key === 'ArrowUp') {
         event.preventDefault();
 
         this.menu.focusLastItem();
-      } else if (actualPlacement?.startsWith('bottom') && event.key === 'ArrowDown') {
+      } else if (side === 'bottom' && event.key === 'ArrowDown') {
         event.preventDefault();
 
         this.menu.focus();
@@ -270,8 +270,8 @@ export class MenuButton extends ForwardAriaMixin(ScopedElementsMixin(LitElement)
     if (menuItem && !menuItem.selectable) {
       const focusVisible = menuItem.matches(':focus-visible');
 
-      // Pass the source, so we know if we need to focus the button in #onToggle
-      this.menu.togglePopover({ source: menuItem });
+      // A switch can already have closed the menu via sl-select.
+      this.menu.hidePopover();
 
       // Focus the button again after clicking a menu item
       this.button.focus({ focusVisible });

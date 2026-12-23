@@ -202,16 +202,16 @@ sl-toggle-button:not([pressed])::part(button) {
 }
 
 slot[name='content'] {
-  border-radius: calc(var(--sl-size-borderRadius-default) - var(--sl-size-borderWidth-default));
+  border-radius: var(--sl-size-borderRadius-default);
   display: block;
   flex: 1;
   outline: transparent solid var(--sl-size-borderWidth-focusRing);
-  outline-offset: calc(var(--sl-size-borderWidth-focusRing) * -1);
+  outline-offset: var(--sl-size-outlineOffset-default);
 }
 
 /*
- * The ring goes around the text only, inside its edges so it stays clear of the toolbar and
- * footer. Full screen has no ring, since the text fills the page.
+ * The ring goes around the text only, not the toolbar and footer. Full screen has no ring, since
+ * the text fills the page.
  */
 :host > slot[name='content']:focus-within {
   outline-color: var(--sl-color-border-focused);

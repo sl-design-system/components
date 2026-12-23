@@ -1,4 +1,9 @@
 import { localized } from '@lit/localize';
+import {
+  type ScopedElementsMap,
+  ScopedElementsMixin
+} from '@open-wc/scoped-elements/lit-element.js';
+import { Icon } from '@sl-design-system/icon';
 import { type EventEmitter, event } from '@sl-design-system/shared';
 import { type SlToggleEvent } from '@sl-design-system/shared/events.js';
 import {
@@ -32,7 +37,14 @@ declare global {
  * @slot summary-extras - Extra content in the header of the accordion item
  */
 @localized()
-export class AccordionItem extends LitElement {
+export class AccordionItem extends ScopedElementsMixin(LitElement) {
+  /** @internal */
+  static override get scopedElements(): ScopedElementsMap {
+    return {
+      'sl-icon': Icon
+    };
+  }
+
   /** @internal */
   static override styles: CSSResultGroup = styles;
 

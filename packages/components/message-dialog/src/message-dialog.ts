@@ -32,7 +32,8 @@ export interface MessageDialogConfig<T = any> {
    * Asks the user to type this text before they can continue. Use this for destructive actions that
    * are hard to undo. When the user clicks a button marked with `requiresConfirmation` before the
    * text field contains this text, the field shows an error and the dialog stays open. You can also
-   * pass an object with a custom label for the text field.
+   * pass an object with a custom label for the text field. If the text is empty or only contains
+   * whitespace, there is no text field and all buttons work right away.
    */
   typeToConfirm?: string | MessageDialogTypeToConfirm;
 }
@@ -121,8 +122,7 @@ export class MessageDialog<T = any> extends ScopedElementsMixin(LitElement) {
    * Returns a promise that resolves with `true` if the user clicks OK, `false` if the user clicks
    * Cancel, or `undefined` if the user closes the dialog.
    *
-   * Pass `typeToConfirm` in the options to make the user type a text before the OK button is
-   * enabled.
+   * Pass `typeToConfirm` in the options to make the user type a text before the OK button works.
    *
    * @param message - The message to display.
    * @param title - The title of the dialog.
@@ -197,16 +197,17 @@ export class MessageDialog<T = any> extends ScopedElementsMixin(LitElement) {
   @query('dialog') dialog?: HTMLDialogElement;
 
   /** @internal */
-  @query('sl-form-field') formField?: FormField;
+  @query('#type-to-confirm-field') formField?: FormField;
 
   /** @internal */
-  @query('sl-text-field') textField?: TextField;
+  @query('#type-to-confirm') textField?: TextField;
 
-  /** @internal */
+  /** @internal The normalized config, or `undefined` if there is no text to type. */
   get typeToConfirm(): MessageDialogTypeToConfirm | undefined {
-    const typeToConfirm = this.config?.typeToConfirm;
+    const config = this.config?.typeToConfirm,
+      typeToConfirm = typeof config === 'string' ? { text: config } : config;
 
-    return typeof typeToConfirm === 'string' ? { text: typeToConfirm } : typeToConfirm;
+    return typeToConfirm?.text.trim() ? typeToConfirm : undefined;
   }
 
   override render(): TemplateResult {
@@ -227,6 +228,7 @@ export class MessageDialog<T = any> extends ScopedElementsMixin(LitElement) {
           typeToConfirm
             ? html`
                 <sl-form-field
+                  id="type-to-confirm-field"
                   label=${
                     typeToConfirm.label ??
                     msg(str`Type "${typeToConfirm.text}" to confirm`, {
@@ -237,7 +239,8 @@ export class MessageDialog<T = any> extends ScopedElementsMixin(LitElement) {
                     @keydown=${this.#onTextFieldKeydown}
                     @sl-validate=${this.#onTextFieldValidate}
                     autocomplete="off"
-                    autofocus>
+                    autofocus
+                    id="type-to-confirm">
                     <input
                       autocapitalize="none"
                       autocorrect="off"

@@ -554,6 +554,94 @@ describe('sl-message-dialog', () => {
     });
   });
 
+  describe('show with typeToConfirm and a form in the message', () => {
+    let button: HTMLElement, input: HTMLInputElement;
+
+    beforeEach(async () => {
+      promise = MessageDialog.show({
+        message: html`
+          <sl-form-field label="Subject">
+            <sl-text-field value="Math"></sl-text-field>
+          </sl-form-field>
+        `,
+        buttons: [{ text: 'Delete', value: true, requiresConfirmation: true }],
+        typeToConfirm: 'Math'
+      });
+
+      const messageDialog = document.querySelector('sl-message-dialog')!;
+      await messageDialog.updateComplete;
+
+      dialog = messageDialog.renderRoot.querySelector('dialog')!;
+
+      // Wait for the text field to render its input
+      await new Promise(resolve => setTimeout(resolve));
+
+      button = dialog.querySelector('sl-button')!;
+      input = dialog.querySelector('#type-to-confirm input')!;
+    });
+
+    it('should not accept the value of the text field in the message', async () => {
+      const onResolve = spy();
+
+      void promise.then(onResolve);
+
+      await userEvent.click(button);
+      await new Promise(resolve => setTimeout(resolve, 50));
+
+      expect(onResolve).not.to.have.been.called;
+      expect((dialog.getRootNode() as ShadowRoot).activeElement).to.equal(input);
+    });
+
+    it('should resolve the promise once the text is typed', async () => {
+      const onResolve = spy();
+
+      void promise.then(onResolve);
+
+      await userEvent.type(input, 'Math');
+      await userEvent.click(button);
+      await new Promise(resolve => setTimeout(resolve, 50));
+
+      expect(onResolve).to.have.been.calledWith(true);
+    });
+  });
+
+  ['', '   ', { text: '' }, { text: '   ', label: 'Type nothing' }].forEach(typeToConfirm => {
+    describe(`show with typeToConfirm ${JSON.stringify(typeToConfirm)}`, () => {
+      beforeEach(async () => {
+        promise = MessageDialog.show({
+          message: 'Are you sure?',
+          buttons: [{ text: 'Delete', value: true, autofocus: true, requiresConfirmation: true }],
+          typeToConfirm
+        });
+
+        const messageDialog = document.querySelector('sl-message-dialog')!;
+        await messageDialog.updateComplete;
+
+        dialog = messageDialog.renderRoot.querySelector('dialog')!;
+      });
+
+      it('should not have a text field', () => {
+        expect(dialog.querySelector('sl-form-field')).not.to.exist;
+        expect(dialog.querySelector('sl-text-field')).not.to.exist;
+      });
+
+      it('should autofocus the button', () => {
+        expect(dialog.querySelector('sl-button')).to.have.attribute('autofocus');
+      });
+
+      it('should resolve the promise when the button is clicked', async () => {
+        const onResolve = spy();
+
+        void promise.then(onResolve);
+
+        await userEvent.click(dialog.querySelector('sl-button')!);
+        await new Promise(resolve => setTimeout(resolve, 50));
+
+        expect(onResolve).to.have.been.calledWith(true);
+      });
+    });
+  });
+
   describe('show without typeToConfirm', () => {
     beforeEach(async () => {
       promise = MessageDialog.show({

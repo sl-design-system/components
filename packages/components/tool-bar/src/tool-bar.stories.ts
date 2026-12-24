@@ -273,6 +273,51 @@ export const Empty: Story = {
   }
 };
 
+export const Groups: Story = {
+  args: {
+    description:
+      'This example shows a tool bar with groups. Every group is a tab stop: use Tab to move between the groups and the left and right arrow keys to move within a group. Resize the tool bar to see that groups move to the overflow menu as a whole.',
+    fill: 'ghost',
+    items: () => html`
+      <sl-tool-bar-group label="Formatting" selects="multiple">
+        <sl-toggle-button aria-label="Bold" pressed>
+          <sl-icon name="far-bold" slot="default"></sl-icon>
+          <sl-icon name="fas-bold" slot="pressed"></sl-icon>
+        </sl-toggle-button>
+        <sl-toggle-button aria-label="Italic">
+          <sl-icon name="far-italic" slot="default"></sl-icon>
+          <sl-icon name="fas-italic" slot="pressed"></sl-icon>
+        </sl-toggle-button>
+        <sl-toggle-button aria-label="Underline">
+          <sl-icon name="far-underline" slot="default"></sl-icon>
+          <sl-icon name="fas-underline" slot="pressed"></sl-icon>
+        </sl-toggle-button>
+      </sl-tool-bar-group>
+      <sl-tool-bar-divider></sl-tool-bar-divider>
+      <sl-tool-bar-group label="View" selects="single">
+        <sl-toggle-button pressed>Day</sl-toggle-button>
+        <sl-toggle-button>Week</sl-toggle-button>
+        <sl-toggle-button>Month</sl-toggle-button>
+      </sl-tool-bar-group>
+      <sl-tool-bar-divider></sl-tool-bar-divider>
+      <sl-tool-bar-group label="Clipboard">
+        <sl-button>
+          <sl-icon name="far-scissors"></sl-icon>
+          Cut
+        </sl-button>
+        <sl-button>
+          <sl-icon name="far-copy"></sl-icon>
+          Copy
+        </sl-button>
+        <sl-button>
+          <sl-icon name="far-paste"></sl-icon>
+          Paste
+        </sl-button>
+      </sl-tool-bar-group>
+    `
+  }
+};
+
 export const FitContent: Story = {
   args: {
     description: 'This example shows a tool bar with items that fit their content.',

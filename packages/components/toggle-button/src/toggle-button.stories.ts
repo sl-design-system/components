@@ -25,7 +25,7 @@ export default {
   argTypes: {
     fill: {
       control: 'inline-radio',
-      options: ['outline', 'solid']
+      options: ['ghost', 'outline', 'solid']
     },
     icons: {
       table: { disable: true }

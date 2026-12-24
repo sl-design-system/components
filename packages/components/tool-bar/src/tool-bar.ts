@@ -9,6 +9,7 @@ import { Menu, MenuButton, MenuItem, MenuItemGroup } from '@sl-design-system/men
 import { RovingTabindexController } from '@sl-design-system/shared';
 import { cssState } from '@sl-design-system/shared/decorators/css-state.js';
 import { ElementInternalsMixin } from '@sl-design-system/shared/mixins/element-internals.js';
+import { ToggleButton } from '@sl-design-system/toggle-button';
 import {
   type CSSResultGroup,
   LitElement,
@@ -19,6 +20,7 @@ import {
 } from 'lit';
 import { property, query, state } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
+import { live } from 'lit/directives/live.js';
 import { updateChildAttributes } from './attribute-propagation.js';
 import { syncDisabledState } from './disabled-state.js';
 import { type ToolBarItem, mapElementsToItems } from './mapping.js';
@@ -34,6 +36,7 @@ import {
   revealAllItems
 } from './overflow.js';
 import { ToolBarDivider } from './tool-bar-divider.js';
+import { ToolBarGroup } from './tool-bar-group.js';
 import styles from './tool-bar.css' with { type: 'css' };
 
 declare global {
@@ -50,6 +53,9 @@ declare global {
  * The toolbar maps its slotted elements to internal data objects (see `mapping.ts`), measures their
  * widths, and recalculates visibility on resize. Overflow items are rendered as menu-items inside a
  * popup menu-button.
+ *
+ * Use `<sl-tool-bar-group>` to group related items. Each group is a separate tab stop and is moved
+ * to the overflow menu as a whole. Without groups, the toolbar as a whole is a single tab stop.
  *
  * Child attributes like `fill` and `inverted` are propagated to slotted buttons, and the `disabled`
  * state of the toolbar is synced to all child buttons.
@@ -85,7 +91,13 @@ export class ToolBar extends ScopedElementsMixin(ElementInternalsMixin(LitElemen
   #itemResizeFrame?: ReturnType<typeof requestAnimationFrame>;
 
   /** Observe changes to the child elements. */
-  #mutationObserver = new MutationObserver(() => this.refresh());
+  #mutationObserver = new MutationObserver(mutations => {
+    if (mutations.every(({ attributeName }) => attributeName === 'pressed')) {
+      this.#updatePressed();
+    } else {
+      this.refresh();
+    }
+  });
 
   /** Observe size changes of slotted items, such as font or theme changes. */
   #itemResizeObserver = new ResizeObserver(() => {
@@ -195,6 +207,9 @@ export class ToolBar extends ScopedElementsMixin(ElementInternalsMixin(LitElemen
    */
   @property({ type: Boolean }) inverted?: boolean;
 
+  /** @internal Whether the tool bar has any groups. */
+  @state() @cssState() grouped?: boolean;
+
   /** @internal The tool bar items. */
   @state() items: ToolBarItem[] = [];
 
@@ -212,11 +227,16 @@ export class ToolBar extends ScopedElementsMixin(ElementInternalsMixin(LitElemen
 
     this.setAttribute('role', 'toolbar');
 
+    if (this.grouped) {
+      // Reconnecting the controller makes it listen for events again.
+      this.#rovingTabindexController.unmanage();
+    }
+
     this.#mutationObserver.observe(this, {
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ['aria-disabled', 'disabled']
+      attributeFilter: ['aria-disabled', 'disabled', 'label', 'pressed', 'selects']
     });
 
     this.#observeItems();
@@ -313,7 +333,7 @@ export class ToolBar extends ScopedElementsMixin(ElementInternalsMixin(LitElemen
   renderMenuItem(item: ToolBarItem): TemplateResult {
     if (item.type === 'group') {
       return html`
-        <sl-menu-item-group .heading=${item.label ?? ''} .selects=${item.selects}>
+        <sl-menu-item-group .heading=${item.label ?? ''} selects=${ifDefined(item.selects)}>
           ${item.buttons.map(button => this.renderMenuItem(button))}
         </sl-menu-item-group>
       `;
@@ -325,6 +345,7 @@ export class ToolBar extends ScopedElementsMixin(ElementInternalsMixin(LitElemen
       return html`
         <sl-menu-item
           @click=${isDisabled ? undefined : () => item.click?.()}
+          .selected=${live(!!item.pressed)}
           aria-disabled=${ifDefined(isDisabled ? 'true' : undefined)}
           ?selectable=${item.selectable}>
           ${item.icon ? html`<sl-icon .name=${item.icon}></sl-icon>` : nothing} ${item.label}
@@ -344,8 +365,13 @@ export class ToolBar extends ScopedElementsMixin(ElementInternalsMixin(LitElemen
     }
   }
 
-  /** Delegate focus to the roving tabindex controller so the first focusable item receives focus. */
+  /** Focus the first focusable item. */
   override focus(): void {
+    if (this.grouped) {
+      this.#focusFirstItem();
+      return;
+    }
+
     this.#rovingTabindexController.focus();
   }
 
@@ -369,6 +395,7 @@ export class ToolBar extends ScopedElementsMixin(ElementInternalsMixin(LitElemen
     }
 
     this.items = mapElementsToItems(elements);
+    this.#updateGrouped();
     this.#observeItems();
     this.#needsMeasurement = true;
     this.#fitContent = false;
@@ -543,10 +570,13 @@ export class ToolBar extends ScopedElementsMixin(ElementInternalsMixin(LitElemen
     return false;
   }
 
-  /** Get all focusable elements including visible toolbar items and overflow menu button. */
+  /**
+   * Get all focusable elements including visible toolbar items and overflow menu button. Groups
+   * manage their own focus and dividers cannot have focus, so both are left out.
+   */
   #getFocusableElements(): HTMLElement[] {
     const visibleItems = (this.items || [])
-      .filter(item => item.visible)
+      .filter(item => item.visible && item.type !== 'divider' && item.type !== 'group')
       .map(item => {
         // For menu buttons, get the internal sl-button element
         if (item.element instanceof MenuButton) {
@@ -584,6 +614,22 @@ export class ToolBar extends ScopedElementsMixin(ElementInternalsMixin(LitElemen
     });
   }
 
+  /**
+   * Focus the first visible item when there are groups. The roving tabindex controller doesn't
+   * manage the items in that case.
+   */
+  #focusFirstItem(): void {
+    const item = this.items.find(
+      ({ element, type, visible }) => visible && type !== 'divider' && !this.#isDisabled(element)
+    );
+
+    if (item) {
+      (item.element instanceof MenuButton ? item.element.button : item.element).focus();
+    } else {
+      this.menuButton?.button.focus();
+    }
+  }
+
   #measureItems(): void {
     // Skip measurement when the element has no layout boxes, as widths cannot be measured yet
     if (this.getClientRects().length === 0) {
@@ -604,6 +650,44 @@ export class ToolBar extends ScopedElementsMixin(ElementInternalsMixin(LitElemen
 
     // If measurements failed, we need to try again later when the items are visible
     this.#needsMeasurement = !widths;
+  }
+
+  /**
+   * Every group is a tab stop with its own keyboard navigation, so stop managing the focus for the
+   * tool bar as a whole. Any item outside a group, such as the overflow menu button, is then a
+   * regular tab stop.
+   */
+  #updateGrouped(): void {
+    const grouped = this.items.some(item => item.element instanceof ToolBarGroup);
+
+    if (grouped === !!this.grouped) {
+      return;
+    }
+
+    this.grouped = grouped;
+    this.#rovingTabindexController.clearElementCache();
+
+    if (grouped) {
+      this.#rovingTabindexController.unmanage();
+
+      // Cancel any pending update of the tabindexes.
+      this.#rovingTabindexController.clearElementCache();
+    } else {
+      this.#rovingTabindexController.manage();
+    }
+  }
+
+  /** Sync the pressed state of the toggle buttons with the items in the overflow menu. */
+  #updatePressed(): void {
+    this.items
+      .flatMap(item => (item.type === 'group' ? item.buttons : item))
+      .forEach(item => {
+        if (item.type === 'button' && item.element instanceof ToggleButton) {
+          item.pressed = item.element.pressed;
+        }
+      });
+
+    this.requestUpdate();
   }
 
   #observeItems(): void {

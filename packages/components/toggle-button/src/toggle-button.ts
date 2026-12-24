@@ -28,7 +28,7 @@ declare global {
   }
 }
 
-export type ToggleButtonFill = 'outline' | 'solid';
+export type ToggleButtonFill = 'ghost' | 'outline' | 'solid';
 export type ToggleButtonShape = 'rect' | 'pill';
 export type ToggleButtonSize = 'sm' | 'md' | 'lg';
 

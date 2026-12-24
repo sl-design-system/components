@@ -23,6 +23,11 @@
   }
 }
 
+:host([fill='ghost']) button {
+  --_bg-color: transparent;
+  --_bg-mix-color: var(--sl-color-background-neutral-interactive-plain);
+}
+
 :host(:focus-visible) {
   outline-color: var(--sl-color-border-focused);
 }
@@ -192,7 +197,7 @@ button {
   }
 }
 
-:host(:not([fill='outline'])) button:is(:disabled, [aria-disabled='true']) {
+:host(:not([fill='ghost'], [fill='outline'])) button:is(:disabled, [aria-disabled='true']) {
   --_bg-color: var(--sl-color-background-disabled);
 }
 

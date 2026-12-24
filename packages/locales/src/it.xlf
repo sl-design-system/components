@@ -646,6 +646,10 @@
   <source>Remove sorting for <x id="0" equiv-text="${columnName}"/></source>
   <target>Rimuovi l'ordinamento per <x id="0" equiv-text="${columnName}"/></target>
 </trans-unit>
+<trans-unit id="sl.topBar.navigation">
+  <source>Primary navigation</source>
+  <target>Navigazione principale</target>
+</trans-unit>
 </body>
 </file>
 </xliff>

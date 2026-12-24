@@ -1,19 +1,37 @@
 import { Component } from '@angular/core';
 import {
   faArrowUpRightFromSquare,
+  faBell,
   faFileLines,
   faFolder,
-  faFolderOpen
+  faFolderOpen,
+  faGrid2,
+  faMagnifyingGlass
 } from '@fortawesome/pro-regular-svg-icons';
+import { AvatarComponent } from '@sl-design-system/angular/avatar';
 import { BreadcrumbsComponent } from '@sl-design-system/angular/breadcrumbs';
+import { ButtonComponent } from '@sl-design-system/angular/button';
+import { IconComponent } from '@sl-design-system/angular/icon';
 import { LinkComponent } from '@sl-design-system/angular/link';
+import { OptionComponent } from '@sl-design-system/angular/listbox';
+import { MenuButtonComponent, MenuItemComponent } from '@sl-design-system/angular/menu';
+import { SelectComponent } from '@sl-design-system/angular/select';
 import { TabComponent, TabGroupComponent, TabPanelComponent } from '@sl-design-system/angular/tabs';
+import { TopBarComponent } from '@sl-design-system/angular/top-bar';
 import { TreeComponent } from '@sl-design-system/angular/tree';
 import { Icon as SlIcon } from '@sl-design-system/icon';
 import { FlatTreeDataSource } from '@sl-design-system/tree';
 import { type Meta, type StoryObj, moduleMetadata } from '@storybook/angular-vite';
 
-SlIcon.register(faArrowUpRightFromSquare, faFileLines, faFolder, faFolderOpen);
+SlIcon.register(
+  faArrowUpRightFromSquare,
+  faBell,
+  faFileLines,
+  faFolder,
+  faFolderOpen,
+  faGrid2,
+  faMagnifyingGlass
+);
 
 type Item = { id: number; expandable: boolean; level: number; name: string };
 
@@ -90,11 +108,19 @@ export default {
   decorators: [
     moduleMetadata({
       imports: [
+        AvatarComponent,
         BreadcrumbsComponent,
+        ButtonComponent,
+        IconComponent,
         LinkComponent,
+        MenuButtonComponent,
+        MenuItemComponent,
+        OptionComponent,
+        SelectComponent,
         TabComponent,
         TabGroupComponent,
         TabPanelComponent,
+        TopBarComponent,
         LinkExampleComponent,
         TreeComponent,
         TreeExampleComponent
@@ -130,6 +156,141 @@ export const Tabs: StoryObj = {
         <sl-tab-panel>Contents tab 2</sl-tab-panel>
         <sl-tab-panel>Contents tab 3</sl-tab-panel>
       </sl-tab-group>
+    `
+  })
+};
+
+export const TopBar: StoryObj = {
+  render: () => ({
+    description:
+      'The top bar contains identity, navigation and utilities slots. Resize the example to replace the navigation links with a menu and hide the school selector when the desktop content no longer fits.',
+    props: { activePage: 'Classes', lastAction: '', navigationLabel: 'Product navigation' },
+    template: `
+      <style>
+        .top-bar-example {
+          inline-size: 100%;
+        }
+
+        .top-bar-example .identity {
+          align-items: center;
+          background: var(--sl-color-background-primary-bold);
+          block-size: 36px;
+          border-radius: var(--sl-size-borderRadius-sm);
+          color: var(--sl-color-foreground-primary-onBold);
+          display: inline-flex;
+          font-weight: bold;
+          inline-size: 36px;
+          justify-content: center;
+          text-decoration: none;
+        }
+
+        .top-bar-example .navigation-link {
+          align-items: center;
+          color: var(--sl-color-foreground-plain);
+          display: inline-flex;
+          font-family: var(--sl-text-new-heading-sm-fontFamily);
+          font-size: var(--sl-text-new-heading-sm-fontSize);
+          line-height: var(--sl-text-new-heading-sm-lineHeight);
+          min-block-size: 44px;
+          padding-inline: var(--sl-space-new-lg);
+          position: relative;
+          text-decoration: none;
+          white-space: nowrap;
+        }
+
+        .top-bar-example .navigation-link[aria-current='page'] {
+          color: var(--sl-color-foreground-primary-bold);
+        }
+
+        .top-bar-example .navigation-link[aria-current='page']::after {
+          background: currentColor;
+          block-size: var(--sl-size-borderWidth-bold);
+          border-start-start-radius: var(--sl-size-borderRadius-sm);
+          border-start-end-radius: var(--sl-size-borderRadius-sm);
+          content: '';
+          inset-block-end: 0;
+          inset-inline: var(--sl-space-new-lg);
+          position: absolute;
+        }
+
+        .top-bar-example .compact-navigation {
+          display: none;
+        }
+
+        .top-bar-example sl-top-bar:state(compact) .compact-navigation {
+          display: inline-flex;
+        }
+
+        .top-bar-example sl-top-bar:state(compact) .navigation-link {
+          display: none;
+        }
+
+        .top-bar-example .utilities {
+          align-items: center;
+          display: inline-flex;
+          gap: var(--sl-space-new-md);
+        }
+
+        .top-bar-example .school-selector {
+          margin-inline-end: var(--sl-space-new-md);
+          max-inline-size: 240px;
+        }
+
+        .top-bar-example .profile {
+          margin-inline-start: var(--sl-space-new-md);
+        }
+
+        .top-bar-example sl-top-bar:state(compact) .school-selector,
+        .top-bar-example sl-top-bar:state(compact) .profile sl-icon {
+          display: none;
+        }
+
+        .top-bar-example sl-top-bar:state(compact) .profile {
+          margin-inline-start: 0;
+        }
+      </style>
+      <div class="top-bar-example">
+        <sl-top-bar [navigationLabel]="navigationLabel">
+          <a class="identity" href="#home" slot="identity" aria-label="Product home"
+             (click)="$event.preventDefault(); lastAction = 'Home selected'">S</a>
+          <a class="navigation-link" href="#classes" slot="navigation"
+             [attr.aria-current]="activePage === 'Classes' ? 'page' : null"
+             (click)="$event.preventDefault(); activePage = 'Classes'; lastAction = 'Classes selected'">Classes</a>
+          <a class="navigation-link" href="#materials" slot="navigation"
+             [attr.aria-current]="activePage === 'Materials' ? 'page' : null"
+             (click)="$event.preventDefault(); activePage = 'Materials'; lastAction = 'Materials selected'">Materials</a>
+          <sl-menu-button class="compact-navigation" slot="navigation" aria-label="Open navigation" fill="ghost" shape="pill">
+            <sl-icon name="far-grid-2" slot="button"></sl-icon>
+            <sl-menu-item (click)="activePage = 'Classes'; lastAction = 'Classes selected'">Classes</sl-menu-item>
+            <sl-menu-item (click)="activePage = 'Materials'; lastAction = 'Materials selected'">Materials</sl-menu-item>
+          </sl-menu-button>
+          <div class="utilities" slot="utilities">
+            <sl-select class="school-selector" aria-label="Select school" fill="ghost" shape="pill"
+                       value="northgate" (slChange)="lastAction = 'School selected'">
+              <sl-option value="northgate">
+                <sl-avatar display-name="Northgate Secondary" display-initials="NS" shape="square" size="sm"></sl-avatar>
+              </sl-option>
+              <sl-option value="riverside">
+                <sl-avatar display-name="Riverside Institute" shape="square" size="sm"></sl-avatar>
+              </sl-option>
+            </sl-select>
+            <sl-button aria-label="Search" fill="ghost" shape="pill"
+                       (click)="lastAction = 'Search selected'">
+              <sl-icon name="far-magnifying-glass"></sl-icon>
+            </sl-button>
+            <sl-button aria-label="Notifications" fill="ghost" shape="pill"
+                       (click)="lastAction = 'Notifications selected'">
+              <sl-icon name="far-bell"></sl-icon>
+            </sl-button>
+            <sl-button class="profile" aria-label="Account menu, Jules Vaughan" shape="pill"
+                       (click)="lastAction = 'Profile selected'">
+              <sl-avatar displayName="Jules Vaughan" [imageOnly]="true" size="sm"></sl-avatar>
+              <sl-icon name="angle-down"></sl-icon>
+            </sl-button>
+          </div>
+        </sl-top-bar>
+        <p aria-live="polite">{{ lastAction }}</p>
+      </div>
     `
   })
 };

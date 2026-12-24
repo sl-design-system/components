@@ -1,9 +1,12 @@
+import { configureLocalization } from '@lit/localize';
+import '@sl-design-system/dialog/register.js';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
+import { spy } from 'sinon';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { type NotificationButton } from './notification-button.js';
 import { type NotificationStack } from './notification-stack.js';
-import { NotificationStore } from './notification-store.js';
+import { Notification, NotificationStore } from './notification-store.js';
 import { type NotificationElement } from './notification.js';
 import './register.js';
 
@@ -201,6 +204,104 @@ describe('sl-notification-stack', () => {
     expect(el.shadowRoot?.activeElement).to.equal(two);
   });
 
+  it('should move focus to the next notification when the focused one is dismissed by code', async () => {
+    const n = store.add({ label: 'Oops', variant: 'error' });
+    store.add({ label: 'Two' });
+    await el.updateComplete;
+
+    const [error, two] = visible();
+
+    error.focus();
+    n.dismiss();
+    await el.updateComplete;
+
+    expect(el.shadowRoot?.activeElement).to.equal(two);
+
+    // It is still there once the other one has been removed
+    await new Promise(resolve => setTimeout(resolve));
+    await el.updateComplete;
+
+    expect(notifications()).to.have.length(1);
+    expect(el.shadowRoot?.activeElement).to.equal(two);
+  });
+
+  it('should return focus when code dismisses the last notification while it has focus', async () => {
+    const button = document.createElement('button');
+    document.body.append(button);
+
+    const n = store.add({ label: 'Oops', variant: 'error' });
+    await el.updateComplete;
+
+    button.focus();
+    visible()[0].focus();
+    n.dismiss();
+    await el.updateComplete;
+
+    expect(document.activeElement).to.equal(button);
+
+    button.remove();
+  });
+
+  it('should not trade places with another stack at the end of the body', async () => {
+    const other = document.createElement('sl-notification-stack'),
+      last = document.createElement('div');
+
+    document.body.append(el, other);
+
+    const append = spy(document.body, 'append');
+
+    try {
+      last.className = 'last';
+      document.body.appendChild(last);
+      await new Promise(resolve => setTimeout(resolve, 50));
+
+      expect(append.callCount).to.be.at.most(2);
+      expect(document.body.lastElementChild).to.match('sl-notification-stack');
+      expect(last.nextElementSibling).to.match('sl-notification-stack');
+    } finally {
+      append.restore();
+      other.remove();
+      last.remove();
+    }
+  });
+
+  it('should insert a stack for the default store next to a stack with its own store', () => {
+    const added = (): NotificationStack[] =>
+      Array.from(document.querySelectorAll('sl-notification-stack')).filter(
+        stack => stack.store === Notification.store
+      );
+
+    expect(added()).to.have.length(0);
+
+    try {
+      Notification.add({ label: 'One' });
+      expect(added()).to.have.length(1);
+
+      Notification.add({ label: 'Two' });
+      expect(added()).to.have.length(1);
+    } finally {
+      Notification.clear();
+      added().forEach(stack => stack.remove());
+    }
+  });
+
+  it('should update the label of the region when the locale changes', async () => {
+    const { setLocale } = configureLocalization({
+      sourceLocale: 'en',
+      targetLocales: ['nl'],
+      loadLocale: () => Promise.resolve({ templates: { 'sl.notification.title': 'Meldingen' } })
+    });
+
+    try {
+      await setLocale('nl');
+      await el.updateComplete;
+
+      expect(el.elementInternals.ariaLabel).to.equal('Meldingen');
+    } finally {
+      await setLocale('en');
+    }
+  });
+
   it('should remove the notifications once they are all marked as read', async () => {
     store.add({ label: 'Oops', variant: 'error' });
     store.add({ label: 'Two' });
@@ -358,6 +459,64 @@ describe('sl-notification-stack', () => {
 
       expect(el.parentElement).to.equal(home);
       expect(el.matches(':popover-open')).to.be.true;
+    });
+
+    it('should stay in a dialog that is opened again before its close event', async () => {
+      store.add({ label: 'Saved' });
+      await el.updateComplete;
+
+      const toggle = (): boolean =>
+        dialog.dispatchEvent(
+          new CustomEvent('sl-dialog-toggle', {
+            bubbles: true,
+            composed: true,
+            detail: { dialog, open: true }
+          })
+        );
+
+      dialog.showModal();
+      toggle();
+
+      dialog.close();
+      dialog.showModal();
+      toggle();
+      await new Promise(resolve => dialog.addEventListener('close', resolve, { once: true }));
+
+      expect(el.parentElement).to.equal(dialog);
+      expect(el.matches(':popover-open')).to.be.true;
+
+      // On top of the dialog, not behind it
+      const { left, top } = visible()[0].getBoundingClientRect();
+      expect(document.elementFromPoint(left + 5, top + 5)).to.equal(el);
+
+      // It still notices the dialog closing for real
+      dialog.close();
+      await new Promise(resolve => dialog.addEventListener('close', resolve, { once: true }));
+
+      expect(el.parentElement).not.to.equal(dialog);
+    });
+
+    it('should not emit the sl-close of a notification on the dialog it is in', async () => {
+      const slDialog = document.createElement('sl-dialog'),
+        onClose = spy();
+
+      document.body.append(slDialog);
+      await slDialog.updateComplete;
+
+      slDialog.addEventListener('sl-close', onClose);
+      slDialog.showModal();
+
+      store.add({ label: 'Saved' });
+      await el.updateComplete;
+
+      expect(slDialog.shadowRoot?.contains(el)).to.be.true;
+
+      visible()[0].close('user');
+
+      expect(onClose).not.to.have.been.called;
+
+      slDialog.remove();
+      await new Promise(resolve => setTimeout(resolve));
     });
 
     it('should not follow dialogs when follow-dialogs is false', async () => {

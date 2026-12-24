@@ -2,8 +2,8 @@ import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
 import { type Button } from '@sl-design-system/button';
 import { spy } from 'sinon';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
 import { type NotificationButton } from './notification-button.js';
 import { type NotificationList } from './notification-list.js';
 import { type NotificationManager } from './notification-manager.js';
@@ -210,6 +210,141 @@ describe('sl-notification-button', () => {
       outside.remove();
     });
 
+    it('should not open when it is closed again right away', async () => {
+      const onOpen = spy();
+      el.addEventListener('sl-open', onOpen);
+
+      const shown = el.show();
+      el.hide();
+      await shown;
+
+      expect(el.open).to.be.false;
+      expect(el.dialog?.open).to.be.false;
+      expect(onOpen).not.to.have.been.called;
+    });
+
+    it('should be closed after it is removed while open', async () => {
+      const parent = el.parentElement!;
+
+      await el.show();
+      el.remove();
+
+      expect(el.open).to.be.false;
+      expect(el.dialog?.open).to.be.false;
+
+      parent.append(el);
+      await el.updateComplete;
+
+      expect(el).not.to.have.attribute('open');
+      expect(el.dialog?.open).to.be.false;
+
+      await el.show();
+
+      expect(el.dialog?.matches(':modal')).to.be.true;
+    });
+
+    it('should not open when it is removed before it could', async () => {
+      const shown = el.show();
+      el.remove();
+      await shown;
+
+      expect(el.open).to.be.false;
+      expect(el.dialog?.open).not.to.be.true;
+    });
+
+    it('should keep the notifications above the manager when it changes mode while open', async () => {
+      const stack = document.createElement('sl-notification-stack'),
+        onClose = spy(),
+        width = innerWidth,
+        height = innerHeight;
+
+      stack.store = store;
+      document.body.append(stack);
+      store.add({ label: 'Oops', variant: 'error' });
+      await stack.updateComplete;
+
+      try {
+        await page.viewport(1200, 800);
+        el.addEventListener('sl-close', onClose);
+        await el.show();
+
+        expect(el.mode).to.equal('popover');
+        expect(stack.parentElement).to.equal(el.dialog);
+
+        await page.viewport(800, 800);
+        await vi.waitFor(() => expect(el.mode).to.equal('drawer'));
+
+        // Give the queued close event of the popover time to arrive
+        await new Promise(resolve => setTimeout(resolve, 100));
+
+        expect(el.open).to.be.true;
+        expect(el.dialog?.matches(':modal')).to.be.true;
+        expect(stack.parentElement).to.equal(el.dialog);
+        expect(stack.matches(':popover-open')).to.be.true;
+        expect(onClose).not.to.have.been.called;
+
+        const onClosed = closed();
+        el.hide();
+        await onClosed;
+
+        expect(stack.parentElement).to.equal(document.body);
+      } finally {
+        stack.remove();
+        await page.viewport(width, height);
+      }
+    });
+
+    describe('links', () => {
+      // Handle the link like the router of a single-page app
+      const onLink = (event: Event): void => event.preventDefault();
+
+      const link = (): HTMLAnchorElement =>
+        el.managerElement!.list!.renderRoot.querySelector<HTMLAnchorElement>('a.action')!;
+
+      beforeEach(async () => {
+        document.addEventListener('click', onLink);
+
+        store.add({ label: 'Saved', action: { label: 'View', href: '/view' } });
+        await el.show();
+        await el.managerElement!.list!.updateComplete;
+      });
+
+      afterEach(() => document.removeEventListener('click', onLink));
+
+      it('should close when a link is followed', async () => {
+        const onClosed = closed();
+        link().click();
+        await onClosed;
+
+        expect(el.open).to.be.false;
+      });
+
+      it('should close when a link is followed by clicking its row', async () => {
+        const onClosed = closed();
+        link().closest('li')!.click();
+        await onClosed;
+
+        expect(el.open).to.be.false;
+      });
+
+      it('should stay open when the link opens in a new tab', async () => {
+        ['ctrlKey', 'metaKey', 'shiftKey'].forEach(key =>
+          link().dispatchEvent(
+            new MouseEvent('click', {
+              bubbles: true,
+              cancelable: true,
+              composed: true,
+              [key]: true
+            })
+          )
+        );
+        await new Promise(resolve => setTimeout(resolve, 50));
+
+        expect(el.open).to.be.true;
+        expect(el.dialog?.open).to.be.true;
+      });
+    });
+
     it('should toggle and emit sl-close once closed', async () => {
       const onClose = spy();
       el.addEventListener('sl-close', onClose);
@@ -332,6 +467,68 @@ describe('sl-notification-list', () => {
     await el.updateComplete;
 
     expect(el.shadowRoot?.activeElement).to.equal(rows()[1]);
+  });
+
+  it('should keep a tab stop when the row that has it is removed', async () => {
+    ['One', 'Two', 'Three'].forEach(label => store.add({ label }));
+
+    el = await fixture(html`<sl-notification-list .store=${store}></sl-notification-list>`);
+
+    rows()[2].focus();
+    await el.updateComplete;
+
+    store.remove(store.all[2]);
+    await el.updateComplete;
+
+    expect(rows().map(r => r.tabIndex)).to.deep.equal([-1, 0]);
+    expect(el.shadowRoot?.activeElement).to.equal(rows()[1]);
+  });
+
+  it('should not take focus when a row without focus is removed', async () => {
+    ['One', 'Two'].forEach(label => store.add({ label }));
+
+    el = await fixture(html`<sl-notification-list .store=${store}></sl-notification-list>`);
+
+    store.remove(store.all[0]);
+    await el.updateComplete;
+
+    expect(rows().map(r => r.tabIndex)).to.deep.equal([0]);
+    expect(el.shadowRoot?.activeElement).to.be.null;
+  });
+
+  it('should have a button for an action without a link', async () => {
+    const handler = spy(),
+      n = store.add({ label: 'Oops', variant: 'error', action: { label: 'Try again', handler } });
+
+    store.markAllRead();
+
+    el = await fixture(html`<sl-notification-list .store=${store}></sl-notification-list>`);
+
+    // Still there after marking all as read, under "Earlier"
+    el.renderRoot.querySelector<HTMLElement>('[part="more"] sl-button')?.click();
+    await el.updateComplete;
+
+    const button = rows()[0].querySelector<HTMLElement>('button.action')!;
+
+    expect(button).to.have.trimmed.text('Try again');
+    expect(rows()[0].getAttribute('aria-labelledby')).to.contain(`${n.id}-hint`);
+
+    rows()[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    expect(el.shadowRoot?.activeElement).to.equal(button);
+
+    button.click();
+    expect(handler).to.have.been.calledOnceWith(n);
+  });
+
+  it('should not run an action without a link when the row is clicked', async () => {
+    const handler = spy(),
+      n = store.add({ label: 'Oops', variant: 'error', action: { label: 'Try again', handler } });
+
+    el = await fixture(html`<sl-notification-list .store=${store}></sl-notification-list>`);
+    rows()[0].click();
+
+    expect(n.read).to.be.true;
+    expect(handler).not.to.have.been.called;
   });
 
   it('should name rows by all their information, in order', async () => {

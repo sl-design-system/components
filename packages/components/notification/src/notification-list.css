@@ -116,9 +116,13 @@ sl-relative-time {
 
 .action {
   align-items: center;
+  background: transparent;
+  border: 0;
   border-radius: var(--sl-size-borderRadius-default);
   color: var(--sl-color-foreground-info-bold);
+  cursor: pointer;
   display: inline-flex;
+  font: inherit;
   font-weight: var(--sl-text-new-typeset-fontWeight-semiBold);
   min-block-size: var(--sl-size-350);
   outline: transparent solid var(--sl-size-borderWidth-focusRing);

@@ -216,7 +216,6 @@ export class NotificationStack extends ScopedElementsMixin(ElementInternalsMixin
     super.connectedCallback();
 
     this.elementInternals.role = 'region';
-    this.elementInternals.ariaLabel = msg('Notifications', { id: 'sl.notification.title' });
 
     if (!this.hasAttribute('popover')) {
       this.setAttribute('popover', 'manual');
@@ -282,6 +281,9 @@ export class NotificationStack extends ScopedElementsMixin(ElementInternalsMixin
   override willUpdate(changes: PropertyValues<this>): void {
     super.willUpdate(changes);
 
+    // Set on every update, so it follows changes of the locale
+    this.elementInternals.ariaLabel = msg('Notifications', { id: 'sl.notification.title' });
+
     if (changes.has('store') && this.isConnected) {
       this.#subscribe();
     }
@@ -300,6 +302,7 @@ export class NotificationStack extends ScopedElementsMixin(ElementInternalsMixin
 
     this.#updatePopover();
     this.#updateInsets();
+    this.#keepFocus();
     this.#updateTabIndexes();
     this.renderRoot.querySelectorAll('[part="persistent"], [part="pile"]').forEach(part => {
       this.#updateEdges(part);
@@ -625,6 +628,32 @@ export class NotificationStack extends ScopedElementsMixin(ElementInternalsMixin
     );
   }
 
+  /** Moves focus on when the notification that has it was dismissed, by the user or by code. */
+  #keepFocus(): void {
+    const active = this.shadowRoot?.activeElement;
+
+    if (
+      !(active instanceof NotificationElement) ||
+      !active.notification ||
+      !this.#leaving.has(active.notification)
+    ) {
+      return;
+    }
+
+    // To the next notification, or back to where it was when none are left
+    const notifications = this.#visibleNotifications(true),
+      staying = this.#visibleNotifications(),
+      index = notifications.indexOf(active),
+      next = staying.find(n => notifications.indexOf(n) > index) ?? staying.at(-1);
+
+    if (next) {
+      next.tabIndex = 0;
+      next.focus();
+    } else {
+      this.#restoreFocus();
+    }
+  }
+
   /** One tab stop: the notification that last had focus, or the newest one. */
   #updateTabIndexes(): void {
     const notifications = this.#visibleNotifications(),
@@ -636,12 +665,15 @@ export class NotificationStack extends ScopedElementsMixin(ElementInternalsMixin
     notifications.forEach(n => (n.tabIndex = n === current ? 0 : -1));
   }
 
-  /** The visible notifications, in visual order from top to bottom. */
-  #visibleNotifications(): NotificationElement[] {
+  /**
+   * The visible notifications, in visual order from top to bottom. Notifications that are animating
+   * out are only included when asked for.
+   */
+  #visibleNotifications(includeLeaving = false): NotificationElement[] {
     return Array.from(
       this.renderRoot.querySelectorAll<NotificationElement>('sl-notification:not([hidden])')
     )
-      .filter(n => !n.classList.contains('leaving'))
+      .filter(n => includeLeaving || !n.notification || !this.#leaving.has(n.notification))
       .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
   }
 
@@ -655,28 +687,24 @@ export class NotificationStack extends ScopedElementsMixin(ElementInternalsMixin
     }, COLLAPSE_DELAY);
   }
 
-  #onClose(event: SlNotificationCloseEvent & { target: NotificationElement }): void {
-    if (event.detail.reason !== 'user') {
-      return;
-    }
+  #onClose(event: SlNotificationCloseEvent): void {
+    // The event is composed: inside a modal dialog it would look like the dialog itself has closed
+    event.stopPropagation();
 
-    const el = event.target,
-      active = this.shadowRoot?.activeElement;
-
-    // Move focus to the next notification, or back to where it was when none are left
-    if (active === el || el.contains(active as Node)) {
-      const notifications = this.#visibleNotifications().filter(n => n !== el),
-        index = this.#visibleNotifications().indexOf(el),
-        next = notifications[Math.min(index, notifications.length - 1)];
-
-      if (next) {
-        next.tabIndex = 0;
-        next.focus();
-      } else {
-        this.#restoreFocus();
-      }
+    // Don't wait for the next update when the user closes it
+    if (event.detail.reason === 'user') {
+      this.#keepFocus();
     }
   }
+
+  #onDialogClose = (event: Event): void => {
+    const dialog = event.currentTarget as HTMLDialogElement;
+
+    // The event is queued; ignore it when the dialog has been opened again in the meantime
+    if (!dialog.open) {
+      this.#closed(dialog);
+    }
+  };
 
   #onEdgeClick(): void {
     this.expand();
@@ -749,6 +777,8 @@ export class NotificationStack extends ScopedElementsMixin(ElementInternalsMixin
     const { dialog, open } = event.detail;
 
     if (open && dialog.matches(':modal')) {
+      // When it was closed and opened again, it is now on top of the stack; move in again
+      this.#modals = this.#modals.filter(d => d !== dialog);
       this.#opened(dialog);
     } else if (!open) {
       this.#closed(dialog);
@@ -859,7 +889,7 @@ export class NotificationStack extends ScopedElementsMixin(ElementInternalsMixin
     }
 
     this.#modals.push(dialog);
-    dialog.addEventListener('close', () => this.#closed(dialog), { once: true });
+    dialog.addEventListener('close', this.#onDialogClose);
 
     this.#moveInto(dialog);
   }
@@ -868,6 +898,8 @@ export class NotificationStack extends ScopedElementsMixin(ElementInternalsMixin
     if (!this.#modals.includes(dialog)) {
       return;
     }
+
+    dialog.removeEventListener('close', this.#onDialogClose);
 
     this.#modals = this.#modals.filter(d => d !== dialog && d.isConnected && d.open);
     this.#moveInto(this.#modals.at(-1) ?? null);
@@ -905,9 +937,18 @@ export class NotificationStack extends ScopedElementsMixin(ElementInternalsMixin
       this.#moving ||
       this.#focused ||
       this.#modals.length ||
-      this.parentElement !== document.body ||
-      document.body.lastElementChild === this
+      this.parentElement !== document.body
     ) {
+      return;
+    }
+
+    // Other stacks may come after this one; they would keep trading places otherwise
+    let next = this.nextElementSibling;
+    while (next?.matches('sl-notification-stack')) {
+      next = next.nextElementSibling;
+    }
+
+    if (!next) {
       return;
     }
 
@@ -922,9 +963,12 @@ export class NotificationStack extends ScopedElementsMixin(ElementInternalsMixin
   }
 }
 
-// Insert a stack automatically, the first time a notification is added to the default store
+// Insert a stack automatically when a notification is added to the default store and no stack shows it
 Notification.store.addEventListener('add', () => {
-  if (stacks.size === 0 && customElements.get('sl-notification-stack')) {
+  if (
+    !Array.from(stacks).some(stack => stack.store === Notification.store) &&
+    customElements.get('sl-notification-stack')
+  ) {
     document.body.append(document.createElement('sl-notification-stack'));
   }
 });

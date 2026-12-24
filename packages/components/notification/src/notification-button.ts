@@ -57,7 +57,7 @@ const REOPEN_GUARD = 300;
  *
  * In every mode the manager is a modal dialog with a close button: focus stays inside until it is
  * closed, with the close button, Escape or a click outside it. Focus goes to the heading of the
- * manager on open, and back to the button on close.
+ * manager on open, and back to the button on close. Following a link in the manager closes it too.
  *
  * ```html
  * <sl-notification-button></sl-notification-button>
@@ -179,6 +179,13 @@ export class NotificationButton extends ScopedElementsMixin(ElementInternalsMixi
     this.#unsubscribe();
     this.#unwatchMedia();
     this.#cleanup?.();
+    this.#cleanup = undefined;
+
+    // A dialog that is removed is no longer modal, but still open; don't come back like that
+    if (this.#isOpen()) {
+      this.dialog?.close();
+      this.open = false;
+    }
 
     super.disconnectedCallback();
   }
@@ -275,8 +282,14 @@ export class NotificationButton extends ScopedElementsMixin(ElementInternalsMixi
     await this.updateComplete;
     this.#showing = false;
 
+    // Removed in the meantime
+    if (!this.isConnected) {
+      this.open = false;
+    }
+
+    // `open` is false when the manager was closed again before it could open
     const dialog = this.dialog;
-    if (!dialog || this.#isOpen()) {
+    if (!dialog || !this.open || this.#isOpen()) {
       return;
     }
 
@@ -411,6 +424,11 @@ export class NotificationButton extends ScopedElementsMixin(ElementInternalsMixi
   }
 
   #onClose(): void {
+    // The event is queued; ignore it when the dialog has been opened again, in a new mode
+    if (this.#isOpen()) {
+      return;
+    }
+
     if (this.dialog) {
       dispatchDialogToggle(this, this.dialog, false);
     }
@@ -419,6 +437,24 @@ export class NotificationButton extends ScopedElementsMixin(ElementInternalsMixi
   }
 
   #onDialogClick(event: PointerEvent & { target: HTMLElement }): void {
+    // Following a link closes the manager, or it would cover the new page in a single-page app;
+    // unless the link opens somewhere else
+    const link = event.composedPath().find(el => el instanceof HTMLAnchorElement);
+    if (link?.href) {
+      const elsewhere =
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        (link.target && link.target !== '_self');
+
+      if (!elsewhere) {
+        this.hide();
+      }
+
+      return;
+    }
+
     // Clicking outside the manager closes it
     if (event.target === this.dialog) {
       const rect = this.dialog.getBoundingClientRect();

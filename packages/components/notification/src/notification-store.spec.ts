@@ -101,7 +101,7 @@ describe('NotificationStore', () => {
     expect(store.active).to.deep.equal([]);
     expect(store.all).to.have.members([a, b]);
     expect(await a.closed).to.equal('api');
-    expect(onChange).to.have.been.called;
+    expect(onChange).to.have.been.calledOnce;
   });
 
   it('should let listeners know when marking all as read with nothing on screen', () => {
@@ -182,6 +182,23 @@ describe('Notification', () => {
     expect(warning.read).to.be.false;
     expect(error.read).to.be.false;
     expect(action.read).to.be.false;
+  });
+
+  it('should let listeners know when the read state is set', () => {
+    const n = store.add({ label: 'A' }),
+      onChange = spy();
+
+    store.addEventListener('change', onChange);
+
+    n.read = true;
+    expect(onChange).to.have.been.calledOnce;
+
+    // Nothing changed
+    n.read = true;
+    expect(onChange).to.have.been.calledOnce;
+
+    n.read = false;
+    expect(onChange).to.have.been.calledTwice;
   });
 
   it('should leave the read state alone when dismissed by the api', () => {

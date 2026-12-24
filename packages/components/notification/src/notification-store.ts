@@ -66,6 +66,12 @@ let nextUniqueId = 0;
  * - `change`: anything in the store changed
  */
 export class NotificationStore extends EventTarget {
+  /** Whether something changed during a batch. */
+  #changed = false;
+
+  /** Whether changes are being collected, to let listeners know only once. */
+  #batching = false;
+
   #items: Notification[] = [];
   #limit = 50;
 
@@ -146,17 +152,7 @@ export class NotificationStore extends EventTarget {
 
   /** Marks all notifications as read; the ones still on screen are dismissed. */
   markAllRead(): void {
-    const unread = this.#items.filter(n => !n.read),
-      active = this.#items.filter(n => n.active);
-
-    unread.forEach(n => (n.read = true));
-
-    // Dismissing lets listeners know itself
-    if (active.length) {
-      active.forEach(n => n.dismiss('api'));
-    } else if (unread.length) {
-      this.notify();
-    }
+    this.#batch(() => this.#items.forEach(n => n.markRead()));
   }
 
   /** Removes all notifications. */
@@ -166,7 +162,27 @@ export class NotificationStore extends EventTarget {
 
   /** @internal Lets listeners know something has changed. */
   notify(): void {
-    this.dispatchEvent(new Event('change'));
+    if (this.#batching) {
+      this.#changed = true;
+    } else {
+      this.dispatchEvent(new Event('change'));
+    }
+  }
+
+  /** Lets listeners know once, after all changes made by the callback. */
+  #batch(callback: () => void): void {
+    this.#batching = true;
+
+    try {
+      callback();
+    } finally {
+      this.#batching = false;
+    }
+
+    if (this.#changed) {
+      this.#changed = false;
+      this.notify();
+    }
   }
 
   /** Drops the oldest notifications beyond the limit. Returns whether any were dropped. */
@@ -318,7 +334,12 @@ export class Notification {
   }
 
   set read(read: boolean) {
+    if (this.#read === read) {
+      return;
+    }
+
     this.#read = read;
+    this.#store.notify();
   }
 
   /** The store this notification belongs to. */

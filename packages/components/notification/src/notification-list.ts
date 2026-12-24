@@ -72,6 +72,9 @@ export class NotificationList extends ScopedElementsMixin(LitElement) {
   /** The index of the row to focus after the next update. */
   #focusAfterUpdate?: number;
 
+  /** The row that had focus before the current update. */
+  #focusedRow?: HTMLElement;
+
   /** @internal The index of the row that is the tab stop. */
   @state() focusIndex = 0;
 
@@ -114,6 +117,17 @@ export class NotificationList extends ScopedElementsMixin(LitElement) {
       this.#subscribe();
       this.reset();
     }
+
+    // Keep a tab stop when notifications are removed
+    const { top, rest } = this.#split(),
+      count = top.length + Math.min(rest.length, this.readShown);
+
+    if (this.#focusAfterUpdate === undefined) {
+      this.focusIndex = Math.max(0, Math.min(this.focusIndex, count - 1));
+    }
+
+    this.#focusedRow =
+      this.shadowRoot?.activeElement?.closest<HTMLElement>('[part~="row"]') ?? undefined;
   }
 
   override updated(changes: PropertyValues<this>): void {
@@ -122,7 +136,16 @@ export class NotificationList extends ScopedElementsMixin(LitElement) {
     if (this.#focusAfterUpdate !== undefined) {
       this.#rows[this.#focusAfterUpdate]?.focus();
       this.#focusAfterUpdate = undefined;
+    } else if (this.#focusedRow && !this.#focusedRow.isConnected) {
+      // The row with focus is gone; continue with the one that took its place
+      const next =
+        this.#rows[this.focusIndex] ??
+        this.renderRoot.querySelector<HTMLElement>('[part="more"] sl-button');
+
+      next?.focus();
     }
+
+    this.#focusedRow = undefined;
   }
 
   override render(): TemplateResult {
@@ -210,7 +233,7 @@ export class NotificationList extends ScopedElementsMixin(LitElement) {
 
   #renderRow(notification: Notification, index: number): TemplateResult {
     const { action, description, id, label, read, variant } = notification,
-      link = action?.href ? action : undefined;
+      hint = `${msg('Has action', { id: 'sl.notification.hasAction' })}: ${action?.label}`;
 
     return html`
       <li
@@ -221,7 +244,7 @@ export class NotificationList extends ScopedElementsMixin(LitElement) {
           `${id}-label`,
           `${id}-time`,
           description ? `${id}-description` : '',
-          link ? `${id}-hint` : ''
+          action ? `${id}-hint` : ''
         ]
           .filter(Boolean)
           .join(' ')}
@@ -250,20 +273,34 @@ export class NotificationList extends ScopedElementsMixin(LitElement) {
           </div>
           ${description ? html`<p class="description" id="${id}-description">${description}</p>` : nothing}
           ${
-            link
+            action
               ? html`
                   <div class="actions">
-                    <a
-                      @keydown=${this.#onActionKeydown}
-                      class="action"
-                      href=${link.href!}
-                      tabindex="-1"
-                      >${link.label}</a
-                    >
+                    ${
+                      action.href
+                        ? html`
+                            <a
+                              @click=${() => action.handler?.(notification)}
+                              @keydown=${this.#onActionKeydown}
+                              class="action"
+                              href=${action.href}
+                              tabindex="-1"
+                              >${action.label}</a
+                            >
+                          `
+                        : html`
+                            <button
+                              @click=${() => action.handler?.(notification)}
+                              @keydown=${this.#onActionKeydown}
+                              class="action"
+                              tabindex="-1"
+                              type="button">
+                              ${action.label}
+                            </button>
+                          `
+                    }
                   </div>
-                  <span hidden id="${id}-hint"
-                    >${msg('Has action', { id: 'sl.notification.hasAction' })}: ${link.label}</span
-                  >
+                  <span hidden id="${id}-hint">${hint}</span>
                 `
               : nothing
           }
@@ -316,7 +353,8 @@ export class NotificationList extends ScopedElementsMixin(LitElement) {
   #onRowClick(event: Event, notification: Notification): void {
     notification.markRead();
 
-    // Clicking the row follows its link, unless the link itself was clicked
+    // Clicking the row follows its link, unless the link itself was clicked. An action without a link
+    // only runs when it is used itself: it does something, instead of showing where the work lives
     const link = (event.currentTarget as HTMLElement).querySelector('a');
     if (link && !event.composedPath().includes(link)) {
       link.click();

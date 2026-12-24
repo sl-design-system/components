@@ -466,8 +466,8 @@ describe('mentions', () => {
 
   it('should show the list in full screen', async () => {
     await create();
-    el.expandable = true;
-    await el.expand();
+    el.allowFullscreen = true;
+    await el.enterFullscreen();
     await type('@noor');
     await waitForNames(['Noor Jansen']);
 

@@ -91,14 +91,14 @@ import {
 } from './toolbar.js';
 import { createContentNode, getHTML, getText, normalizeHref } from './utils.js';
 
-export type SlCollapseEvent = CustomEvent<void>;
+export type SlEnterFullscreenEvent = CustomEvent<void>;
 
-export type SlExpandEvent = CustomEvent<void>;
+export type SlExitFullscreenEvent = CustomEvent<void>;
 
 declare global {
   interface GlobalEventHandlersEventMap {
-    'sl-collapse': SlCollapseEvent;
-    'sl-expand': SlExpandEvent;
+    'sl-enter-fullscreen': SlEnterFullscreenEvent;
+    'sl-exit-fullscreen': SlExitFullscreenEvent;
   }
 
   interface HTMLElementTagNameMap {
@@ -245,6 +245,12 @@ export class RichTextEditor extends FormControlMixin(
   /** The value of the content in the editor. */
   #value = '';
 
+  /**
+   * Whether the editor can be opened full screen, for longer texts on small screens. Shows a
+   * full-screen button in the field and in the docked toolbar. Defaults to on for touch devices.
+   */
+  @property({ type: Boolean, attribute: 'allow-fullscreen' }) allowFullscreen?: boolean;
+
   /** @internal Emits when the focus leaves the component. */
   @event({ name: 'sl-blur' }) blurEvent!: EventEmitter<SlBlurEvent>;
 
@@ -253,9 +259,6 @@ export class RichTextEditor extends FormControlMixin(
 
   /** @internal The number of characters in the editor. */
   @state() characterCount = 0;
-
-  /** @internal Emits when the editor returns from full screen. */
-  @event({ name: 'sl-collapse' }) collapseEvent!: EventEmitter<SlCollapseEvent>;
 
   /** Whether the editor is disabled; when set no interaction is possible. */
   @property({ type: Boolean, reflect: true }) override disabled?: boolean;
@@ -269,14 +272,12 @@ export class RichTextEditor extends FormControlMixin(
   /** @internal Whether the editor has no content. */
   @state() @cssState() empty = true;
 
-  /**
-   * Whether the editor can be opened full screen, for longer texts on small screens. Shows a
-   * full-screen button in the field and in the docked toolbar. Defaults to on for touch devices.
-   */
-  @property({ type: Boolean }) expandable?: boolean;
-
   /** @internal Emits when the editor opens full screen. */
-  @event({ name: 'sl-expand' }) expandEvent!: EventEmitter<SlExpandEvent>;
+  @event({ name: 'sl-enter-fullscreen' })
+  enterFullscreenEvent!: EventEmitter<SlEnterFullscreenEvent>;
+
+  /** @internal Emits when the editor returns from full screen. */
+  @event({ name: 'sl-exit-fullscreen' }) exitFullscreenEvent!: EventEmitter<SlExitFullscreenEvent>;
 
   /**
    * Which features this editor has, as a space-separated list of tokens read left to right: a name
@@ -484,12 +485,12 @@ export class RichTextEditor extends FormControlMixin(
       ${this.fullscreen ? nothing : toolbar} ${this.fullscreen ? nothing : content}
       ${
         // On touch, the field has a full-screen button in its corner while not editing.
-        this.#canExpand && !this.fullscreen && !this.#dock.docked
+        this.#canEnterFullscreen && !this.fullscreen && !this.#dock.docked
           ? html`
               <sl-button
-                @click=${() => void this.expand()}
-                aria-label=${this.#expandLabel}
-                class="expand"
+                @click=${() => void this.enterFullscreen()}
+                aria-label=${this.#fullscreenLabel}
+                class="enter-fullscreen"
                 fill="ghost">
                 <sl-icon name="far-up-right-and-down-left-from-center"></sl-icon>
               </sl-button>
@@ -508,7 +509,7 @@ export class RichTextEditor extends FormControlMixin(
                 <header>
                   <h2 id="fullscreen-title">${this.#fieldLabel}</h2>
                   <sl-button
-                    @click=${() => void this.collapse()}
+                    @click=${() => void this.exitFullscreen()}
                     class="fullscreen-done"
                     fill="link"
                     variant="primary">
@@ -546,8 +547,22 @@ export class RichTextEditor extends FormControlMixin(
     `;
   }
 
+  /** Opens the editor full screen, keeping its content, caret and undo history. */
+  async enterFullscreen(): Promise<void> {
+    if (this.fullscreen || !this.#canEnterFullscreen) {
+      return;
+    }
+
+    this.fullscreen = true;
+    await this.updateComplete;
+
+    this.renderRoot.querySelector<HTMLDialogElement>('dialog.fullscreen')?.showModal();
+    this.view?.focus();
+    this.enterFullscreenEvent.emit();
+  }
+
   /** Returns from full screen to the form, with the editor focused. */
-  async collapse(): Promise<void> {
+  async exitFullscreen(): Promise<void> {
     if (!this.fullscreen) {
       return;
     }
@@ -557,21 +572,7 @@ export class RichTextEditor extends FormControlMixin(
     await this.updateComplete;
 
     this.view?.focus();
-    this.collapseEvent.emit();
-  }
-
-  /** Opens the editor full screen, keeping its content, caret and undo history. */
-  async expand(): Promise<void> {
-    if (this.fullscreen || !this.#canExpand) {
-      return;
-    }
-
-    this.fullscreen = true;
-    await this.updateComplete;
-
-    this.renderRoot.querySelector<HTMLDialogElement>('dialog.fullscreen')?.showModal();
-    this.view?.focus();
-    this.expandEvent.emit();
+    this.exitFullscreenEvent.emit();
   }
 
   override focus(options?: FocusOptions): void {
@@ -644,7 +645,7 @@ export class RichTextEditor extends FormControlMixin(
   /** Escape, or the back gesture on Android, returns to the form. */
   #onFullscreenCancel(event: Event): void {
     event.preventDefault();
-    void this.collapse();
+    void this.exitFullscreen();
   }
 
   #onLinkHrefChange(event: SlChangeEvent<string>): void {
@@ -951,22 +952,22 @@ export class RichTextEditor extends FormControlMixin(
             : nothing
         }
         ${
-          docked && this.#canExpand
+          docked && this.#canEnterFullscreen
             ? this.fullscreen
               ? html`
                   <sl-button
-                    @click=${() => void this.collapse()}
-                    aria-label=${msg('Back to the form', { id: 'sl.richTextEditor.collapse' })}
-                    class="pinned collapse"
+                    @click=${() => void this.exitFullscreen()}
+                    aria-label=${msg('Back to the form', { id: 'sl.richTextEditor.exitFullscreen' })}
+                    class="pinned exit-fullscreen"
                     fill="ghost">
                     <sl-icon name="far-down-left-and-up-right-to-center"></sl-icon>
                   </sl-button>
                 `
               : html`
                   <sl-button
-                    @click=${() => void this.expand()}
-                    aria-label=${this.#expandLabel}
-                    class="pinned expand-docked"
+                    @click=${() => void this.enterFullscreen()}
+                    aria-label=${this.#fullscreenLabel}
+                    class="pinned enter-fullscreen-docked"
                     fill="ghost">
                     <sl-icon name="far-up-right-and-down-left-from-center"></sl-icon>
                   </sl-button>
@@ -1117,8 +1118,8 @@ export class RichTextEditor extends FormControlMixin(
   }
 
   /** Whether the full-screen button is available. */
-  get #canExpand(): boolean {
-    return (this.expandable ?? this.#dock.touch) && this.#editable;
+  get #canEnterFullscreen(): boolean {
+    return (this.allowFullscreen ?? this.#dock.touch) && this.#editable;
   }
 
   /** The label of the field, as `sl-form-field` or `aria-label` gives it. */
@@ -1130,12 +1131,12 @@ export class RichTextEditor extends FormControlMixin(
     return label || this.getAttribute('aria-label') || '';
   }
 
-  get #expandLabel(): string {
+  get #fullscreenLabel(): string {
     const label = this.#fieldLabel;
 
     return label
-      ? msg(str`Edit ${label} full screen`, { id: 'sl.richTextEditor.expandLabel' })
-      : msg('Edit full screen', { id: 'sl.richTextEditor.expand' });
+      ? msg(str`Edit ${label} full screen`, { id: 'sl.richTextEditor.enterFullscreenLabel' })
+      : msg('Edit full screen', { id: 'sl.richTextEditor.enterFullscreen' });
   }
 
   get #editable(): boolean {

@@ -138,14 +138,14 @@
 }
 
 /* The full-screen button in the corner of the field, while not editing */
-.expand {
+.enter-fullscreen {
   inset-block-start: var(--sl-size-025);
   inset-inline-end: var(--sl-size-025);
   position: absolute;
 }
 
 /* Keep the text clear of the full-screen button */
-slot[name='content']:has(~ .expand) {
+slot[name='content']:has(~ .enter-fullscreen) {
   padding-inline-end: var(--_tap-size);
 }
 

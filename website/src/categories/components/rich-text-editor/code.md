@@ -318,13 +318,13 @@ Send notifications when the text is saved, not when a mention is added, because 
 
 ## Full screen
 
-The full-screen button is shown on touch devices. Set the `expandable` property to `true` to show it everywhere, or to `false` to never show it.
+The full-screen button is shown on touch devices. Add the `allow-fullscreen` attribute to show it everywhere, or set the `allowFullscreen` property to `false` to never show it.
 
 ```js
-editor.expandable = false;
+editor.allowFullscreen = false;
 ```
 
-You can also call `expand()` and `collapse()`. `expand()` does nothing when the editor is not expandable, disabled or read-only. The editor emits `sl-expand` and `sl-collapse`.
+You can also call `enterFullscreen()` and `exitFullscreen()`. `enterFullscreen()` does nothing when `allowFullscreen` is `false`, or when the editor is disabled or read-only. Without `allowFullscreen`, it only works on touch devices. The editor emits `sl-enter-fullscreen` and `sl-exit-fullscreen`.
 
 </section>
 

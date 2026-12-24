@@ -1005,7 +1005,7 @@ describe('sl-rich-text-editor', () => {
       el.renderRoot.querySelector<HTMLDialogElement>('dialog.fullscreen');
 
     it('should show a full-screen button at rest on touch', () => {
-      const button = el.renderRoot.querySelector('sl-button.expand');
+      const button = el.renderRoot.querySelector('sl-button.enter-fullscreen');
 
       expect(button).to.exist;
       // sl-button forwards its aria-label to the native button inside it
@@ -1015,25 +1015,25 @@ describe('sl-rich-text-editor', () => {
       );
     });
 
-    it('should not show a full-screen button on desktop unless expandable', async () => {
+    it('should not show a full-screen button on desktop unless allowed', async () => {
       matchMedia.restore();
       el = await fixture(html`<sl-rich-text-editor></sl-rich-text-editor>`);
 
-      expect(el.renderRoot.querySelector('sl-button.expand')).not.to.exist;
+      expect(el.renderRoot.querySelector('sl-button.enter-fullscreen')).not.to.exist;
 
-      el.expandable = true;
+      el.setAttribute('allow-fullscreen', '');
       await el.updateComplete;
 
-      expect(el.renderRoot.querySelector('sl-button.expand')).to.exist;
+      expect(el.renderRoot.querySelector('sl-button.enter-fullscreen')).to.exist;
       matchMedia = stub(window, 'matchMedia').callThrough();
     });
 
     it('should open full screen with the same editable', async () => {
-      const onExpand = spy(),
+      const onEnter = spy(),
         editable = content(el);
 
-      el.addEventListener('sl-expand', onExpand);
-      el.renderRoot.querySelector<HTMLElement>('sl-button.expand')!.click();
+      el.addEventListener('sl-enter-fullscreen', onEnter);
+      el.renderRoot.querySelector<HTMLElement>('sl-button.enter-fullscreen')!.click();
       await new Promise(resolve => setTimeout(resolve));
       await el.updateComplete;
 
@@ -1042,22 +1042,22 @@ describe('sl-rich-text-editor', () => {
       expect(dialog()).to.contain.text('Description');
       expect(content(el)).to.equal(editable);
       expect(dialog()!.querySelector('slot[name="content"]')).to.exist;
-      expect(onExpand).to.have.been.calledOnce;
+      expect(onEnter).to.have.been.calledOnce;
     });
 
     it('should keep the undo history in full screen', async () => {
       el.view!.dispatch(el.view!.state.tr.insertText('!', 1));
-      await el.expand();
+      await el.enterFullscreen();
 
       expect(el.renderRoot.querySelector('sl-button[aria-label="Undo"]')).to.exist;
       expect(undoDepthOf(el)).to.equal(1);
     });
 
     it('should return to the form with Done', async () => {
-      const onCollapse = spy();
+      const onExit = spy();
 
-      el.addEventListener('sl-collapse', onCollapse);
-      await el.expand();
+      el.addEventListener('sl-exit-fullscreen', onExit);
+      await el.enterFullscreen();
       dialog()!.querySelector<HTMLElement>('.fullscreen-done')!.click();
       await new Promise(resolve => setTimeout(resolve));
       await el.updateComplete;
@@ -1067,11 +1067,11 @@ describe('sl-rich-text-editor', () => {
       expect(el.renderRoot.querySelector('slot[name="content"]')?.parentNode).to.equal(
         el.renderRoot
       );
-      expect(onCollapse).to.have.been.calledOnce;
+      expect(onExit).to.have.been.calledOnce;
     });
 
     it('should return to the form on Escape', async () => {
-      await el.expand();
+      await el.enterFullscreen();
       dialog()!.dispatchEvent(new Event('cancel', { cancelable: true }));
       await new Promise(resolve => setTimeout(resolve));
       await el.updateComplete;
@@ -1079,13 +1079,13 @@ describe('sl-rich-text-editor', () => {
       expect(el.matches(':state(fullscreen)')).to.be.false;
     });
 
-    it('should not expand when read-only', async () => {
+    it('should not open full screen when read-only', async () => {
       el.readonly = true;
       await el.updateComplete;
-      await el.expand();
+      await el.enterFullscreen();
 
       expect(el.matches(':state(fullscreen)')).to.be.false;
-      expect(el.renderRoot.querySelector('sl-button.expand')).not.to.exist;
+      expect(el.renderRoot.querySelector('sl-button.enter-fullscreen')).not.to.exist;
     });
   });
 

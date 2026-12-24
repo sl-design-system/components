@@ -670,7 +670,7 @@
   <source>Hide keyboard</source>
   <target>Toetsenbord verbergen</target>
 </trans-unit>
-<trans-unit id="sl.richTextEditor.collapse">
+<trans-unit id="sl.richTextEditor.exitFullscreen">
   <source>Back to the form</source>
   <target>Terug naar het formulier</target>
 </trans-unit>
@@ -706,11 +706,11 @@
   <source>Link address</source>
   <target>Linkadres</target>
 </trans-unit>
-<trans-unit id="sl.richTextEditor.expandLabel">
+<trans-unit id="sl.richTextEditor.enterFullscreenLabel">
   <source>Edit <x id="0" equiv-text="${label}"/> full screen</source>
   <target><x id="0" equiv-text="${label}"/> bewerken op volledig scherm</target>
 </trans-unit>
-<trans-unit id="sl.richTextEditor.expand">
+<trans-unit id="sl.richTextEditor.enterFullscreen">
   <source>Edit full screen</source>
   <target>Bewerken op volledig scherm</target>
 </trans-unit>

@@ -670,7 +670,7 @@
   <source>Hide keyboard</source>
   <target>Ocultar teclado</target>
 </trans-unit>
-<trans-unit id="sl.richTextEditor.collapse">
+<trans-unit id="sl.richTextEditor.exitFullscreen">
   <source>Back to the form</source>
   <target>Volver al formulario</target>
 </trans-unit>
@@ -706,11 +706,11 @@
   <source>Link address</source>
   <target>Dirección del enlace</target>
 </trans-unit>
-<trans-unit id="sl.richTextEditor.expandLabel">
+<trans-unit id="sl.richTextEditor.enterFullscreenLabel">
   <source>Edit <x id="0" equiv-text="${label}"/> full screen</source>
   <target>Editar <x id="0" equiv-text="${label}"/> en pantalla completa</target>
 </trans-unit>
-<trans-unit id="sl.richTextEditor.expand">
+<trans-unit id="sl.richTextEditor.enterFullscreen">
   <source>Edit full screen</source>
   <target>Editar en pantalla completa</target>
 </trans-unit>

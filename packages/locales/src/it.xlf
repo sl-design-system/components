@@ -670,7 +670,7 @@
   <source>Hide keyboard</source>
   <target>Nascondi tastiera</target>
 </trans-unit>
-<trans-unit id="sl.richTextEditor.collapse">
+<trans-unit id="sl.richTextEditor.exitFullscreen">
   <source>Back to the form</source>
   <target>Torna al modulo</target>
 </trans-unit>
@@ -706,11 +706,11 @@
   <source>Link address</source>
   <target>Indirizzo del link</target>
 </trans-unit>
-<trans-unit id="sl.richTextEditor.expandLabel">
+<trans-unit id="sl.richTextEditor.enterFullscreenLabel">
   <source>Edit <x id="0" equiv-text="${label}"/> full screen</source>
   <target>Modifica <x id="0" equiv-text="${label}"/> a schermo intero</target>
 </trans-unit>
-<trans-unit id="sl.richTextEditor.expand">
+<trans-unit id="sl.richTextEditor.enterFullscreen">
   <source>Edit full screen</source>
   <target>Modifica a schermo intero</target>
 </trans-unit>

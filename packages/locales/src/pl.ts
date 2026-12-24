@@ -98,6 +98,8 @@ export const templates = {
   'sl.messageDialog.cancelButton': 'Anuluj',
   'sl.messageDialog.confirmTitle': 'Potwierdź',
   'sl.messageDialog.okButton': 'OK',
+  'sl.messageDialog.typeToConfirm': str`Wpisz „${0}”, aby potwierdzić`,
+  'sl.messageDialog.typeToConfirmError': str`Tekst się nie zgadza. Wpisz „${0}”.`,
   'sl.monthView.week': str`Tydzień ${0}`,
   'sl.notification.buttonLabel': str`Powiadomienia, ${0} nieprzeczytane`,
   'sl.notification.buttonLabelOverflow': str`Powiadomienia, ponad ${0} nieprzeczytanych`,

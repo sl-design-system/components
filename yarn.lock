@@ -7412,8 +7412,11 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sl-design-system/accordion@workspace:packages/components/accordion"
   dependencies:
+    "@open-wc/scoped-elements": "npm:^3.0.10"
     "@sl-design-system/icon": "npm:^1.4.5"
     "@sl-design-system/shared": "npm:^0.14.1"
+  peerDependencies:
+    "@open-wc/scoped-elements": ^3.0.10
   languageName: unknown
   linkType: soft
 
@@ -8106,7 +8109,9 @@ __metadata:
     "@open-wc/scoped-elements": "npm:^3.0.10"
     "@sl-design-system/button": "npm:^2.3.1"
     "@sl-design-system/dialog": "npm:^2.1.4"
+    "@sl-design-system/form": "npm:^1.7.1"
     "@sl-design-system/shared": "npm:^0.14.1"
+    "@sl-design-system/text-field": "npm:^1.7.2"
   peerDependencies:
     "@lit/localize": ^0.12.1
     "@open-wc/scoped-elements": ^3.0.10
@@ -8149,6 +8154,7 @@ __metadata:
     chai-datetime: "npm:^1.8.1"
     chai-dom: "npm:^1.12.1"
     chromatic: "npm:^18.13.1"
+    dialog-closedby-polyfill: "npm:^1.4.1"
     eslint-plugin-chai-expect: "npm:^4.1.1"
     eslint-plugin-chai-friendly: "npm:^1.2.1"
     eslint-plugin-lit: "npm:^2.3.1"
@@ -13724,6 +13730,13 @@ __metadata:
   version: 0.0.1
   resolution: "di@npm:0.0.1"
   checksum: 10c0/fbca4cc93e8c493d50f82df3a9ecaa5d8b2935674aabddeb8f68db3ab03c942c201f9c3d920de094407392ee6f488eac16b96f500c0ea6b408634864b7b939d1
+  languageName: node
+  linkType: hard
+
+"dialog-closedby-polyfill@npm:^1.4.1":
+  version: 1.4.1
+  resolution: "dialog-closedby-polyfill@npm:1.4.1"
+  checksum: 10c0/ec05368024cabe762684fb9a377430f66f028dfd1a39c0756450b9e50b882c51a2c2b8c3a31e3edcbe23500feb58c40a2e57f68cc406bfef72b32d1e973a6a8f
   languageName: node
   linkType: hard
 

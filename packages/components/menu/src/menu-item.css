@@ -7,8 +7,7 @@
   color: var(--sl-color-foreground-plain);
   display: block;
   flex-grow: 1;
-  outline: transparent solid var(--sl-size-borderWidth-focusRing);
-  outline-offset: var(--sl-size-outlineOffset-default);
+  outline: 0;
   overflow: visible;
   position: relative;
 }
@@ -20,7 +19,7 @@
     border-radius: var(--sl-size-borderRadius-none) var(--sl-size-borderRadius-child)
       var(--sl-size-borderRadius-child) var(--sl-size-borderRadius-none);
     content: '';
-    inline-size: var(--sl-size-050);
+    inline-size: calc(var(--sl-size-025) + var(--sl-size-010));
     inset-block: var(--sl-size-025);
     inset-inline-start: calc(var(--sl-size-100) * -1);
     position: absolute;
@@ -28,7 +27,6 @@
 }
 
 :host(:focus-visible) {
-  outline-color: var(--sl-color-border-focused);
   position: relative;
   z-index: 1;
 }
@@ -124,6 +122,8 @@ sl-switch::part(input) {
   cursor: pointer;
   display: flex;
   gap: var(--sl-size-100);
+  outline: transparent solid var(--sl-size-borderWidth-focusRing);
+  outline-offset: calc(-1 * var(--sl-size-borderWidth-focusRing));
   overflow: visible;
   padding: var(--sl-size-075) var(--sl-size-100);
   padding-inline-start: calc(
@@ -139,6 +139,24 @@ sl-switch::part(input) {
   &:active {
     --_bg-opacity: var(--sl-opacity-interactive-plain-active);
   }
+}
+
+:host(:focus-visible) [part='wrapper'] {
+  outline-color: var(--sl-color-border-focused);
+}
+
+/* The regular focus outline isn't visible on a bold background, so use a contrasting, inset one */
+:host([emphasis='bold'][selected]:not([variant='danger']):focus-visible) [part='wrapper'] {
+  outline-color: var(--sl-color-foreground-selected-onBold);
+  outline-offset: calc(-2 * var(--sl-size-borderWidth-focusRing));
+}
+
+:host([emphasis='bold'][variant='danger']:not([aria-disabled='true']):hover:focus-visible)
+  [part='wrapper'],
+:host([emphasis='bold'][variant='danger'][selected]:not([aria-disabled='true']):focus-visible)
+  [part='wrapper'] {
+  outline-color: var(--sl-color-foreground-negative-onBold);
+  outline-offset: calc(-2 * var(--sl-size-borderWidth-focusRing));
 }
 
 :host(:not([selected], [variant='danger'])) [part='wrapper']:hover,

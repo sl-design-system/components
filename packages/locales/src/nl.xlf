@@ -646,6 +646,198 @@
   <source>Remove sorting for <x id="0" equiv-text="${columnName}"/></source>
   <target>Verwijder sortering op <x id="0" equiv-text="${columnName}"/></target>
 </trans-unit>
+<trans-unit id="sl.richTextEditor.done">
+  <source>Done</source>
+  <target>Gereed</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.toolbar">
+  <source>Formatting</source>
+  <target>Opmaak</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.textStyle">
+  <source>Text style</source>
+  <target>Tekststijl</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.paragraph">
+  <source>Paragraph</source>
+  <target>Alinea</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.heading1">
+  <source>Heading 1</source>
+  <target>Kop 1</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.heading2">
+  <source>Heading 2</source>
+  <target>Kop 2</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.heading3">
+  <source>Heading 3</source>
+  <target>Kop 3</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.hideKeyboard">
+  <source>Hide keyboard</source>
+  <target>Toetsenbord verbergen</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.exitFullscreen">
+  <source>Back to the form</source>
+  <target>Terug naar het formulier</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.editLink">
+  <source>Edit link</source>
+  <target>Link bewerken</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.addLink">
+  <source>Add link</source>
+  <target>Link toevoegen</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.linkText">
+  <source>Text</source>
+  <target>Tekst</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.webAddress">
+  <source>Web address</source>
+  <target>Webadres</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.cancelLink">
+  <source>Cancel</source>
+  <target>Annuleren</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.applyLink">
+  <source>Apply</source>
+  <target>Toepassen</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.removeLink">
+  <source>Remove link</source>
+  <target>Link verwijderen</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.linkAddress">
+  <source>Link address</source>
+  <target>Linkadres</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.enterFullscreenLabel">
+  <source>Edit <x id="0" equiv-text="${label}"/> full screen</source>
+  <target><x id="0" equiv-text="${label}"/> bewerken op volledig scherm</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.enterFullscreen">
+  <source>Edit full screen</source>
+  <target>Bewerken op volledig scherm</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.taskChecked">
+  <source><x id="0" equiv-text="${text}"/>, checked</source>
+  <target><x id="0" equiv-text="${text}"/>, aangevinkt</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.taskUnchecked">
+  <source><x id="0" equiv-text="${text}"/>, not checked</source>
+  <target><x id="0" equiv-text="${text}"/>, niet aangevinkt</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.taskIsChecked">
+  <source>Checked</source>
+  <target>Aangevinkt</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.taskSaveError">
+  <source>Can't save your change</source>
+  <target>Kan de wijziging niet opslaan</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.taskLoadError">
+  <source>Can't load your progress</source>
+  <target>Kan de voortgang niet laden</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.mention">
+  <source>Mention someone</source>
+  <target>Iemand vermelden</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.mentionDeleted">
+  <source>account no longer exists</source>
+  <target>account bestaat niet meer</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.mentionSearching">
+  <source>Searching…</source>
+  <target>Zoeken…</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.mentionError">
+  <source>Can't load people</source>
+  <target>Kan personen niet laden</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.mentionResult">
+  <source>1 person found</source>
+  <target>1 persoon gevonden</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.mentionResults">
+  <source><x id="0" equiv-text="${count}"/> people found</source>
+  <target><x id="0" equiv-text="${count}"/> personen gevonden</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.mentionNoResults">
+  <source>No one found</source>
+  <target>Niemand gevonden</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.mentionList">
+  <source>People</source>
+  <target>Personen</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.checklistItem">
+  <source>Checklist item</source>
+  <target>Checklistitem</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.bold">
+  <source>Bold</source>
+  <target>Vet</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.italic">
+  <source>Italic</source>
+  <target>Cursief</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.underline">
+  <source>Underline</source>
+  <target>Onderstrepen</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.strikethrough">
+  <source>Strikethrough</source>
+  <target>Doorhalen</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.code">
+  <source>Inline code</source>
+  <target>Inline code</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.link">
+  <source>Link</source>
+  <target>Link</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.bulletList">
+  <source>Bulleted list</source>
+  <target>Lijst met opsommingstekens</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.orderedList">
+  <source>Numbered list</source>
+  <target>Genummerde lijst</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.checklist">
+  <source>Checklist</source>
+  <target>Checklist</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.outdent">
+  <source>Decrease indent</source>
+  <target>Inspringing verkleinen</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.indent">
+  <source>Increase indent</source>
+  <target>Inspringing vergroten</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.quote">
+  <source>Quote</source>
+  <target>Citaat</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.undo">
+  <source>Undo</source>
+  <target>Ongedaan maken</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.redo">
+  <source>Redo</source>
+  <target>Opnieuw</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.validation.tooLong">
+  <source>Please remove at least <x id="0" equiv-text="${over}"/> character(s).</source>
+  <target>Verwijder minstens <x id="0" equiv-text="${over}"/> teken(s).</target>
+</trans-unit>
 </body>
 </file>
 </xliff>

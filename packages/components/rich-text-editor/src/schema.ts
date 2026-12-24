@@ -4,8 +4,10 @@ import {
   type Mark,
   type MarkSpec,
   type NodeSpec,
-  type Node as PMNode
+  type Node as PMNode,
+  Schema
 } from 'prosemirror-model';
+import { type EditorFeature } from './features/index.js';
 
 export declare type EditorMarks =
   | 'link'
@@ -29,9 +31,11 @@ export declare type EditorNodes =
   | 'hardBreak'
   | 'listItem'
   | 'orderedList'
-  | 'bulletList';
+  | 'bulletList'
+  | 'taskList'
+  | 'taskItem';
 
-const SLOT = 0; // https://prosemirror.net/docs/guide/#schema.serialization_and_parsing
+export const SLOT = 0; // https://prosemirror.net/docs/guide/#schema.serialization_and_parsing
 
 export const isEmpty = (obj: Record<string, unknown>): boolean => Object.keys(obj).length === 0;
 
@@ -216,7 +220,7 @@ const getAttributes = (node: string | HTMLElement): Attrs => {
   return result;
 };
 
-export const nodes: Record<EditorNodes, NodeSpec> = {
+export const nodes: Record<Exclude<EditorNodes, 'taskList' | 'taskItem'>, NodeSpec> = {
   /** The top level document node. */
   doc: {
     content: 'block+'
@@ -233,7 +237,7 @@ export const nodes: Record<EditorNodes, NodeSpec> = {
   /** A blockquote (`<blockquote>`) which wraps one or more blocks. */
   blockquote: {
     attrs: Object.assign({}, commonAttributes()),
-    content: 'inline*',
+    content: 'block+',
     defining: true,
     group: 'block',
     parseDOM: [{ tag: 'blockquote', getAttrs: getAttributes }],
@@ -257,27 +261,45 @@ export const nodes: Record<EditorNodes, NodeSpec> = {
     parseDOM: [
       {
         tag: 'h1',
-        getAttrs: (node: string | HTMLElement) => ({ ...getAttributes(node), level: 1 })
+        getAttrs: (node: string | HTMLElement) => ({
+          ...getAttributes(node),
+          level: 1
+        })
       },
       {
         tag: 'h2',
-        getAttrs: (node: string | HTMLElement) => ({ ...getAttributes(node), level: 2 })
+        getAttrs: (node: string | HTMLElement) => ({
+          ...getAttributes(node),
+          level: 2
+        })
       },
       {
         tag: 'h3',
-        getAttrs: (node: string | HTMLElement) => ({ ...getAttributes(node), level: 3 })
+        getAttrs: (node: string | HTMLElement) => ({
+          ...getAttributes(node),
+          level: 3
+        })
       },
       {
         tag: 'h4',
-        getAttrs: (node: string | HTMLElement) => ({ ...getAttributes(node), level: 4 })
+        getAttrs: (node: string | HTMLElement) => ({
+          ...getAttributes(node),
+          level: 4
+        })
       },
       {
         tag: 'h5',
-        getAttrs: (node: string | HTMLElement) => ({ ...getAttributes(node), level: 5 })
+        getAttrs: (node: string | HTMLElement) => ({
+          ...getAttributes(node),
+          level: 5
+        })
       },
       {
         tag: 'h6',
-        getAttrs: (node: string | HTMLElement) => ({ ...getAttributes(node), level: 6 })
+        getAttrs: (node: string | HTMLElement) => ({
+          ...getAttributes(node),
+          level: 6
+        })
       }
     ],
     toDOM: (node: PMNode): DOMOutputSpec => {
@@ -382,4 +404,74 @@ export const nodes: Record<EditorNodes, NodeSpec> = {
     parseDOM: [{ tag: 'ul', getAttrs: getAttributes }],
     toDOM: (): DOMOutputSpec => ['ul', SLOT]
   }
+};
+
+/**
+ * The schema nodes and marks each default feature needs. Paragraphs, text and line breaks are
+ * always there; the other features bring their own.
+ */
+const FEATURE_SCHEMA: Partial<
+  Record<string, { marks?: EditorMarks[]; nodes?: Array<keyof typeof nodes> }>
+> = {
+  bold: { marks: ['strong'] },
+  italic: { marks: ['em'] },
+  underline: { marks: ['underline'] },
+  strike: { marks: ['strikethrough'] },
+  link: { marks: ['link'] },
+  headings: { nodes: ['heading'] },
+  'bullet-list': { nodes: ['bulletList', 'listItem'] },
+  'ordered-list': { nodes: ['orderedList', 'listItem'] },
+  quote: { nodes: ['blockquote'] }
+};
+
+const CORE_NODES: Array<keyof typeof nodes> = ['doc', 'paragraph', 'text', 'hardBreak'];
+
+const pick = <K extends string, V>(source: Record<K, V>, names: Set<K>): Record<string, V> =>
+  Object.fromEntries(
+    (Object.keys(source) as K[]).filter(key => names.has(key)).map(key => [key, source[key]])
+  );
+
+/**
+ * Builds a schema that only holds what the given features can make, so content that needs a missing
+ * feature can't be typed or pasted. Nodes and marks are added in a fixed order, so the same set of
+ * features always gives the same schema.
+ */
+export const buildSchema = (
+  features: Set<string>,
+  optIn: EditorFeature[] = []
+): Schema<EditorNodes, EditorMarks> => {
+  const nodeNames = new Set<keyof typeof nodes>(CORE_NODES),
+    markNames = new Set<EditorMarks>();
+
+  features.forEach(feature => {
+    FEATURE_SCHEMA[feature]?.nodes?.forEach(name => nodeNames.add(name));
+    FEATURE_SCHEMA[feature]?.marks?.forEach(name => markNames.add(name));
+  });
+
+  const specs = {
+    marks: pick<string, MarkSpec>(marks, markNames),
+    nodes: pick<string, NodeSpec>(nodes, nodeNames)
+  };
+
+  const owners = new Map<string, string>();
+
+  optIn.forEach(feature =>
+    (['nodes', 'marks'] as const).forEach(type =>
+      Object.entries<MarkSpec | NodeSpec>(feature[type] ?? {}).forEach(([name, spec]) => {
+        if (specs[type][name]) {
+          throw new Error(
+            `sl-rich-text-editor: "${feature.name}" and ${owners.has(name) ? `"${owners.get(name)}"` : 'a built-in feature'} both define "${name}".`
+          );
+        }
+
+        owners.set(name, feature.name);
+        specs[type][name] = spec;
+      })
+    )
+  );
+
+  return new Schema<EditorNodes, EditorMarks>({
+    nodes: specs.nodes as Record<EditorNodes, NodeSpec>,
+    marks: specs.marks as Record<EditorMarks, MarkSpec>
+  });
 };

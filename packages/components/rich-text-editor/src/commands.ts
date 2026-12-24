@@ -3,6 +3,9 @@ import { createContentNode } from './utils.js';
 
 export type DispatchFn = (tr: Transaction) => void;
 
+/** Marks a transaction that sets the whole value from code, rather than an edit by the user. */
+export const SET_HTML_META = 'setHTML';
+
 export const setHTML =
   (content: string): Command =>
   (state: EditorState, dispatch?: DispatchFn): boolean => {
@@ -10,6 +13,7 @@ export const setHTML =
       state.tr
         .setSelection(new AllSelection(state.doc))
         .replaceSelectionWith(createContentNode(state.schema, content))
+        .setMeta(SET_HTML_META, true)
     );
 
     return true;

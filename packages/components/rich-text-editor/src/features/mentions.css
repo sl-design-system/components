@@ -1,0 +1,121 @@
+/* Styles for the text and the list of people, which are both in light DOM. */
+.sl-rich-text-editor-content {
+  .sl-mention {
+    background: var(--sl-color-background-accent-blue-subtle);
+    border-radius: var(--sl-size-borderRadius-full);
+    color: var(--sl-color-foreground-accent-blue-bold);
+    font-weight: var(--sl-text-new-typeset-fontWeight-semiBold);
+    padding: var(--sl-size-025) var(--sl-size-100);
+    white-space: nowrap;
+
+    &[data-self] {
+      background: var(--sl-color-background-accent-blue-bold);
+      color: var(--sl-color-foreground-accent-blue-onBold);
+    }
+
+    &[data-deleted] {
+      background: var(--sl-color-background-accent-grey-subtle);
+      color: var(--sl-color-foreground-accent-grey-bold);
+      text-decoration: line-through;
+    }
+  }
+
+  /* stylelint-disable-next-line selector-class-pattern */
+  .sl-mention.ProseMirror-selectednode {
+    outline: var(--sl-color-border-focused) solid var(--sl-size-borderWidth-focusRing);
+    outline-offset: var(--sl-size-outlineOffset-default);
+  }
+
+  .sl-mention-hint {
+    block-size: 1px;
+    clip-path: inset(50%);
+    inline-size: 1px;
+    overflow: hidden;
+    position: absolute;
+  }
+
+  .sl-mention-query {
+    color: var(--sl-color-foreground-accent-blue-bold);
+  }
+}
+
+/* The people to mention. This is a sibling of the text, so it has its own class. */
+.sl-rich-text-editor-mentions {
+  background: var(--sl-elevation-surface-raised-default);
+  border: var(--sl-size-borderWidth-default) solid var(--sl-color-border-plain);
+  border-radius: var(--sl-size-borderRadius-default);
+  box-shadow: var(--sl-elevation-shadow-overlay);
+  box-sizing: border-box;
+  color: var(--sl-color-foreground-plain);
+  cursor: default;
+  font-size: var(--sl-text-new-body-md-fontSize);
+  inline-size: calc(var(--sl-size-1000) * 3.5);
+  inset: 0 auto auto 0;
+  line-height: var(--sl-text-new-body-md-lineHeight);
+  margin: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  padding: var(--sl-size-050);
+  position: fixed;
+  user-select: none;
+
+  /* Right above the docked toolbar; the list sets its size and position from that toolbar. */
+  &[data-docked] {
+    transform: translateY(-100%);
+  }
+
+  .sl-mention-option {
+    align-items: center;
+    border-radius: var(--sl-size-borderRadius-default);
+    box-sizing: border-box;
+    cursor: pointer;
+    display: flex;
+    gap: var(--sl-size-125);
+    min-block-size: var(--sl-size-600);
+    padding: var(--sl-size-075) var(--sl-size-100);
+
+    &[aria-selected='true'] {
+      background: var(--sl-color-background-selected-subtle);
+
+      /* High contrast mode drops the background. */
+      @media (forced-colors: active) {
+        background: Highlight;
+        color: HighlightText;
+        forced-color-adjust: none;
+
+        .sl-mention-description {
+          color: inherit;
+        }
+      }
+    }
+  }
+
+  .sl-mention-person {
+    flex: 1;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .sl-mention-description {
+    color: var(--sl-color-foreground-subtle);
+    font-size: var(--sl-text-new-body-sm-fontSize);
+    line-height: var(--sl-text-new-body-sm-lineHeight);
+  }
+
+  /* One line per person, with the description at the end */
+  &[data-docked] .sl-mention-person {
+    align-items: baseline;
+    display: flex;
+    gap: var(--sl-size-100);
+    justify-content: space-between;
+  }
+
+  .sl-mention-message {
+    color: var(--sl-color-foreground-subtle);
+    padding: var(--sl-size-100);
+
+    &[data-error] {
+      color: var(--sl-color-foreground-negative-bold);
+    }
+  }
+}

@@ -1,0 +1,50 @@
+/* The text is in light DOM, so these are scoped to it. */
+.sl-rich-text-editor-content {
+  :where(ul[data-type='task-list']) {
+    list-style: none;
+    padding-inline-start: 0;
+
+    /* Nested items sit under the parent's text, one checkbox column further in. */
+    :where(ul[data-type='task-list']) {
+      margin-block-end: 0;
+      padding-inline-start: var(--sl-size-075);
+    }
+  }
+
+  .task-item {
+    align-items: start;
+    display: flex;
+    gap: var(--sl-size-050);
+  }
+
+  /* A 44px tap area around a regular sized checkbox, pulled into the line so rows stay compact. */
+  .task-box {
+    --_tap-size: calc(var(--sl-size-500) + var(--sl-size-050));
+
+    align-items: center;
+    block-size: var(--_tap-size);
+    cursor: pointer;
+    display: flex;
+    flex: none;
+    inline-size: var(--_tap-size);
+    justify-content: center;
+    margin-block: calc((1lh - var(--_tap-size)) / 2);
+    margin-inline-start: calc(var(--sl-size-150) * -1);
+    user-select: none;
+  }
+
+  .task-box:has(sl-checkbox[disabled]) {
+    cursor: default;
+  }
+
+  .task-content {
+    flex: 1;
+    min-inline-size: 0;
+  }
+
+  /* Ticked items stay in place; the filled box is the main signal, the strike-through supports it. */
+  .task-item[data-checked='true'] > .task-content > p {
+    color: var(--sl-color-foreground-subtle);
+    text-decoration: line-through;
+  }
+}

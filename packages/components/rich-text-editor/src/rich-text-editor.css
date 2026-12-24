@@ -24,10 +24,6 @@
   position: relative;
 }
 
-:host(:hover:not(:focus-within)) {
-  --_bg-opacity: var(--sl-opacity-interactive-plain-hover);
-}
-
 :host([show-validity='invalid']) {
   --_bg-mix-color: var(--sl-color-background-negative-interactive-plain);
   --_border: var(--sl-color-border-negative-plain);
@@ -55,14 +51,9 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  :host(:where(:hover, :focus-within)) {
-    transition: 200ms ease-in-out;
-    transition-property: background, border;
-  }
-
   slot[name='content'] {
     transition: 200ms ease-in-out;
-    transition-property: border-color, outline-color;
+    transition-property: background-color, border-color, outline-color;
   }
 }
 
@@ -216,6 +207,8 @@ slot[name='content'] {
  * `:focus-within`.
  */
 :host > slot[name='content'] {
+  /* Keep the background of the hover style off the borders and dividers below */
+  background-clip: padding-box;
   border: var(--sl-size-borderWidth-default) solid transparent;
   border-radius: var(--sl-size-borderRadius-default);
   margin: calc(var(--sl-size-borderWidth-default) * -1);
@@ -224,6 +217,17 @@ slot[name='content'] {
 
   /* Above the footer, which comes later */
   position: relative;
+}
+
+/* The hover style is for the text only as well, not the toolbar and footer. */
+:host(:not([disabled])) > slot[name='content']:hover:not(:focus-within) {
+  --_bg-opacity: var(--sl-opacity-interactive-plain-hover);
+
+  background-color: color-mix(
+    in srgb,
+    var(--_bg-color),
+    var(--_bg-mix-color) calc(100% * var(--_bg-opacity))
+  );
 }
 
 /* The text can't be focused when read-only, only what is in it, such as a checkbox or a link. */

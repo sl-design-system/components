@@ -293,6 +293,14 @@ export class ToolBar extends ScopedElementsMixin(ElementInternalsMixin(LitElemen
         this.items.every(item => !item.visible)
       );
     }
+
+    if (
+      this.grouped &&
+      (changes.has('grouped') || changes.has('items') || changes.has('menuItems'))
+    ) {
+      // By default, Safari skips buttons without an explicit tabindex when navigating with Tab.
+      this.#getFocusableElements().forEach(el => (el.tabIndex = 0));
+    }
   }
 
   override firstUpdated(): void {

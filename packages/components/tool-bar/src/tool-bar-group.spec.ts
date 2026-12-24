@@ -47,7 +47,7 @@ const template = (width = '900px'): TemplateResult => html`
       <sl-button id="link">Link</sl-button>
     </sl-tool-bar-group>
   </sl-tool-bar>
-  <button id="after">After</button>
+  <button id="after" tabindex="0">After</button>
 `;
 
 const setup = async (width?: string): Promise<ToolBar> => {

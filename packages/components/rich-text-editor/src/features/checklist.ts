@@ -410,6 +410,18 @@ const announceStatePlugin = (taskItem: NodeType, isEditable: () => boolean): Plu
     })
   });
 
+/**
+ * Safari doesn't see a list without bullets as a list, unless it has the role. The role is only for
+ * the editor, so it isn't part of the value.
+ */
+const createTaskListView = (): NodeView => {
+  const dom = document.createElement('ul');
+  dom.dataset.type = 'task-list';
+  dom.role = 'list';
+
+  return { contentDOM: dom, dom };
+};
+
 /** Tells screen reader users the new state of an item ticked with Ctrl/⌘+Enter. */
 const announceToggle = (checked: boolean, text: string): void => {
   announce(
@@ -664,7 +676,8 @@ export const checklist = defineFeature<ChecklistOptions>({
         emptyLabel: msg('Checklist item', { id: 'sl.richTextEditor.checklistItem' }),
         isEditable,
         onReaderToggle: (item, checked) => void progressViews.get(view)?.toggle(item, checked)
-      })
+      }),
+    taskList: createTaskListView
   }),
   plugins: context => {
     const { progress } = context.options;

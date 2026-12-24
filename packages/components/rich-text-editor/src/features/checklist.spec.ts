@@ -105,6 +105,11 @@ describe('checklist', () => {
     expect(inputs.every(input => input.tabIndex === -1)).to.be.true;
   });
 
+  it('should have the list role, which is not part of the value', () => {
+    expect(content(el).querySelector('ul')).to.have.attribute('role', 'list');
+    expect(el.value).to.equal(value);
+  });
+
   it('should announce that an item is ticked when the caret moves to it', () => {
     const onAnnounce = spy(),
       view = el.view!,

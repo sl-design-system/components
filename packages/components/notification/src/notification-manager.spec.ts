@@ -50,6 +50,10 @@ describe('sl-notification-button', () => {
   });
 
   describe('manager', () => {
+    /** Resolves once the manager has closed; the native `close` event is asynchronous. */
+    const closed = (): Promise<Event> =>
+      new Promise(resolve => el.addEventListener('sl-close', resolve, { once: true }));
+
     afterEach(() => {
       el.hide();
     });
@@ -150,8 +154,9 @@ describe('sl-notification-button', () => {
       await el.show();
       await el.managerElement?.updateComplete;
 
+      const onClosed = closed();
       el.managerElement?.renderRoot.querySelector<HTMLElement>('sl-button.close')?.click();
-      await new Promise(resolve => setTimeout(resolve));
+      await onClosed;
 
       expect(el.open).to.be.false;
     });
@@ -160,8 +165,9 @@ describe('sl-notification-button', () => {
       await el.show();
       await el.managerElement?.updateComplete;
 
+      const onClosed = closed();
       el.managerElement?.renderRoot.querySelector<HTMLElement>('sl-button.close')?.click();
-      await new Promise(resolve => setTimeout(resolve));
+      await onClosed;
 
       expect(el.open).to.be.false;
       expect(el.shadowRoot?.activeElement).to.equal(el.button);
@@ -170,8 +176,9 @@ describe('sl-notification-button', () => {
     it('should close the popover with Escape', async () => {
       await el.show();
 
+      const onClosed = closed();
       await userEvent.keyboard('{Escape}');
-      await new Promise(resolve => setTimeout(resolve));
+      await onClosed;
 
       expect(el.open).to.be.false;
     });

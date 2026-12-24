@@ -42,6 +42,14 @@ export type TextFieldShape = 'rect' | 'pill';
 
 export type TextFieldSize = 'md' | 'lg';
 
+/**
+ * The `keyCode` of a keydown that is handled by an IME, as defined by the UI Events specification.
+ * There is no DOM constant for it.
+ *
+ * @see https://www.w3.org/TR/uievents/#determine-keydown-keyup-keyCode
+ */
+const IME_KEY_CODE = 229;
+
 let nextUniqueId = 0;
 
 /**
@@ -411,8 +419,9 @@ export class TextField
     }
 
     // Ignore the Enter that commits an IME candidate. Safari ends the composition before it
-    // dispatches this keydown, so there only the key code tells it apart from a regular Enter.
-    if (event.isComposing || event.keyCode === 229) {
+    // dispatches this keydown, so `isComposing` is false there and only the key code tells it apart
+    // from a regular Enter.
+    if (event.isComposing || event.keyCode === IME_KEY_CODE) {
       return;
     }
 

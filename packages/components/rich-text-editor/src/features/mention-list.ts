@@ -96,7 +96,6 @@ export class MentionList {
     this.#element.addEventListener('pointerdown', event => event.preventDefault());
     this.#element.addEventListener('mousedown', event => event.preventDefault());
 
-    view.dom.setAttribute('aria-autocomplete', 'list');
     view.dom.after(this.#element);
   }
 

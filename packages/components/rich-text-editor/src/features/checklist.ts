@@ -382,6 +382,34 @@ export class TaskItemView implements NodeView {
   }
 }
 
+/**
+ * A screen reader only reads the text when the caret moves to another item, not the checkbox next
+ * to it. Tell the user when that item is ticked.
+ */
+const announceStatePlugin = (taskItem: NodeType, isEditable: () => boolean): Plugin =>
+  new Plugin({
+    view: () => ({
+      update(view, previous) {
+        const { doc, selection } = view.state;
+
+        if (doc !== previous.doc || selection.eq(previous.selection)) {
+          return;
+        }
+
+        const item = findTaskItem(selection.$head, taskItem);
+
+        if (
+          item?.attrs.checked &&
+          item !== findTaskItem(previous.selection.$head, taskItem) &&
+          isEditable() &&
+          view.hasFocus()
+        ) {
+          announce(msg('Checked', { id: 'sl.richTextEditor.taskIsChecked' }), 'polite');
+        }
+      }
+    })
+  });
+
 /** Tells screen reader users the new state of an item ticked with Ctrl/⌘+Enter. */
 const announceToggle = (checked: boolean, text: string): void => {
   announce(
@@ -643,6 +671,7 @@ export const checklist = defineFeature<ChecklistOptions>({
 
     return [
       taskIdsPlugin(context.schema.nodes.taskItem, context.isEditable),
+      announceStatePlugin(context.schema.nodes.taskItem, context.isEditable),
       ...(progress ? [progressPlugin(context, progress)] : [])
     ];
   },

@@ -134,7 +134,7 @@ class MentionView implements NodeView {
       // Screen readers usually skip the strike-through.
       const hint = document.createElement('span');
       hint.className = 'sl-mention-hint';
-      hint.textContent = ` (${msg('account no longer exists', { id: 'sl.richTextEditor.mentionDeleted' })})`;
+      hint.textContent = `\u00a0(${msg('account no longer exists', { id: 'sl.richTextEditor.mentionDeleted' })})`;
       this.dom.append(hint);
     }
   }
@@ -415,6 +415,17 @@ const mentionsPlugin = (context: EditorFeatureContext<MentionOptions>): Plugin<M
         }
       });
 
+      // Only text that can change has a list of people.
+      const syncAutocomplete = ({ dom }: EditorView): void => {
+        if (context.isEditable()) {
+          dom.setAttribute('aria-autocomplete', 'list');
+        } else {
+          dom.removeAttribute('aria-autocomplete');
+        }
+      };
+
+      syncAutocomplete(view);
+
       return {
         update(updated, previous) {
           if (!warned && !source && findMentionQuery(updated.state)) {
@@ -423,6 +434,8 @@ const mentionsPlugin = (context: EditorFeatureContext<MentionOptions>): Plugin<M
               'sl-rich-text-editor: the "mentions" feature needs a source of people; use `mentions.configure({ source })`.'
             );
           }
+
+          syncAutocomplete(updated);
 
           const { active, finished } = mentionsKey.getState(updated.state)!,
             name = finished.at(-1);

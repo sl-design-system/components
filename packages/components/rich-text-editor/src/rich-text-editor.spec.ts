@@ -4,16 +4,18 @@ import { type Form } from '@sl-design-system/form';
 import '@sl-design-system/form/register.js';
 import { getForwardedAccessibleName } from '@sl-design-system/shared/helpers/forward-aria.js';
 import { type TextField } from '@sl-design-system/text-field';
+import { type ToggleButton } from '@sl-design-system/toggle-button';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
 import { undoDepth } from 'prosemirror-history';
 import { TextSelection } from 'prosemirror-state';
 import { type SinonSpy, type SinonStub, spy, stub } from 'sinon';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { DEFAULT_FEATURES, resolveFeatures } from './features/index.js';
 import './register.js';
 import { type RichTextEditor } from './rich-text-editor.js';
+import { normalizeHref } from './utils.js';
 
 const toolbarLabels = (el: RichTextEditor): string[] =>
   Array.from(el.renderRoot.querySelectorAll('[data-toolbar-item]')).map(
@@ -399,7 +401,7 @@ describe('sl-rich-text-editor', () => {
 
       expect(el.renderRoot.querySelector('[role="toolbar"]')).not.to.exist;
       expect(content(el)).to.have.attribute('contenteditable', 'false');
-      expect(content(el)).to.have.attribute('aria-readonly', 'true');
+      expect(content(el)).to.have.attribute('role', 'group');
     });
 
     it('should disable the toolbar and editable when disabled', async () => {
@@ -552,6 +554,241 @@ describe('sl-rich-text-editor', () => {
 
       expect(document.activeElement).not.to.equal(content(el));
       expect(el.matches(':state(docked)')).to.be.false;
+    });
+  });
+
+  describe('toolbar keyboard', () => {
+    const focused = (): Element | null => {
+      let element = document.activeElement;
+
+      while (element?.shadowRoot?.activeElement) {
+        element = element.shadowRoot.activeElement;
+      }
+
+      return element;
+    };
+
+    const item = (label: string): HTMLElement =>
+      Array.from(el.renderRoot.querySelectorAll<HTMLElement>('[data-toolbar-item]')).find(
+        (_, i) => toolbarLabels(el)[i] === label
+      )!;
+
+    beforeEach(async () => {
+      el = await fixture(html`
+        <sl-rich-text-editor features="bold italic history" .value=${'<p>Hello</p>'}>
+          <button slot="toolbar-end">Custom</button>
+        </sl-rich-text-editor>
+      `);
+    });
+
+    it('should have a single Tab stop', () => {
+      expect(item('Bold').tabIndex).to.equal(0);
+      expect(item('Italic').tabIndex).to.equal(-1);
+      expect(el.querySelector('button')!.tabIndex).to.equal(-1);
+    });
+
+    it('should move with the arrow keys, Home and End, and remember the last button', async () => {
+      item('Bold').focus();
+      await userEvent.keyboard('{ArrowRight}');
+      expect(item('Italic').matches(':focus-within')).to.be.true;
+      expect(item('Italic').tabIndex).to.equal(0);
+      expect(item('Bold').tabIndex).to.equal(-1);
+
+      await userEvent.keyboard('{End}');
+      expect(focused()).to.equal(el.querySelector('button'));
+
+      await userEvent.keyboard('{ArrowRight}');
+      expect(item('Bold').matches(':focus-within')).to.be.true;
+
+      await userEvent.keyboard('{Tab}');
+      expect(focused()).to.equal(content(el));
+    });
+
+    it('should go to the toolbar with Alt+F10, and back with Escape', async () => {
+      el.focus();
+      await userEvent.keyboard('{Alt>}{F10}{/Alt}');
+      expect(item('Bold').matches(':focus-within')).to.be.true;
+
+      // The first Escape can go to the tooltip of the button.
+      await userEvent.keyboard('{Escape}{Escape}');
+      expect(focused()).to.equal(content(el));
+    });
+
+    it('should include the text style select, and leave the arrow keys to its open list', async () => {
+      el.features = 'headings bold';
+      await el.updateComplete;
+
+      const select = el.renderRoot.querySelector('sl-select')!;
+
+      expect(select.button.tabIndex).to.equal(0);
+      expect(item('Bold').tabIndex).to.equal(-1);
+
+      select.button.focus();
+      await userEvent.keyboard('{Enter}');
+      await userEvent.keyboard('{ArrowRight}');
+      expect(item('Bold').matches(':focus-within')).to.be.false;
+
+      await userEvent.keyboard('{Escape}');
+      await userEvent.keyboard('{ArrowRight}');
+      expect(item('Bold').matches(':focus-within')).to.be.true;
+    });
+  });
+
+  describe('read-only text', () => {
+    it('should be a group that can get focus', async () => {
+      el = await fixture(html`
+        <sl-rich-text-editor
+          placeholder="Text"
+          readonly
+          required
+          .value=${'<p>Hello</p>'}></sl-rich-text-editor>
+      `);
+
+      // A group doesn't support these.
+      ['multiline', 'placeholder', 'readonly', 'required'].forEach(name =>
+        expect(content(el)).not.to.have.attribute(`aria-${name}`)
+      );
+      expect(content(el)).to.have.attribute('role', 'group');
+
+      el.focus();
+
+      expect(document.activeElement).to.equal(content(el));
+
+      el.readonly = false;
+      await el.updateComplete;
+      expect(content(el)).not.to.have.attribute('tabindex');
+      expect(content(el)).to.have.attribute('role', 'textbox');
+
+      el.readonly = el.disabled = true;
+      await el.updateComplete;
+      expect(content(el)).not.to.have.attribute('tabindex');
+    });
+  });
+
+  describe('character count announcements', () => {
+    it('should only announce the count near and over the maximum', async () => {
+      const onAnnounce = spy(),
+        messages = () =>
+          onAnnounce.args.map(
+            ([event]) => (event as CustomEvent<{ message: string }>).detail.message
+          );
+
+      el = await fixture(html`
+        <sl-rich-text-editor features="character-count" maxlength="10"></sl-rich-text-editor>
+      `);
+      document.body.addEventListener('sl-announce', onAnnounce);
+
+      try {
+        el.focus();
+        await userEvent.keyboard('12345678');
+        expect(messages()).to.deep.equal([]);
+
+        await userEvent.keyboard('9');
+        expect(messages()).to.deep.equal(['1 character remaining']);
+
+        await userEvent.keyboard('01');
+        expect(messages()).to.deep.equal(['1 character remaining', '1 character too many']);
+      } finally {
+        document.body.removeEventListener('sl-announce', onAnnounce);
+      }
+    });
+  });
+
+  describe('link popover', () => {
+    const button = (): ToggleButton =>
+      el.renderRoot.querySelector<ToggleButton>('sl-toggle-button[id$="-link"]')!;
+
+    const setCaret = async (pos: number): Promise<void> => {
+      el.focus();
+      el.view!.dispatch(
+        el.view!.state.tr.setSelection(TextSelection.create(el.view!.state.doc, pos))
+      );
+      await el.updateComplete;
+    };
+
+    const isOpen = (): boolean => !!el.linkPopover?.matches(':popover-open');
+
+    const open = async (): Promise<void> => {
+      button().click();
+      await vi.waitFor(
+        () => expect(el.linkPopover?.querySelector('input')?.matches(':focus')).to.be.true
+      );
+    };
+
+    beforeEach(async () => {
+      el = await fixture(html`
+        <sl-rich-text-editor
+          .value=${'<p>Read <a href="https://example.com/4-2">chapter 4.2</a> first.</p>'}></sl-rich-text-editor>
+      `);
+    });
+
+    it('should remove the whole link the caret is in', async () => {
+      await setCaret(9);
+      expect(button().pressed).to.be.true;
+
+      button().click();
+      await el.updateComplete;
+
+      expect(el.value).to.equal('<p>Read chapter 4.2 first.</p>');
+      expect(button().pressed).to.be.false;
+    });
+
+    it('should edit the whole link the caret is in', async () => {
+      await setCaret(9);
+      await userEvent.keyboard(
+        /Mac/.test(navigator.platform) ? '{Meta>}k{/Meta}' : '{Control>}k{/Control}'
+      );
+      await vi.waitFor(() => expect(isOpen()).to.be.true);
+      await vi.waitFor(
+        () => expect(el.linkPopover?.querySelector('input')?.matches(':focus')).to.be.true
+      );
+      expect(el.linkPopover?.querySelector('input')).to.have.value('https://example.com/4-2');
+
+      await userEvent.fill(el.linkPopover!.querySelector('input')!, 'https://example.com/5');
+      await userEvent.keyboard('{Enter}');
+
+      expect(el.value).to.equal(
+        '<p>Read <a href="https://example.com/5">chapter 4.2</a> first.</p>'
+      );
+    });
+
+    it('should insert an address once, and complete it', async () => {
+      await setCaret(1);
+      await open();
+      await userEvent.keyboard('example.org{Enter}');
+
+      expect(el.value).to.match(
+        /^<p><a href="https:\/\/example.org">https:\/\/example.org<\/a>Read /
+      );
+    });
+
+    it('should return to the text after Escape, with the button not pressed', async () => {
+      await setCaret(1);
+      await open();
+      expect(button().pressed).to.be.false;
+
+      await userEvent.keyboard('{Escape}');
+      await vi.waitFor(() => expect(document.activeElement).to.equal(content(el)));
+      expect(isOpen()).to.be.false;
+    });
+  });
+
+  describe('normalizeHref', () => {
+    it('should complete addresses without a scheme', () => {
+      expect(normalizeHref(' example.com ')).to.equal('https://example.com');
+      expect(normalizeHref('www.example.com/a?b#c')).to.equal('https://www.example.com/a?b#c');
+      expect(normalizeHref('noor@example.com')).to.equal('mailto:noor@example.com');
+    });
+
+    it('should keep other addresses', () => {
+      [
+        '',
+        'https://example.com',
+        '/lessons/1',
+        '#steps',
+        'mailto:a@example.com',
+        'tel:112'
+      ].forEach(href => expect(normalizeHref(href)).to.equal(href));
     });
   });
 

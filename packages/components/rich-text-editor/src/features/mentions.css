@@ -76,6 +76,17 @@
 
     &[aria-selected='true'] {
       background: var(--sl-color-background-selected-subtle);
+
+      /* High contrast mode drops the background. */
+      @media (forced-colors: active) {
+        background: Highlight;
+        color: HighlightText;
+        forced-color-adjust: none;
+
+        .sl-mention-description {
+          color: inherit;
+        }
+      }
     }
   }
 

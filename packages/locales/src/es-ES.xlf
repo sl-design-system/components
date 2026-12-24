@@ -722,6 +722,10 @@
   <source><x id="0" equiv-text="${text}"/>, not checked</source>
   <target><x id="0" equiv-text="${text}"/>, no marcado</target>
 </trans-unit>
+<trans-unit id="sl.richTextEditor.taskIsChecked">
+  <source>Checked</source>
+  <target>Marcado</target>
+</trans-unit>
 <trans-unit id="sl.richTextEditor.taskSaveError">
   <source>Can't save your change</source>
   <target>No se puede guardar el cambio</target>

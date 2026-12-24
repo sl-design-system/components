@@ -278,7 +278,6 @@ export const buildToolbarItems = (
         group: 'lists',
         icon: 'outdent',
         label: labels.outdent,
-        shortcut: 'Shift+Tab',
         toggle: false,
         command: outdent,
         isEnabled: state => outdent(state)
@@ -288,7 +287,6 @@ export const buildToolbarItems = (
         group: 'lists',
         icon: 'indent',
         label: labels.indent,
-        shortcut: 'Tab',
         toggle: false,
         command: sink,
         isEnabled: state => sink(state)
@@ -390,4 +388,12 @@ export const linkRangeAt = ($pos: ResolvedPos, type: MarkType): LinkRange | unde
   }
 
   return { from, to, href: (mark.attrs.href as string) ?? '' };
+};
+
+/** The range a link command applies to: the selection, or the whole link the caret is in. */
+export const getLinkRange = (state: EditorState, type: MarkType): LinkRange => {
+  const { $from, empty, from, to } = state.selection,
+    existing = linkRangeAt($from, type);
+
+  return empty && existing ? existing : { from, to, href: existing?.href ?? '' };
 };

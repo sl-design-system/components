@@ -282,3 +282,17 @@ slot[name='content'] {
     inline-size: calc(var(--sl-size-1000) * 3);
   }
 }
+
+/* In high contrast mode, transparent outlines are visible, so hide them while not focused. */
+@media (forced-colors: active) {
+  :host > slot[name='content']:not(:focus-within),
+  :host([readonly]) > slot[name='content'] {
+    border-color: Canvas;
+    outline: none;
+  }
+
+  :host(:not([readonly])) > slot[name='content']:focus-within {
+    border-color: Highlight;
+    outline-color: Highlight;
+  }
+}

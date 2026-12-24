@@ -170,6 +170,7 @@ export const templates = {
   'sl.richTextEditor.removeLink': 'Rimuovi link',
   'sl.richTextEditor.strikethrough': 'Barrato',
   'sl.richTextEditor.taskChecked': str`${0}, selezionato`,
+  'sl.richTextEditor.taskIsChecked': 'Selezionato',
   'sl.richTextEditor.taskLoadError': 'Impossibile caricare i progressi',
   'sl.richTextEditor.taskSaveError': 'Impossibile salvare la modifica',
   'sl.richTextEditor.taskUnchecked': str`${0}, non selezionato`,

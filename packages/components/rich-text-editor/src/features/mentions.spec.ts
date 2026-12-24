@@ -114,7 +114,7 @@ describe('mentions', () => {
       const [deleted, self] = content().querySelectorAll('.sl-mention');
 
       expect(deleted).to.have.attribute('data-deleted');
-      expect(deleted).to.have.trimmed.text('@Noor Jansen (account no longer exists)');
+      expect(deleted).to.have.trimmed.text('@Noor Jansen\u00a0(account no longer exists)');
       expect(self).to.have.attribute('data-self');
       expect(el.value).to.equal(
         `<p>${badge} <span class="sl-mention" data-mention="u_4">@Sam</span></p>`
@@ -175,6 +175,13 @@ describe('mentions', () => {
 
       await waitForNames(people.map(({ name }) => name));
       expect(content().matches(':focus')).to.be.true;
+    });
+
+    it('should not tell that there is a list when the text is read-only', async () => {
+      el.readonly = true;
+      await el.updateComplete;
+
+      expect(content()).not.to.have.attribute('aria-autocomplete');
     });
 
     it('should link the text to the list for assistive technology', async () => {

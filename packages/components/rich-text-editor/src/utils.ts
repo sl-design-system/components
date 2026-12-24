@@ -26,3 +26,17 @@ export const getText = (value: string): string => {
 
   return template.content.textContent ?? '';
 };
+
+/**
+ * Completes an address the way people type it: `example.com` becomes `https://example.com`, and an
+ * email address becomes a `mailto:` link. Anything else stays as it is.
+ */
+export const normalizeHref = (value: string): string => {
+  const href = value.trim();
+
+  if (/^[^\s@:/?#]+@[^\s@:/?#]+\.[^\s@:/?#]+$/.test(href)) {
+    return `mailto:${href}`;
+  }
+
+  return /^([\p{L}\d-]+\.)+\p{L}{2,}(:\d+)?([/?#]\S*)?$/u.test(href) ? `https://${href}` : href;
+};

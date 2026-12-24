@@ -131,7 +131,7 @@ Users who know Markdown can type these at the start of a line:
 Backspace right after a shortcut turns the text back into what was typed.
 
 ### Links
-On a desktop, the link button opens a small popover for the web address. Without selected text, the address itself becomes the text of the link. When the cursor is in a link, the button shows as pressed.
+On a desktop, the link button opens a small popover for the web address. Without selected text, the address itself becomes the text of the link. An address without `https://`, such as `example.com`, is completed. When the cursor is in a link, the button shows as pressed, and removes the link.
 
 ### Mentions
 When this feature is on, typing `@` or using its toolbar button opens a list of people. It works at the start of a line and after a space or bracket, so an email address does not open it.

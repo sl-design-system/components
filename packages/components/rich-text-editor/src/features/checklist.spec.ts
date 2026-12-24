@@ -105,6 +105,34 @@ describe('checklist', () => {
     expect(inputs.every(input => input.tabIndex === -1)).to.be.true;
   });
 
+  it('should announce that an item is ticked when the caret moves to it', () => {
+    const onAnnounce = spy(),
+      view = el.view!,
+      setCaret = (pos: number): void =>
+        view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, pos)));
+
+    // The first item is ticked, the second is not.
+    const second = view.state.doc.firstChild!.firstChild!.nodeSize + 3;
+
+    el.focus();
+    setCaret(second);
+    document.body.addEventListener('sl-announce', onAnnounce);
+
+    try {
+      setCaret(3);
+      expect(onAnnounce).to.have.been.calledOnce;
+      expect(
+        (onAnnounce.firstCall.args[0] as CustomEvent<{ message: string }>).detail.message
+      ).to.equal('Checked');
+
+      setCaret(4);
+      setCaret(second);
+      expect(onAnnounce).to.have.been.calledOnce;
+    } finally {
+      document.body.removeEventListener('sl-announce', onAnnounce);
+    }
+  });
+
   it('should announce the new state when ticking with Ctrl/⌘+Enter', async () => {
     const onAnnounce = spy(),
       mac = /Mac/.test(navigator.platform),

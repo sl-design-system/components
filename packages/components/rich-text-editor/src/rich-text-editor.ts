@@ -56,6 +56,7 @@ import {
 } from 'lit';
 import { property, query, state } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
+import { live } from 'lit/directives/live.js';
 import { baseKeymap } from 'prosemirror-commands';
 import { history } from 'prosemirror-history';
 import { keymap } from 'prosemirror-keymap';
@@ -84,10 +85,11 @@ import {
   type ToolbarItem,
   buildToolbarItems,
   getBlockType,
+  getLinkRange,
   linkRangeAt,
   setBlockTypeCommand
 } from './toolbar.js';
-import { createContentNode, getHTML, getText } from './utils.js';
+import { createContentNode, getHTML, getText, normalizeHref } from './utils.js';
 
 export type SlCollapseEvent = CustomEvent<void>;
 
@@ -219,7 +221,7 @@ export class RichTextEditor extends FormControlMixin(
   /** Unique id prefix for elements in the shadow root. */
   #id = `sl-rich-text-editor-${nextUniqueId++}`;
 
-  /** The range the link sheet applies to. */
+  /** The range the link popover or link sheet applies to. */
   #linkRange?: { from: number; to: number };
 
   /** Keeps the editable's ARIA in sync with what `sl-form-field` and `sl-label` set on the host. */
@@ -236,6 +238,9 @@ export class RichTextEditor extends FormControlMixin(
 
   /** The toolbar buttons for the enabled features. */
   #toolbarItems: ToolbarItem[] = [];
+
+  /** The only button in the toolbar that is a Tab stop; the arrow keys go to the others. */
+  #toolbarStop?: HTMLElement;
 
   /** The value of the content in the editor. */
   #value = '';
@@ -433,6 +438,7 @@ export class RichTextEditor extends FormControlMixin(
     const toolbar = this.renderRoot.querySelector<HTMLElement>('[part="toolbar"]');
     if (toolbar) {
       toolbar.ariaControlsElements = [this.#content];
+      this.#syncToolbarTabStop();
     }
 
     if ((changes.has('disabled') || changes.has('readonly')) && this.view) {
@@ -682,7 +688,7 @@ export class RichTextEditor extends FormControlMixin(
       return;
     }
 
-    const href = (this.renderRoot.querySelector<TextField>('.link-url')?.value ?? '').trim(),
+    const href = normalizeHref(this.renderRoot.querySelector<TextField>('.link-url')?.value ?? ''),
       text = (this.renderRoot.querySelector<TextField>('.link-text')?.value ?? '').trim() || href;
 
     if (text) {
@@ -706,6 +712,17 @@ export class RichTextEditor extends FormControlMixin(
     }
   }
 
+  /**
+   * The text field has submitted the form by now, and the text has focus again. Stop the rest of
+   * the keystroke, or the browser submits the form a second time, or adds a line break to the
+   * text.
+   */
+  #onLinkKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Enter' && !event.isComposing) {
+      event.preventDefault();
+    }
+  }
+
   #onLinkSubmit(event: SubmitEvent): void {
     event.preventDefault();
 
@@ -716,13 +733,20 @@ export class RichTextEditor extends FormControlMixin(
       return;
     }
 
-    const { from, to, empty } = view.state.selection,
-      href = this.linkHref.trim();
+    // Without a range, the link has already been applied.
+    if (!this.#linkRange) {
+      return;
+    }
+
+    const { from, to } = this.#linkRange,
+      href = normalizeHref(this.linkHref);
+
+    this.#linkRange = undefined;
 
     let tr = view.state.tr.removeMark(from, to, link);
 
     if (href) {
-      if (empty) {
+      if (from === to) {
         // Without a selection, insert the address as linked text.
         tr = tr.insertText(href, from).addMark(from, from + href.length, link.create({ href }));
         tr = tr.setSelection(TextSelection.create(tr.doc, from + href.length));
@@ -734,9 +758,7 @@ export class RichTextEditor extends FormControlMixin(
     view.dispatch(tr);
     this.linkPopover?.hidePopover();
 
-    // Return focus after the key event that submitted the form is done, or the same Enter
-    // keystroke would end up in the editor and replace the linked text.
-    setTimeout(() => view.focus());
+    view.focus();
   }
 
   #onLinkToggle(event: ToggleEvent): void {
@@ -744,6 +766,17 @@ export class RichTextEditor extends FormControlMixin(
       requestAnimationFrame(() =>
         this.renderRoot.querySelector<TextField>('.link-form sl-text-field')?.focus()
       );
+    } else {
+      this.#linkRange = undefined;
+
+      // Back to the text after Escape, but not when the user clicked on something else.
+      requestAnimationFrame(() => {
+        const { activeElement } = this.getRootNode() as Document | ShadowRoot;
+
+        if (!activeElement || activeElement === this || activeElement === document.body) {
+          this.view?.focus();
+        }
+      });
     }
   }
 
@@ -752,13 +785,16 @@ export class RichTextEditor extends FormControlMixin(
       return;
     }
 
+    // A toggle button changes its own pressed state when clicked. Set it back to that of the text.
+    this.requestUpdate();
+
     if (item.id === 'link') {
       const link = this.view.state.schema.marks.link;
 
       // On desktop, clicking an active link button removes the link; on touch the link sheet opens,
       // which has its own Remove link button.
       if (item.isActive?.(this.view.state) && link && !this.#dock.touch) {
-        const { from, to } = this.view.state.selection;
+        const { from, to } = getLinkRange(this.view.state, link);
         this.view.dispatch(this.view.state.tr.removeMark(from, to, link));
       } else {
         this.#openLink();
@@ -771,10 +807,24 @@ export class RichTextEditor extends FormControlMixin(
     this.view.focus();
   }
 
+  /** Tab returns to the button that had focus last. */
+  #onToolbarFocusin(event: FocusEvent): void {
+    const path = event.composedPath(),
+      item = this.#getToolbarElements().find(element => path.includes(element));
+
+    if (item && item !== this.#toolbarStop) {
+      this.#toolbarStop = item;
+      this.#syncToolbarTabStop();
+    }
+  }
+
   #onToolbarKeydown(event: KeyboardEvent): void {
-    const items = Array.from(
-        this.renderRoot.querySelectorAll<HTMLElement>('[data-toolbar-item]:not([disabled])')
-      ),
+    // While the list of text styles is open, the keys are for that list.
+    if ((event.target as Element).closest('sl-option, sl-listbox')) {
+      return;
+    }
+
+    const items = this.#getToolbarElements(),
       current = items.findIndex(item => item.matches(':focus-within'));
 
     let next = -1;
@@ -797,7 +847,7 @@ export class RichTextEditor extends FormControlMixin(
         return;
     }
 
-    if (next > -1 && current > -1 && !(event.target as Element).matches('sl-select')) {
+    if (next > -1 && current > -1) {
       event.preventDefault();
       items[next].focus();
     }
@@ -837,6 +887,7 @@ export class RichTextEditor extends FormControlMixin(
 
     return html`
       <div
+        @focusin=${this.#onToolbarFocusin}
         @keydown=${this.#onToolbarKeydown}
         @mousedown=${this.#onToolbarMousedown}
         aria-label=${msg('Formatting', { id: 'sl.richTextEditor.toolbar' })}
@@ -873,17 +924,17 @@ export class RichTextEditor extends FormControlMixin(
                       >${msg('Heading 3', { id: 'sl.richTextEditor.heading3' })}</sl-option
                     >
                   </sl-select>
-                  <hr />
+                  <hr aria-orientation="vertical" />
                 `
               : nothing
           }
           ${groups.map(
             (items, index) => html`
-              ${index > 0 ? html`<hr />` : nothing}
+              ${index > 0 ? html`<hr aria-orientation="vertical" />` : nothing}
               ${items.map(item => this.#renderToolbarItem(item, state, disabled))}
             `
           )}
-          <slot name="toolbar-end"></slot>
+          <slot @slotchange=${this.#syncToolbarTabStop} name="toolbar-end"></slot>
         </div>
         ${
           // iOS Safari shows its own Done button above the keyboard; elsewhere we add one.
@@ -940,7 +991,7 @@ export class RichTextEditor extends FormControlMixin(
         <sl-toggle-button
           @click=${() => this.#onToolbarItemClick(item)}
           ?disabled=${!enabled}
-          ?pressed=${!!state && !!item.isActive?.(state)}
+          .pressed=${live(!!state && !!item.isActive?.(state))}
           aria-label=${item.label}
           data-toolbar-item
           fill="outline"
@@ -1004,7 +1055,7 @@ export class RichTextEditor extends FormControlMixin(
               autofocus
               class="link-url"
               placeholder="https://">
-              <input enterkeyhint="done" inputmode="url" slot="input" type="url" />
+              <input enterkeyhint="done" inputmode="url" slot="input" type="text" />
             </sl-text-field>
           </sl-form-field>
         </form>
@@ -1052,9 +1103,11 @@ export class RichTextEditor extends FormControlMixin(
             @sl-validate=${this.#stopInnerEvent}
             .value=${this.linkHref}
             @sl-change=${this.#onLinkHrefChange}
+            @keydown=${this.#onLinkKeydown}
             aria-label=${msg('Link address', { id: 'sl.richTextEditor.linkAddress' })}
-            placeholder="https://"
-            type="url"></sl-text-field>
+            placeholder="https://">
+            <input inputmode="url" slot="input" type="text" />
+          </sl-text-field>
           <sl-button type="submit" variant="primary">
             ${msg('Apply', { id: 'sl.richTextEditor.applyLink' })}
           </sl-button>
@@ -1247,9 +1300,49 @@ export class RichTextEditor extends FormControlMixin(
     );
   }
 
+  /** Everything in the toolbar that can have focus, in the order it is shown. */
+  #getToolbarElements(): HTMLElement[] {
+    return Array.from(
+      this.renderRoot.querySelectorAll<HTMLElement>(
+        '[data-toolbar-item], slot[name="toolbar-end"], [part="toolbar"] > .pinned'
+      )
+    )
+      .flatMap(element =>
+        element instanceof HTMLSlotElement
+          ? (element.assignedElements({ flatten: true }) as HTMLElement[])
+          : element
+      )
+      .filter(element => !element.hasAttribute('disabled'));
+  }
+
+  #syncToolbarTabStop(): void {
+    const items = this.#getToolbarElements(),
+      stop = this.#toolbarStop && items.includes(this.#toolbarStop) ? this.#toolbarStop : items[0];
+
+    items.forEach(item => {
+      const tabIndex = item === stop ? 0 : -1,
+        // A select has its button in light DOM, with its own tabindex.
+        target = item instanceof Select ? (item.button as HTMLElement) : item;
+
+      if (target.tabIndex !== tabIndex || !target.hasAttribute('tabindex')) {
+        target.tabIndex = tabIndex;
+      }
+    });
+  }
+
   /** Keyboard shortcuts that need the host, such as opening the link popover. */
   #buildEditorKeymap(schema: Schema): Record<string, (state: EditorState) => boolean> {
-    const keys: Record<string, (state: EditorState) => boolean> = {};
+    const keys: Record<string, (state: EditorState) => boolean> = {
+      // In a checklist, Shift+Tab changes the list, so there has to be another way to the toolbar.
+      'Alt-F10': () => {
+        const items = this.#getToolbarElements(),
+          item = items.find(element => element === this.#toolbarStop) ?? items[0];
+
+        item?.focus();
+
+        return !!item;
+      }
+    };
 
     if (schema.marks.link) {
       keys['Mod-k'] = () => {
@@ -1323,8 +1416,9 @@ export class RichTextEditor extends FormControlMixin(
       return;
     }
 
-    const { $from } = view.state.selection;
-    this.linkHref = (link.isInSet($from.marks())?.attrs.href as string | undefined) ?? '';
+    const { from, href, to } = getLinkRange(view.state, link);
+    this.#linkRange = { from, to };
+    this.linkHref = href;
     this.linkPopover.showPopover();
   }
 
@@ -1337,14 +1431,12 @@ export class RichTextEditor extends FormControlMixin(
       return;
     }
 
-    const { selection, doc } = view.state,
-      existing = linkRangeAt(selection.$from, link),
-      range = selection.empty && existing ? existing : { from: selection.from, to: selection.to };
+    const { from, href, to } = getLinkRange(view.state, link);
 
-    this.#linkRange = { from: range.from, to: range.to };
-    this.linkEditing = !!existing;
-    this.linkHref = existing?.href ?? '';
-    this.linkText = doc.textBetween(range.from, range.to, ' ');
+    this.#linkRange = { from, to };
+    this.linkEditing = !!linkRangeAt(view.state.selection.$from, link);
+    this.linkHref = href;
+    this.linkText = view.state.doc.textBetween(from, to, ' ');
 
     sheet.showModal();
   }
@@ -1373,16 +1465,22 @@ export class RichTextEditor extends FormControlMixin(
         }
       };
 
-    set('role', 'textbox');
-    set('aria-multiline', 'true');
+    // Read-only text has no caret, so in a text box a screen reader can't read it line by line. As a
+    // group it reads like the rest of the page, with its headings, links and checkboxes.
+    const group = this.readonly && !this.disabled;
+
+    set('role', group ? 'group' : 'textbox');
+    // Read-only text has to be reachable as well. Editable text already is.
+    set('tabindex', group ? '0' : null);
+    set('aria-multiline', group ? null : 'true');
     set('aria-labelledby', this.getAttribute('data-label-id'));
     set('aria-label', this.getAttribute('aria-label'));
     set('aria-describedby', this.getAttribute('aria-describedby'));
-    set('aria-required', this.required ? 'true' : null);
-    set('aria-readonly', this.readonly ? 'true' : null);
+    set('aria-required', this.required && !group ? 'true' : null);
+    set('aria-readonly', this.readonly && !group ? 'true' : null);
     set('aria-disabled', this.disabled ? 'true' : null);
-    set('aria-invalid', this.showValidity === 'invalid' ? 'true' : null);
-    set('aria-placeholder', this.placeholder);
+    set('aria-invalid', this.showValidity === 'invalid' && !group ? 'true' : null);
+    set('aria-placeholder', group ? null : this.placeholder);
     set('autocapitalize', 'sentences');
     set('enterkeyhint', 'enter');
     content.spellcheck = true;

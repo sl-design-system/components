@@ -1,8 +1,9 @@
+import '@sl-design-system/button/register.js';
 import { type SlFormControlEvent } from '@sl-design-system/form';
 import '@sl-design-system/form/register.js';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { LitElement, type TemplateResult, html } from 'lit';
-import { spy } from 'sinon';
+import { type SinonSpy, spy } from 'sinon';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import './register.js';
@@ -618,6 +619,190 @@ describe('sl-text-field', () => {
       await userEvent.keyboard('{Enter}');
 
       expect(form.requestSubmit).not.to.have.been.called;
+    });
+  });
+
+  describe('native form', () => {
+    let form: HTMLFormElement, onSubmit: SinonSpy<[SubmitEvent], void>;
+
+    const setup = async (content: TemplateResult): Promise<void> => {
+      onSubmit = spy((event: SubmitEvent) => event.preventDefault());
+      form = await fixture(html`<form @submit=${onSubmit}>${content}</form>`);
+      el = form.querySelector('sl-text-field')!;
+      input = el.querySelector('input')!;
+      input.focus();
+    };
+
+    it('should submit once when it is the only field', async () => {
+      await setup(html`<sl-text-field></sl-text-field>`);
+      await userEvent.keyboard('Hello{Enter}');
+
+      expect(onSubmit).to.have.been.calledOnce;
+    });
+
+    it('should submit once when there is a single field and an sl-button', async () => {
+      await setup(html`
+        <sl-text-field></sl-text-field>
+        <sl-button type="submit">Submit</sl-button>
+      `);
+      await userEvent.keyboard('Hello{Enter}');
+
+      expect(onSubmit).to.have.been.calledOnce;
+    });
+
+    it('should submit once when there are multiple fields and an sl-button', async () => {
+      await setup(html`
+        <sl-text-field></sl-text-field>
+        <sl-text-field></sl-text-field>
+        <sl-button type="submit">Submit</sl-button>
+      `);
+      await userEvent.keyboard('Hello{Enter}');
+
+      expect(onSubmit).to.have.been.calledOnce;
+    });
+
+    it('should submit once using the first native submit button', async () => {
+      await setup(html`
+        <sl-text-field></sl-text-field>
+        <sl-text-field></sl-text-field>
+        <button type="button">Other</button>
+        <button name="action" value="save">Save</button>
+        <button name="action" value="delete">Delete</button>
+      `);
+      await userEvent.keyboard('Hello{Enter}');
+
+      expect(onSubmit).to.have.been.calledOnce;
+      expect(onSubmit.firstCall.args[0].submitter).to.equal(form.querySelector('[value="save"]'));
+    });
+
+    it('should submit once using an image button', async () => {
+      await setup(html`
+        <sl-text-field></sl-text-field>
+        <input type="image" alt="Search" />
+        <button>Submit</button>
+      `);
+      await userEvent.keyboard('Hello{Enter}');
+
+      expect(onSubmit).to.have.been.calledOnce;
+      expect(onSubmit.firstCall.args[0].submitter).to.equal(
+        form.querySelector('input[type="image"]')
+      );
+    });
+
+    it('should submit once using a submit button outside the form', async () => {
+      await setup(html`<sl-text-field></sl-text-field>`);
+      form.id = 'outside-button-form';
+
+      const button = document.createElement('button');
+      button.setAttribute('form', form.id);
+      form.after(button);
+
+      await userEvent.keyboard('Hello{Enter}');
+      button.remove();
+
+      expect(onSubmit).to.have.been.calledOnce;
+      expect(onSubmit.firstCall.args[0].submitter).to.equal(button);
+    });
+
+    it('should not submit when the image button is disabled', async () => {
+      await setup(html`
+        <sl-text-field></sl-text-field>
+        <input type="image" alt="Search" disabled />
+      `);
+      await userEvent.keyboard('Hello{Enter}');
+
+      expect(onSubmit).not.to.have.been.called;
+    });
+
+    it('should not submit when the native submit button is disabled', async () => {
+      await setup(html`
+        <sl-text-field></sl-text-field>
+        <button disabled>Submit</button>
+      `);
+      await userEvent.keyboard('Hello{Enter}');
+
+      expect(onSubmit).not.to.have.been.called;
+    });
+
+    it('should not submit when the form is invalid', async () => {
+      await setup(html`<sl-text-field required></sl-text-field>`);
+      await userEvent.keyboard('{Enter}');
+
+      expect(onSubmit).not.to.have.been.called;
+    });
+
+    it('should not submit when disabled', async () => {
+      await setup(html`<sl-text-field disabled></sl-text-field>`);
+      await userEvent.keyboard('{Enter}');
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+
+      expect(onSubmit).not.to.have.been.called;
+    });
+
+    it('should not submit when the keydown was default-prevented', async () => {
+      await setup(html`<sl-text-field></sl-text-field>`);
+      input.addEventListener('keydown', event => event.preventDefault());
+      await userEvent.keyboard('{Enter}');
+
+      expect(onSubmit).not.to.have.been.called;
+    });
+
+    // Browsers cannot simulate an IME using real key presses
+    it('should ignore Enter during IME composition', async () => {
+      await setup(html`<sl-text-field></sl-text-field>`);
+
+      const composing = new KeyboardEvent('keydown', {
+          key: 'Enter',
+          isComposing: true,
+          bubbles: true,
+          cancelable: true
+        }),
+        // Safari ends the composition before dispatching the keydown
+        safari = new KeyboardEvent('keydown', {
+          key: 'Enter',
+          keyCode: 229,
+          bubbles: true,
+          cancelable: true
+        });
+
+      input.dispatchEvent(composing);
+      input.dispatchEvent(safari);
+
+      expect(onSubmit).not.to.have.been.called;
+      expect(composing.defaultPrevented).to.be.false;
+      expect(safari.defaultPrevented).to.be.false;
+    });
+  });
+
+  describe('sl-form', () => {
+    let onSubmit: SinonSpy;
+
+    beforeEach(async () => {
+      onSubmit = spy();
+
+      const form = await fixture(html`
+        <sl-form @sl-submit=${onSubmit}>
+          <sl-text-field></sl-text-field>
+          <sl-text-field></sl-text-field>
+        </sl-form>
+      `);
+
+      input = form.querySelector('input')!;
+      input.focus();
+    });
+
+    it('should submit once after pressing Enter', async () => {
+      await userEvent.keyboard('Hello{Enter}');
+
+      expect(onSubmit).to.have.been.calledOnce;
+    });
+
+    it('should ignore Enter during IME composition', () => {
+      input.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true })
+      );
+
+      expect(onSubmit).not.to.have.been.called;
     });
   });
 });

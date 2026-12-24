@@ -3,13 +3,11 @@ import {
   faArrowRotateRight,
   faBlockQuote,
   faBold,
-  faCode,
   faDownLeftAndUpRightToCenter,
   faIndent,
   faItalic,
   faKeyboardDown,
   faLink,
-  faListCheck,
   faListOl,
   faListUl,
   faOutdent,
@@ -20,10 +18,8 @@ import {
 import {
   faBlockQuote as fasBlockQuote,
   faBold as fasBold,
-  faCode as fasCode,
   faItalic as fasItalic,
   faLink as fasLink,
-  faListCheck as fasListCheck,
   faListOl as fasListOl,
   faListUl as fasListUl,
   faStrikethrough as fasStrikethrough,
@@ -34,14 +30,13 @@ import {
   type ScopedElementsMap,
   ScopedElementsMixin
 } from '@open-wc/scoped-elements/lit-element.js';
-import { announce } from '@sl-design-system/announcer';
 import { Button } from '@sl-design-system/button';
 import { Dialog, type SlDialogToggleEvent } from '@sl-design-system/dialog';
 import { FormControlMixin, FormField } from '@sl-design-system/form';
 import { Icon, type IconDefinition } from '@sl-design-system/icon';
 import { Popover } from '@sl-design-system/popover';
 import { Option, Select } from '@sl-design-system/select';
-import { type EventEmitter, EventsController, event } from '@sl-design-system/shared';
+import { type EventEmitter, event } from '@sl-design-system/shared';
 import { cssState } from '@sl-design-system/shared/decorators/css-state.js';
 import {
   type SlBlurEvent,
@@ -61,16 +56,21 @@ import {
 } from 'lit';
 import { property, query, state } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
-import { baseKeymap, toggleMark } from 'prosemirror-commands';
+import { baseKeymap } from 'prosemirror-commands';
 import { history } from 'prosemirror-history';
 import { keymap } from 'prosemirror-keymap';
 import { type Schema } from 'prosemirror-model';
 import { EditorState, Plugin, TextSelection } from 'prosemirror-state';
 import { Decoration, DecorationSet, type EditorProps, EditorView } from 'prosemirror-view';
-import { TaskItemView, buildChecklistKeymap, taskIdsPlugin } from './checklist.js';
 import { setHTML } from './commands.js';
 import { DockedToolbarController } from './docked-toolbar.js';
-import { type RichTextEditorFeature, resolveFeatures } from './features.js';
+import {
+  type EditorFeature,
+  type EditorFeatureContext,
+  type RichTextEditorFeature,
+  loadFeatures,
+  resolveFeatures
+} from './features/index.js';
 import { buildInputRules } from './input-rules.js';
 import { buildKeymap, buildListKeymap } from './keymap.js';
 import contentStyles from './rich-text-editor-content.css' with { type: 'css' };
@@ -84,7 +84,7 @@ import {
   linkRangeAt,
   setBlockTypeCommand
 } from './toolbar.js';
-import { createContentNode, getHTML } from './utils.js';
+import { createContentNode, getHTML, getText } from './utils.js';
 
 export type SlCollapseEvent = CustomEvent<void>;
 
@@ -102,41 +102,39 @@ declare global {
 }
 
 /** Only register the icons that aren't there yet, so a page that registers them too gets no warning. */
-const icons = (
-  [
-    faArrowRotateLeft,
-    faArrowRotateRight,
-    faBlockQuote,
-    faBold,
-    faCode,
-    faDownLeftAndUpRightToCenter,
-    faIndent,
-    faItalic,
-    faKeyboardDown,
-    faLink,
-    faListCheck,
-    faListOl,
-    faListUl,
-    faOutdent,
-    faStrikethrough,
-    faUnderline,
-    faUpRightAndDownLeftFromCenter,
-    fasBlockQuote,
-    fasBold,
-    fasCode,
-    fasItalic,
-    fasLink,
-    fasListCheck,
-    fasListOl,
-    fasListUl,
-    fasStrikethrough,
-    fasUnderline
-  ] as IconDefinition[]
-).filter(icon => !window.SLDS?.icons?.[`${icon.prefix}-${icon.iconName}`]);
+const registerIcons = (icons: IconDefinition[]): void => {
+  const missing = icons.filter(icon => !window.SLDS?.icons?.[`${icon.prefix}-${icon.iconName}`]);
 
-if (icons.length) {
-  Icon.register(...icons);
-}
+  if (missing.length) {
+    Icon.register(...missing);
+  }
+};
+
+registerIcons([
+  faArrowRotateLeft,
+  faArrowRotateRight,
+  faBlockQuote,
+  faBold,
+  faDownLeftAndUpRightToCenter,
+  faIndent,
+  faItalic,
+  faKeyboardDown,
+  faLink,
+  faListOl,
+  faListUl,
+  faOutdent,
+  faStrikethrough,
+  faUnderline,
+  faUpRightAndDownLeftFromCenter,
+  fasBlockQuote,
+  fasBold,
+  fasItalic,
+  fasLink,
+  fasListOl,
+  fasListUl,
+  fasStrikethrough,
+  fasUnderline
+] as IconDefinition[]);
 
 let nextUniqueId = 0;
 
@@ -155,9 +153,6 @@ let nextUniqueId = 0;
  * </sl-form-field>
  * ```
  *
- * @fires sl-blur - Emits when the editor loses focus.
- * @fires sl-change - Emits when the editor loses focus and the value has changed.
- * @fires sl-focus - Emits when the editor gains focus.
  * @slot footer - Text shown at the start of the footer, such as a hint about markdown shortcuts.
  * @slot toolbar-end - Custom actions at the end of the toolbar.
  *
@@ -191,34 +186,43 @@ export class RichTextEditor extends FormControlMixin(
   /** @internal */
   static override styles: CSSResultGroup = styles;
 
+  /** The value as last set from code or emitted, used to decide whether to emit `sl-change`. */
+  #committedValue = '';
+
+  /** The light DOM element ProseMirror renders into. */
+  #content = document.createElement('div');
+
   /** Docks the toolbar above the on-screen keyboard on touch devices. */
   #dock = new DockedToolbarController(this, {
     toolbar: () => this.renderRoot.querySelector<HTMLElement>('[part="toolbar"]'),
     view: () => this.view,
     scroller: () =>
-      this.expanded ? this.renderRoot.querySelector<HTMLElement>('.expanded-body') : undefined
+      this.fullscreen ? this.renderRoot.querySelector<HTMLElement>('.fullscreen-body') : undefined
   });
 
-  // oxlint-disable-next-line no-unused-private-class-members
-  #events = new EventsController(this, { focusout: this.#onFocusout });
-
-  /** The light DOM element ProseMirror renders into. */
-  #content = document.createElement('div');
-
-  /** Unique id prefix for elements in the shadow root. */
-  #id = `sl-rich-text-editor-${nextUniqueId++}`;
-
-  /** Keeps the editable's ARIA in sync with what `sl-form-field` and `sl-label` set on the host. */
-  #observer = new MutationObserver(() => this.#syncContentAttributes());
+  /** Controller for managing event listeners. */
+  #eventController = new AbortController();
 
   /** The resolved set of features. */
   #features = resolveFeatures();
 
+  /** Unique id prefix for elements in the shadow root. */
+  #id = `sl-rich-text-editor-${nextUniqueId++}`;
+
+  /** The range the link sheet applies to. */
+  #linkRange?: { from: number; to: number };
+
+  /** Set while a feature is being loaded. */
+  #loading?: Promise<void>;
+
+  /** Keeps the editable's ARIA in sync with what `sl-form-field` and `sl-label` set on the host. */
+  #observer = new MutationObserver(() => this.#syncContentAttributes());
+
+  /** What the features outside the default set add to the editor. */
+  #optInFeatures: EditorFeature[] = [];
+
   /** The toolbar buttons for the enabled features. */
   #toolbarItems: ToolbarItem[] = [];
-
-  /** The value as last set from code or emitted, used to decide whether to emit `sl-change`. */
-  #committedValue = '';
 
   /** The value of the content in the editor. */
   #value = '';
@@ -226,32 +230,35 @@ export class RichTextEditor extends FormControlMixin(
   /** @internal Emits when the focus leaves the component. */
   @event({ name: 'sl-blur' }) blurEvent!: EventEmitter<SlBlurEvent>;
 
-  /** @internal Emits when the editor returns from full screen. */
-  @event({ name: 'sl-collapse' }) collapseEvent!: EventEmitter<SlCollapseEvent>;
-
-  /** @internal Emits when the editor opens full screen. */
-  @event({ name: 'sl-expand' }) expandEvent!: EventEmitter<SlExpandEvent>;
-
   /** @internal Emits when the value changes. */
   @event({ name: 'sl-change' }) changeEvent!: EventEmitter<SlChangeEvent<string>>;
-
-  /** @internal Emits when the component gains focus. */
-  @event({ name: 'sl-focus' }) focusEvent!: EventEmitter<SlFocusEvent>;
 
   /** @internal The number of characters in the editor. */
   @state() characterCount = 0;
 
+  /** @internal Emits when the editor returns from full screen. */
+  @event({ name: 'sl-collapse' }) collapseEvent!: EventEmitter<SlCollapseEvent>;
+
   /** Whether the editor is disabled; when set no interaction is possible. */
   @property({ type: Boolean, reflect: true }) override disabled?: boolean;
-
-  /** @internal Whether the editor has no content. */
-  @state() @cssState() empty = true;
 
   /** @internal Whether the toolbar is docked above the on-screen keyboard. */
   @cssState()
   get docked(): boolean {
     return this.#dock.docked;
   }
+
+  /** @internal Whether the editor has no content. */
+  @state() @cssState() empty = true;
+
+  /**
+   * Whether the editor can be opened full screen, for longer texts on small screens. Shows a
+   * full-screen button in the field and in the docked toolbar. Defaults to on for touch devices.
+   */
+  @property({ type: Boolean }) expandable?: boolean;
+
+  /** @internal Emits when the editor opens full screen. */
+  @event({ name: 'sl-expand' }) expandEvent!: EventEmitter<SlExpandEvent>;
 
   /**
    * Which features this editor has, as a space-separated list of tokens read left to right: a name
@@ -263,29 +270,23 @@ export class RichTextEditor extends FormControlMixin(
    */
   @property() features?: string;
 
-  /**
-   * Whether the editor can be opened full screen, for longer texts on small screens. Shows a
-   * full-screen button in the field and in the docked toolbar. Defaults to on for touch devices.
-   */
-  @property({ type: Boolean }) expandable?: boolean;
+  /** @internal Emits when the component gains focus. */
+  @event({ name: 'sl-focus' }) focusEvent!: EventEmitter<SlFocusEvent>;
 
   /** @internal Whether the editor is open full screen. */
-  @state() @cssState() expanded = false;
-
-  /** @internal The link popover's anchor id. */
-  @state() linkHref = '';
+  @state() @cssState() fullscreen = false;
 
   /** @internal Whether the link sheet edits an existing link (rather than adding one). */
   @state() linkEditing = false;
 
-  /** @internal The text of the link in the link sheet. */
-  @state() linkText = '';
-
-  /** The range the link sheet applies to. */
-  #linkRange?: { from: number; to: number };
+  /** @internal The address in the link popover or link sheet. */
+  @state() linkHref = '';
 
   /** @internal The link popover. */
   @query('sl-popover') linkPopover?: Popover;
+
+  /** @internal The text of the link in the link sheet. */
+  @state() linkText = '';
 
   /** Maximum number of characters. Shown in the footer when the `character-count` feature is on. */
   @property({ type: Number, attribute: 'maxlength' }) maxLength?: number;
@@ -305,9 +306,6 @@ export class RichTextEditor extends FormControlMixin(
   /** @internal Incremented on every editor state change, so the toolbar re-renders. */
   @state() revision = 0;
 
-  /** The ProseMirror editor view instance. */
-  view?: EditorView;
-
   override get value(): string {
     return this.#value;
   }
@@ -319,7 +317,9 @@ export class RichTextEditor extends FormControlMixin(
 
     this.#value = value ?? '';
 
-    if (this.view && this.#value !== getHTML(this.view.state)) {
+    // While a feature is loading, the view can't hold everything the value may have. Once it is
+    // loaded, the new view takes the value over.
+    if (this.view && !this.#loading && this.#value !== getHTML(this.view.state)) {
       setHTML(this.#value)(this.view.state, this.view.dispatch);
     }
 
@@ -329,8 +329,18 @@ export class RichTextEditor extends FormControlMixin(
     this.requestUpdate('value', old);
   }
 
+  /** The ProseMirror editor view instance. */
+  view?: EditorView;
+
   override connectedCallback(): void {
     super.connectedCallback();
+
+    if (this.#eventController.signal.aborted) {
+      this.#eventController = new AbortController();
+    }
+
+    // Listens on the host, so leaving from the toolbar or a checkbox counts as well.
+    this.addEventListener('focusout', this.#onFocusout, { signal: this.#eventController.signal });
 
     this.#adoptContentStyles();
 
@@ -346,9 +356,15 @@ export class RichTextEditor extends FormControlMixin(
     });
 
     this.setFormControlElement(this);
+
+    // Disconnecting removes the view, so make a new one when the editor is back in the DOM.
+    if (this.hasUpdated && !this.#loading) {
+      this.#createView();
+    }
   }
 
   override disconnectedCallback(): void {
+    this.#eventController.abort();
     this.#observer.disconnect();
     this.view?.destroy();
     this.view = undefined;
@@ -359,19 +375,24 @@ export class RichTextEditor extends FormControlMixin(
   override firstUpdated(changes: PropertyValues<this>): void {
     super.firstUpdated(changes);
 
-    this.#createView();
+    if (!this.#loading) {
+      this.#createView();
+    }
   }
 
   override willUpdate(changes: PropertyValues<this>): void {
     super.willUpdate(changes);
 
     if (changes.has('features')) {
-      this.#features = resolveFeatures(this.features);
+      this.#updateFeatures();
+    }
 
-      // Rebuild the schema and re-read the current content with it; undo history restarts.
-      if (this.view) {
-        this.#createView();
-      }
+    // Without a view, such as while a feature is loading, the value itself tells what is in it.
+    if (changes.has('value') && !this.view) {
+      const text = getText(this.#value);
+
+      this.characterCount = text.length;
+      this.empty = text.trim().length === 0;
     }
   }
 
@@ -389,7 +410,9 @@ export class RichTextEditor extends FormControlMixin(
       // New node views make ProseMirror redraw them, so checkboxes pick up the new state.
       this.view.setProps({
         editable: () => this.#editable,
-        nodeViews: this.#buildNodeViews(this.view.state.schema)
+        nodeViews: this.#buildNodeViews(
+          this.#createFeatureContext(this.view.state.schema as Schema<EditorNodes, EditorMarks>)
+        )
       });
     }
 
@@ -411,7 +434,13 @@ export class RichTextEditor extends FormControlMixin(
 
   override render(): TemplateResult {
     const state = this.view?.state,
-      showCount = this.#features.has('character-count'),
+      footers = this.#optInFeatures.flatMap(
+        feature =>
+          feature.renderFooter?.({
+            characterCount: this.characterCount,
+            maxLength: this.maxLength
+          }) ?? []
+      ),
       // On touch devices the toolbar only shows while editing, docked above the keyboard.
       showToolbar = !this.readonly && (!this.#dock.touch || this.#dock.docked);
 
@@ -419,10 +448,10 @@ export class RichTextEditor extends FormControlMixin(
       content = html`<slot name="content"></slot>`;
 
     return html`
-      ${this.expanded ? nothing : toolbar} ${this.expanded ? nothing : content}
+      ${this.fullscreen ? nothing : toolbar} ${this.fullscreen ? nothing : content}
       ${
         // On touch, the field has a full-screen button in its corner while not editing.
-        this.#canExpand && !this.expanded && !this.#dock.docked
+        this.#canExpand && !this.fullscreen && !this.#dock.docked
           ? html`
               <sl-button
                 @click=${() => void this.expand()}
@@ -437,23 +466,23 @@ export class RichTextEditor extends FormControlMixin(
       ${
         // The same editable is shown in a full-screen dialog, so content, caret and undo history
         // carry over; only the slot it is shown through moves.
-        this.expanded
+        this.fullscreen
           ? html`
               <dialog
-                @cancel=${this.#onExpandedCancel}
-                aria-labelledby="expanded-title"
-                class="expanded">
+                @cancel=${this.#onFullscreenCancel}
+                aria-labelledby="fullscreen-title"
+                class="fullscreen">
                 <header>
-                  <h2 id="expanded-title">${this.#fieldLabel}</h2>
+                  <h2 id="fullscreen-title">${this.#fieldLabel}</h2>
                   <sl-button
                     @click=${() => void this.collapse()}
-                    class="expanded-done"
+                    class="fullscreen-done"
                     fill="link"
                     variant="primary">
                     ${msg('Done', { id: 'sl.richTextEditor.done' })}
                   </sl-button>
                 </header>
-                <div class="expanded-body">${content}</div>
+                <div class="fullscreen-body">${content}</div>
                 ${toolbar}
               </dialog>
             `
@@ -461,15 +490,11 @@ export class RichTextEditor extends FormControlMixin(
       }
       ${
         // The footer hides while the keyboard is open, so the space goes to the text.
-        !this.#dock.docked && (showCount || this.querySelector('[slot="footer"]'))
+        !this.#dock.docked && (footers.length || this.querySelector('[slot="footer"]'))
           ? html`
               <div part="footer">
                 <slot name="footer"></slot>
-                ${
-                  showCount
-                    ? html`<span class="count" aria-live="polite">${this.#renderCount()}</span>`
-                    : nothing
-                }
+                ${footers}
               </div>
             `
           : nothing
@@ -484,9 +509,57 @@ export class RichTextEditor extends FormControlMixin(
     `;
   }
 
+  /** Returns from full screen to the form, with the editor focused. */
+  async collapse(): Promise<void> {
+    if (!this.fullscreen) {
+      return;
+    }
+
+    this.renderRoot.querySelector<HTMLDialogElement>('dialog.fullscreen')?.close();
+    this.fullscreen = false;
+    await this.updateComplete;
+
+    this.view?.focus();
+    this.collapseEvent.emit();
+  }
+
+  /** Opens the editor full screen, keeping its content, caret and undo history. */
+  async expand(): Promise<void> {
+    if (this.fullscreen || !this.#canExpand) {
+      return;
+    }
+
+    this.fullscreen = true;
+    await this.updateComplete;
+
+    this.renderRoot.querySelector<HTMLDialogElement>('dialog.fullscreen')?.showModal();
+    this.view?.focus();
+    this.expandEvent.emit();
+  }
+
   override focus(options?: FocusOptions): void {
+    // While a feature is loading, there is no text to focus yet.
+    if (!this.view && this.#loading) {
+      void this.updateComplete.then(() => this.view?.focus());
+
+      return;
+    }
+
     this.view?.focus();
     this.#content.focus(options);
+  }
+
+  /** Also waits for the features that are loaded on demand, and the update that follows. */
+  protected override async getUpdateComplete(): Promise<boolean> {
+    const result = await super.getUpdateComplete();
+
+    if (this.#loading) {
+      await this.#loading;
+
+      return await super.getUpdateComplete();
+    }
+
+    return result;
   }
 
   /** Whether the given feature is enabled. */
@@ -494,32 +567,228 @@ export class RichTextEditor extends FormControlMixin(
     return this.#features.has(feature);
   }
 
-  /** Opens the editor full screen, keeping its content, caret and undo history. */
-  async expand(): Promise<void> {
-    if (this.expanded || !this.#canExpand) {
+  #onBlockTypeChange(event: SlChangeEvent<string>): void {
+    event.stopPropagation();
+
+    if (!this.view) {
       return;
     }
 
-    this.expanded = true;
-    await this.updateComplete;
-
-    this.renderRoot.querySelector<HTMLDialogElement>('dialog.expanded')?.showModal();
-    this.view?.focus();
-    this.expandEvent.emit();
+    setBlockTypeCommand(this.view.state.schema, event.detail)(this.view.state, this.view.dispatch);
+    this.view.focus();
   }
 
-  /** Returns from full screen to the form, with the editor focused. */
-  async collapse(): Promise<void> {
-    if (!this.expanded) {
+  #onDocChange(): void {
+    if (!this.view) {
       return;
     }
 
-    this.renderRoot.querySelector<HTMLDialogElement>('dialog.expanded')?.close();
-    this.expanded = false;
-    await this.updateComplete;
+    const { doc } = this.view.state,
+      text = doc.textContent;
 
-    this.view?.focus();
-    this.collapseEvent.emit();
+    this.characterCount = text.length;
+    this.empty = text.trim().length === 0 && !doc.firstChild?.type.spec.group?.includes('list');
+    this.#value = this.empty && doc.childCount <= 1 ? '' : getHTML(this.view.state);
+    this.#updateValueAndValidity();
+  }
+
+  #onFocus(): void {
+    this.#dock.setFocused(true);
+    this.focusEvent.emit();
+  }
+
+  #onFocusout(): void {
+    // Focus moving into the toolbar or the link popover doesn't count as leaving the editor.
+    requestAnimationFrame(() => {
+      if (this.matches(':focus-within')) {
+        return;
+      }
+
+      this.#dock.setFocused(false);
+      this.blurEvent.emit();
+      this.updateState({ touched: true });
+
+      if (this.#value !== this.#committedValue) {
+        this.#committedValue = this.#value;
+        this.changeEvent.emit(this.#value);
+        this.updateState({ dirty: true });
+      }
+    });
+  }
+
+  /** Escape, or the back gesture on Android, returns to the form. */
+  #onFullscreenCancel(event: Event): void {
+    event.preventDefault();
+    void this.collapse();
+  }
+
+  #onLinkHrefChange(event: SlChangeEvent<string>): void {
+    event.stopPropagation();
+
+    this.linkHref = event.detail;
+  }
+
+  /** The dialog closes itself after this event. */
+  #onLinkSheetCancel(event: Event): void {
+    event.stopPropagation();
+    this.#linkRange = undefined;
+  }
+
+  /** Enter (Done on a phone keyboard) in either field applies the link. */
+  #onLinkSheetKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Enter' && !event.isComposing) {
+      this.#onLinkSheetSubmit(event);
+    }
+  }
+
+  #onLinkSheetRemove(): void {
+    const view = this.view,
+      link = view?.state.schema.marks.link;
+
+    if (view && link && this.#linkRange) {
+      view.dispatch(view.state.tr.removeMark(this.#linkRange.from, this.#linkRange.to, link));
+    }
+
+    this.#closeLinkSheet();
+  }
+
+  #onLinkSheetSubmit(event: Event): void {
+    event.preventDefault();
+
+    const view = this.view,
+      link = view?.state.schema.marks.link,
+      range = this.#linkRange;
+
+    if (!view || !link || !range) {
+      return;
+    }
+
+    const href = (this.renderRoot.querySelector<TextField>('.link-url')?.value ?? '').trim(),
+      text = (this.renderRoot.querySelector<TextField>('.link-text')?.value ?? '').trim() || href;
+
+    if (text) {
+      // Keep the other marks at the start of the range, and swap the link for the new one.
+      const marks = link.removeFromSet(view.state.doc.resolve(range.from).marks()),
+        node = view.state.schema.text(text, href ? [...marks, link.create({ href })] : marks),
+        tr = view.state.tr.replaceRangeWith(range.from, range.to, node);
+
+      view.dispatch(
+        tr.setSelection(TextSelection.create(tr.doc, range.from + text.length)).scrollIntoView()
+      );
+    }
+
+    this.#closeLinkSheet();
+  }
+
+  /** Return to the text once the sheet has closed; until then everything outside it is inert. */
+  #onLinkSheetToggle(event: SlDialogToggleEvent): void {
+    if (!event.detail.open) {
+      this.view?.focus();
+    }
+  }
+
+  #onLinkSubmit(event: SubmitEvent): void {
+    event.preventDefault();
+
+    const view = this.view,
+      link = view?.state.schema.marks.link;
+
+    if (!view || !link) {
+      return;
+    }
+
+    const { from, to, empty } = view.state.selection,
+      href = this.linkHref.trim();
+
+    let tr = view.state.tr.removeMark(from, to, link);
+
+    if (href) {
+      if (empty) {
+        // Without a selection, insert the address as linked text.
+        tr = tr.insertText(href, from).addMark(from, from + href.length, link.create({ href }));
+        tr = tr.setSelection(TextSelection.create(tr.doc, from + href.length));
+      } else {
+        tr = tr.addMark(from, to, link.create({ href }));
+      }
+    }
+
+    view.dispatch(tr);
+    this.linkPopover?.hidePopover();
+
+    // Return focus after the key event that submitted the form is done, or the same Enter
+    // keystroke would end up in the editor and replace the linked text.
+    setTimeout(() => view.focus());
+  }
+
+  #onLinkToggle(event: ToggleEvent): void {
+    if (event.newState === 'open') {
+      requestAnimationFrame(() =>
+        this.renderRoot.querySelector<TextField>('.link-form sl-text-field')?.focus()
+      );
+    }
+  }
+
+  #onToolbarItemClick(item: ToolbarItem): void {
+    if (!this.view) {
+      return;
+    }
+
+    if (item.id === 'link') {
+      const link = this.view.state.schema.marks.link;
+
+      // On desktop, clicking an active link button removes the link; on touch the link sheet opens,
+      // which has its own Remove link button.
+      if (item.isActive?.(this.view.state) && link && !this.#dock.touch) {
+        const { from, to } = this.view.state.selection;
+        this.view.dispatch(this.view.state.tr.removeMark(from, to, link));
+      } else {
+        this.#openLink();
+        return;
+      }
+    } else {
+      item.command?.(this.view.state, this.view.dispatch, this.view);
+    }
+
+    this.view.focus();
+  }
+
+  #onToolbarKeydown(event: KeyboardEvent): void {
+    const items = Array.from(
+        this.renderRoot.querySelectorAll<HTMLElement>('[data-toolbar-item]:not([disabled])')
+      ),
+      current = items.findIndex(item => item.matches(':focus-within'));
+
+    let next = -1;
+    switch (event.key) {
+      case 'ArrowRight':
+        next = (current + 1) % items.length;
+        break;
+      case 'ArrowLeft':
+        next = (current - 1 + items.length) % items.length;
+        break;
+      case 'Home':
+        next = 0;
+        break;
+      case 'End':
+        next = items.length - 1;
+        break;
+      case 'Escape':
+        event.preventDefault();
+        this.view?.focus();
+        return;
+    }
+
+    if (next > -1 && current > -1 && !(event.target as Element).matches('sl-select')) {
+      event.preventDefault();
+      items[next].focus();
+    }
+  }
+
+  #onToolbarMousedown(event: MouseEvent): void {
+    // Keep the focus (and the caret) in the editor when a toolbar button is clicked.
+    if ((event.target as Element).closest('sl-toggle-button, sl-button')) {
+      event.preventDefault();
+    }
   }
 
   #renderToolbar(state?: EditorState): TemplateResult {
@@ -550,7 +819,7 @@ export class RichTextEditor extends FormControlMixin(
         <div class="items">
           ${
             // Opening the select would close the keyboard, so the docked toolbar leaves it out.
-            !docked && this.#features.has('headings') && this.view?.state.schema.nodes.heading
+            !docked && this.#features.has('headings')
               ? html`
                   <sl-select
                     @sl-blur=${this.#stopInnerEvent}
@@ -561,7 +830,7 @@ export class RichTextEditor extends FormControlMixin(
                     @sl-validate=${this.#stopInnerEvent}
                     @sl-change=${this.#onBlockTypeChange}
                     .value=${state ? getBlockType(state) : 'p'}
-                    ?disabled=${disabled}
+                    ?disabled=${disabled || !state}
                     aria-label=${msg('Text style', { id: 'sl.richTextEditor.textStyle' })}
                     class="block-type"
                     data-toolbar-item>
@@ -606,7 +875,7 @@ export class RichTextEditor extends FormControlMixin(
         }
         ${
           docked && this.#canExpand
-            ? this.expanded
+            ? this.fullscreen
               ? html`
                   <sl-button
                     @click=${() => void this.collapse()}
@@ -668,10 +937,6 @@ export class RichTextEditor extends FormControlMixin(
         <sl-icon name=${`far-${item.icon}`}></sl-icon>
       </sl-button>
     `;
-  }
-
-  #renderCount(): string {
-    return this.maxLength ? `${this.characterCount} / ${this.maxLength}` : `${this.characterCount}`;
   }
 
   /**
@@ -794,12 +1059,6 @@ export class RichTextEditor extends FormControlMixin(
       : msg('Edit full screen', { id: 'sl.richTextEditor.expand' });
   }
 
-  /** Escape, or the back gesture on Android, returns to the form. */
-  #onExpandedCancel(event: Event): void {
-    event.preventDefault();
-    void this.collapse();
-  }
-
   get #editable(): boolean {
     return !this.disabled && !this.readonly;
   }
@@ -813,17 +1072,22 @@ export class RichTextEditor extends FormControlMixin(
   }
 
   #createState(schema: Schema<EditorNodes, EditorMarks>): EditorState {
-    const { taskItem } = schema.nodes;
+    const context = this.#createFeatureContext(schema),
+      optIn = this.#optInFeatures;
 
     return EditorState.create({
       schema,
       doc: createContentNode(schema, this.#value),
       plugins: [
-        buildInputRules(schema),
+        buildInputRules(
+          schema,
+          optIn.flatMap(feature => feature.inputRules?.(context) ?? [])
+        ),
         ...(this.#features.has('history') ? [history()] : []),
-        ...(taskItem
-          ? [keymap(buildChecklistKeymap(taskItem, this.#announceToggle)), taskIdsPlugin(taskItem)]
-          : []),
+        ...optIn.flatMap(feature => [
+          ...(feature.keymap ? [keymap(feature.keymap(context))] : []),
+          ...(feature.plugins?.(context) ?? [])
+        ]),
         keymap(buildListKeymap(schema)),
         keymap(this.#buildEditorKeymap(schema)),
         keymap(buildKeymap(schema)),
@@ -835,21 +1099,22 @@ export class RichTextEditor extends FormControlMixin(
   }
 
   #createView(): void {
-    const schema = buildSchema(this.#features),
+    const schema = buildSchema(this.#features, this.#optInFeatures),
+      context = this.#createFeatureContext(schema),
       // oxlint-disable-next-line typescript/no-this-alias
       host = this,
       edited = this.#value !== this.#committedValue;
 
     this.view?.destroy();
     this.#content.replaceChildren();
-    this.#toolbarItems = buildToolbarItems(this.#features, schema, this.#labels);
+    this.#toolbarItems = this.#buildToolbarItems(context);
 
     this.view = new EditorView(
       { mount: this.#content },
       {
         state: this.#createState(schema),
         editable: () => this.#editable,
-        nodeViews: this.#buildNodeViews(schema),
+        nodeViews: this.#buildNodeViews(context),
         handleDOMEvents: {
           focus: () => {
             this.#onFocus();
@@ -883,26 +1148,96 @@ export class RichTextEditor extends FormControlMixin(
     }
   }
 
-  /** Tells screen reader users the new state of an item ticked with Ctrl/⌘+Enter. */
-  #announceToggle = (checked: boolean, text: string): void => {
-    announce(
-      checked
-        ? msg(str`${text}, checked`, { id: 'sl.richTextEditor.taskChecked' })
-        : msg(str`${text}, not checked`, { id: 'sl.richTextEditor.taskUnchecked' }),
-      'polite'
-    );
-  };
+  /**
+   * Resolves the `features` attribute. The editor only switches to the new features once they are
+   * all loaded: the schema drops content it has no feature for, so making the view earlier would
+   * lose part of the value.
+   */
+  #updateFeatures(): void {
+    const features = resolveFeatures(this.features),
+      optIn = loadFeatures(features);
 
-  #buildNodeViews(schema: Schema): EditorProps['nodeViews'] {
-    return schema.nodes.taskItem
-      ? {
-          taskItem: (node, view, getPos) =>
-            new TaskItemView(node, view, getPos, {
-              canToggle: () => this.#editable,
-              emptyLabel: msg('Checklist item', { id: 'sl.richTextEditor.checklistItem' })
-            })
+    if (Array.isArray(optIn)) {
+      this.#loading = undefined;
+      this.#applyFeatures(features, optIn);
+
+      return;
+    }
+
+    const loading = optIn.then(
+      loaded => {
+        // The features may have changed again in the meantime.
+        if (this.#loading === loading) {
+          this.#loading = undefined;
+          this.#applyFeatures(features, loaded);
         }
-      : {};
+      },
+      (error: unknown) => {
+        // An editor that was already there keeps its old features. Without one the text can't be
+        // edited, but the value is kept as it is.
+        if (this.view && this.#loading === loading) {
+          this.#loading = undefined;
+        }
+
+        console.error('sl-rich-text-editor: unable to load a feature.', error);
+      }
+    );
+
+    this.#loading = loading;
+
+    // Already show the other buttons, so the text doesn't move down later.
+    if (!this.view) {
+      const known = new Set(features);
+      known.delete('checklist');
+
+      this.#features = features;
+      this.#toolbarItems = this.#buildToolbarItems(this.#createFeatureContext(buildSchema(known)));
+    }
+  }
+
+  #applyFeatures(features: Set<RichTextEditorFeature>, optIn: EditorFeature[]): void {
+    this.#features = features;
+    this.#optInFeatures = optIn;
+
+    optIn.forEach(({ icons = [], scopedElements = {} }) => {
+      registerIcons(icons);
+
+      for (const [name, element] of Object.entries(scopedElements)) {
+        if (!this.registry?.get(name)) {
+          this.registry?.define(name, element);
+        }
+      }
+    });
+
+    // Rebuild the schema and re-read the current content with it; undo history restarts.
+    if (this.hasUpdated && this.isConnected) {
+      this.#createView();
+    }
+  }
+
+  #createFeatureContext(schema: Schema<EditorNodes, EditorMarks>): EditorFeatureContext {
+    return {
+      schema,
+      // The elements end up in light DOM, but they keep the registry they are created with.
+      createElement: name => (this.renderRoot as ShadowRoot).createElement(name),
+      isEditable: () => this.#editable
+    };
+  }
+
+  #buildNodeViews(context: EditorFeatureContext): EditorProps['nodeViews'] {
+    return Object.assign(
+      {},
+      ...this.#optInFeatures.map(feature => feature.nodeViews?.(context))
+    ) as EditorProps['nodeViews'];
+  }
+
+  #buildToolbarItems(context: EditorFeatureContext): ToolbarItem[] {
+    return buildToolbarItems(
+      this.#features,
+      context.schema,
+      this.#labels,
+      this.#optInFeatures.flatMap(feature => feature.toolbarItems?.(context) ?? [])
+    );
   }
 
   /** Keyboard shortcuts that need the host, such as opening the link popover. */
@@ -914,10 +1249,6 @@ export class RichTextEditor extends FormControlMixin(
         this.#openLink();
         return true;
       };
-    }
-
-    if (schema.marks.code) {
-      keys['Mod-e'] = state => toggleMark(schema.marks.code)(state, this.view?.dispatch);
     }
 
     return keys;
@@ -957,177 +1288,15 @@ export class RichTextEditor extends FormControlMixin(
       italic: msg('Italic', { id: 'sl.richTextEditor.italic' }),
       underline: msg('Underline', { id: 'sl.richTextEditor.underline' }),
       strike: msg('Strikethrough', { id: 'sl.richTextEditor.strikethrough' }),
-      code: msg('Inline code', { id: 'sl.richTextEditor.code' }),
       link: msg('Link', { id: 'sl.richTextEditor.link' }),
       bulletList: msg('Bulleted list', { id: 'sl.richTextEditor.bulletList' }),
       orderedList: msg('Numbered list', { id: 'sl.richTextEditor.orderedList' }),
-      checklist: msg('Checklist', { id: 'sl.richTextEditor.checklist' }),
       outdent: msg('Decrease indent', { id: 'sl.richTextEditor.outdent' }),
       indent: msg('Increase indent', { id: 'sl.richTextEditor.indent' }),
       quote: msg('Quote', { id: 'sl.richTextEditor.quote' }),
       undo: msg('Undo', { id: 'sl.richTextEditor.undo' }),
       redo: msg('Redo', { id: 'sl.richTextEditor.redo' })
     };
-  }
-
-  #onBlockTypeChange(event: SlChangeEvent<string>): void {
-    event.stopPropagation();
-
-    if (!this.view) {
-      return;
-    }
-
-    setBlockTypeCommand(this.view.state.schema, event.detail)(this.view.state, this.view.dispatch);
-    this.view.focus();
-  }
-
-  /** Listens on the host, so leaving from the toolbar or a checkbox counts as well. */
-  #onFocusout(): void {
-    // Focus moving into the toolbar or the link popover doesn't count as leaving the editor.
-    requestAnimationFrame(() => {
-      if (this.matches(':focus-within')) {
-        return;
-      }
-
-      this.#dock.setFocused(false);
-      this.blurEvent.emit();
-      this.updateState({ touched: true });
-
-      if (this.#value !== this.#committedValue) {
-        this.#committedValue = this.#value;
-        this.changeEvent.emit(this.#value);
-        this.updateState({ dirty: true });
-      }
-    });
-  }
-
-  #onDocChange(): void {
-    if (!this.view) {
-      return;
-    }
-
-    const { doc } = this.view.state,
-      text = doc.textContent;
-
-    this.characterCount = text.length;
-    this.empty = text.trim().length === 0 && !doc.firstChild?.type.spec.group?.includes('list');
-    this.#value = this.empty && doc.childCount <= 1 ? '' : getHTML(this.view.state);
-    this.#updateValueAndValidity();
-  }
-
-  #onFocus(): void {
-    this.#dock.setFocused(true);
-    this.focusEvent.emit();
-  }
-
-  #onLinkHrefChange(event: SlChangeEvent<string>): void {
-    event.stopPropagation();
-
-    this.linkHref = event.detail;
-  }
-
-  #onLinkSubmit(event: SubmitEvent): void {
-    event.preventDefault();
-
-    const view = this.view,
-      link = view?.state.schema.marks.link;
-
-    if (!view || !link) {
-      return;
-    }
-
-    const { from, to, empty } = view.state.selection,
-      href = this.linkHref.trim();
-
-    let tr = view.state.tr.removeMark(from, to, link);
-
-    if (href) {
-      if (empty) {
-        // Without a selection, insert the address as linked text.
-        tr = tr.insertText(href, from).addMark(from, from + href.length, link.create({ href }));
-        tr = tr.setSelection(TextSelection.create(tr.doc, from + href.length));
-      } else {
-        tr = tr.addMark(from, to, link.create({ href }));
-      }
-    }
-
-    view.dispatch(tr);
-    this.linkPopover?.hidePopover();
-
-    // Return focus after the key event that submitted the form is done, or the same Enter
-    // keystroke would end up in the editor and replace the linked text.
-    setTimeout(() => view.focus());
-  }
-
-  #onLinkToggle(event: ToggleEvent): void {
-    if (event.newState === 'open') {
-      requestAnimationFrame(() =>
-        this.renderRoot.querySelector<TextField>('.link-form sl-text-field')?.focus()
-      );
-    }
-  }
-
-  #onToolbarItemClick(item: ToolbarItem): void {
-    if (!this.view) {
-      return;
-    }
-
-    if (item.id === 'link') {
-      const link = this.view.state.schema.marks.link;
-
-      // On desktop, clicking an active link button removes the link; on touch the link sheet opens,
-      // which has its own Remove link button.
-      if (item.isActive?.(this.view.state) && link && !this.#dock.touch) {
-        const { from, to } = this.view.state.selection;
-        this.view.dispatch(this.view.state.tr.removeMark(from, to, link));
-      } else {
-        this.#openLink();
-        return;
-      }
-    } else {
-      item.command?.(this.view.state, this.view.dispatch, this.view);
-    }
-
-    this.view.focus();
-  }
-
-  #onToolbarKeydown(event: KeyboardEvent): void {
-    const items = Array.from(
-        this.renderRoot.querySelectorAll<HTMLElement>('[data-toolbar-item]:not([disabled])')
-      ),
-      current = items.findIndex(item => item.matches(':focus-within'));
-
-    let next = -1;
-    switch (event.key) {
-      case 'ArrowRight':
-        next = (current + 1) % items.length;
-        break;
-      case 'ArrowLeft':
-        next = (current - 1 + items.length) % items.length;
-        break;
-      case 'Home':
-        next = 0;
-        break;
-      case 'End':
-        next = items.length - 1;
-        break;
-      case 'Escape':
-        event.preventDefault();
-        this.view?.focus();
-        return;
-    }
-
-    if (next > -1 && current > -1 && !(event.target as Element).matches('sl-select')) {
-      event.preventDefault();
-      items[next].focus();
-    }
-  }
-
-  #onToolbarMousedown(event: MouseEvent): void {
-    // Keep the focus (and the caret) in the editor when a toolbar button is clicked.
-    if ((event.target as Element).closest('sl-toggle-button, sl-button')) {
-      event.preventDefault();
-    }
   }
 
   /** Opens the link sheet on touch devices and the link popover elsewhere. */
@@ -1177,65 +1346,6 @@ export class RichTextEditor extends FormControlMixin(
     // Without a range, a second tap while the sheet animates out does nothing.
     this.#linkRange = undefined;
     this.renderRoot.querySelector<Dialog>('sl-dialog.link-sheet')?.close();
-  }
-
-  /** The dialog closes itself after this event. */
-  #onLinkSheetCancel(event: Event): void {
-    event.stopPropagation();
-    this.#linkRange = undefined;
-  }
-
-  /** Return to the text once the sheet has closed; until then everything outside it is inert. */
-  #onLinkSheetToggle(event: SlDialogToggleEvent): void {
-    if (!event.detail.open) {
-      this.view?.focus();
-    }
-  }
-
-  /** Enter (Done on a phone keyboard) in either field applies the link. */
-  #onLinkSheetKeydown(event: KeyboardEvent): void {
-    if (event.key === 'Enter' && !event.isComposing) {
-      this.#onLinkSheetSubmit(event);
-    }
-  }
-
-  #onLinkSheetRemove(): void {
-    const view = this.view,
-      link = view?.state.schema.marks.link;
-
-    if (view && link && this.#linkRange) {
-      view.dispatch(view.state.tr.removeMark(this.#linkRange.from, this.#linkRange.to, link));
-    }
-
-    this.#closeLinkSheet();
-  }
-
-  #onLinkSheetSubmit(event: Event): void {
-    event.preventDefault();
-
-    const view = this.view,
-      link = view?.state.schema.marks.link,
-      range = this.#linkRange;
-
-    if (!view || !link || !range) {
-      return;
-    }
-
-    const href = (this.renderRoot.querySelector<TextField>('.link-url')?.value ?? '').trim(),
-      text = (this.renderRoot.querySelector<TextField>('.link-text')?.value ?? '').trim() || href;
-
-    if (text) {
-      // Keep the other marks at the start of the range, and swap the link for the new one.
-      const marks = link.removeFromSet(view.state.doc.resolve(range.from).marks()),
-        node = view.state.schema.text(text, href ? [...marks, link.create({ href })] : marks),
-        tr = view.state.tr.replaceRangeWith(range.from, range.to, node);
-
-      view.dispatch(
-        tr.setSelection(TextSelection.create(tr.doc, range.from + text.length)).scrollIntoView()
-      );
-    }
-
-    this.#closeLinkSheet();
   }
 
   /**

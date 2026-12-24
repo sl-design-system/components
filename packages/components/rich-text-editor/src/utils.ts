@@ -17,3 +17,12 @@ export const getHTML = (state: EditorState): string => {
 
   return element.innerHTML;
 };
+
+/** The text in an HTML string. */
+export const getText = (value: string): string => {
+  const template = document.createElement('template');
+
+  template.innerHTML = value;
+
+  return template.content.textContent ?? '';
+};

@@ -1,5 +1,6 @@
 import { type ReactiveController, type ReactiveControllerHost } from 'lit';
 import { type EditorView } from 'prosemirror-view';
+import { getNativeCapacitor } from './capacitor.js';
 
 /** Space kept between the caret and the docked toolbar, in px. */
 const CARET_MARGIN = 24;
@@ -23,28 +24,38 @@ export interface DockedToolbarConfig {
  * fixed; bottom: 0` alone would put the toolbar behind it.
  */
 export class DockedToolbarController implements ReactiveController {
-  #config: DockedToolbarConfig;
   #coarse = matchMedia('(pointer: coarse)');
+
+  #config: DockedToolbarConfig;
+
+  #eventController = new AbortController();
+
   #focused = false;
+
   #host: ReactiveControllerHost;
-  #listening = false;
 
-  #onMediaChange = (): void => this.#host.requestUpdate();
-
-  #onViewportChange = (): void => {
-    this.#position();
-    this.#keepCaretVisible();
-  };
-
-  constructor(host: ReactiveControllerHost, config: DockedToolbarConfig) {
-    this.#host = host;
-    this.#config = config;
-    host.addController(this);
-  }
+  /** Only there while the toolbar follows the visual viewport. */
+  #viewportController?: AbortController;
 
   /** Whether the toolbar is docked above the keyboard right now. */
   get docked(): boolean {
     return this.touch && this.#focused;
+  }
+
+  /** Whether iOS shows its own bar with a Done button above the keyboard. */
+  get hasSystemKeyboardBar(): boolean {
+    const capacitor = getNativeCapacitor();
+
+    if (capacitor) {
+      // The Keyboard plugin removes the bar.
+      return capacitor.getPlatform() === 'ios' && !capacitor.isPluginAvailable('Keyboard');
+    }
+
+    // There is no API for this in a browser. iPadOS Safari reports itself as a Mac, so tell it
+    // apart by its touch points.
+    const ua = navigator.userAgent;
+
+    return /iP(hone|ad|od)/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   }
 
   /** Whether the device has a coarse pointer, such as a phone or tablet. */
@@ -52,20 +63,24 @@ export class DockedToolbarController implements ReactiveController {
     return this.#coarse.matches;
   }
 
-  /** Whether the browser shows its own bar with a Done button above the keyboard (iOS Safari). */
-  get hasSystemKeyboardBar(): boolean {
-    const ua = navigator.userAgent;
-
-    // iPadOS Safari reports itself as a Mac, so tell it apart by its touch points.
-    return /iP(hone|ad|od)/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  constructor(host: ReactiveControllerHost, config: DockedToolbarConfig) {
+    this.#host = host;
+    this.#config = config;
+    host.addController(this);
   }
 
   hostConnected(): void {
-    this.#coarse.addEventListener('change', this.#onMediaChange);
+    if (this.#eventController.signal.aborted) {
+      this.#eventController = new AbortController();
+    }
+
+    const { signal } = this.#eventController;
+
+    this.#coarse.addEventListener('change', this.#onMediaChange, { signal });
   }
 
   hostDisconnected(): void {
-    this.#coarse.removeEventListener('change', this.#onMediaChange);
+    this.#eventController.abort();
     this.#stopListening();
   }
 
@@ -93,24 +108,29 @@ export class DockedToolbarController implements ReactiveController {
     this.#host.requestUpdate();
   }
 
+  #onMediaChange = (): void => this.#host.requestUpdate();
+
+  #onViewportChange = (): void => {
+    this.#position();
+    this.#keepCaretVisible();
+  };
+
   #startListening(): void {
-    if (this.#listening || !window.visualViewport) {
+    if (this.#viewportController || !window.visualViewport) {
       return;
     }
 
-    this.#listening = true;
-    window.visualViewport.addEventListener('resize', this.#onViewportChange);
-    window.visualViewport.addEventListener('scroll', this.#onViewportChange);
+    this.#viewportController = new AbortController();
+
+    const { signal } = this.#viewportController;
+
+    window.visualViewport.addEventListener('resize', this.#onViewportChange, { signal });
+    window.visualViewport.addEventListener('scroll', this.#onViewportChange, { signal });
   }
 
   #stopListening(): void {
-    if (!this.#listening || !window.visualViewport) {
-      return;
-    }
-
-    this.#listening = false;
-    window.visualViewport.removeEventListener('resize', this.#onViewportChange);
-    window.visualViewport.removeEventListener('scroll', this.#onViewportChange);
+    this.#viewportController?.abort();
+    this.#viewportController = undefined;
   }
 
   /** Puts the toolbar at the bottom of the visible area, right above the keyboard. */

@@ -3,7 +3,7 @@ import { redo, redoDepth, undo, undoDepth } from 'prosemirror-history';
 import { type MarkType, type NodeType, type ResolvedPos, type Schema } from 'prosemirror-model';
 import { liftListItem, sinkListItem, wrapInList } from 'prosemirror-schema-list';
 import { type Command, type EditorState } from 'prosemirror-state';
-import { type RichTextEditorFeature } from './features.js';
+import { type RichTextEditorFeature } from './features/index.js';
 
 /** The groups of the toolbar, in the order they appear. */
 export type ToolbarGroup = 'marks' | 'link' | 'lists' | 'blocks' | 'history';
@@ -37,11 +37,9 @@ export type ToolbarLabels = Record<
   | 'italic'
   | 'underline'
   | 'strike'
-  | 'code'
   | 'link'
   | 'bulletList'
   | 'orderedList'
-  | 'checklist'
   | 'outdent'
   | 'indent'
   | 'quote'
@@ -50,8 +48,10 @@ export type ToolbarLabels = Record<
   string
 >;
 
-const mac = typeof navigator !== 'undefined' ? /Mac/.test(navigator.platform) : false,
-  mod = mac ? '⌘' : 'Ctrl';
+const mac = typeof navigator !== 'undefined' ? /Mac/.test(navigator.platform) : false;
+
+/** The modifier key to show in keyboard shortcuts. */
+export const MOD_KEY = mac ? '⌘' : 'Ctrl';
 
 /** Whether the mark is active for the current selection (or the stored marks for a caret). */
 export const markActive = (state: EditorState, type: MarkType): boolean => {
@@ -163,46 +163,76 @@ export const setBlockTypeCommand = (schema: Schema, value: string): Command => {
     : setBlockType(paragraph);
 };
 
-/** Builds the toolbar items for the enabled features and schema. */
+/** Creates the toolbar button that turns a mark on and off. */
+export const createMarkItem = ({
+  type,
+  ...item
+}: Pick<ToolbarItem, 'icon' | 'id' | 'label' | 'shortcut'> & { type: MarkType }): ToolbarItem => {
+  const command = toggleMark(type);
+
+  return {
+    ...item,
+    group: 'marks',
+    toggle: true,
+    command,
+    isActive: state => markActive(state, type),
+    isEnabled: state => command(state)
+  };
+};
+
+/** Creates the toolbar button that turns a type of list on and off. */
+export const createListItem = ({
+  itemType,
+  listType,
+  schema,
+  ...item
+}: Pick<ToolbarItem, 'icon' | 'id' | 'label'> & {
+  itemType: NodeType;
+  listType: NodeType;
+  schema: Schema;
+}): ToolbarItem => {
+  const command = toggleList(listType, itemType, schema);
+
+  return {
+    ...item,
+    group: 'lists',
+    toggle: true,
+    command,
+    isActive: state => inList(state, listType, schema),
+    isEnabled: state => command(state)
+  };
+};
+
+/**
+ * Builds the toolbar items for the enabled features and schema. The items of features outside the
+ * default set go after the other marks and lists.
+ */
 export const buildToolbarItems = (
   features: Set<RichTextEditorFeature>,
   schema: Schema,
-  labels: ToolbarLabels
+  labels: ToolbarLabels,
+  optInItems: ToolbarItem[] = []
 ): ToolbarItem[] => {
   const items: ToolbarItem[] = [],
     { marks, nodes } = schema;
 
   const markItem = (
-    feature: RichTextEditorFeature,
+    id: RichTextEditorFeature,
     type: MarkType | undefined,
     icon: string,
     label: string,
     shortcut?: string
   ): void => {
-    if (!features.has(feature) || !type) {
-      return;
+    if (features.has(id) && type) {
+      items.push(createMarkItem({ id, icon, label, shortcut, type }));
     }
-
-    const command = toggleMark(type);
-
-    items.push({
-      id: feature,
-      group: 'marks',
-      icon,
-      label,
-      shortcut,
-      toggle: true,
-      command,
-      isActive: state => markActive(state, type),
-      isEnabled: state => command(state)
-    });
   };
 
-  markItem('bold', marks.strong, 'bold', labels.bold, `${mod}+B`);
-  markItem('italic', marks.em, 'italic', labels.italic, `${mod}+I`);
-  markItem('underline', marks.underline, 'underline', labels.underline, `${mod}+U`);
+  markItem('bold', marks.strong, 'bold', labels.bold, `${MOD_KEY}+B`);
+  markItem('italic', marks.em, 'italic', labels.italic, `${MOD_KEY}+I`);
+  markItem('underline', marks.underline, 'underline', labels.underline, `${MOD_KEY}+U`);
   markItem('strike', marks.strikethrough, 'strikethrough', labels.strike);
-  markItem('code', marks.code, 'code', labels.code, `${mod}+E`);
+  items.push(...optInItems.filter(item => item.group === 'marks'));
 
   if (features.has('link') && marks.link) {
     const link = marks.link;
@@ -212,7 +242,7 @@ export const buildToolbarItems = (
       group: 'link',
       icon: 'link',
       label: labels.link,
-      shortcut: `${mod}+K`,
+      shortcut: `${MOD_KEY}+K`,
       toggle: true,
       isActive: state => markActive(state, link),
       isEnabled: state => markActive(state, link) || toggleMark(link)(state)
@@ -220,33 +250,19 @@ export const buildToolbarItems = (
   }
 
   const listItem = (
-    feature: RichTextEditorFeature,
+    id: RichTextEditorFeature,
     listType: NodeType | undefined,
-    itemType: NodeType | undefined,
     icon: string,
     label: string
   ): void => {
-    if (!features.has(feature) || !listType || !itemType) {
-      return;
+    if (features.has(id) && listType && nodes.listItem) {
+      items.push(createListItem({ id, icon, itemType: nodes.listItem, label, listType, schema }));
     }
-
-    const command = toggleList(listType, itemType, schema);
-
-    items.push({
-      id: feature,
-      group: 'lists',
-      icon,
-      label,
-      toggle: true,
-      command,
-      isActive: state => inList(state, listType, schema),
-      isEnabled: state => command(state)
-    });
   };
 
-  listItem('bullet-list', nodes.bulletList, nodes.listItem, 'list-ul', labels.bulletList);
-  listItem('ordered-list', nodes.orderedList, nodes.listItem, 'list-ol', labels.orderedList);
-  listItem('checklist', nodes.taskList, nodes.taskItem, 'list-check', labels.checklist);
+  listItem('bullet-list', nodes.bulletList, 'list-ul', labels.bulletList);
+  listItem('ordered-list', nodes.orderedList, 'list-ol', labels.orderedList);
+  items.push(...optInItems.filter(item => item.group === 'lists'));
 
   if (items.some(item => item.group === 'lists')) {
     const outdent = indent(schema, false),
@@ -299,7 +315,7 @@ export const buildToolbarItems = (
         group: 'history',
         icon: 'arrow-rotate-left',
         label: labels.undo,
-        shortcut: `${mod}+Z`,
+        shortcut: `${MOD_KEY}+Z`,
         toggle: false,
         command: undo,
         isEnabled: state => undoDepth(state) > 0

@@ -1,3 +1,11 @@
+import { characterCountFeature } from './character-count.js';
+import { codeFeature } from './code.js';
+import { type EditorFeature } from './feature.js';
+
+export * from './character-count.js';
+export * from './code.js';
+export * from './feature.js';
+
 /** The names of the built-in editor features. */
 export type RichTextEditorFeature =
   | 'bold'
@@ -80,4 +88,40 @@ export const resolveFeatures = (value?: string | null): Set<RichTextEditorFeatur
   }
 
   return features;
+};
+
+/**
+ * The features outside the default set. A feature with extra dependencies is a function that loads
+ * it, so an editor only downloads it when it uses that feature.
+ */
+const OPT_IN_FEATURES: Partial<
+  Record<RichTextEditorFeature, EditorFeature | (() => Promise<EditorFeature>)>
+> = {
+  code: codeFeature,
+  checklist: async () => (await import('./checklist.js')).checklistFeature,
+  'character-count': characterCountFeature
+};
+
+/**
+ * Returns what the given features add to the editor. This is a promise only when a feature still
+ * has to be loaded, so an editor without such a feature renders right away.
+ */
+export const loadFeatures = (
+  features: Set<RichTextEditorFeature>
+): EditorFeature[] | Promise<EditorFeature[]> => {
+  const names = EDITOR_FEATURES.filter(name => features.has(name) && OPT_IN_FEATURES[name]),
+    loaded = names.map(name => OPT_IN_FEATURES[name]!);
+
+  if (loaded.every(feature => typeof feature === 'object')) {
+    return loaded;
+  }
+
+  return Promise.all(
+    names.map(async name => {
+      const feature = OPT_IN_FEATURES[name]!;
+
+      // Keep the loaded feature, so the next editor that uses it doesn't have to wait.
+      return typeof feature === 'function' ? (OPT_IN_FEATURES[name] = await feature()) : feature;
+    })
+  );
 };

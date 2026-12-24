@@ -150,7 +150,7 @@ slot[name='content']:has(~ .expand) {
 }
 
 /* Full screen: the same editable, shown in a modal dialog that covers the page */
-dialog.expanded {
+dialog.fullscreen {
   background: var(--sl-color-background-input-plain);
   block-size: 100%;
   border: 0;
@@ -187,7 +187,7 @@ dialog.expanded {
   }
 }
 
-.expanded-body {
+.fullscreen-body {
   flex: 1;
   min-block-size: 0;
   overflow-y: auto;

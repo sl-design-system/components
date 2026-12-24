@@ -7,7 +7,7 @@ import {
   type Node as PMNode,
   Schema
 } from 'prosemirror-model';
-import { type RichTextEditorFeature } from './features.js';
+import { type EditorFeature, type RichTextEditorFeature } from './features/index.js';
 
 export declare type EditorMarks =
   | 'link'
@@ -35,7 +35,7 @@ export declare type EditorNodes =
   | 'taskList'
   | 'taskItem';
 
-const SLOT = 0; // https://prosemirror.net/docs/guide/#schema.serialization_and_parsing
+export const SLOT = 0; // https://prosemirror.net/docs/guide/#schema.serialization_and_parsing
 
 export const isEmpty = (obj: Record<string, unknown>): boolean => Object.keys(obj).length === 0;
 
@@ -220,7 +220,7 @@ const getAttributes = (node: string | HTMLElement): Attrs => {
   return result;
 };
 
-export const nodes: Record<EditorNodes, NodeSpec> = {
+export const nodes: Record<Exclude<EditorNodes, 'taskList' | 'taskItem'>, NodeSpec> = {
   /** The top level document node. */
   doc: {
     content: 'block+'
@@ -403,65 +403,28 @@ export const nodes: Record<EditorNodes, NodeSpec> = {
     group: 'block',
     parseDOM: [{ tag: 'ul', getAttrs: getAttributes }],
     toDOM: (): DOMOutputSpec => ['ul', SLOT]
-  },
-  /** A checklist. Represented as `<ul data-type="task-list">`; it only holds task items. */
-  taskList: {
-    content: 'taskItem+',
-    group: 'block',
-    parseDOM: [{ tag: 'ul[data-type="task-list"]', priority: 60 }],
-    toDOM: (): DOMOutputSpec => ['ul', { 'data-type': 'task-list' }, SLOT]
-  },
-  /**
-   * A checklist item with a `checked` state and a stable `id`. The id survives edits, so anything
-   * keyed on it stays attached to the right item. Represented as `<li data-task="id"
-   * data-checked="true|false">`.
-   */
-  taskItem: {
-    attrs: { checked: { default: false }, id: { default: null } },
-    content: 'paragraph block*',
-    defining: true,
-    parseDOM: [
-      {
-        tag: 'li[data-task]',
-        priority: 60,
-        getAttrs: (dom: HTMLElement) => ({
-          checked: dom.getAttribute('data-checked') === 'true',
-          id: dom.getAttribute('data-task') || null
-        })
-      }
-    ],
-    toDOM: (node: PMNode): DOMOutputSpec => [
-      'li',
-      {
-        'data-checked': String(node.attrs.checked),
-        'data-task': (node.attrs.id as string | null) ?? ''
-      },
-      SLOT
-    ]
   }
 };
 
-/** The schema nodes and marks each feature needs. Paragraphs, text and line breaks are always there. */
-const FEATURE_SCHEMA: Record<
-  RichTextEditorFeature,
-  { marks?: EditorMarks[]; nodes?: EditorNodes[] }
+/**
+ * The schema nodes and marks each default feature needs. Paragraphs, text and line breaks are
+ * always there; the other features bring their own.
+ */
+const FEATURE_SCHEMA: Partial<
+  Record<RichTextEditorFeature, { marks?: EditorMarks[]; nodes?: Array<keyof typeof nodes> }>
 > = {
   bold: { marks: ['strong'] },
   italic: { marks: ['em'] },
   underline: { marks: ['underline'] },
   strike: { marks: ['strikethrough'] },
-  code: { marks: ['code'] },
   link: { marks: ['link'] },
   headings: { nodes: ['heading'] },
   'bullet-list': { nodes: ['bulletList', 'listItem'] },
   'ordered-list': { nodes: ['orderedList', 'listItem'] },
-  checklist: { nodes: ['taskList', 'taskItem'] },
-  quote: { nodes: ['blockquote'] },
-  history: {},
-  'character-count': {}
+  quote: { nodes: ['blockquote'] }
 };
 
-const CORE_NODES: EditorNodes[] = ['doc', 'paragraph', 'text', 'hardBreak'];
+const CORE_NODES: Array<keyof typeof nodes> = ['doc', 'paragraph', 'text', 'hardBreak'];
 
 const pick = <K extends string, V>(source: Record<K, V>, names: Set<K>): Record<string, V> =>
   Object.fromEntries(
@@ -474,18 +437,22 @@ const pick = <K extends string, V>(source: Record<K, V>, names: Set<K>): Record<
  * features always gives the same schema.
  */
 export const buildSchema = (
-  features: Set<RichTextEditorFeature>
+  features: Set<RichTextEditorFeature>,
+  optIn: EditorFeature[] = []
 ): Schema<EditorNodes, EditorMarks> => {
-  const nodeNames = new Set<EditorNodes>(CORE_NODES),
+  const nodeNames = new Set<keyof typeof nodes>(CORE_NODES),
     markNames = new Set<EditorMarks>();
 
   features.forEach(feature => {
-    FEATURE_SCHEMA[feature].nodes?.forEach(name => nodeNames.add(name));
-    FEATURE_SCHEMA[feature].marks?.forEach(name => markNames.add(name));
+    FEATURE_SCHEMA[feature]?.nodes?.forEach(name => nodeNames.add(name));
+    FEATURE_SCHEMA[feature]?.marks?.forEach(name => markNames.add(name));
   });
 
-  return new Schema({
-    nodes: pick(nodes, nodeNames),
-    marks: pick(marks, markNames)
+  const optInNodes = optIn.map(feature => feature.nodes ?? {}),
+    optInMarks = optIn.map(feature => feature.marks ?? {});
+
+  return new Schema<EditorNodes, EditorMarks>({
+    nodes: Object.assign(pick(nodes, nodeNames), ...optInNodes) as Record<EditorNodes, NodeSpec>,
+    marks: Object.assign(pick(marks, markNames), ...optInMarks) as Record<EditorMarks, MarkSpec>
   });
 };

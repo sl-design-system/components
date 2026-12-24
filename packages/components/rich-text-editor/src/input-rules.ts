@@ -9,16 +9,13 @@ import { type Plugin } from 'prosemirror-state';
 
 /**
  * Markdown shortcuts at the start of a line: `- ` or `* ` for a bulleted list, `1. ` for a numbered
- * list, `[] ` for a checklist, `> ` for a quote and `## ` to `#### ` for headings. Only rules for
- * nodes in the schema are added. ProseMirror holds input rules back during IME composition.
+ * list, `> ` for a quote and `## ` to `#### ` for headings. Only rules for nodes in the schema are
+ * added, after the rules of features outside the default set. ProseMirror holds input rules back
+ * during IME composition.
  */
-export const buildInputRules = (schema: Schema): Plugin => {
-  const rules: InputRule[] = [],
-    { blockquote, bulletList, heading, orderedList, taskList } = schema.nodes;
-
-  if (taskList) {
-    rules.push(wrappingInputRule(/^\s*\[ ?\]\s$/, taskList));
-  }
+export const buildInputRules = (schema: Schema, optInRules: InputRule[] = []): Plugin => {
+  const rules: InputRule[] = [...optInRules],
+    { blockquote, bulletList, heading, orderedList } = schema.nodes;
 
   if (bulletList) {
     rules.push(wrappingInputRule(/^\s*([-+*])\s$/, bulletList));

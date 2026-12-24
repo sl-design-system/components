@@ -1,21 +1,22 @@
 import '@sl-design-system/button/register.js';
 import '@sl-design-system/button-bar/register.js';
 import '@sl-design-system/form/register.js';
-import { type Meta, type StoryObj } from '@storybook/web-components-vite';
 import { html } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import './register.js';
+import preview from '#storybook/preview.js';
 import { type RichTextEditor } from './rich-text-editor.js';
 
-type Props = Pick<
-  RichTextEditor,
-  'disabled' | 'features' | 'maxLength' | 'placeholder' | 'readonly' | 'required' | 'value'
+type Props = Partial<
+  Pick<
+    RichTextEditor,
+    'disabled' | 'features' | 'maxLength' | 'placeholder' | 'readonly' | 'required' | 'value'
+  >
 > & {
   footer?: string;
   hint?: string;
   label?: string;
 };
-type Story = StoryObj<Props>;
 
 const lesson = `
   <h2>Photosynthesis in three steps</h2>
@@ -45,7 +46,7 @@ const checklist = `
   </ul>
 `;
 
-export default {
+const meta = preview.type<{ args: Props }>().meta({
   title: 'Form/Rich text editor',
   tags: ['draft'],
   args: {
@@ -100,9 +101,9 @@ export default {
       </sl-form>
     `;
   }
-} satisfies Meta<Props>;
+});
 
-export const Basic: Story = {
+export const Basic = meta.story({
   args: {
     features: 'default code character-count',
     footer: 'Markdown shortcuts on · Ctrl/⌘ + K for links',
@@ -111,35 +112,34 @@ export const Basic: Story = {
     required: true,
     value: lesson
   }
-};
+});
 
-export const Mobile: Story = {
-  ...Basic,
+export const Mobile = Basic.extend({
   globals: {
     viewport: {
       value: 'mobile',
       isRotated: false
     }
   }
-};
+});
 
-export const Checklist: Story = {
+export const Checklist = meta.story({
   args: {
     features: 'headings bold italic link bullet-list ordered-list checklist quote history',
     footer: 'Type [] to start a checklist',
     label: 'Assignment steps',
     value: checklist
   }
-};
+});
 
-export const Placeholder: Story = {
+export const Placeholder = meta.story({
   args: {
     label: 'Feedback for student',
     placeholder: 'Write your feedback…'
   }
-};
+});
 
-export const Invalid: Story = {
+export const Invalid = meta.story({
   args: {
     hint: 'Feedback is required before you can return the work.',
     label: 'Feedback for student',
@@ -151,28 +151,28 @@ export const Invalid: Story = {
     await editor?.updateComplete;
     requestAnimationFrame(() => canvasElement.querySelector('sl-form')?.reportValidity());
   }
-};
+});
 
-export const Disabled: Story = {
+export const Disabled = meta.story({
   args: {
     disabled: true,
     label: 'Feedback for student',
     value: '<p>Nice structure in your argument.</p>'
   }
-};
+});
 
-export const Readonly: Story = {
+export const Readonly = meta.story({
   args: {
     label: 'Feedback for student',
     readonly: true,
     value: '<p>Nice structure in your argument. Next time cite a source.</p>'
   }
-};
+});
 
-export const Minimal: Story = {
+export const Minimal = meta.story({
   args: {
     features: 'bold italic link history',
     label: 'Note for yourself',
     placeholder: 'Add a note…'
   }
-};
+});

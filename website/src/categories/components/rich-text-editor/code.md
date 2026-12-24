@@ -80,6 +80,8 @@ The `features` attribute sets what users can do. It is a list of names, separate
 
 When the value has formatting that needs a feature that is off, the editor keeps the text and drops the formatting. This also happens to text that users paste. Changing `features` later clears the undo history.
 
+The code for `checklist` is only loaded when an editor uses it. Until then the text can't be edited; `await editor.updateComplete` waits for it.
+
 </section>
 
 <section>

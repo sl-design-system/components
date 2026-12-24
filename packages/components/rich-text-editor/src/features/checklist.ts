@@ -1,8 +1,60 @@
-import { type Checkbox } from '@sl-design-system/checkbox';
-import { type NodeType, type Node as PMNode, type ResolvedPos } from 'prosemirror-model';
+import { faListCheck } from '@fortawesome/pro-regular-svg-icons';
+import { faListCheck as fasListCheck } from '@fortawesome/pro-solid-svg-icons';
+import { msg, str } from '@lit/localize';
+import { announce } from '@sl-design-system/announcer';
+import { Checkbox } from '@sl-design-system/checkbox';
+import { type IconDefinition } from '@sl-design-system/icon';
+import { wrappingInputRule } from 'prosemirror-inputrules';
+import {
+  type DOMOutputSpec,
+  type NodeSpec,
+  type NodeType,
+  type Node as PMNode,
+  type ResolvedPos
+} from 'prosemirror-model';
 import { liftListItem, sinkListItem, splitListItem } from 'prosemirror-schema-list';
 import { type Command, Plugin } from 'prosemirror-state';
 import { type EditorView, type NodeView } from 'prosemirror-view';
+import { SLOT } from '../schema.js';
+import { createListItem } from '../toolbar.js';
+import { type EditorFeature } from './feature.js';
+
+/** A checklist. Represented as `<ul data-type="task-list">`; it only holds task items. */
+const taskList: NodeSpec = {
+  content: 'taskItem+',
+  group: 'block',
+  parseDOM: [{ tag: 'ul[data-type="task-list"]', priority: 60 }],
+  toDOM: (): DOMOutputSpec => ['ul', { 'data-type': 'task-list' }, SLOT]
+};
+
+/**
+ * A checklist item with a `checked` state and a stable `id`. The id survives edits, so anything
+ * keyed on it stays attached to the right item. Represented as `<li data-task="id"
+ * data-checked="true|false">`.
+ */
+const taskItem: NodeSpec = {
+  attrs: { checked: { default: false }, id: { default: null } },
+  content: 'paragraph block*',
+  defining: true,
+  parseDOM: [
+    {
+      tag: 'li[data-task]',
+      priority: 60,
+      getAttrs: (dom: HTMLElement) => ({
+        checked: dom.getAttribute('data-checked') === 'true',
+        id: dom.getAttribute('data-task') || null
+      })
+    }
+  ],
+  toDOM: (node: PMNode): DOMOutputSpec => [
+    'li',
+    {
+      'data-checked': String(node.attrs.checked),
+      'data-task': (node.attrs.id as string | null) ?? ''
+    },
+    SLOT
+  ]
+};
 
 let nextTaskId = 0;
 
@@ -122,6 +174,8 @@ const CHECKBOX_EVENTS = [
 export interface TaskItemViewOptions {
   /** Whether the checkboxes can be toggled. */
   canToggle(): boolean;
+  /** Creates the checkbox, with the editor's own registry. */
+  createCheckbox(): Checkbox;
   /** The checkbox's accessible name when its item has no text yet. */
   emptyLabel: string;
 }
@@ -137,16 +191,19 @@ export interface TaskItemViewOptions {
  * stay where they were; a keyboard toggle leaves focus on the checkbox.
  */
 export class TaskItemView implements NodeView {
-  box: Checkbox;
-  contentDOM: HTMLElement;
-  dom: HTMLLIElement;
-  node: PMNode;
-
   /** The non-editable wrapper around the checkbox; also the 44 × 44 px tap area. */
   #boxWrapper: HTMLElement;
 
   /** Whether the current toggle started with a pointer. */
   #pointerToggle = false;
+
+  box: Checkbox;
+
+  contentDOM: HTMLElement;
+
+  dom: HTMLLIElement;
+
+  node: PMNode;
 
   constructor(
     node: PMNode,
@@ -172,7 +229,7 @@ export class TaskItemView implements NodeView {
       }
     });
 
-    this.box = document.createElement('sl-checkbox');
+    this.box = this.options.createCheckbox();
     this.box.addEventListener('sl-change', () => {
       const pos = getPos();
 
@@ -200,6 +257,14 @@ export class TaskItemView implements NodeView {
     void this.box.updateComplete.then(() => this.#syncTabIndex());
   }
 
+  ignoreMutation(mutation: MutationRecord | { type: 'selection'; target: Node }): boolean {
+    return mutation.type !== 'selection' && !this.contentDOM.contains(mutation.target);
+  }
+
+  stopEvent(event: Event): boolean {
+    return event.target instanceof Node && this.#boxWrapper.contains(event.target);
+  }
+
   update(node: PMNode): boolean {
     if (node.type !== this.node.type) {
       return false;
@@ -209,14 +274,6 @@ export class TaskItemView implements NodeView {
     this.#render();
 
     return true;
-  }
-
-  stopEvent(event: Event): boolean {
-    return event.target instanceof Node && this.#boxWrapper.contains(event.target);
-  }
-
-  ignoreMutation(mutation: MutationRecord | { type: 'selection'; target: Node }): boolean {
-    return mutation.type !== 'selection' && !this.contentDOM.contains(mutation.target);
   }
 
   #render(): void {
@@ -245,3 +302,43 @@ export class TaskItemView implements NodeView {
     }
   }
 }
+
+/** Tells screen reader users the new state of an item ticked with Ctrl/⌘+Enter. */
+const announceToggle = (checked: boolean, text: string): void => {
+  announce(
+    checked
+      ? msg(str`${text}, checked`, { id: 'sl.richTextEditor.taskChecked' })
+      : msg(str`${text}, not checked`, { id: 'sl.richTextEditor.taskUnchecked' }),
+    'polite'
+  );
+};
+
+/** Lists with a checkbox per item. This feature is loaded on demand; see `loadFeatures()`. */
+export const checklistFeature: EditorFeature = {
+  name: 'checklist',
+  icons: [faListCheck, fasListCheck] as IconDefinition[],
+  nodes: { taskList, taskItem },
+  scopedElements: { 'sl-checkbox': Checkbox },
+  // `[] ` starts a checklist.
+  inputRules: ({ schema }) => [wrappingInputRule(/^\s*\[ ?\]\s$/, schema.nodes.taskList)],
+  keymap: ({ schema }) => buildChecklistKeymap(schema.nodes.taskItem, announceToggle),
+  nodeViews: ({ createElement, isEditable }) => ({
+    taskItem: (node, view, getPos) =>
+      new TaskItemView(node, view, getPos, {
+        canToggle: isEditable,
+        createCheckbox: () => createElement('sl-checkbox'),
+        emptyLabel: msg('Checklist item', { id: 'sl.richTextEditor.checklistItem' })
+      })
+  }),
+  plugins: ({ schema }) => [taskIdsPlugin(schema.nodes.taskItem)],
+  toolbarItems: ({ schema }) => [
+    createListItem({
+      id: 'checklist',
+      icon: 'list-check',
+      itemType: schema.nodes.taskItem,
+      label: msg('Checklist', { id: 'sl.richTextEditor.checklist' }),
+      listType: schema.nodes.taskList,
+      schema
+    })
+  ]
+};

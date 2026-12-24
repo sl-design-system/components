@@ -1,4 +1,5 @@
 import { type Button } from '@sl-design-system/button';
+import { Checkbox } from '@sl-design-system/checkbox';
 import { type Dialog } from '@sl-design-system/dialog';
 import { type Form } from '@sl-design-system/form';
 import '@sl-design-system/form/register.js';
@@ -11,7 +12,7 @@ import { TextSelection } from 'prosemirror-state';
 import { type SinonSpy, type SinonStub, spy, stub } from 'sinon';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
-import { DEFAULT_FEATURES, resolveFeatures } from './features.js';
+import { DEFAULT_FEATURES, loadFeatures, resolveFeatures } from './features/index.js';
 import './register.js';
 import { type RichTextEditor } from './rich-text-editor.js';
 
@@ -377,6 +378,11 @@ describe('sl-rich-text-editor', () => {
       expect(boxes[1].checked).to.be.false;
     });
 
+    it('should define the checkbox in its own registry only', () => {
+      expect(customElements.get('sl-checkbox')).to.be.undefined;
+      expect(content(el).querySelector('sl-checkbox')).to.be.an.instanceof(Checkbox);
+    });
+
     it('should name each checkbox by its item text', async () => {
       const input = content(el).querySelector('sl-checkbox input')!;
 
@@ -501,6 +507,42 @@ describe('sl-rich-text-editor', () => {
       const boxes = content(el).querySelectorAll('sl-checkbox');
 
       expect(Array.from(boxes).every(box => box.disabled)).to.be.true;
+    });
+  });
+
+  describe('loading a feature', () => {
+    const checklist =
+      '<ul data-type="task-list"><li data-checked="true" data-task="a"><p>Read chapter 4.2</p></li></ul>';
+
+    it('should load nothing for the default features', () => {
+      expect(loadFeatures(resolveFeatures())).to.deep.equal([]);
+      expect(loadFeatures(resolveFeatures('default code character-count'))).to.be.an('array');
+    });
+
+    it('should keep the value when the feature is turned on later', async () => {
+      el = await fixture(html`<sl-rich-text-editor></sl-rich-text-editor>`);
+      el.features = 'default checklist';
+      await el.updateComplete;
+      el.value = checklist;
+      await el.updateComplete;
+
+      expect(el.value).to.equal(checklist);
+      expect(content(el).querySelector('sl-checkbox')?.checked).to.be.true;
+      expect(toolbarLabels(el)).to.include('Checklist');
+    });
+
+    it('should still work after moving it in the DOM', async () => {
+      const wrapper = await fixture<HTMLElement>(
+        html`<div><sl-rich-text-editor .value=${'<p>Hello</p>'}></sl-rich-text-editor></div>`
+      );
+
+      el = wrapper.querySelector('sl-rich-text-editor')!;
+      el.remove();
+      wrapper.append(el);
+      await el.updateComplete;
+
+      expect(content(el)).to.have.attribute('contenteditable', 'true');
+      expect(content(el)).to.have.trimmed.text('Hello');
     });
   });
 
@@ -883,7 +925,7 @@ describe('sl-rich-text-editor', () => {
     afterEach(() => matchMedia.restore());
 
     const dialog = (): HTMLDialogElement | null =>
-      el.renderRoot.querySelector<HTMLDialogElement>('dialog.expanded');
+      el.renderRoot.querySelector<HTMLDialogElement>('dialog.fullscreen');
 
     it('should show a full-screen button at rest on touch', () => {
       const button = el.renderRoot.querySelector('sl-button.expand');
@@ -918,7 +960,7 @@ describe('sl-rich-text-editor', () => {
       await new Promise(resolve => setTimeout(resolve));
       await el.updateComplete;
 
-      expect(el.matches(':state(expanded)')).to.be.true;
+      expect(el.matches(':state(fullscreen)')).to.be.true;
       expect(dialog()?.open).to.be.true;
       expect(dialog()).to.contain.text('Description');
       expect(content(el)).to.equal(editable);
@@ -939,11 +981,11 @@ describe('sl-rich-text-editor', () => {
 
       el.addEventListener('sl-collapse', onCollapse);
       await el.expand();
-      dialog()!.querySelector<HTMLElement>('.expanded-done')!.click();
+      dialog()!.querySelector<HTMLElement>('.fullscreen-done')!.click();
       await new Promise(resolve => setTimeout(resolve));
       await el.updateComplete;
 
-      expect(el.matches(':state(expanded)')).to.be.false;
+      expect(el.matches(':state(fullscreen)')).to.be.false;
       expect(dialog()).not.to.exist;
       expect(el.renderRoot.querySelector('slot[name="content"]')?.parentNode).to.equal(
         el.renderRoot
@@ -957,7 +999,7 @@ describe('sl-rich-text-editor', () => {
       await new Promise(resolve => setTimeout(resolve));
       await el.updateComplete;
 
-      expect(el.matches(':state(expanded)')).to.be.false;
+      expect(el.matches(':state(fullscreen)')).to.be.false;
     });
 
     it('should not expand when read-only', async () => {
@@ -965,7 +1007,7 @@ describe('sl-rich-text-editor', () => {
       await el.updateComplete;
       await el.expand();
 
-      expect(el.matches(':state(expanded)')).to.be.false;
+      expect(el.matches(':state(fullscreen)')).to.be.false;
       expect(el.renderRoot.querySelector('sl-button.expand')).not.to.exist;
     });
   });

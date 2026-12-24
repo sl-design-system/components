@@ -405,14 +405,26 @@ export class TextField
    * when the Enter key is pressed.
    */
   protected onKeydown(event: KeyboardEvent): void {
-    // Simulate native behavior where pressing Enter in a text field will submit the form, unless
-    // the keydown was default-prevented (just like a native input)
-    if (!event.defaultPrevented && !this.disabled && !this.readonly && event.key === 'Enter') {
-      if (this.form) {
-        this.form.requestSubmit();
-      } else {
-        closestElementComposed(this, 'sl-form')?.requestSubmit();
-      }
+    // Do nothing if the keydown was default-prevented, just like a native input
+    if (event.key !== 'Enter' || event.defaultPrevented || this.disabled || this.readonly) {
+      return;
+    }
+
+    // Ignore the Enter that commits an IME candidate. Safari ends the composition before it
+    // dispatches this keydown, so there only the key code tells it apart from a regular Enter.
+    if (event.isComposing || event.keyCode === 229) {
+      return;
+    }
+
+    if (this.form) {
+      // The browser only submits the form when it has a native submit button or a single text input;
+      // it doesn't know about `<sl-button type="submit">`. So always submit the form here, and
+      // prevent the browser from submitting it a second time.
+      event.preventDefault();
+
+      this.#submitForm(this.form);
+    } else {
+      closestElementComposed(this, 'sl-form')?.requestSubmit();
     }
   }
 
@@ -522,6 +534,26 @@ export class TextField
       input.setAttribute('placeholder', this.placeholder);
     } else {
       input.removeAttribute('placeholder');
+    }
+  }
+
+  /**
+   * Submits the form the way browsers do when pressing Enter: by clicking the first submit button,
+   * so it becomes the submitter. If that button is disabled, the form isn't submitted.
+   */
+  #submitForm(form: HTMLFormElement): void {
+    // The scoped custom element registry polyfill returns a collection that cannot be iterated
+    const { elements } = form,
+      button = Array.from({ length: elements.length }, (_, i) => elements[i]).find(
+        (el): el is HTMLButtonElement | HTMLInputElement =>
+          (el instanceof HTMLButtonElement || el instanceof HTMLInputElement) &&
+          el.type === 'submit'
+      );
+
+    if (button) {
+      button.click();
+    } else {
+      form.requestSubmit();
     }
   }
 }

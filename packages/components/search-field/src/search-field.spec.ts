@@ -1597,6 +1597,23 @@ describe('sl-search-field', () => {
       expect(onSearch).to.have.been.calledOnceWith('Gar');
     });
 
+    it('should submit a native form once using its submit button', async () => {
+      const onSubmit = spy((event: SubmitEvent) => event.preventDefault());
+      const form = await fixture<HTMLFormElement>(html`
+        <form @submit=${onSubmit}>
+          <sl-search-field aria-label="Search"></sl-search-field>
+          <input aria-label="Other" />
+          <button>Search</button>
+        </form>
+      `);
+      el = form.querySelector('sl-search-field')!;
+      await userEvent.type(el.input, 'Gar');
+      await userEvent.keyboard('{Enter}');
+
+      expect(onSubmit).to.have.been.calledOnce;
+      expect(onSubmit.firstCall.args[0].submitter).to.equal(form.querySelector('button'));
+    });
+
     it('preserves sl-form submission on Enter in both mode', async () => {
       const form = await fixture<SlForm>(html`
         <sl-form>

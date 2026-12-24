@@ -19,7 +19,7 @@
     border-radius: var(--sl-size-borderRadius-none) var(--sl-size-borderRadius-child)
       var(--sl-size-borderRadius-child) var(--sl-size-borderRadius-none);
     content: '';
-    inline-size: 3px;
+    inline-size: calc(var(--sl-size-025) + var(--sl-size-010));
     inset-block: var(--sl-size-025);
     inset-inline-start: calc(var(--sl-size-100) * -1);
     position: absolute;

@@ -7,7 +7,6 @@
   color: var(--sl-color-foreground-plain);
   display: none;
   flex-direction: column;
-  gap: var(--sl-size-050);
   margin: 0;
   opacity: 0;
   overflow: auto;

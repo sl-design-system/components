@@ -19,6 +19,7 @@ export const TOOLBAR_GROUPS: readonly ToolbarGroup[] = [
 export interface ToolbarItem {
   id: string;
   group: ToolbarGroup;
+  /** The icon, without its style: the button uses `far-<icon>`, and `fas-<icon>` while pressed. */
   icon: string;
   /** The (localized) label, used as the accessible name and tooltip. */
   label: string;
@@ -28,6 +29,8 @@ export interface ToolbarItem {
   toggle: boolean;
   /** The command to run; `link` is handled by the editor itself. */
   command?: Command;
+  /** Whether the button comes first in the toolbar above an on-screen keyboard. */
+  dockedFirst?: boolean;
   isActive?(state: EditorState): boolean;
   isEnabled(state: EditorState): boolean;
 }
@@ -205,10 +208,10 @@ export const createListItem = ({
 
 /**
  * Builds the toolbar items for the enabled features and schema. The items of features outside the
- * default set go after the other marks and lists.
+ * default set go after the others in their group.
  */
 export const buildToolbarItems = (
-  features: Set<RichTextEditorFeature>,
+  features: Set<string>,
   schema: Schema,
   labels: ToolbarLabels,
   optInItems: ToolbarItem[] = []
@@ -248,6 +251,7 @@ export const buildToolbarItems = (
       isEnabled: state => markActive(state, link) || toggleMark(link)(state)
     });
   }
+  items.push(...optInItems.filter(item => item.group === 'link'));
 
   const listItem = (
     id: RichTextEditorFeature,
@@ -308,6 +312,8 @@ export const buildToolbarItems = (
     });
   }
 
+  items.push(...optInItems.filter(item => item.group === 'blocks'));
+
   if (features.has('history')) {
     items.push(
       {
@@ -332,6 +338,8 @@ export const buildToolbarItems = (
       }
     );
   }
+
+  items.push(...optInItems.filter(item => item.group === 'history'));
 
   return items;
 };

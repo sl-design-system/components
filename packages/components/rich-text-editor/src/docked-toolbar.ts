@@ -10,6 +10,8 @@ export interface DockedToolbarConfig {
   toolbar(): HTMLElement | null;
   /** Returns the ProseMirror view. */
   view(): EditorView | undefined;
+  /** Returns an element that is shown right above the toolbar, such as a list of suggestions. */
+  overlay?(): HTMLElement | null;
   /** Returns the element that scrolls the text, if not the page (such as a full-screen dialog). */
   scroller?(): HTMLElement | null | undefined;
 }
@@ -159,7 +161,8 @@ export class DockedToolbarController implements ReactiveController {
 
     const caret = view.coordsAtPos(view.state.selection.head),
       top = vv.offsetTop + CARET_MARGIN,
-      bottom = vv.offsetTop + vv.height - toolbar.offsetHeight - CARET_MARGIN;
+      overlay = this.#config.overlay?.()?.offsetHeight ?? 0,
+      bottom = vv.offsetTop + vv.height - toolbar.offsetHeight - overlay - CARET_MARGIN;
 
     const scroller = this.#config.scroller?.() ?? window;
 

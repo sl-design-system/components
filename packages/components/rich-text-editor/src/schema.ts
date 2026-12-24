@@ -7,7 +7,7 @@ import {
   type Node as PMNode,
   Schema
 } from 'prosemirror-model';
-import { type EditorFeature, type RichTextEditorFeature } from './features/index.js';
+import { type EditorFeature } from './features/index.js';
 
 export declare type EditorMarks =
   | 'link'
@@ -411,7 +411,7 @@ export const nodes: Record<Exclude<EditorNodes, 'taskList' | 'taskItem'>, NodeSp
  * always there; the other features bring their own.
  */
 const FEATURE_SCHEMA: Partial<
-  Record<RichTextEditorFeature, { marks?: EditorMarks[]; nodes?: Array<keyof typeof nodes> }>
+  Record<string, { marks?: EditorMarks[]; nodes?: Array<keyof typeof nodes> }>
 > = {
   bold: { marks: ['strong'] },
   italic: { marks: ['em'] },
@@ -437,7 +437,7 @@ const pick = <K extends string, V>(source: Record<K, V>, names: Set<K>): Record<
  * features always gives the same schema.
  */
 export const buildSchema = (
-  features: Set<RichTextEditorFeature>,
+  features: Set<string>,
   optIn: EditorFeature[] = []
 ): Schema<EditorNodes, EditorMarks> => {
   const nodeNames = new Set<keyof typeof nodes>(CORE_NODES),
@@ -448,11 +448,30 @@ export const buildSchema = (
     FEATURE_SCHEMA[feature]?.marks?.forEach(name => markNames.add(name));
   });
 
-  const optInNodes = optIn.map(feature => feature.nodes ?? {}),
-    optInMarks = optIn.map(feature => feature.marks ?? {});
+  const specs = {
+    marks: pick<string, MarkSpec>(marks, markNames),
+    nodes: pick<string, NodeSpec>(nodes, nodeNames)
+  };
+
+  const owners = new Map<string, string>();
+
+  optIn.forEach(feature =>
+    (['nodes', 'marks'] as const).forEach(type =>
+      Object.entries<MarkSpec | NodeSpec>(feature[type] ?? {}).forEach(([name, spec]) => {
+        if (specs[type][name]) {
+          throw new Error(
+            `sl-rich-text-editor: "${feature.name}" and ${owners.has(name) ? `"${owners.get(name)}"` : 'a built-in feature'} both define "${name}".`
+          );
+        }
+
+        owners.set(name, feature.name);
+        specs[type][name] = spec;
+      })
+    )
+  );
 
   return new Schema<EditorNodes, EditorMarks>({
-    nodes: Object.assign(pick(nodes, nodeNames), ...optInNodes) as Record<EditorNodes, NodeSpec>,
-    marks: Object.assign(pick(marks, markNames), ...optInMarks) as Record<EditorMarks, MarkSpec>
+    nodes: specs.nodes as Record<EditorNodes, NodeSpec>,
+    marks: specs.marks as Record<EditorMarks, MarkSpec>
   });
 };

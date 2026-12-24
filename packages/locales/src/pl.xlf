@@ -722,6 +722,46 @@
   <source><x id="0" equiv-text="${text}"/>, not checked</source>
   <target><x id="0" equiv-text="${text}"/>, niezaznaczone</target>
 </trans-unit>
+<trans-unit id="sl.richTextEditor.taskSaveError">
+  <source>Can't save your change</source>
+  <target>Nie można zapisać zmiany</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.taskLoadError">
+  <source>Can't load your progress</source>
+  <target>Nie można załadować postępów</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.mention">
+  <source>Mention someone</source>
+  <target>Wspomnij o kimś</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.mentionDeleted">
+  <source>account no longer exists</source>
+  <target>konto już nie istnieje</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.mentionSearching">
+  <source>Searching…</source>
+  <target>Wyszukiwanie…</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.mentionError">
+  <source>Can't load people</source>
+  <target>Nie można załadować osób</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.mentionResult">
+  <source>1 person found</source>
+  <target>Znaleziono 1 osobę</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.mentionResults">
+  <source><x id="0" equiv-text="${count}"/> people found</source>
+  <target>Znalezione osoby: <x id="0" equiv-text="${count}"/></target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.mentionNoResults">
+  <source>No one found</source>
+  <target>Nikogo nie znaleziono</target>
+</trans-unit>
+<trans-unit id="sl.richTextEditor.mentionList">
+  <source>People</source>
+  <target>Osoby</target>
+</trans-unit>
 <trans-unit id="sl.richTextEditor.checklistItem">
   <source>Checklist item</source>
   <target>Element listy kontrolnej</target>

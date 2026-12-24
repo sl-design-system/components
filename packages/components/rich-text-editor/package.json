@@ -8,6 +8,8 @@
     "registry": "https://npm.pkg.github.com",
     "exports": {
       ".": "./dist/index.js",
+      "./features/checklist.js": "./dist/features/checklist.js",
+      "./features/mentions.js": "./dist/features/mentions.js",
       "./register.js": "./dist/register.js",
       "./package.json": "./package.json"
     }
@@ -28,6 +30,14 @@
       "@sl-design-system/source": "./src/index.ts",
       "default": "./dist/index.js"
     },
+    "./features/checklist.js": {
+      "@sl-design-system/source": "./src/features/checklist.ts",
+      "default": "./dist/features/checklist.js"
+    },
+    "./features/mentions.js": {
+      "@sl-design-system/source": "./src/features/mentions.ts",
+      "default": "./dist/features/mentions.js"
+    },
     "./register.js": {
       "@sl-design-system/source": "./src/register.ts",
       "default": "./dist/register.js"
@@ -44,11 +54,20 @@
     "./src/register.ts",
     "./dist/register.js"
   ],
+  "tsdown": {
+    "entry": [
+      "src/index.ts",
+      "src/features/checklist.ts",
+      "src/features/mentions.ts",
+      "src/register.ts"
+    ]
+  },
   "scripts": {
     "test": "echo \"Error: run tests from monorepo root.\" && exit 1"
   },
   "dependencies": {
     "@sl-design-system/announcer": "^0.1.3",
+    "@sl-design-system/avatar": "^1.3.3",
     "@sl-design-system/button": "^2.3.2",
     "@sl-design-system/checkbox": "^2.4.3",
     "@sl-design-system/dialog": "^2.2.0",

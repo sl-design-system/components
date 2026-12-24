@@ -1,5 +1,4 @@
 import { type Button } from '@sl-design-system/button';
-import { Checkbox } from '@sl-design-system/checkbox';
 import { type Dialog } from '@sl-design-system/dialog';
 import { type Form } from '@sl-design-system/form';
 import '@sl-design-system/form/register.js';
@@ -12,7 +11,7 @@ import { TextSelection } from 'prosemirror-state';
 import { type SinonSpy, type SinonStub, spy, stub } from 'sinon';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
-import { DEFAULT_FEATURES, loadFeatures, resolveFeatures } from './features/index.js';
+import { DEFAULT_FEATURES, resolveFeatures } from './features/index.js';
 import './register.js';
 import { type RichTextEditor } from './rich-text-editor.js';
 
@@ -36,9 +35,9 @@ describe('resolveFeatures', () => {
   });
 
   it('should add and remove features left to right', () => {
-    const features = resolveFeatures('default checklist -strike');
+    const features = resolveFeatures('default code -strike');
 
-    expect(features.has('checklist')).to.be.true;
+    expect(features.has('code')).to.be.true;
     expect(features.has('strike')).to.be.false;
     expect(features.has('bold')).to.be.true;
   });
@@ -58,9 +57,21 @@ describe('resolveFeatures', () => {
     }
   });
 
+  it('should explain how to get a feature with its own import', () => {
+    const warn = stub(console, 'warn');
+
+    try {
+      expect([...resolveFeatures('bold checklist')]).to.deep.equal(['bold']);
+      expect(warn.firstCall.args[0]).to.contain(
+        '@sl-design-system/rich-text-editor/features/checklist.js'
+      );
+    } finally {
+      warn.restore();
+    }
+  });
+
   it('should never include opt-in features in default', () => {
     expect(DEFAULT_FEATURES).not.to.include('code');
-    expect(DEFAULT_FEATURES).not.to.include('checklist');
     expect(DEFAULT_FEATURES).not.to.include('character-count');
   });
 });
@@ -321,6 +332,20 @@ describe('sl-rich-text-editor', () => {
   });
 
   describe('features', () => {
+    it('should still work after moving it in the DOM', async () => {
+      const wrapper = await fixture<HTMLElement>(
+        html`<div><sl-rich-text-editor .value=${'<p>Hello</p>'}></sl-rich-text-editor></div>`
+      );
+
+      el = wrapper.querySelector('sl-rich-text-editor')!;
+      el.remove();
+      wrapper.append(el);
+      await el.updateComplete;
+
+      expect(content(el)).to.have.attribute('contenteditable', 'true');
+      expect(content(el)).to.have.trimmed.text('Hello');
+    });
+
     it('should only show the toolbar buttons for the given features', async () => {
       el = await fixture(html`<sl-rich-text-editor features="bold italic"></sl-rich-text-editor>`);
 
@@ -353,196 +378,11 @@ describe('sl-rich-text-editor', () => {
 
     it('should report whether it has a feature', async () => {
       el = await fixture(
-        html`<sl-rich-text-editor features="default checklist"></sl-rich-text-editor>`
+        html`<sl-rich-text-editor features="default character-count"></sl-rich-text-editor>`
       );
 
-      expect(el.hasFeature('checklist')).to.be.true;
+      expect(el.hasFeature('character-count')).to.be.true;
       expect(el.hasFeature('code')).to.be.false;
-    });
-  });
-
-  describe('checklist', () => {
-    beforeEach(async () => {
-      el = await fixture(html`
-        <sl-rich-text-editor
-          features="default checklist"
-          .value=${'<ul data-type="task-list"><li data-task="a" data-checked="true"><p>Read chapter 4.2</p></li><li data-task="b" data-checked="false"><p>Answer questions 1–5</p></li></ul>'}></sl-rich-text-editor>
-      `);
-    });
-
-    it('should render an sl-checkbox per item', () => {
-      const boxes = content(el).querySelectorAll('sl-checkbox');
-
-      expect(boxes).to.have.length(2);
-      expect(boxes[0].checked).to.be.true;
-      expect(boxes[1].checked).to.be.false;
-    });
-
-    it('should define the checkbox in its own registry only', () => {
-      expect(customElements.get('sl-checkbox')).to.be.undefined;
-      expect(content(el).querySelector('sl-checkbox')).to.be.an.instanceof(Checkbox);
-    });
-
-    it('should name each checkbox by its item text', async () => {
-      const input = content(el).querySelector('sl-checkbox input')!;
-
-      // The checkbox forwards its name to the inner input after it has rendered
-      await new Promise(resolve => requestAnimationFrame(resolve));
-
-      expect(input).to.have.attribute('aria-label', 'Read chapter 4.2');
-    });
-
-    it('should not include nested items in the checkbox name', async () => {
-      el.value =
-        '<ul data-type="task-list"><li data-task="a" data-checked="false"><p>Answer questions 1–5</p><ul data-type="task-list"><li data-task="b" data-checked="false"><p>Draw the Calvin cycle</p></li></ul></li></ul>';
-      await el.updateComplete;
-      await new Promise(resolve => requestAnimationFrame(resolve));
-
-      const inputs = content(el).querySelectorAll('sl-checkbox input');
-
-      expect(inputs[0]).to.have.attribute('aria-label', 'Answer questions 1–5');
-      expect(inputs[1]).to.have.attribute('aria-label', 'Draw the Calvin cycle');
-    });
-
-    it('should name the checkbox of an empty item', async () => {
-      el.value =
-        '<ul data-type="task-list"><li data-task="a" data-checked="false"><p></p></li></ul>';
-      await el.updateComplete;
-      await new Promise(resolve => requestAnimationFrame(resolve));
-
-      expect(content(el).querySelector('sl-checkbox input')).to.have.attribute(
-        'aria-label',
-        'Checklist item'
-      );
-    });
-
-    it('should keep the checkboxes out of the Tab order while editing', async () => {
-      await new Promise(resolve => requestAnimationFrame(resolve));
-
-      const inputs = Array.from(
-        content(el).querySelectorAll<HTMLInputElement>('sl-checkbox input')
-      );
-
-      expect(inputs).to.have.length(2);
-      expect(inputs.every(input => input.tabIndex === -1)).to.be.true;
-    });
-
-    it('should announce the new state when ticking with Ctrl/⌘+Enter', async () => {
-      const onAnnounce = spy(),
-        mac = /Mac/.test(navigator.platform),
-        view = el.view!;
-
-      document.body.addEventListener('sl-announce', onAnnounce);
-
-      try {
-        view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 3)));
-        content(el).dispatchEvent(
-          new KeyboardEvent('keydown', {
-            bubbles: true,
-            ctrlKey: !mac,
-            key: 'Enter',
-            metaKey: mac
-          })
-        );
-        await el.updateComplete;
-
-        expect(el.value).to.contain('<li data-checked="false" data-task="a">');
-        expect(onAnnounce).to.have.been.calledOnce;
-        expect(
-          (onAnnounce.firstCall.args[0] as CustomEvent<{ message: string }>).detail.message
-        ).to.equal('Read chapter 4.2, not checked');
-      } finally {
-        document.body.removeEventListener('sl-announce', onAnnounce);
-      }
-    });
-
-    it('should not let the checkbox events leave the editor', async () => {
-      const onChange = spy();
-
-      el.addEventListener('sl-change', onChange);
-      content(el).querySelectorAll('sl-checkbox')[1].click();
-      await el.updateComplete;
-
-      expect(onChange).not.to.have.been.called;
-      expect(el.value).to.contain('<li data-checked="true" data-task="b">');
-    });
-
-    it('should keep the checkbox out of the editable text', () => {
-      const label = content(el).querySelector('.task-box');
-
-      expect(label).to.have.attribute('contenteditable', 'false');
-    });
-
-    it('should toggle an item and keep its id', async () => {
-      content(el).querySelectorAll('sl-checkbox')[1].click();
-      await el.updateComplete;
-
-      expect(el.value).to.contain('<li data-checked="true" data-task="b">');
-    });
-
-    it('should make the toggle undoable', async () => {
-      content(el).querySelectorAll('sl-checkbox')[1].click();
-      await el.updateComplete;
-
-      const undo = el.renderRoot.querySelector('sl-button')!;
-      expect(undo).not.to.have.attribute('disabled');
-    });
-
-    it('should give items without an id a new one', async () => {
-      el.value =
-        '<ul data-type="task-list"><li data-task="" data-checked="false"><p>New</p></li></ul>';
-      await el.updateComplete;
-
-      expect(el.value).to.match(/data-task="[^"]+"/);
-    });
-
-    it('should have a checklist button', () => {
-      expect(toolbarLabels(el)).to.include('Checklist');
-    });
-
-    it('should disable the checkboxes when read-only', async () => {
-      el.readonly = true;
-      await el.updateComplete;
-
-      const boxes = content(el).querySelectorAll('sl-checkbox');
-
-      expect(Array.from(boxes).every(box => box.disabled)).to.be.true;
-    });
-  });
-
-  describe('loading a feature', () => {
-    const checklist =
-      '<ul data-type="task-list"><li data-checked="true" data-task="a"><p>Read chapter 4.2</p></li></ul>';
-
-    it('should load nothing for the default features', () => {
-      expect(loadFeatures(resolveFeatures())).to.deep.equal([]);
-      expect(loadFeatures(resolveFeatures('default code character-count'))).to.be.an('array');
-    });
-
-    it('should keep the value when the feature is turned on later', async () => {
-      el = await fixture(html`<sl-rich-text-editor></sl-rich-text-editor>`);
-      el.features = 'default checklist';
-      await el.updateComplete;
-      el.value = checklist;
-      await el.updateComplete;
-
-      expect(el.value).to.equal(checklist);
-      expect(content(el).querySelector('sl-checkbox')?.checked).to.be.true;
-      expect(toolbarLabels(el)).to.include('Checklist');
-    });
-
-    it('should still work after moving it in the DOM', async () => {
-      const wrapper = await fixture<HTMLElement>(
-        html`<div><sl-rich-text-editor .value=${'<p>Hello</p>'}></sl-rich-text-editor></div>`
-      );
-
-      el = wrapper.querySelector('sl-rich-text-editor')!;
-      el.remove();
-      wrapper.append(el);
-      await el.updateComplete;
-
-      expect(content(el)).to.have.attribute('contenteditable', 'true');
-      expect(content(el)).to.have.trimmed.text('Hello');
     });
   });
 

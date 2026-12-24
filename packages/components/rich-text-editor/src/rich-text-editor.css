@@ -224,11 +224,12 @@ slot[name='content'] {
 
   /* Above the footer, which comes later */
   position: relative;
+}
 
-  &:focus-within {
-    border-color: var(--sl-color-border-focused);
-    outline-color: var(--sl-color-border-focused);
-  }
+/* The text can't be focused when read-only, only what is in it, such as a checkbox or a link. */
+:host(:not([readonly])) > slot[name='content']:focus-within {
+  border-color: var(--sl-color-border-focused);
+  outline-color: var(--sl-color-border-focused);
 }
 
 [part='footer'] {
@@ -248,8 +249,17 @@ slot[name='content'] {
   color: var(--sl-color-foreground-disabled);
 }
 
-.count {
+.count,
+.status {
   margin-inline-start: auto;
+}
+
+.status:empty {
+  display: none;
+}
+
+.status:not(:empty) ~ .count {
+  margin-inline-start: 0;
 }
 
 .link-sheet-form {

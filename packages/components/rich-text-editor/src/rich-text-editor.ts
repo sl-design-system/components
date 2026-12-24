@@ -62,13 +62,16 @@ import { keymap } from 'prosemirror-keymap';
 import { type Schema } from 'prosemirror-model';
 import { EditorState, Plugin, TextSelection } from 'prosemirror-state';
 import { Decoration, DecorationSet, type EditorProps, EditorView } from 'prosemirror-view';
-import { setHTML } from './commands.js';
+import { SET_HTML_META, setHTML } from './commands.js';
 import { DockedToolbarController } from './docked-toolbar.js';
 import {
   type EditorFeature,
   type EditorFeatureContext,
-  type RichTextEditorFeature,
-  loadFeatures,
+  type RichTextEditorFeatures,
+  getOptInFeatures,
+  hasNewFeature,
+  onFeatureRegistered,
+  registerFeature,
   resolveFeatures
 } from './features/index.js';
 import { buildInputRules } from './input-rules.js';
@@ -138,6 +141,12 @@ registerIcons([
 
 let nextUniqueId = 0;
 
+/** An array with the same features is not a change, since a change makes the editor start over. */
+const featuresChanged = (value?: RichTextEditorFeatures, old?: RichTextEditorFeatures): boolean =>
+  Array.isArray(value) && Array.isArray(old)
+    ? value.length !== old.length || value.some((item, index) => item !== old[index])
+    : value !== old;
+
 /**
  * A rich text editor form control, built on ProseMirror. The toolbar, footer and field chrome live
  * in shadow DOM; the editable itself is a light DOM child that is slotted in, so native selection,
@@ -148,7 +157,7 @@ let nextUniqueId = 0;
  * ```html
  * <sl-form-field label="Lesson description" hint="Students see this above the assignment.">
  *   <sl-rich-text-editor
- *     features="default checklist character-count"
+ *     features="default code character-count"
  *     maxlength="2000"></sl-rich-text-editor>
  * </sl-form-field>
  * ```
@@ -194,6 +203,7 @@ export class RichTextEditor extends FormControlMixin(
 
   /** Docks the toolbar above the on-screen keyboard on touch devices. */
   #dock = new DockedToolbarController(this, {
+    overlay: () => this.querySelector<HTMLElement>(':scope > [slot="content"][data-docked]'),
     toolbar: () => this.renderRoot.querySelector<HTMLElement>('[part="toolbar"]'),
     view: () => this.view,
     scroller: () =>
@@ -212,14 +222,17 @@ export class RichTextEditor extends FormControlMixin(
   /** The range the link sheet applies to. */
   #linkRange?: { from: number; to: number };
 
-  /** Set while a feature is being loaded. */
-  #loading?: Promise<void>;
-
   /** Keeps the editable's ARIA in sync with what `sl-form-field` and `sl-label` set on the host. */
   #observer = new MutationObserver(() => this.#syncContentAttributes());
 
   /** What the features outside the default set add to the editor. */
   #optInFeatures: EditorFeature[] = [];
+
+  /**
+   * The value as last set from code, until the user changes the text. The editor drops what it has
+   * no feature for, so this still has everything when that feature is added later.
+   */
+  #originalValue?: string;
 
   /** The toolbar buttons for the enabled features. */
   #toolbarItems: ToolbarItem[] = [];
@@ -264,11 +277,15 @@ export class RichTextEditor extends FormControlMixin(
    * Which features this editor has, as a space-separated list of tokens read left to right: a name
    * adds a feature, `default` adds the standard set and `-name` removes one. The standard set is
    * bold, italic, underline, strike, link, headings, bullet-list, ordered-list, quote and history.
-   * The opt-in features are `code`, `checklist` and `character-count`.
+   * The opt-in features are `code` and `character-count`, and the features you add with
+   * `RichTextEditor.register()`, such as `checklist` and `mentions`.
+   *
+   * The property also takes an array, which can hold features that only this editor uses. Keep
+   * using the same feature objects, because other ones make the editor start over.
    *
    * @default 'default'
    */
-  @property() features?: string;
+  @property({ hasChanged: featuresChanged }) features?: RichTextEditorFeatures;
 
   /** @internal Emits when the component gains focus. */
   @event({ name: 'sl-focus' }) focusEvent!: EventEmitter<SlFocusEvent>;
@@ -306,6 +323,9 @@ export class RichTextEditor extends FormControlMixin(
   /** @internal Incremented on every editor state change, so the toolbar re-renders. */
   @state() revision = 0;
 
+  /** @internal A short text from a feature, shown in the footer. */
+  @state() status = '';
+
   override get value(): string {
     return this.#value;
   }
@@ -316,10 +336,9 @@ export class RichTextEditor extends FormControlMixin(
     const old = this.#value;
 
     this.#value = value ?? '';
+    this.#originalValue = this.#value;
 
-    // While a feature is loading, the view can't hold everything the value may have. Once it is
-    // loaded, the new view takes the value over.
-    if (this.view && !this.#loading && this.#value !== getHTML(this.view.state)) {
+    if (this.view && this.#value !== getHTML(this.view.state)) {
       setHTML(this.#value)(this.view.state, this.view.dispatch);
     }
 
@@ -332,6 +351,14 @@ export class RichTextEditor extends FormControlMixin(
   /** The ProseMirror editor view instance. */
   view?: EditorView;
 
+  /**
+   * Makes features known by their name, for all editors. This doesn't turn them on: an editor only
+   * has them when its `features` names them. Do this before the editors are on the page.
+   */
+  static register(...features: EditorFeature[]): void {
+    features.forEach(registerFeature);
+  }
+
   override connectedCallback(): void {
     super.connectedCallback();
 
@@ -341,6 +368,8 @@ export class RichTextEditor extends FormControlMixin(
 
     // Listens on the host, so leaving from the toolbar or a checkbox counts as well.
     this.addEventListener('focusout', this.#onFocusout, { signal: this.#eventController.signal });
+
+    onFeatureRegistered(this.#onFeatureRegistered, this.#eventController.signal);
 
     this.#adoptContentStyles();
 
@@ -358,7 +387,9 @@ export class RichTextEditor extends FormControlMixin(
     this.setFormControlElement(this);
 
     // Disconnecting removes the view, so make a new one when the editor is back in the DOM.
-    if (this.hasUpdated && !this.#loading) {
+    if (this.hasUpdated && hasNewFeature(this.features, this.#features)) {
+      this.#updateFeatures();
+    } else if (this.hasUpdated) {
       this.#createView();
     }
   }
@@ -375,9 +406,7 @@ export class RichTextEditor extends FormControlMixin(
   override firstUpdated(changes: PropertyValues<this>): void {
     super.firstUpdated(changes);
 
-    if (!this.#loading) {
-      this.#createView();
-    }
+    this.#createView();
   }
 
   override willUpdate(changes: PropertyValues<this>): void {
@@ -387,7 +416,7 @@ export class RichTextEditor extends FormControlMixin(
       this.#updateFeatures();
     }
 
-    // Without a view, such as while a feature is loading, the value itself tells what is in it.
+    // Without a view, such as before the first render, the value itself tells what is in it.
     if (changes.has('value') && !this.view) {
       const text = getText(this.#value);
 
@@ -410,9 +439,7 @@ export class RichTextEditor extends FormControlMixin(
       // New node views make ProseMirror redraw them, so checkboxes pick up the new state.
       this.view.setProps({
         editable: () => this.#editable,
-        nodeViews: this.#buildNodeViews(
-          this.#createFeatureContext(this.view.state.schema as Schema<EditorNodes, EditorMarks>)
-        )
+        nodeViews: this.#buildNodeViews(this.view.state.schema)
       });
     }
 
@@ -490,10 +517,14 @@ export class RichTextEditor extends FormControlMixin(
       }
       ${
         // The footer hides while the keyboard is open, so the space goes to the text.
-        !this.#dock.docked && (footers.length || this.querySelector('[slot="footer"]'))
+        // Without a footer, a read-only editor still shows a status, such as a tick that isn't saved.
+        !this.#dock.docked &&
+        (footers.length || this.querySelector('[slot="footer"]') || (this.readonly && this.status))
           ? html`
               <div part="footer">
                 <slot name="footer"></slot>
+                <!-- Features announce their status themselves, also when there is no footer -->
+                <span aria-hidden="true" class="status">${this.status}</span>
                 ${footers}
               </div>
             `
@@ -538,32 +569,12 @@ export class RichTextEditor extends FormControlMixin(
   }
 
   override focus(options?: FocusOptions): void {
-    // While a feature is loading, there is no text to focus yet.
-    if (!this.view && this.#loading) {
-      void this.updateComplete.then(() => this.view?.focus());
-
-      return;
-    }
-
     this.view?.focus();
     this.#content.focus(options);
   }
 
-  /** Also waits for the features that are loaded on demand, and the update that follows. */
-  protected override async getUpdateComplete(): Promise<boolean> {
-    const result = await super.getUpdateComplete();
-
-    if (this.#loading) {
-      await this.#loading;
-
-      return await super.getUpdateComplete();
-    }
-
-    return result;
-  }
-
   /** Whether the given feature is enabled. */
-  hasFeature(feature: RichTextEditorFeature): boolean {
+  hasFeature(feature: string): boolean {
     return this.#features.has(feature);
   }
 
@@ -591,6 +602,14 @@ export class RichTextEditor extends FormControlMixin(
     this.#value = this.empty && doc.childCount <= 1 ? '' : getHTML(this.view.state);
     this.#updateValueAndValidity();
   }
+
+  /** An editor can name a feature that is only registered later. */
+  #onFeatureRegistered = (): void => {
+    if (this.hasUpdated && hasNewFeature(this.features, this.#features)) {
+      this.#updateFeatures();
+      this.requestUpdate();
+    }
+  };
 
   #onFocus(): void {
     this.#dock.setFocused(true);
@@ -798,6 +817,13 @@ export class RichTextEditor extends FormControlMixin(
     let groups = TOOLBAR_GROUPS.map(group =>
       this.#toolbarItems.filter(item => item.group === group)
     ).filter(items => items.length);
+
+    if (docked) {
+      groups = [
+        this.#toolbarItems.filter(item => item.dockedFirst),
+        ...groups.map(items => items.filter(item => !item.dockedFirst))
+      ].filter(items => items.length);
+    }
 
     // A phone has no Tab key, so with the caret in a list, the list and indent buttons come first
     // in the docked toolbar, where they're visible without scrolling.
@@ -1063,28 +1089,33 @@ export class RichTextEditor extends FormControlMixin(
     return !this.disabled && !this.readonly;
   }
 
+  /** Adds the styles for the text, including those of the features, to the root it is in. */
   #adoptContentStyles(): void {
-    const root = this.getRootNode() as Document | ShadowRoot;
+    const root = this.getRootNode() as Document | ShadowRoot,
+      sheets = [contentStyles, ...this.#optInFeatures.flatMap(({ styles }) => styles ?? [])],
+      missing = sheets.filter(sheet => !root.adoptedStyleSheets?.includes(sheet));
 
-    if (root.adoptedStyleSheets && !root.adoptedStyleSheets.includes(contentStyles)) {
-      root.adoptedStyleSheets = [...root.adoptedStyleSheets, contentStyles];
+    if (root.adoptedStyleSheets && missing.length) {
+      root.adoptedStyleSheets = [...root.adoptedStyleSheets, ...missing];
     }
   }
 
   #createState(schema: Schema<EditorNodes, EditorMarks>): EditorState {
-    const context = this.#createFeatureContext(schema),
-      optIn = this.#optInFeatures;
+    // Sorting keeps the order of features with the same priority.
+    const optIn = [...this.#optInFeatures]
+      .sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0))
+      .map(feature => ({ context: this.#createFeatureContext(schema, feature), feature }));
 
     return EditorState.create({
       schema,
-      doc: createContentNode(schema, this.#value),
+      doc: createContentNode(schema, this.#originalValue ?? this.#value),
       plugins: [
         buildInputRules(
           schema,
-          optIn.flatMap(feature => feature.inputRules?.(context) ?? [])
+          optIn.flatMap(({ context, feature }) => feature.inputRules?.(context) ?? [])
         ),
         ...(this.#features.has('history') ? [history()] : []),
-        ...optIn.flatMap(feature => [
+        ...optIn.flatMap(({ context, feature }) => [
           ...(feature.keymap ? [keymap(feature.keymap(context))] : []),
           ...(feature.plugins?.(context) ?? [])
         ]),
@@ -1100,21 +1131,21 @@ export class RichTextEditor extends FormControlMixin(
 
   #createView(): void {
     const schema = buildSchema(this.#features, this.#optInFeatures),
-      context = this.#createFeatureContext(schema),
+      original = this.#originalValue,
       // oxlint-disable-next-line typescript/no-this-alias
       host = this,
       edited = this.#value !== this.#committedValue;
 
     this.view?.destroy();
     this.#content.replaceChildren();
-    this.#toolbarItems = this.#buildToolbarItems(context);
+    this.#toolbarItems = this.#buildToolbarItems(schema);
 
     this.view = new EditorView(
       { mount: this.#content },
       {
         state: this.#createState(schema),
         editable: () => this.#editable,
-        nodeViews: this.#buildNodeViews(context),
+        nodeViews: this.#buildNodeViews(schema),
         handleDOMEvents: {
           focus: () => {
             this.#onFocus();
@@ -1128,6 +1159,10 @@ export class RichTextEditor extends FormControlMixin(
           view.updateState(view.state.apply(tr));
 
           if (tr.docChanged) {
+            if (!tr.getMeta(SET_HTML_META)) {
+              host.#originalValue = undefined;
+            }
+
             host.#onDocChange();
           }
 
@@ -1136,11 +1171,12 @@ export class RichTextEditor extends FormControlMixin(
       }
     );
 
-    // Gives checklist items their ids and applies the placeholder.
+    // Lets plugins complete the document, such as the ids of checklist items.
     this.view.dispatch(this.view.state.tr.setMeta('addToHistory', false));
     this.#content.id = `${this.#id}-content`;
     this.#syncContentAttributes();
     this.#onDocChange();
+    this.#originalValue = original;
 
     // The schema may have normalized the HTML, which is not an edit by the user.
     if (!edited) {
@@ -1148,58 +1184,11 @@ export class RichTextEditor extends FormControlMixin(
     }
   }
 
-  /**
-   * Resolves the `features` attribute. The editor only switches to the new features once they are
-   * all loaded: the schema drops content it has no feature for, so making the view earlier would
-   * lose part of the value.
-   */
   #updateFeatures(): void {
-    const features = resolveFeatures(this.features),
-      optIn = loadFeatures(features);
+    this.#features = resolveFeatures(this.features);
+    this.#optInFeatures = getOptInFeatures(this.#features, this.features);
 
-    if (Array.isArray(optIn)) {
-      this.#loading = undefined;
-      this.#applyFeatures(features, optIn);
-
-      return;
-    }
-
-    const loading = optIn.then(
-      loaded => {
-        // The features may have changed again in the meantime.
-        if (this.#loading === loading) {
-          this.#loading = undefined;
-          this.#applyFeatures(features, loaded);
-        }
-      },
-      (error: unknown) => {
-        // An editor that was already there keeps its old features. Without one the text can't be
-        // edited, but the value is kept as it is.
-        if (this.view && this.#loading === loading) {
-          this.#loading = undefined;
-        }
-
-        console.error('sl-rich-text-editor: unable to load a feature.', error);
-      }
-    );
-
-    this.#loading = loading;
-
-    // Already show the other buttons, so the text doesn't move down later.
-    if (!this.view) {
-      const known = new Set(features);
-      known.delete('checklist');
-
-      this.#features = features;
-      this.#toolbarItems = this.#buildToolbarItems(this.#createFeatureContext(buildSchema(known)));
-    }
-  }
-
-  #applyFeatures(features: Set<RichTextEditorFeature>, optIn: EditorFeature[]): void {
-    this.#features = features;
-    this.#optInFeatures = optIn;
-
-    optIn.forEach(({ icons = [], scopedElements = {} }) => {
+    this.#optInFeatures.forEach(({ icons = [], scopedElements = {} }) => {
       registerIcons(icons);
 
       for (const [name, element] of Object.entries(scopedElements)) {
@@ -1209,34 +1198,52 @@ export class RichTextEditor extends FormControlMixin(
       }
     });
 
+    if (this.isConnected) {
+      this.#adoptContentStyles();
+    }
+
     // Rebuild the schema and re-read the current content with it; undo history restarts.
     if (this.hasUpdated && this.isConnected) {
       this.#createView();
     }
   }
 
-  #createFeatureContext(schema: Schema<EditorNodes, EditorMarks>): EditorFeatureContext {
+  #createFeatureContext(schema: Schema, { defaults = {} }: EditorFeature): EditorFeatureContext {
     return {
+      editor: this,
+      options: defaults,
       schema,
       // The elements end up in light DOM, but they keep the registry they are created with.
       createElement: name => (this.renderRoot as ShadowRoot).createElement(name),
-      isEditable: () => this.#editable
+      getDockedToolbar: () =>
+        (this.#dock.docked && this.renderRoot.querySelector<HTMLElement>('[part="toolbar"]')) ||
+        undefined,
+      isEditable: () => this.#editable,
+      // This also makes the docked toolbar scroll the text clear of what the feature shows.
+      setStatus: status => {
+        this.status = status;
+        this.requestUpdate();
+      }
     };
   }
 
-  #buildNodeViews(context: EditorFeatureContext): EditorProps['nodeViews'] {
+  #buildNodeViews(schema: Schema): EditorProps['nodeViews'] {
     return Object.assign(
       {},
-      ...this.#optInFeatures.map(feature => feature.nodeViews?.(context))
+      ...this.#optInFeatures.map(feature =>
+        feature.nodeViews?.(this.#createFeatureContext(schema, feature))
+      )
     ) as EditorProps['nodeViews'];
   }
 
-  #buildToolbarItems(context: EditorFeatureContext): ToolbarItem[] {
+  #buildToolbarItems(schema: Schema): ToolbarItem[] {
     return buildToolbarItems(
       this.#features,
-      context.schema,
+      schema,
       this.#labels,
-      this.#optInFeatures.flatMap(feature => feature.toolbarItems?.(context) ?? [])
+      this.#optInFeatures.flatMap(
+        feature => feature.toolbarItems?.(this.#createFeatureContext(schema, feature)) ?? []
+      )
     );
   }
 

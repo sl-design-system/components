@@ -42,6 +42,24 @@ The editor always needs a label. Wrap it in an [`<sl-form-field>`](/categories/c
 
 </div>
 
+### In the list of people
+
+When the `mentions` feature is on and the list is open. The focus stays in the text.
+
+<div class="ds-table-wrapper">
+
+|Command|Description|
+|-|-|
+|Arrow Down / Arrow Up|Highlights the next or previous person. After the last person it starts again at the first.|
+|Enter / Tab|Adds the highlighted person to the text.|
+|Escape|Closes the list and keeps what was typed.|
+
+{.ds-table .ds-table-align-top}
+
+</div>
+
+After a mention, Backspace selects it, and a second Backspace removes it.
+
 ### In the toolbar
 
 <div class="ds-table-wrapper">
@@ -67,6 +85,16 @@ On the text style select, the arrow keys, Home and End work as they do in a [sel
 ## Checklists
 
 The checkboxes are not in the tab order while editing, so Tab stays available to indent items. Keyboard users tick an item with Ctrl + Enter, and a screen reader announces the new state. Each checkbox is named after the text of its item.
+
+When readers can tick the items of a read-only editor, the checkboxes are in the tab order, and Space ticks them. A screen reader announces when a tick could not be saved.
+
+</section>
+
+<section>
+
+## Mentions
+
+A screen reader announces how many people are found once the user stops typing, and reads the highlighted person. A mention is read as its text, such as “@Noor Jansen”; when the account no longer exists, that is read as well, because screen readers usually skip strikethrough.
 
 </section>
 
@@ -98,6 +126,7 @@ You don't need to add these yourself; the editor sets them:
 
 - The text has `role="textbox"` and `aria-multiline="true"`, and `aria-required`, `aria-readonly`, `aria-disabled`, `aria-invalid` and `aria-placeholder` when they apply.
 - The toolbar has `role="toolbar"` with a label, and refers to the text it controls.
+- With the `mentions` feature, the text has `aria-autocomplete="list"`, and `aria-controls` and `aria-activedescendant` while the list of people is open. The list has `role="listbox"`.
 - The buttons that turn formatting on and off have `aria-pressed`.
 
 </section>

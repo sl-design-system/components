@@ -17,7 +17,6 @@ export type RichTextEditorFeature =
   | 'headings'
   | 'bullet-list'
   | 'ordered-list'
-  | 'checklist'
   | 'quote'
   | 'history'
   | 'character-count';
@@ -33,7 +32,6 @@ export const EDITOR_FEATURES: readonly RichTextEditorFeature[] = [
   'link',
   'bullet-list',
   'ordered-list',
-  'checklist',
   'quote',
   'history',
   'character-count'
@@ -41,8 +39,8 @@ export const EDITOR_FEATURES: readonly RichTextEditorFeature[] = [
 
 /**
  * The features you get with `features="default"`, or when the attribute is not set. This list is
- * fixed: opt-in features (`code`, `checklist` and `character-count`) are never part of it, so an
- * editor only gains a capability when someone names it.
+ * fixed: opt-in features (`code` and `character-count`) and registered features are never part of
+ * it, so an editor only gains a capability when someone names it.
  */
 export const DEFAULT_FEATURES: readonly RichTextEditorFeature[] = [
   'bold',
@@ -57,30 +55,98 @@ export const DEFAULT_FEATURES: readonly RichTextEditorFeature[] = [
   'history'
 ];
 
-const isFeature = (name: string): name is RichTextEditorFeature =>
+/** The value of the `features` property: the same tokens as the attribute, or a list with features. */
+export type RichTextEditorFeatures = string | ReadonlyArray<string | EditorFeature>;
+
+/** Features added with `RichTextEditor.register()`. */
+const registered = new Map<string, EditorFeature>();
+
+const listeners = new Set<(name: string) => void>();
+
+/** Features of this package that have their own import, so apps without them don't load them. */
+const SEPARATE_FEATURES = ['checklist', 'mentions'];
+
+const isBuiltIn = (name: string): name is RichTextEditorFeature =>
   (EDITOR_FEATURES as readonly string[]).includes(name);
 
+const toTokens = (value?: RichTextEditorFeatures | null): Array<string | EditorFeature> =>
+  (typeof value === 'string' ? [value] : (value ?? [])).flatMap<string | EditorFeature>(item =>
+    typeof item === 'string' ? item.split(/\s+/).filter(Boolean) : [item]
+  );
+
+/** Makes a feature known by its name. Throws when the name is invalid or already in use. */
+export const registerFeature = (feature: EditorFeature): void => {
+  const { name } = feature;
+
+  if (!/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(name)) {
+    throw new Error(`sl-rich-text-editor: the feature name "${name}" is not in kebab-case.`);
+  } else if (name === 'default' || isBuiltIn(name) || registered.has(name)) {
+    throw new Error(`sl-rich-text-editor: there already is a feature with the name "${name}".`);
+  }
+
+  registered.set(name, feature);
+  listeners.forEach(listener => listener(name));
+};
+
+/** Calls the listener with the name of each feature that is registered, until the signal aborts. */
+export const onFeatureRegistered = (
+  listener: (name: string) => void,
+  signal: AbortSignal
+): void => {
+  listeners.add(listener);
+  signal.addEventListener('abort', () => listeners.delete(listener), { once: true });
+};
+
+/** Whether the value names a feature that is registered now, but isn't in the given set. */
+export const hasNewFeature = (
+  value: RichTextEditorFeatures | undefined,
+  features: Set<string>
+): boolean => {
+  const missing = toTokens(value).some(
+    token => typeof token === 'string' && registered.has(token) && !features.has(token)
+  );
+
+  // It may be missing because it is also removed.
+  return missing && [...resolveFeatures(value)].some(name => !features.has(name));
+};
+
 /**
- * Resolves a `features` attribute value into a set of features. The value is a space-separated list
- * of tokens, read left to right: a name adds a feature, `default` adds the standard set and `-name`
- * removes one. An empty or missing value means `default`. Unknown names log a warning and are
- * skipped.
+ * Resolves a `features` value into a set of names. The value holds tokens, read left to right: a
+ * name or a feature adds that feature, `default` adds the standard set and `-name` removes one. An
+ * empty or missing value means `default`. Unknown names log a warning and are skipped.
  */
-export const resolveFeatures = (value?: string | null): Set<RichTextEditorFeature> => {
-  const tokens = (value ?? '').split(/\s+/).filter(Boolean),
-    features = new Set<RichTextEditorFeature>();
+export const resolveFeatures = (value?: RichTextEditorFeatures | null): Set<string> => {
+  const tokens = toTokens(value),
+    features = new Set<string>();
 
   if (tokens.length === 0) {
     tokens.push('default');
   }
 
   for (const token of tokens) {
+    if (typeof token !== 'string') {
+      if (isBuiltIn(token.name)) {
+        console.warn(
+          `sl-rich-text-editor: "${token.name}" is the name of a built-in feature, so your feature is ignored.`
+        );
+      } else {
+        features.add(token.name);
+      }
+
+      continue;
+    }
+
     const remove = token.startsWith('-'),
       name = remove ? token.slice(1) : token,
-      names = name === 'default' ? DEFAULT_FEATURES : isFeature(name) ? [name] : undefined;
+      known = isBuiltIn(name) || registered.has(name) || features.has(name),
+      names = name === 'default' ? DEFAULT_FEATURES : known ? [name] : undefined;
 
     if (!names) {
-      console.warn(`sl-rich-text-editor: unknown feature "${name}" is ignored.`);
+      console.warn(
+        SEPARATE_FEATURES.includes(name)
+          ? `sl-rich-text-editor: the "${name}" feature is ignored because it is not registered. Import it from "@sl-design-system/rich-text-editor/features/${name}.js" and add it with RichTextEditor.register().`
+          : `sl-rich-text-editor: unknown feature "${name}" is ignored. Add your own features with RichTextEditor.register().`
+      );
       continue;
     }
 
@@ -90,38 +156,33 @@ export const resolveFeatures = (value?: string | null): Set<RichTextEditorFeatur
   return features;
 };
 
-/**
- * The features outside the default set. A feature with extra dependencies is a function that loads
- * it, so an editor only downloads it when it uses that feature.
- */
-const OPT_IN_FEATURES: Partial<
-  Record<RichTextEditorFeature, EditorFeature | (() => Promise<EditorFeature>)>
-> = {
+/** The built-in features outside the default set. */
+const OPT_IN_FEATURES: Record<string, EditorFeature> = {
   code: codeFeature,
-  checklist: async () => (await import('./checklist.js')).checklistFeature,
   'character-count': characterCountFeature
 };
 
 /**
- * Returns what the given features add to the editor. This is a promise only when a feature still
- * has to be loaded, so an editor without such a feature renders right away.
+ * Returns what the given features add to the editor, in the order of their toolbar buttons: first
+ * the built-in ones, then the others in the order they are named. A feature in the value itself
+ * goes before a registered one with the same name.
  */
-export const loadFeatures = (
-  features: Set<RichTextEditorFeature>
-): EditorFeature[] | Promise<EditorFeature[]> => {
-  const names = EDITOR_FEATURES.filter(name => features.has(name) && OPT_IN_FEATURES[name]),
-    loaded = names.map(name => OPT_IN_FEATURES[name]!);
+export const getOptInFeatures = (
+  names: Set<string>,
+  value?: RichTextEditorFeatures | null
+): EditorFeature[] => {
+  const local = new Map<string, EditorFeature>();
 
-  if (loaded.every(feature => typeof feature === 'object')) {
-    return loaded;
-  }
+  toTokens(value).forEach(token => {
+    if (typeof token !== 'string') {
+      local.set(token.name, token);
+    }
+  });
 
-  return Promise.all(
-    names.map(async name => {
-      const feature = OPT_IN_FEATURES[name]!;
-
-      // Keep the loaded feature, so the next editor that uses it doesn't have to wait.
-      return typeof feature === 'function' ? (OPT_IN_FEATURES[name] = await feature()) : feature;
-    })
-  );
+  return [
+    ...EDITOR_FEATURES.filter(name => names.has(name)).flatMap(name => OPT_IN_FEATURES[name] ?? []),
+    ...[...names]
+      .filter(name => !isBuiltIn(name))
+      .map(name => local.get(name) ?? registered.get(name)!)
+  ];
 };

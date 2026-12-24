@@ -5,6 +5,8 @@ import { html } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import './register.js';
 import preview from '#storybook/preview.js';
+import { type ChecklistTicks, checklist } from './features/checklist.js';
+import { mentions } from './features/mentions.js';
 import { type RichTextEditor } from './rich-text-editor.js';
 
 type Props = Partial<
@@ -29,7 +31,7 @@ const lesson = `
   <blockquote><p>Tip: type <code>- </code> or <code>1. </code> to start a list.</p></blockquote>
 `;
 
-const checklist = `
+const steps = `
   <h2>Before Thursday</h2>
   <p>Work through these in order. Ask in the class chat if you get stuck.</p>
   <ul data-type="task-list">
@@ -45,6 +47,48 @@ const checklist = `
     <li data-task="f" data-checked="false"><p>Upload your answers</p></li>
   </ul>
 `;
+
+const ticks: ChecklistTicks = { a: true, b: false };
+
+/** Remembers the ticks until the page reloads. */
+const checklistWithProgress = checklist.configure({
+  progress: {
+    load: () => ticks,
+    save: ({ checked, id }) => {
+      ticks[id] = checked;
+    }
+  }
+});
+
+const checklistWithError = checklist.configure({
+  progress: {
+    load: () => ({}),
+    save: async () => {
+      await new Promise(resolve => setTimeout(resolve, 500));
+      throw new Error('Offline');
+    }
+  }
+});
+
+const people = [
+  { id: 'u_1', name: 'Sanne de Vries', description: 'Teacher · Biology' },
+  { id: 'u_2', name: 'Samir Haddad', description: 'Teacher · Chemistry' },
+  { id: 'u_3', name: 'Sara Mulder', description: 'Lab assistant' },
+  { id: 'u_4', name: 'Noor Jansen', description: 'Lab assistant' },
+  { id: 'u_5', name: 'Tom Bakker', description: 'Teacher · Physics' },
+  { id: 'u_6', name: 'Daan Visser', description: 'Team lead' }
+];
+
+const mentionPeople = mentions.configure({
+  // Pretends to be a server
+  source: async query => {
+    await new Promise(resolve => setTimeout(resolve, 100));
+
+    return people
+      .filter(({ name }) => ` ${name}`.toLowerCase().includes(` ${query.toLowerCase()}`))
+      .slice(0, 5);
+  }
+});
 
 const meta = preview.type<{ args: Props }>().meta({
   title: 'Form/Rich text editor',
@@ -85,11 +129,11 @@ const meta = preview.type<{ args: Props }>().meta({
       <sl-form>
         <sl-form-field .hint=${hint} .label=${label}>
           <sl-rich-text-editor
+            .features=${features}
             .value=${value}
             ?disabled=${disabled}
             ?readonly=${readonly}
             ?required=${required}
-            features=${ifDefined(features)}
             maxlength=${ifDefined(maxLength)}
             placeholder=${ifDefined(placeholder)}>
             ${footer ? html`<span slot="footer">${footer}</span>` : ''}
@@ -125,10 +169,51 @@ export const Mobile = Basic.extend({
 
 export const Checklist = meta.story({
   args: {
-    features: 'headings bold italic link bullet-list ordered-list checklist quote history',
+    features: ['default', checklist],
     footer: 'Type [] to start a checklist',
     label: 'Assignment steps',
-    value: checklist
+    value: steps
+  }
+});
+
+/** A student ticks the steps of a read-only assignment; the value doesn't change. */
+export const ChecklistProgress = meta.story({
+  args: {
+    features: ['default', checklistWithProgress],
+    label: 'Assignment steps',
+    readonly: true,
+    value: steps
+  }
+});
+
+/** Saving a tick fails here, so the item goes back to how it was. */
+export const ChecklistProgressError = meta.story({
+  args: {
+    features: ['default', checklistWithError],
+    label: 'Assignment steps',
+    readonly: true,
+    value: steps
+  }
+});
+
+export const Mentions = meta.story({
+  args: {
+    features: ['default', mentionPeople],
+    footer: 'Type @ to mention someone',
+    label: 'Note to colleagues',
+    value:
+      '<p>The leaf experiment moves to Thursday. <span data-mention="u_4">@Noor Jansen</span> has booked the lab.</p><p>Can you bring the worksheets?</p>'
+  }
+});
+
+/** The badges for the reader and for a deleted account, as an app sets them when showing a text. */
+export const MentionStates = meta.story({
+  args: {
+    features: ['default', mentionPeople],
+    label: 'Note to colleagues',
+    readonly: true,
+    value:
+      '<p>Thanks <span data-mention="u_4">@Noor Jansen</span>, <span data-mention="u_5" data-self>@Tom Bakker</span> and <span data-mention="u_9" data-deleted>@Lisa Smit</span>.</p>'
   }
 });
 

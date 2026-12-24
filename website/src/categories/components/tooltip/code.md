@@ -190,4 +190,59 @@ The tooltip was rewritten to use the browser's popover and CSS anchor positionin
 
 </section>
 
+<section>
+
+## Angular
+
+Import `TooltipDirective` from `@sl-design-system/angular` for a plain-text tooltip. The directive creates and maintains a sibling tooltip and a unique anchor id. Use a string to label an icon-only trigger, or an object with `type: 'description'` when visible text already labels the action. Install the tooltip package alongside the Angular wrappers and follow the [polyfill setup](/categories/getting-started/developers/#add-polyfills).
+
+```ts
+import { Component } from '@angular/core';
+import { TooltipDirective } from '@sl-design-system/angular';
+import { ButtonComponent } from '@sl-design-system/angular/button';
+import { IconComponent } from '@sl-design-system/angular/icon';
+
+@Component({
+  selector: 'app-tooltip-actions',
+  imports: [ButtonComponent, IconComponent, TooltipDirective],
+  template: `
+    <sl-button slTooltip="Help">
+      <sl-icon name="face-smile"></sl-icon>
+    </sl-button>
+    <sl-button [slTooltip]="{ text: 'Makes the project visible to your team', type: 'description' }">
+      Publish project
+    </sl-button>
+  `
+})
+export class TooltipActionsComponent {}
+```
+
+For rich tooltip content, import `TooltipComponent` from `@sl-design-system/angular/tooltip` and render a sibling `sl-tooltip` with `[for]` and `[type]`. Put the id on the actual interactive component. A wrapper component that does not forward ARIA relations to its inner control will not become an accessible trigger merely by assigning an id to its host.
+
+In loops, use ids unique to each component instance as well as each item. Keep the tooltip beside its trigger when an `@if` branch changes. Dynamically created tooltips may need global styling because they are not created by Angular's template renderer.
+
+</section>
+
+<section>
+
+## Migrating a renderer or repeated action
+
+For tooltip 3.x, move the relationship from `aria-describedby` on the trigger to `for` on the tooltip. Use `type="description"` when the action already has an accessible name:
+
+```html
+<!-- Before: this does not connect v3 tooltip triggers. -->
+<a href="/resources/workbook" aria-label="Download workbook" aria-describedby="download-tip">Download</a>
+<sl-tooltip id="download-tip">Download the workbook</sl-tooltip>
+
+<!-- After: keep both elements in the same root. -->
+<a id="download-workbook" href="/resources/workbook">Download</a>
+<sl-tooltip for="download-workbook" type="description">Download the workbook</sl-tooltip>
+```
+
+A disabled control may not receive keyboard focus or hover events. For SLDS buttons that should remain focusable to explain their unavailable state, use the button's supported `aria-disabled` behavior and verify that activation is blocked in the installed version. Do not copy that behavior onto a generic element: ARIA alone does not prevent an action. A persistent explanation next to an unavailable action is often clearer than a tooltip.
+
+For menu triggers, prefer the menu button's own `tooltip` property when the installed package provides it. This anchors to its internal button rather than wrapping the open menu in an external tooltip's trigger region. See [menu routing and versions](/categories/components/menu/code/#angular-navigation-and-tooltips).
+
+</section>
+
 {% include "../component-table.njk" %}

@@ -675,6 +675,45 @@ describe('sl-text-field', () => {
       expect(onSubmit.firstCall.args[0].submitter).to.equal(form.querySelector('[value="save"]'));
     });
 
+    it('should submit once using an image button', async () => {
+      await setup(html`
+        <sl-text-field></sl-text-field>
+        <input type="image" alt="Search" />
+        <button>Submit</button>
+      `);
+      await userEvent.keyboard('Hello{Enter}');
+
+      expect(onSubmit).to.have.been.calledOnce;
+      expect(onSubmit.firstCall.args[0].submitter).to.equal(
+        form.querySelector('input[type="image"]')
+      );
+    });
+
+    it('should submit once using a submit button outside the form', async () => {
+      await setup(html`<sl-text-field></sl-text-field>`);
+      form.id = 'outside-button-form';
+
+      const button = document.createElement('button');
+      button.setAttribute('form', form.id);
+      form.after(button);
+
+      await userEvent.keyboard('Hello{Enter}');
+      button.remove();
+
+      expect(onSubmit).to.have.been.calledOnce;
+      expect(onSubmit.firstCall.args[0].submitter).to.equal(button);
+    });
+
+    it('should not submit when the image button is disabled', async () => {
+      await setup(html`
+        <sl-text-field></sl-text-field>
+        <input type="image" alt="Search" disabled />
+      `);
+      await userEvent.keyboard('Hello{Enter}');
+
+      expect(onSubmit).not.to.have.been.called;
+    });
+
     it('should not submit when the native submit button is disabled', async () => {
       await setup(html`
         <sl-text-field></sl-text-field>

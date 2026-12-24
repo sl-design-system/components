@@ -551,13 +551,12 @@ export class TextField
    * so it becomes the submitter. If that button is disabled, the form isn't submitted.
    */
   #submitForm(form: HTMLFormElement): void {
-    // The scoped custom element registry polyfill returns a collection that cannot be iterated
-    const { elements } = form,
-      button = Array.from({ length: elements.length }, (_, i) => elements[i]).find(
-        (el): el is HTMLButtonElement | HTMLInputElement =>
-          (el instanceof HTMLButtonElement || el instanceof HTMLInputElement) &&
-          el.type === 'submit'
-      );
+    // Don't use `form.elements`, because it excludes image buttons. Look in the whole tree, since a
+    // button can also be outside the form and refer to it using the `form` attribute.
+    const root = form.getRootNode() as Document | ShadowRoot,
+      button = Array.from(
+        root.querySelectorAll<HTMLButtonElement | HTMLInputElement>('button, input')
+      ).find(el => el.form === form && ['image', 'submit'].includes(el.type));
 
     if (button) {
       button.click();

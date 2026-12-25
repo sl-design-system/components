@@ -48,7 +48,6 @@
     "test": "echo \"Error: run tests from monorepo root.\" && exit 1"
   },
   "dependencies": {
-    "@microsoft/focusgroup-polyfill": "^1.6.0",
     "@sl-design-system/button": "^2.3.2",
     "@sl-design-system/icon": "^1.4.6",
     "@sl-design-system/menu": "^1.1.1",

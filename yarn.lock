@@ -8136,6 +8136,7 @@ __metadata:
     "@custom-elements-manifest/analyzer": "npm:^0.11.0"
     "@faker-js/faker": "npm:^10.5.0"
     "@lit/localize-tools": "npm:^0.8.2"
+    "@microsoft/focusgroup-polyfill": "npm:^1.6.0"
     "@oddbird/css-anchor-positioning": "npm:0.10.1"
     "@playwright/test": "npm:^1.62.1"
     "@sl-design-system/eslint-plugin-slds": "workspace:^"
@@ -8699,7 +8700,6 @@ __metadata:
   resolution: "@sl-design-system/tool-bar@workspace:packages/components/tool-bar"
   dependencies:
     "@lit/localize": "npm:^0.12.2"
-    "@microsoft/focusgroup-polyfill": "npm:^1.6.0"
     "@open-wc/scoped-elements": "npm:^3.0.10"
     "@sl-design-system/button": "npm:^2.3.2"
     "@sl-design-system/icon": "npm:^1.4.6"

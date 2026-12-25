@@ -1,8 +1,3 @@
-import {
-  FocusGroup,
-  type FocusGroupItemCollection,
-  supportsFocusGroup
-} from '@microsoft/focusgroup-polyfill';
 import { Button } from '@sl-design-system/button';
 import { Menu, MenuButton } from '@sl-design-system/menu';
 import { type SlToggleEvent } from '@sl-design-system/shared/events.js';
@@ -34,8 +29,9 @@ export type ToolBarGroupSelects = 'single' | 'multiple';
  * focus. When there is not enough space, the tool bar moves the group to the overflow menu as a
  * whole.
  *
- * The keyboard navigation is handled by the browser using the `focusgroup` attribute, or by
- * `@microsoft/focusgroup-polyfill` in browsers that do not support it.
+ * The keyboard navigation is handled by the browser using the `focusgroup` attribute. Browsers that
+ * do not support it need a polyfill, such as `@microsoft/focusgroup-polyfill`. Without it, every
+ * control is a separate tab stop.
  *
  * @csspart group - The wrapper element around the controls.
  *
@@ -45,8 +41,8 @@ export class ToolBarGroup extends LitElement {
   /** @internal */
   static override styles: CSSResultGroup = styles;
 
-  /** Polyfills `focusgroup`; only set in browsers that do not support it. */
-  #focusGroup?: FocusGroup;
+  /** The controls whose tabindex has been moved to the `<button>` inside them. */
+  #forwarded = new WeakSet<HTMLElement>();
 
   /** The button that last had focus, so `focus()` can return to it. */
   #lastFocused?: HTMLElement;
@@ -54,8 +50,11 @@ export class ToolBarGroup extends LitElement {
   /** Observe changes to the controls, also when that is done programmatically. */
   #mutationObserver = new MutationObserver(() => void this.#updateFocusGroup());
 
-  /** Whether the browser supports the `focusgroup` attribute. */
-  #supportsFocusGroup = supportsFocusGroup();
+  /** Observe the tool bar showing and hiding the group. */
+  #visibilityObserver = new MutationObserver(() => this.#onVisibilityChange());
+
+  /** Whether the tool bar has hidden the group, because it is in the overflow menu. */
+  #wasHidden = false;
 
   /** @internal The slotted controls. */
   get controls(): HTMLElement[] {
@@ -95,8 +94,10 @@ export class ToolBarGroup extends LitElement {
       subtree: true
     });
 
+    this.#visibilityObserver.observe(this, { attributes: true, attributeFilter: ['style'] });
+
     // In Chromium, a `focusgroup` around a slot stops working after it has been moved in the DOM.
-    // Setting the attribute again fixes that.
+    // Removing the attribute and setting it again fixes that.
     const group = this.renderRoot?.querySelector('[focusgroup]'),
       focusgroup = group?.getAttribute('focusgroup');
 
@@ -108,6 +109,7 @@ export class ToolBarGroup extends LitElement {
 
   override disconnectedCallback(): void {
     this.#mutationObserver.disconnect();
+    this.#visibilityObserver.disconnect();
 
     super.disconnectedCallback();
   }
@@ -129,7 +131,7 @@ export class ToolBarGroup extends LitElement {
         @keydown=${this.#onKeydown}
         @sl-toggle=${this.#onToggle}
         aria-label=${ifDefined(this.label)}
-        focusgroup=${ifDefined(this.#supportsFocusGroup ? focusgroup : undefined)}
+        focusgroup=${focusgroup}
         part="group"
         role="group">
         <slot @slotchange=${this.#onSlotchange}></slot>
@@ -179,28 +181,15 @@ export class ToolBarGroup extends LitElement {
     });
   }
 
-  /**
-   * The polyfill can also find the items itself, but it would find every button twice: the custom
-   * element and the `<button>` inside it. It also keeps a reference to every group it has seen.
-   */
-  #createItemCollection(): FocusGroupItemCollection {
-    let items: HTMLElement[] = [];
+  #onVisibilityChange(): void {
+    const hidden = this.style.visibility === 'hidden';
 
-    const contains = (element: Element): boolean => items.includes(element as HTMLElement),
-      getPressedButton = (): HTMLElement | null => this.#getPressedButton() ?? null;
+    // Hidden controls are not part of the focusgroup.
+    if (this.#wasHidden && !hidden) {
+      this.#refreshFocusGroup();
+    }
 
-    return {
-      contains,
-      decorate: () => (items = this.#getButtons()),
-      first: () => items.at(0) ?? null,
-      items: () => items.map(element => ({ element })),
-      last: () => items.at(-1) ?? null,
-      next: current => items[items.indexOf(current) + 1] ?? null,
-      previous: current => items[items.indexOf(current) - 1] ?? null,
-      get start() {
-        return getPressedButton();
-      }
-    };
+    this.#wasHidden = hidden;
   }
 
   /** Returns the element inside the control that receives the focus. */
@@ -232,6 +221,16 @@ export class ToolBarGroup extends LitElement {
       .find(el => el.pressed && !el.disabled)?.button;
   }
 
+  /**
+   * The polyfill does not notice changes to slotted controls, but it does update when the attribute
+   * is set, even to the same value. That has no effect in browsers that support `focusgroup`.
+   */
+  #refreshFocusGroup(): void {
+    const group = this.renderRoot.querySelector('[focusgroup]');
+
+    group?.setAttribute('focusgroup', group.getAttribute('focusgroup')!);
+  }
+
   async #updateFocusGroup(): Promise<void> {
     await this.updateComplete;
 
@@ -246,31 +245,27 @@ export class ToolBarGroup extends LitElement {
       })
     );
 
-    if (this.#supportsFocusGroup) {
-      const pressed = this.#getPressedButton();
+    this.controls.forEach(el => this.#updateTabIndex(el));
 
-      this.#getButtons().forEach(el => el.toggleAttribute('focusgroupstart', el === pressed));
+    const pressed = this.#getPressedButton();
 
-      return;
-    }
+    this.#getButtons().forEach(el => el.toggleAttribute('focusgroupstart', el === pressed));
+    this.#refreshFocusGroup();
+  }
 
-    // A `single` group does not remember the last focused control, since it always starts at the
-    // pressed toggle button.
-    const definition = {
-      axis: 'inline',
-      behavior: 'toolbar',
-      memory: this.selects !== 'single',
-      wrap: true
-    } as const;
+  /**
+   * The `tabIndex` of our buttons is 0 for both the custom element and the `<button>` inside it.
+   * Make sure only the `<button>` is focusable, so it is the only one that counts as an item of the
+   * focusgroup. The explicit tabindex also makes Safari include the button when navigating with
+   * Tab.
+   */
+  #updateTabIndex(control: HTMLElement): void {
+    const host = control instanceof MenuButton ? control.button : control;
 
-    if (this.#focusGroup) {
-      this.#focusGroup.update({ definition });
-    } else {
-      this.#focusGroup = new FocusGroup(
-        this.renderRoot.querySelector<HTMLElement>('[part="group"]')!,
-        this.#createItemCollection(),
-        { definition }
-      );
+    if ((host instanceof Button || host instanceof ToggleButton) && !this.#forwarded.has(host)) {
+      this.#forwarded.add(host);
+      host.tabIndex = -1;
+      host.button.tabIndex = 0;
     }
   }
 }

@@ -146,6 +146,8 @@ Set `selects="single"` when only one toggle button in the group can be pressed a
 
 When you use groups, put all controls in a group. Any control outside a group is a separate tab stop.
 
+Browsers that do not support the `focusgroup` attribute yet, such as Firefox and Safari, need the `@microsoft/focusgroup-polyfill`, see [add polyfills](/categories/getting-started/developers/#add-polyfills). Without it, every control in a group is a separate tab stop and the arrow keys do not work in those browsers.
+
 </section>
 
 <section>

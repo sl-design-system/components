@@ -10,7 +10,7 @@ import '@sl-design-system/toggle-button/register.js';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { type TemplateResult, html } from 'lit';
 import { spy } from 'sinon';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import './register.js';
 import { type ToolBarGroup } from './tool-bar-group.js';
@@ -128,152 +128,158 @@ describe('sl-tool-bar-group', () => {
     });
   });
 
-  // The browser handles the keyboard navigation when it supports `focusgroup`. Remove the support to
-  // test the polyfill in the same browser.
-  [true, false].forEach(native => {
-    describe(`keyboard navigation ${native ? 'using focusgroup' : 'using the polyfill'}`, () => {
-      const descriptor = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'focusGroup');
+  // The browser handles this when it supports `focusgroup`; vitest.setup.ts loads the polyfill in the
+  // browsers that do not.
+  describe('keyboard navigation', () => {
+    let el: ToolBar;
 
-      let el: ToolBar;
+    beforeEach(async () => {
+      el = await setup();
+      document.querySelector<HTMLElement>('#before')?.focus();
+    });
 
-      beforeEach(async context => {
-        if (native && !descriptor) {
-          context.skip();
-        } else if (!native) {
-          delete (HTMLElement.prototype as { focusGroup?: unknown }).focusGroup;
-        }
+    it('should have a tab stop per group', async () => {
+      const stops: Array<string | undefined> = [];
 
-        el = await setup();
-        document.querySelector<HTMLElement>('#before')?.focus();
-      });
-
-      afterEach(() => {
-        if (descriptor) {
-          Object.defineProperty(HTMLElement.prototype, 'focusGroup', descriptor);
-        }
-      });
-
-      it('should only use the focusgroup attribute when supported', () => {
-        const group = el.querySelector('sl-tool-bar-group')?.renderRoot.querySelector('[part]');
-
-        expect(group?.hasAttribute('focusgroup')).to.equal(native);
-      });
-
-      it('should have a tab stop per group', async () => {
-        const stops: Array<string | undefined> = [];
-
-        for (let i = 0; i < 4; i++) {
-          await userEvent.keyboard('{Tab}');
-          stops.push(focused());
-        }
-
-        expect(stops).to.deep.equal(['bold', 'center', 'insert', 'after']);
-      });
-
-      it('should navigate and wrap within the group using the arrow keys', async () => {
-        const stops: Array<string | undefined> = [];
-
+      for (let i = 0; i < 4; i++) {
         await userEvent.keyboard('{Tab}');
+        stops.push(focused());
+      }
 
-        for (const key of ['ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowLeft']) {
-          await userEvent.keyboard(`{${key}}`);
-          stops.push(focused());
-        }
+      expect(stops).to.deep.equal(['bold', 'center', 'insert', 'after']);
+    });
 
-        expect(stops).to.deep.equal(['italic', 'underline', 'bold', 'underline']);
-      });
+    it('should navigate and wrap within the group using the arrow keys', async () => {
+      const stops: Array<string | undefined> = [];
 
-      it('should navigate past a menu button', async () => {
-        toggle(el, 'link').focus();
-        await userEvent.keyboard('{ArrowLeft}');
-        expect(focused()).to.equal('insert');
+      await userEvent.keyboard('{Tab}');
 
-        await userEvent.keyboard('{ArrowRight}');
-        expect(focused()).to.equal('link');
-      });
+      for (const key of ['ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowLeft']) {
+        await userEvent.keyboard(`{${key}}`);
+        stops.push(focused());
+      }
 
-      it('should return to the last focused control', async () => {
-        await userEvent.keyboard('{Tab}{ArrowRight}{Tab}');
-        expect(focused()).to.equal('center');
+      expect(stops).to.deep.equal(['italic', 'underline', 'bold', 'underline']);
+    });
 
-        await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
-        expect(focused()).to.equal('italic');
-      });
+    it('should navigate past a menu button', async () => {
+      toggle(el, 'link').focus();
+      await userEvent.keyboard('{ArrowLeft}');
+      expect(focused()).to.equal('insert');
 
-      it('should return to the pressed button when selects is single', async () => {
-        await userEvent.keyboard('{Tab}{Tab}{ArrowRight}{Tab}');
-        await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+      await userEvent.keyboard('{ArrowRight}');
+      expect(focused()).to.equal('link');
+    });
 
-        expect(focused()).to.equal('center');
-      });
+    it('should return to the last focused control', async () => {
+      await userEvent.keyboard('{Tab}{ArrowRight}{Tab}');
+      expect(focused()).to.equal('center');
 
-      it('should start at the pressed button after it changes', async () => {
-        toggle(el, 'center').pressed = false;
-        toggle(el, 'right').pressed = true;
-        await settle();
+      await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+      expect(focused()).to.equal('italic');
+    });
 
-        await userEvent.keyboard('{Tab}{Tab}');
+    it('should return to the pressed button when selects is single', async () => {
+      await userEvent.keyboard('{Tab}{Tab}{ArrowRight}{Tab}');
+      await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
 
-        expect(focused()).to.equal('right');
-      });
+      expect(focused()).to.equal('center');
+    });
 
-      it('should skip disabled buttons', async () => {
-        toggle(el, 'italic').disabled = true;
-        await settle();
+    it('should start at the pressed button after it changes', async () => {
+      toggle(el, 'center').pressed = false;
+      toggle(el, 'right').pressed = true;
+      await settle();
 
-        await userEvent.keyboard('{Tab}{ArrowRight}');
+      await userEvent.keyboard('{Tab}{Tab}');
 
-        expect(focused()).to.equal('underline');
-      });
+      expect(focused()).to.equal('right');
+    });
 
-      it('should include a button after it is enabled again', async () => {
-        toggle(el, 'italic').disabled = true;
-        await settle();
-        toggle(el, 'italic').disabled = false;
-        await settle();
+    it('should skip disabled buttons', async () => {
+      toggle(el, 'italic').disabled = true;
+      await settle();
 
-        await userEvent.keyboard('{Tab}{ArrowRight}');
+      await userEvent.keyboard('{Tab}{ArrowRight}');
 
-        expect(focused()).to.equal('italic');
-      });
+      expect(focused()).to.equal('underline');
+    });
 
-      it('should include a button that is added later', async () => {
-        const button = document.createElement('sl-toggle-button');
-        button.id = 'strikethrough';
-        button.textContent = 'Strikethrough';
+    it('should include a button after it is enabled again', async () => {
+      toggle(el, 'italic').disabled = true;
+      await settle();
+      toggle(el, 'italic').disabled = false;
+      await settle();
 
-        toggle(el, 'underline').after(button);
-        await settle();
+      await userEvent.keyboard('{Tab}{ArrowRight}');
 
-        await userEvent.keyboard('{Tab}{ArrowLeft}');
+      expect(focused()).to.equal('italic');
+    });
 
-        expect(focused()).to.equal('strikethrough');
-      });
+    it('should include a button that is added later', async () => {
+      const button = document.createElement('sl-toggle-button');
+      button.id = 'strikethrough';
+      button.textContent = 'Strikethrough';
 
-      it('should not leave an open menu when using the arrow keys', async () => {
-        const menuButton = el.querySelector<MenuButton>('sl-menu-button')!,
-          [image] = menuButton.querySelectorAll('sl-menu-item');
+      toggle(el, 'underline').after(button);
+      await settle();
 
-        menuButton.button.focus();
-        await userEvent.keyboard('{Enter}');
-        await settle();
-        expect(document.activeElement).to.equal(image);
+      await userEvent.keyboard('{Tab}{ArrowLeft}');
 
-        await userEvent.keyboard('{ArrowRight}');
-        expect(document.activeElement).to.equal(image);
-      });
+      expect(focused()).to.equal('strikethrough');
+    });
 
-      it('should keep working after reconnecting the tool bar', async () => {
-        const { nextSibling, parentElement } = el;
+    it('should not leave an open menu when using the arrow keys', async () => {
+      const menuButton = el.querySelector<MenuButton>('sl-menu-button')!,
+        [image] = menuButton.querySelectorAll('sl-menu-item');
 
-        el.remove();
-        parentElement?.insertBefore(el, nextSibling);
-        await settle();
+      menuButton.button.focus();
+      await userEvent.keyboard('{Enter}');
+      await settle();
+      expect(document.activeElement).to.equal(image);
 
-        await userEvent.keyboard('{Tab}{ArrowRight}{Tab}');
+      await userEvent.keyboard('{ArrowRight}');
+      expect(document.activeElement).to.equal(image);
+    });
 
-        expect(focused()).to.equal('center');
-      });
+    it('should keep working after reconnecting the tool bar', async () => {
+      const { nextSibling, parentElement } = el;
+
+      el.remove();
+      parentElement?.insertBefore(el, nextSibling);
+      await settle();
+
+      await userEvent.keyboard('{Tab}{ArrowRight}{Tab}');
+
+      expect(focused()).to.equal('center');
+    });
+
+    it('should keep a tab stop per group after opening and closing a menu', async () => {
+      el.querySelector<MenuButton>('sl-menu-button')!.button.focus();
+      await userEvent.keyboard('{Enter}');
+      await settle();
+      await userEvent.keyboard('{Escape}');
+      await settle();
+      expect(focused()).to.equal('insert');
+
+      await userEvent.keyboard('{ArrowRight}');
+      expect(focused()).to.equal('link');
+
+      await userEvent.keyboard('{Tab}');
+      expect(focused()).to.equal('after');
+    });
+
+    it('should navigate within a group that was in the overflow menu', async () => {
+      el.style.inlineSize = '400px';
+      await settle();
+      el.style.inlineSize = '900px';
+      await settle();
+
+      await userEvent.keyboard('{Tab}{Tab}{ArrowRight}');
+      expect(focused()).to.equal('right');
+
+      await userEvent.keyboard('{Tab}');
+      expect(focused()).to.equal('insert');
     });
   });
 

@@ -197,12 +197,14 @@ The following web standards require polyfills at this time:
 - [Invoker Commands API](https://developer.mozilla.org/en-US/docs/Web/API/Invoker_Commands_API)
 - [CSS Anchor Positioning](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_anchor_positioning)
 - [`closedby` on `<dialog>`](https://developer.mozilla.org/en-US/docs/Web/API/HTMLDialogElement/closedBy), used by the dialog to let the user cancel it by clicking outside it
+- [`focusgroup`](https://open-ui.org/components/scoped-focusgroup.explainer/), used by the tool bar group for navigating with the arrow keys
 
 To use these polyfills, you need to install the following packages:
 - `@webcomponents/scoped-custom-element-registry`
 - `invokers-polyfill` (version >= 1.0.2, earlier versions do not work properly with custom elements)
 - `@oddbird/css-anchor-positioning`
 - `dialog-closedby-polyfill`
+- `@microsoft/focusgroup-polyfill`
 
 Once installed you need to import the polyfills in your application. You can do this by importing the polyfills in your main JS file:
 
@@ -224,7 +226,7 @@ Another option is to include them in your HTML:
 
 Components such as the tooltip position themselves using [CSS Anchor Positioning](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_anchor_positioning). Browsers without support for it need the [CSS Anchor Positioning polyfill](https://anchor-positioning.oddbird.net/), otherwise those components end up in the wrong place on the screen.
 
-This polyfill needs a little more setup than the other two. Our components style their shadow DOM with constructed stylesheets, which the polyfill only picks up after `patchAndPolyfillConstructedStylesheets()` has patched `CSSStyleSheet` and `ShadowRoot`. So instead of importing the package directly, import its `/fn` entrypoint and apply it yourself:
+This polyfill needs a little more setup than most of the others. Our components style their shadow DOM with constructed stylesheets, which the polyfill only picks up after `patchAndPolyfillConstructedStylesheets()` has patched `CSSStyleSheet` and `ShadowRoot`. So instead of importing the package directly, import its `/fn` entrypoint and apply it yourself:
 
 ```js
 if (!('anchorName' in document.documentElement.style)) {
@@ -244,6 +246,20 @@ A couple of notes about this snippet:
 - The `anchorName` check makes sure the polyfill is only downloaded and applied in browsers that need it.
 - `patchAndPolyfillConstructedStylesheets()` has to run before the first component is upgraded, so run this before importing any `register.js`. The `polyfill()` call after it takes care of anchor positioning in the light DOM.
 - `positionAreaContainingBlock: false` tells the polyfill not to wrap positioned elements in an extra element. That wrapper breaks CSS that relies on the DOM structure of our components. This is the same configuration we use in our own Storybook.
+
+### focusgroup
+
+The [tool bar group](/categories/components/tool-bar/code/#groups) uses the `focusgroup` attribute for its keyboard navigation. In browsers without support for it, such as Firefox and Safari, every control in the group is a separate tab stop and the arrow keys do nothing, unless you load the polyfill:
+
+```js
+if (!('focusGroup' in HTMLElement.prototype)) {
+  const { polyfillBodyAndObserve } = await import('@microsoft/focusgroup-polyfill');
+
+  polyfillBodyAndObserve();
+}
+```
+
+Run this before importing any `register.js`, when `document.body` exists. Don't use the `shadowless` version of the polyfill, since it doesn't look inside our components.
 
 ### No longer needed
 

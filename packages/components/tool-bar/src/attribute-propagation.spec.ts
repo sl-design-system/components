@@ -477,4 +477,31 @@ describe('sl-tool-bar toggle button and group propagation', () => {
 
     expect(el.querySelector('sl-tool-bar-group')).not.to.have.attribute('inverted');
   });
+
+  it('should propagate inverted to toggle buttons outside a toggle group', async () => {
+    const button = el.querySelector('sl-tool-bar-group sl-toggle-button');
+
+    el.inverted = true;
+    await el.updateComplete;
+
+    expect(button).to.have.attribute('inverted');
+    expect(el.querySelector('sl-toggle-group sl-toggle-button')).not.to.have.attribute('inverted');
+
+    el.inverted = false;
+    await el.updateComplete;
+
+    expect(button).not.to.have.attribute('inverted');
+  });
+
+  it('should not remove an explicit inverted attribute from a toggle button', async () => {
+    const button = el.querySelector('sl-tool-bar-group sl-toggle-button')!;
+    button.setAttribute('inverted', '');
+
+    el.inverted = true;
+    await el.updateComplete;
+    el.inverted = false;
+    await el.updateComplete;
+
+    expect(button).to.have.attribute('inverted');
+  });
 });

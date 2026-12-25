@@ -318,6 +318,15 @@ export const Groups: Story = {
   }
 };
 
+export const GroupsInverted: Story = {
+  args: {
+    ...Groups.args,
+    contained: true,
+    description: 'This example shows an inverted tool bar with groups and toggle buttons.',
+    inverted: true
+  }
+};
+
 export const FitContent: Story = {
   args: {
     description: 'This example shows a tool bar with items that fit their content.',

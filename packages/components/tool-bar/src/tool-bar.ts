@@ -201,7 +201,7 @@ export class ToolBar extends ScopedElementsMixin(ElementInternalsMixin(LitElemen
   /**
    * Use this if you want the menu button that appears when the tool bar overflows to use the
    * "inverted" variant. Slotted buttons and menu-buttons without an explicit `variant` also use the
-   * `inverted` variant when set.
+   * `inverted` variant when set, and slotted toggle buttons are inverted as well.
    *
    * @default false
    */

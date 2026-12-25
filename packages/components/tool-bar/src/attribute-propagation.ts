@@ -2,7 +2,7 @@ import { type ButtonFill } from '@sl-design-system/button';
 
 type PropagatedState = {
   fill?: ButtonFill;
-  inverted?: true; // toolbar propagated the `inverted` boolean attribute (dividers / groups)
+  inverted?: true; // toolbar propagated the `inverted` boolean attribute (dividers / groups / toggle-buttons)
   variant?: true; // toolbar propagated `variant="inverted"` (buttons / menu-buttons)
 };
 
@@ -52,13 +52,20 @@ function updateToggleButtonFill(el: Element, fill?: ButtonFill): void {
   }
 }
 
-/** Propagates the inverted state to child tool-bar dividers and groups. */
+/**
+ * Propagates the inverted state to child tool-bar dividers, groups and toggle-buttons. The buttons
+ * in a toggle-group are left out, since the group does not have an inverted style.
+ */
 function updateInverted(el: Element, inverted?: boolean): void {
   for (const target of getTargets(
     el,
-    ['SL-TOOL-BAR-DIVIDER', 'SL-TOOL-BAR-GROUP'],
-    'sl-tool-bar-divider, sl-tool-bar-group'
+    ['SL-TOGGLE-BUTTON', 'SL-TOOL-BAR-DIVIDER', 'SL-TOOL-BAR-GROUP'],
+    'sl-toggle-button, sl-tool-bar-divider, sl-tool-bar-group'
   )) {
+    if (target.closest('sl-toggle-group')) {
+      continue;
+    }
+
     const state = getState(target);
 
     syncInverted(target, state, inverted);
@@ -94,7 +101,7 @@ function syncVariant(btn: Element, state: PropagatedState, inverted?: boolean): 
   }
 }
 
-/** Sets the `inverted` attribute of a divider or group unless the consumer already changed it. */
+/** Sets the `inverted` attribute unless the consumer already changed it. */
 function syncInverted(el: Element, state: PropagatedState, inverted?: boolean): void {
   clearPropagatedIfChanged(el, state, 'inverted', '');
 

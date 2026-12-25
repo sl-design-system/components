@@ -109,6 +109,13 @@ export class ToggleButton extends ForwardAriaMixin(
   }
 
   /**
+   * Whether the button is displayed on a dark or colored background.
+   *
+   * @default false
+   */
+  @property({ type: Boolean, reflect: true }) inverted?: boolean;
+
+  /**
    * The pressed state of the button.
    *
    * @default false

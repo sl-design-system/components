@@ -209,7 +209,7 @@ Use the `inverted` attribute on the tool bar when displaying it on dark backgrou
 
 </div>
 
-Buttons can also use the `variant="inverted"` attribute independently for consistent styling on dark backgrounds.
+Buttons can also use the `variant="inverted"` attribute independently for consistent styling on dark backgrounds. Toggle buttons have an `inverted` attribute instead, which the tool bar sets automatically as well. Toggle groups do not have an inverted style.
 
 </section>
 

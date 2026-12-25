@@ -485,11 +485,29 @@ describe('sl-tool-bar toggle button and group propagation', () => {
     await el.updateComplete;
 
     expect(button).to.have.attribute('inverted');
-    expect(el.querySelector('sl-toggle-group sl-toggle-button')).not.to.have.attribute('inverted');
 
     el.inverted = false;
     await el.updateComplete;
 
+    expect(button).not.to.have.attribute('inverted');
+  });
+
+  it('should propagate inverted to toggle groups and the buttons inside', async () => {
+    const group = el.querySelector('sl-toggle-group')!,
+      button = group.querySelector('sl-toggle-button');
+
+    el.inverted = true;
+    await el.updateComplete;
+    await group.updateComplete;
+
+    expect(group).to.have.attribute('inverted');
+    expect(button).to.have.attribute('inverted');
+
+    el.inverted = false;
+    await el.updateComplete;
+    await group.updateComplete;
+
+    expect(group).not.to.have.attribute('inverted');
     expect(button).not.to.have.attribute('inverted');
   });
 

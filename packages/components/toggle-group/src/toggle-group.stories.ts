@@ -28,7 +28,10 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import './register.js';
 import { type ToggleGroup, ToggleGroupFill } from './toggle-group.js';
 
-type Props = Pick<ToggleGroup, 'chips' | 'disabled' | 'fill' | 'multiple' | 'shape' | 'size'> & {
+type Props = Pick<
+  ToggleGroup,
+  'chips' | 'disabled' | 'fill' | 'inverted' | 'multiple' | 'shape' | 'size'
+> & {
   slot?(): TemplateResult;
 };
 type Story = StoryObj<Props>;
@@ -79,11 +82,12 @@ export default {
       table: { disable: true }
     }
   },
-  render: ({ chips, disabled, fill, multiple, shape, size, slot }) => {
+  render: ({ chips, disabled, fill, inverted, multiple, shape, size, slot }) => {
     return html`
       <sl-toggle-group
         ?chips=${chips}
         ?disabled=${disabled}
+        ?inverted=${inverted}
         ?multiple=${multiple}
         fill=${ifDefined(fill)}
         shape=${ifDefined(shape)}
@@ -182,6 +186,78 @@ export const TextWithIcons: Story = {
         Hard
       </sl-toggle-button>
     `
+  }
+};
+
+export const Inverted: Story = {
+  render: () => {
+    const renderGroup = (
+      options: Pick<Props, 'chips' | 'disabled' | 'fill' | 'shape'>,
+      content: TemplateResult
+    ) => html`
+      <sl-toggle-group
+        ?chips=${options.chips}
+        ?disabled=${options.disabled}
+        fill=${ifDefined(options.fill)}
+        inverted
+        multiple
+        shape=${ifDefined(options.shape)}
+        >${content}</sl-toggle-group
+      >
+    `;
+
+    const icons = html`
+      <sl-toggle-button aria-label="Bold" pressed>
+        <sl-icon name="far-bold" slot="default"></sl-icon>
+        <sl-icon name="fas-bold" slot="pressed"></sl-icon>
+      </sl-toggle-button>
+      <sl-toggle-button aria-label="Italic" pressed>
+        <sl-icon name="far-italic" slot="default"></sl-icon>
+        <sl-icon name="fas-italic" slot="pressed"></sl-icon>
+      </sl-toggle-button>
+      <sl-toggle-button aria-label="Underline">
+        <sl-icon name="far-underline" slot="default"></sl-icon>
+        <sl-icon name="fas-underline" slot="pressed"></sl-icon>
+      </sl-toggle-button>
+    `;
+
+    const text = html`
+      <sl-toggle-button>Easy</sl-toggle-button>
+      <sl-toggle-button pressed>Medium</sl-toggle-button>
+      <sl-toggle-button>Hard</sl-toggle-button>
+    `;
+
+    return html`
+      <style>
+        .inverted {
+          align-items: center;
+          background: var(--sl-elevation-surface-raised-primary);
+          color: var(--sl-color-foreground-inverted-bold);
+          display: inline-grid;
+          gap: 1rem 2rem;
+          grid-template-columns: repeat(4, auto);
+          justify-items: start;
+          padding: 1rem;
+        }
+      </style>
+      <div class="inverted">
+        ${[
+          { fill: 'solid' as const },
+          { fill: 'outline' as const },
+          { fill: 'outline' as const, shape: 'pill' as const },
+          { chips: true, fill: 'solid' as const },
+          { chips: true, fill: 'outline' as const, shape: 'pill' as const }
+        ].map(
+          options => html`
+            <span>
+              ${[options.fill, options.chips && 'chips', options.shape].filter(Boolean).join(' + ')}
+            </span>
+            ${renderGroup(options, icons)} ${renderGroup(options, text)}
+            ${renderGroup({ ...options, disabled: true }, icons)}
+          `
+        )}
+      </div>
+    `;
   }
 };
 

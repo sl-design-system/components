@@ -102,6 +102,14 @@ export class ToggleGroup extends LitElement {
    */
   @property({ reflect: true }) fill?: ToggleGroupFill;
 
+  /**
+   * Whether the group is displayed on a dark or colored background. This also applies to all
+   * buttons in the group.
+   *
+   * @default false
+   */
+  @property({ type: Boolean, reflect: true }) inverted?: boolean;
+
   override connectedCallback(): void {
     super.connectedCallback();
 
@@ -112,7 +120,12 @@ export class ToggleGroup extends LitElement {
   override updated(changes: PropertyValues<this>): void {
     super.updated(changes);
 
-    if (changes.has('disabled') || changes.has('fill') || changes.has('size')) {
+    if (
+      changes.has('disabled') ||
+      changes.has('fill') ||
+      changes.has('inverted') ||
+      changes.has('size')
+    ) {
       this.#updateButtonProperties();
     }
 
@@ -143,6 +156,10 @@ export class ToggleGroup extends LitElement {
       }
 
       button.fill = this.fill;
+
+      if (typeof this.inverted === 'boolean') {
+        button.inverted = this.inverted;
+      }
 
       if (this.size) {
         button.size = this.size;

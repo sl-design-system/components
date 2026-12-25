@@ -2,7 +2,7 @@ import { type ButtonFill } from '@sl-design-system/button';
 
 type PropagatedState = {
   fill?: ButtonFill;
-  inverted?: true; // toolbar propagated the `inverted` boolean attribute (dividers / groups / toggle-buttons)
+  inverted?: true; // toolbar propagated the `inverted` boolean attribute (dividers / groups / toggle-buttons / toggle-groups)
   variant?: true; // toolbar propagated `variant="inverted"` (buttons / menu-buttons)
 };
 
@@ -10,7 +10,7 @@ const propagatedState = new WeakMap<Element, PropagatedState>();
 
 /**
  * Propagate `fill`, `variant` and `inverted` attributes to child buttons, menu-buttons,
- * toggle-buttons, tool-bar-dividers and tool-bar-groups inside the given elements.
+ * toggle-buttons, toggle-groups, tool-bar-dividers and tool-bar-groups inside the given elements.
  */
 export function updateChildAttributes(
   elements: Element[],
@@ -53,16 +53,16 @@ function updateToggleButtonFill(el: Element, fill?: ButtonFill): void {
 }
 
 /**
- * Propagates the inverted state to child tool-bar dividers, groups and toggle-buttons. The buttons
- * in a toggle-group are left out, since the group does not have an inverted style.
+ * Propagates the inverted state to child tool-bar dividers, groups, toggle-buttons and
+ * toggle-groups. The buttons in a toggle-group are left out, since the group inverts them itself.
  */
 function updateInverted(el: Element, inverted?: boolean): void {
   for (const target of getTargets(
     el,
-    ['SL-TOGGLE-BUTTON', 'SL-TOOL-BAR-DIVIDER', 'SL-TOOL-BAR-GROUP'],
-    'sl-toggle-button, sl-tool-bar-divider, sl-tool-bar-group'
+    ['SL-TOGGLE-BUTTON', 'SL-TOGGLE-GROUP', 'SL-TOOL-BAR-DIVIDER', 'SL-TOOL-BAR-GROUP'],
+    'sl-toggle-button, sl-toggle-group, sl-tool-bar-divider, sl-tool-bar-group'
   )) {
-    if (target.closest('sl-toggle-group')) {
+    if (target.parentElement?.closest('sl-toggle-group')) {
       continue;
     }
 

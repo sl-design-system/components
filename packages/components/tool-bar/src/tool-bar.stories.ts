@@ -1,4 +1,7 @@
 import {
+  faAlignCenter,
+  faAlignLeft,
+  faAlignRight,
   faArrowDownToLine,
   faArrowDownWideShort,
   faArrowTurnLeftDown,
@@ -10,17 +13,28 @@ import {
   faFont,
   faGear,
   faItalic,
+  faListOl,
+  faListUl,
   faPaperPlane,
   faPaste,
   faPen,
+  faRotateLeft,
+  faRotateRight,
   faScissors,
+  faStrikethrough,
   faTrash,
   faUnderline,
   faUniversalAccess
 } from '@fortawesome/pro-regular-svg-icons';
 import {
+  faAlignCenter as fasAlignCenter,
+  faAlignLeft as fasAlignLeft,
+  faAlignRight as fasAlignRight,
   faBold as fasBold,
   faItalic as fasItalic,
+  faListOl as fasListOl,
+  faListUl as fasListUl,
+  faStrikethrough as fasStrikethrough,
   faUnderline as fasUnderline,
   faUniversalAccess as fasUniversalAccess
 } from '@fortawesome/pro-solid-svg-icons';
@@ -53,10 +67,13 @@ interface Props extends Pick<ToolBar, 'align' | 'contained' | 'disabled' | 'inve
 type Story = StoryObj<Props>;
 
 Icon.register(
+  faAlignCenter,
+  faAlignLeft,
+  faAlignRight,
   faArrowDownToLine,
   faArrowDownWideShort,
-  faArrowUpFromBracket,
   faArrowTurnLeftDown,
+  faArrowUpFromBracket,
   faBarsFilter,
   faBold,
   faBoxArchive,
@@ -64,17 +81,28 @@ Icon.register(
   faFont,
   faGear,
   faItalic,
+  faListOl,
+  faListUl,
   faPaperPlane,
   faPaste,
   faPen,
+  faRotateLeft,
+  faRotateRight,
   faScissors,
+  faStrikethrough,
   faTrash,
   faUnderline,
+  faUniversalAccess,
+  fasAlignCenter,
+  fasAlignLeft,
+  fasAlignRight,
   fasBold,
   fasItalic,
+  fasListOl,
+  fasListUl,
+  fasStrikethrough,
   fasUnderline,
-  fasUniversalAccess,
-  faUniversalAccess
+  fasUniversalAccess
 );
 
 export default {
@@ -324,6 +352,78 @@ export const GroupsInverted: Story = {
     contained: true,
     description: 'This example shows an inverted tool bar with groups and toggle buttons.',
     inverted: true
+  }
+};
+
+export const RichTextEditor: Story = {
+  args: {
+    description:
+      'This example shows a tool bar for a rich text editor. The buttons are not connected to an editor.',
+    fill: 'ghost',
+    items: () => html`
+      <sl-tool-bar-group label="History">
+        <sl-button aria-label="Undo">
+          <sl-icon name="far-rotate-left"></sl-icon>
+        </sl-button>
+        <sl-button aria-label="Redo">
+          <sl-icon name="far-rotate-right"></sl-icon>
+        </sl-button>
+      </sl-tool-bar-group>
+      <sl-tool-bar-divider></sl-tool-bar-divider>
+      <sl-tool-bar-group label="Text style">
+        <sl-menu-button>
+          <span slot="button">Paragraph</span>
+          <sl-menu-item>Paragraph</sl-menu-item>
+          <sl-menu-item>Heading</sl-menu-item>
+          <sl-menu-item>Subheading</sl-menu-item>
+        </sl-menu-button>
+      </sl-tool-bar-group>
+      <sl-tool-bar-divider></sl-tool-bar-divider>
+      <sl-tool-bar-group label="Formatting" selects="multiple">
+        <sl-toggle-button aria-label="Bold" pressed>
+          <sl-icon name="far-bold" slot="default"></sl-icon>
+          <sl-icon name="fas-bold" slot="pressed"></sl-icon>
+        </sl-toggle-button>
+        <sl-toggle-button aria-label="Italic">
+          <sl-icon name="far-italic" slot="default"></sl-icon>
+          <sl-icon name="fas-italic" slot="pressed"></sl-icon>
+        </sl-toggle-button>
+        <sl-toggle-button aria-label="Underline">
+          <sl-icon name="far-underline" slot="default"></sl-icon>
+          <sl-icon name="fas-underline" slot="pressed"></sl-icon>
+        </sl-toggle-button>
+        <sl-toggle-button aria-label="Strikethrough">
+          <sl-icon name="far-strikethrough" slot="default"></sl-icon>
+          <sl-icon name="fas-strikethrough" slot="pressed"></sl-icon>
+        </sl-toggle-button>
+      </sl-tool-bar-group>
+      <sl-tool-bar-divider></sl-tool-bar-divider>
+      <sl-tool-bar-group label="Alignment" selects="single">
+        <sl-toggle-button aria-label="Align left" pressed>
+          <sl-icon name="far-align-left" slot="default"></sl-icon>
+          <sl-icon name="fas-align-left" slot="pressed"></sl-icon>
+        </sl-toggle-button>
+        <sl-toggle-button aria-label="Align center">
+          <sl-icon name="far-align-center" slot="default"></sl-icon>
+          <sl-icon name="fas-align-center" slot="pressed"></sl-icon>
+        </sl-toggle-button>
+        <sl-toggle-button aria-label="Align right">
+          <sl-icon name="far-align-right" slot="default"></sl-icon>
+          <sl-icon name="fas-align-right" slot="pressed"></sl-icon>
+        </sl-toggle-button>
+      </sl-tool-bar-group>
+      <sl-tool-bar-divider></sl-tool-bar-divider>
+      <sl-tool-bar-group label="Lists" selects="single">
+        <sl-toggle-button aria-label="Bulleted list">
+          <sl-icon name="far-list-ul" slot="default"></sl-icon>
+          <sl-icon name="fas-list-ul" slot="pressed"></sl-icon>
+        </sl-toggle-button>
+        <sl-toggle-button aria-label="Numbered list">
+          <sl-icon name="far-list-ol" slot="default"></sl-icon>
+          <sl-icon name="fas-list-ol" slot="pressed"></sl-icon>
+        </sl-toggle-button>
+      </sl-tool-bar-group>
+    `
   }
 };
 

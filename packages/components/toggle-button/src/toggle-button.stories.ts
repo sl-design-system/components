@@ -217,7 +217,7 @@ export const All: Story = {
         <span>Disabled</span>
         <span>Disabled + pressed</span>
 
-        <span style="grid-row: span 2">sm</span>
+        <span style="grid-row: span 3">sm</span>
         <span>Solid</span>
         ${renderRow({
           fill: 'solid',
@@ -228,8 +228,13 @@ export const All: Story = {
           fill: 'outline',
           size: 'sm'
         })}
+        <span>Ghost</span>
+        ${renderRow({
+          fill: 'ghost',
+          size: 'sm'
+        })}
         <hr />
-        <span style="grid-row: span 2;">md</span>
+        <span style="grid-row: span 3;">md</span>
         <span>Solid</span>
         ${renderRow({
           fill: 'solid',
@@ -238,11 +243,16 @@ export const All: Story = {
         <span>Outline</span>
         ${renderRow({
           fill: 'outline',
+          size: 'md'
+        })}
+        <span>Ghost</span>
+        ${renderRow({
+          fill: 'ghost',
           size: 'md'
         })}
         <hr />
 
-        <span style="grid-row: span 2">lg</span>
+        <span style="grid-row: span 3">lg</span>
         <span>Solid</span>
         ${renderRow({
           fill: 'solid',
@@ -251,6 +261,11 @@ export const All: Story = {
         <span>Outline</span>
         ${renderRow({
           fill: 'outline',
+          size: 'lg'
+        })}
+        <span>Ghost</span>
+        ${renderRow({
+          fill: 'ghost',
           size: 'lg'
         })}
       </section>

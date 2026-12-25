@@ -13,8 +13,8 @@
 }
 
 :host(:focus-within) [part='group'] {
-  background: var(--sl-color-background-selected-subtlest);
-  border-color: var(--sl-color-background-selected-subtle);
+  background: var(--sl-elevation-surface-raised-alternative);
+  border-color: var(--sl-color-border-neutral-bold);
 }
 
 :host([inverted]:focus-within) [part='group'] {

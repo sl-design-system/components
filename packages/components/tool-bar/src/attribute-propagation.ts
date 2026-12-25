@@ -2,15 +2,15 @@ import { type ButtonFill } from '@sl-design-system/button';
 
 type PropagatedState = {
   fill?: ButtonFill;
-  inverted?: true; // toolbar propagated the `inverted` boolean attribute (dividers)
+  inverted?: true; // toolbar propagated the `inverted` boolean attribute (dividers / groups / toggle-buttons / toggle-groups)
   variant?: true; // toolbar propagated `variant="inverted"` (buttons / menu-buttons)
 };
 
 const propagatedState = new WeakMap<Element, PropagatedState>();
 
 /**
- * Propagate `fill`, `variant` and `inverted` attributes to child buttons, menu-buttons and
- * tool-bar-dividers inside the given elements.
+ * Propagate `fill`, `variant` and `inverted` attributes to child buttons, menu-buttons,
+ * toggle-buttons, toggle-groups, tool-bar-dividers and tool-bar-groups inside the given elements.
  */
 export function updateChildAttributes(
   elements: Element[],
@@ -19,7 +19,8 @@ export function updateChildAttributes(
 ): void {
   for (const el of elements) {
     updateButtonFillAndVariant(el, fill, inverted);
-    updateDividerVariant(el, inverted);
+    updateToggleButtonFill(el, fill);
+    updateInverted(el, inverted);
   }
 }
 
@@ -34,13 +35,41 @@ function updateButtonFillAndVariant(el: Element, fill?: ButtonFill, inverted?: b
   }
 }
 
-/** Propagates the inverted state to child tool-bar dividers. */
-function updateDividerVariant(el: Element, inverted?: boolean): void {
-  for (const divider of getTargets(el, ['SL-TOOL-BAR-DIVIDER'], 'sl-tool-bar-divider')) {
-    const state = getState(divider);
+/**
+ * Propagates toolbar fill to child toggle-buttons, except for `link` which they don't support. The
+ * buttons in a toggle-group are left out, since the group manages their fill.
+ */
+function updateToggleButtonFill(el: Element, fill?: ButtonFill): void {
+  for (const btn of getTargets(el, ['SL-TOGGLE-BUTTON'], 'sl-toggle-button')) {
+    if (btn.closest('sl-toggle-group')) {
+      continue;
+    }
 
-    syncDividerInverted(divider, state, inverted);
-    saveState(divider, state);
+    const state = getState(btn);
+
+    syncFill(btn, state, fill === 'link' ? undefined : fill);
+    saveState(btn, state);
+  }
+}
+
+/**
+ * Propagates the inverted state to child tool-bar dividers, groups, toggle-buttons and
+ * toggle-groups. The buttons in a toggle-group are left out, since the group inverts them itself.
+ */
+function updateInverted(el: Element, inverted?: boolean): void {
+  for (const target of getTargets(
+    el,
+    ['SL-TOGGLE-BUTTON', 'SL-TOGGLE-GROUP', 'SL-TOOL-BAR-DIVIDER', 'SL-TOOL-BAR-GROUP'],
+    'sl-toggle-button, sl-toggle-group, sl-tool-bar-divider, sl-tool-bar-group'
+  )) {
+    if (target.parentElement?.closest('sl-toggle-group')) {
+      continue;
+    }
+
+    const state = getState(target);
+
+    syncInverted(target, state, inverted);
+    saveState(target, state);
   }
 }
 
@@ -72,15 +101,15 @@ function syncVariant(btn: Element, state: PropagatedState, inverted?: boolean): 
   }
 }
 
-/** Sets the divider `inverted` attribute unless the consumer already changed it. */
-function syncDividerInverted(divider: Element, state: PropagatedState, inverted?: boolean): void {
-  clearPropagatedIfChanged(divider, state, 'inverted', '');
+/** Sets the `inverted` attribute unless the consumer already changed it. */
+function syncInverted(el: Element, state: PropagatedState, inverted?: boolean): void {
+  clearPropagatedIfChanged(el, state, 'inverted', '');
 
-  if (inverted && (!divider.hasAttribute('inverted') || state.inverted)) {
-    divider.setAttribute('inverted', '');
+  if (inverted && (!el.hasAttribute('inverted') || state.inverted)) {
+    el.setAttribute('inverted', '');
     state.inverted = true;
   } else if (!inverted && state.inverted) {
-    divider.removeAttribute('inverted');
+    el.removeAttribute('inverted');
     delete state.inverted;
   }
 }

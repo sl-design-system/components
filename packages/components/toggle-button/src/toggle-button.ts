@@ -28,7 +28,7 @@ declare global {
   }
 }
 
-export type ToggleButtonFill = 'outline' | 'solid';
+export type ToggleButtonFill = 'ghost' | 'outline' | 'solid';
 export type ToggleButtonShape = 'rect' | 'pill';
 export type ToggleButtonSize = 'sm' | 'md' | 'lg';
 
@@ -66,6 +66,9 @@ export class ToggleButton extends ForwardAriaMixin(
 
   /** @internal */
   static override styles: CSSResultGroup = styles;
+
+  /** Stores the tabIndex that was set explicitly, also before the button is rendered. */
+  #tabIndex?: number;
 
   /** @internal The button element. */
   @query('button') button!: HTMLButtonElement;
@@ -106,6 +109,13 @@ export class ToggleButton extends ForwardAriaMixin(
   }
 
   /**
+   * Whether the button is displayed on a dark or colored background.
+   *
+   * @default false
+   */
+  @property({ type: Boolean, reflect: true }) inverted?: boolean;
+
+  /**
    * The pressed state of the button.
    *
    * @default false
@@ -129,6 +139,22 @@ export class ToggleButton extends ForwardAriaMixin(
    */
   @property({ reflect: true }) size?: ToggleButtonSize;
 
+  /**
+   * Forwarded to the inner button. By default, Safari skips buttons without an explicit tabindex
+   * when navigating with Tab.
+   */
+  override get tabIndex(): number {
+    return this.#tabIndex ?? 0;
+  }
+
+  override set tabIndex(value: number) {
+    this.#tabIndex = value;
+
+    if (this.button) {
+      this.button.tabIndex = value;
+    }
+  }
+
   /** @internal Emits when the button has been toggled. */
   @event({ name: 'sl-toggle' }) toggleEvent!: EventEmitter<SlToggleEvent<boolean>>;
 
@@ -139,6 +165,12 @@ export class ToggleButton extends ForwardAriaMixin(
     super.firstUpdated(changes);
 
     this.setProxyTarget(this.button);
+
+    if (this.hasAttribute('tabindex')) {
+      this.tabIndex = parseInt(this.getAttribute('tabindex') ?? '0');
+    } else if (this.#tabIndex !== undefined) {
+      this.button.tabIndex = this.#tabIndex;
+    }
 
     if (isDevMode()) {
       // Wait for the slotchange events to fire before checking for errors

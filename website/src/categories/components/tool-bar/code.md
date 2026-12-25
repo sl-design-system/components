@@ -3,7 +3,8 @@ title: Tool bar code
 tags: code
 APIdescription: {
   sl-tool-bar: "A responsive container that groups buttons and menus. It automatically moves items into an overflow menu when space is limited.",
-  sl-tool-bar-divider: "A visual separator used to group related items within the tool bar."
+  sl-tool-bar-divider: "A visual separator used to group related items within the tool bar.",
+  sl-tool-bar-group: "A group of related controls with its own tab stop, which moves to the overflow menu as a whole."
 }
 eleventyNavigation:
   parent: Tool bar
@@ -111,6 +112,46 @@ eleventyNavigation:
 
 <section>
 
+## Groups
+
+Use `<sl-tool-bar-group>` when a tool bar has many related controls, such as the tool bar of a text editor. Every group is a separate tab stop: Tab moves between the groups, and the left and right arrow keys move between the controls within a group. The group is highlighted while it contains the focus.
+
+When space is limited, a group moves to the overflow menu as a whole, with its `label` as the heading. Always set a `label`, since it is also announced by screen readers.
+
+Set `selects="single"` when only one toggle button in the group can be pressed at a time. Pressing a button then releases the others, and Tab moves the focus to the pressed button.
+
+<div class="ds-code">
+
+  ```html
+  <sl-tool-bar aria-label="Text editor" fill="ghost">
+    <sl-tool-bar-group label="Formatting" selects="multiple">
+      <sl-toggle-button aria-label="Bold">
+        <sl-icon name="far-bold" slot="default"></sl-icon>
+        <sl-icon name="fas-bold" slot="pressed"></sl-icon>
+      </sl-toggle-button>
+      <sl-toggle-button aria-label="Italic">
+        <sl-icon name="far-italic" slot="default"></sl-icon>
+        <sl-icon name="fas-italic" slot="pressed"></sl-icon>
+      </sl-toggle-button>
+    </sl-tool-bar-group>
+    <sl-tool-bar-divider></sl-tool-bar-divider>
+    <sl-tool-bar-group label="View" selects="single">
+      <sl-toggle-button pressed>Day</sl-toggle-button>
+      <sl-toggle-button>Week</sl-toggle-button>
+    </sl-tool-bar-group>
+  </sl-tool-bar>
+  ```
+
+</div>
+
+When you use groups, put all controls in a group. Any control outside a group is a separate tab stop.
+
+Browsers that do not support the `focusgroup` attribute yet, such as Firefox and Safari, need the `@microsoft/focusgroup-polyfill`, see [add polyfills](/categories/getting-started/developers/#add-polyfills). Without it, every control in a group is a separate tab stop and the arrow keys do not work in those browsers.
+
+</section>
+
+<section>
+
 ## Fill inheritance and variants
 
 The tool bar's `fill` attribute is inherited by child buttons and menu buttons that don't have an explicit `fill` set. This allows you to style all buttons consistently without repeating the attribute on each child.
@@ -170,7 +211,7 @@ Use the `inverted` attribute on the tool bar when displaying it on dark backgrou
 
 </div>
 
-Buttons can also use the `variant="inverted"` attribute independently for consistent styling on dark backgrounds.
+Buttons can also use the `variant="inverted"` attribute independently for consistent styling on dark backgrounds. Toggle buttons and toggle groups have an `inverted` attribute instead, which the tool bar sets automatically as well.
 
 </section>
 

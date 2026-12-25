@@ -43,6 +43,13 @@ if (!('command' in HTMLButtonElement.prototype)) {
   }
 }
 
+// Load the polyfill for the focusgroup attribute if needed
+if (!('focusGroup' in HTMLElement.prototype)) {
+  const { polyfillBodyAndObserve } = await import('@microsoft/focusgroup-polyfill');
+
+  polyfillBodyAndObserve();
+}
+
 // Load the polyfill for the scrollend event if needed
 if (!('onscrollend' in window)) {
   // oxlint-disable-next-line typescript/no-explicit-any, typescript/no-unnecessary-type-assertion

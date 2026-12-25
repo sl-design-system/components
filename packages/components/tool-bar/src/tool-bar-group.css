@@ -1,0 +1,48 @@
+:host {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+[part='group'] {
+  align-items: center;
+  border: var(--sl-size-borderWidth-default) solid transparent;
+  border-radius: var(--sl-size-borderRadius-lg);
+  display: flex;
+  gap: var(--sl-size-050);
+  padding: var(--sl-size-050);
+}
+
+:host(:focus-within) [part='group'] {
+  background: var(--sl-elevation-surface-raised-alternative);
+  border-color: var(--sl-color-border-neutral-bold);
+}
+
+:host([inverted]:focus-within) [part='group'] {
+  background: transparent;
+  border-color: var(--sl-color-border-inverted);
+}
+
+::slotted(*) {
+  /* Keep the focus ring clear of the neighbouring controls and the border of the group. */
+  --sl-size-outlineOffset-default: var(--sl-size-010);
+
+  flex-shrink: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [part='group'] {
+    transition: var(--sl-animation-duration-normal) var(--sl-animation-easing-ease-in-out);
+    transition-property: background, border-color;
+  }
+}
+
+@media (forced-colors: active) {
+  /* Transparent borders are always visible in forced colors mode. */
+  [part='group'] {
+    border-color: Canvas;
+  }
+
+  :host(:focus-within) [part='group'] {
+    border-color: Highlight;
+  }
+}

@@ -1,5 +1,7 @@
 import { faBell, faGear, faPen } from '@fortawesome/pro-regular-svg-icons';
 import '@sl-design-system/button/register.js';
+import '@sl-design-system/toggle-button/register.js';
+import '@sl-design-system/toggle-group/register.js';
 import { Icon } from '@sl-design-system/icon';
 import '@sl-design-system/icon/register.js';
 import '@sl-design-system/menu/register.js';
@@ -418,5 +420,106 @@ describe('updateChildAttributes (integration)', () => {
 
     const updatedButton = el.querySelector('sl-button');
     expect(updatedButton).to.have.attribute('fill', 'outline');
+  });
+});
+
+describe('sl-tool-bar toggle button and group propagation', () => {
+  let el: ToolBar;
+
+  beforeEach(async () => {
+    el = await fixture(html`
+      <sl-tool-bar>
+        <sl-tool-bar-group label="Formatting">
+          <sl-toggle-button>Bold</sl-toggle-button>
+        </sl-tool-bar-group>
+        <sl-toggle-group fill="outline">
+          <sl-toggle-button>One</sl-toggle-button>
+        </sl-toggle-group>
+      </sl-tool-bar>
+    `);
+  });
+
+  it('should propagate the fill to toggle buttons in a group', async () => {
+    el.fill = 'ghost';
+    await el.updateComplete;
+
+    expect(el.querySelector('sl-tool-bar-group sl-toggle-button')).to.have.attribute(
+      'fill',
+      'ghost'
+    );
+  });
+
+  it('should not propagate the fill to toggle buttons in a toggle group', async () => {
+    el.fill = 'ghost';
+    await el.updateComplete;
+
+    expect(el.querySelector('sl-toggle-group sl-toggle-button')).to.have.attribute(
+      'fill',
+      'outline'
+    );
+  });
+
+  it('should not propagate the link fill to toggle buttons', async () => {
+    el.fill = 'link';
+    await el.updateComplete;
+
+    expect(el.querySelector('sl-tool-bar-group sl-toggle-button')).not.to.have.attribute('fill');
+  });
+
+  it('should propagate inverted to groups', async () => {
+    el.inverted = true;
+    await el.updateComplete;
+
+    expect(el.querySelector('sl-tool-bar-group')).to.have.attribute('inverted');
+
+    el.inverted = false;
+    await el.updateComplete;
+
+    expect(el.querySelector('sl-tool-bar-group')).not.to.have.attribute('inverted');
+  });
+
+  it('should propagate inverted to toggle buttons outside a toggle group', async () => {
+    const button = el.querySelector('sl-tool-bar-group sl-toggle-button');
+
+    el.inverted = true;
+    await el.updateComplete;
+
+    expect(button).to.have.attribute('inverted');
+
+    el.inverted = false;
+    await el.updateComplete;
+
+    expect(button).not.to.have.attribute('inverted');
+  });
+
+  it('should propagate inverted to toggle groups and the buttons inside', async () => {
+    const group = el.querySelector('sl-toggle-group')!,
+      button = group.querySelector('sl-toggle-button');
+
+    el.inverted = true;
+    await el.updateComplete;
+    await group.updateComplete;
+
+    expect(group).to.have.attribute('inverted');
+    expect(button).to.have.attribute('inverted');
+
+    el.inverted = false;
+    await el.updateComplete;
+    await group.updateComplete;
+
+    expect(group).not.to.have.attribute('inverted');
+    expect(button).not.to.have.attribute('inverted');
+  });
+
+  it('should not remove an explicit inverted attribute from a toggle button', async () => {
+    const button = el.querySelector('sl-tool-bar-group sl-toggle-button')!;
+    button.setAttribute('inverted', '');
+
+    el.inverted = true;
+    await el.updateComplete;
+    el.inverted = false;
+    await el.updateComplete;
+
+    expect(button).to.have.attribute('inverted');
   });
 });

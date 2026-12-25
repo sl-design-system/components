@@ -209,4 +209,45 @@ describe('sl-toggle-group', () => {
       expect(buttons[2]).not.to.have.attribute('pressed');
     });
   });
+
+  describe('inverted', () => {
+    beforeEach(async () => {
+      el = await fixture(html`
+        <sl-toggle-group>
+          <sl-toggle-button>Easy</sl-toggle-button>
+          <sl-toggle-button>Hard</sl-toggle-button>
+        </sl-toggle-group>
+      `);
+    });
+
+    it('should not be inverted by default', () => {
+      expect(el).not.to.have.attribute('inverted');
+      expect(el.querySelector('sl-toggle-button[inverted]')).not.to.exist;
+    });
+
+    it('should invert the buttons', async () => {
+      el.inverted = true;
+      await el.updateComplete;
+
+      expect(el).to.have.attribute('inverted');
+      expect(el.querySelectorAll('sl-toggle-button[inverted]')).to.have.length(2);
+
+      el.inverted = false;
+      await el.updateComplete;
+
+      expect(el.querySelector('sl-toggle-button[inverted]')).not.to.exist;
+    });
+
+    it('should invert a button that is added later', async () => {
+      el.inverted = true;
+      await el.updateComplete;
+
+      const button = document.createElement('sl-toggle-button');
+      button.textContent = 'Expert';
+      el.append(button);
+      await new Promise(resolve => setTimeout(resolve));
+
+      expect(button.inverted).to.be.true;
+    });
+  });
 });

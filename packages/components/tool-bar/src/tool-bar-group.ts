@@ -1,8 +1,19 @@
+import {
+  FocusGroup,
+  type FocusGroupItemCollection,
+  supportsFocusGroup
+} from '@microsoft/focusgroup-polyfill';
+import { Button } from '@sl-design-system/button';
 import { Menu, MenuButton } from '@sl-design-system/menu';
-import { RovingTabindexController } from '@sl-design-system/shared';
 import { type SlToggleEvent } from '@sl-design-system/shared/events.js';
 import { ToggleButton } from '@sl-design-system/toggle-button';
-import { type CSSResultGroup, LitElement, type TemplateResult, html } from 'lit';
+import {
+  type CSSResultGroup,
+  LitElement,
+  type PropertyValues,
+  type TemplateResult,
+  html
+} from 'lit';
 import { property } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import styles from './tool-bar-group.css' with { type: 'css' };
@@ -23,8 +34,8 @@ export type ToolBarGroupSelects = 'single' | 'multiple';
  * focus. When there is not enough space, the tool bar moves the group to the overflow menu as a
  * whole.
  *
- * The keyboard navigation is handled by the browser using the `focusgroup` attribute, with a
- * JavaScript fallback for browsers that do not support it.
+ * The keyboard navigation is handled by the browser using the `focusgroup` attribute, or by
+ * `@microsoft/focusgroup-polyfill` in browsers that do not support it.
  *
  * @csspart group - The wrapper element around the controls.
  *
@@ -34,24 +45,17 @@ export class ToolBarGroup extends LitElement {
   /** @internal */
   static override styles: CSSResultGroup = styles;
 
-  /** The control that last had focus, so Tab returns to it; only used by the fallback. */
+  /** Polyfills `focusgroup`; only set in browsers that do not support it. */
+  #focusGroup?: FocusGroup;
+
+  /** The button that last had focus, so `focus()` can return to it. */
   #lastFocused?: HTMLElement;
 
-  /** Observe toggle buttons being pressed, also when that is done programmatically. */
-  #mutationObserver = new MutationObserver(() => this.#updateStart());
+  /** Observe changes to the controls, also when that is done programmatically. */
+  #mutationObserver = new MutationObserver(() => void this.#updateFocusGroup());
 
   /** Whether the browser supports the `focusgroup` attribute. */
-  #supportsFocusGroup = 'focusGroup' in HTMLElement.prototype;
-
-  /** Manage the keyboard navigation in browsers without support for `focusgroup`. */
-  #rovingTabindexController = this.#supportsFocusGroup
-    ? undefined
-    : new RovingTabindexController<HTMLElement>(this, {
-        direction: 'horizontal',
-        elements: () => this.#getFocusableElements(),
-        focusInIndex: elements => this.#getStartIndex(elements),
-        isFocusableElement: el => !el.hasAttribute('disabled')
-      });
+  #supportsFocusGroup = supportsFocusGroup();
 
   /** @internal The slotted controls. */
   get controls(): HTMLElement[] {
@@ -87,7 +91,7 @@ export class ToolBarGroup extends LitElement {
 
     this.#mutationObserver.observe(this, {
       attributes: true,
-      attributeFilter: ['pressed', 'selects'],
+      attributeFilter: ['disabled', 'pressed'],
       subtree: true
     });
 
@@ -108,9 +112,15 @@ export class ToolBarGroup extends LitElement {
     super.disconnectedCallback();
   }
 
+  override updated(changes: PropertyValues<this>): void {
+    super.updated(changes);
+
+    if (changes.has('selects')) {
+      void this.#updateFocusGroup();
+    }
+  }
+
   override render(): TemplateResult {
-    // A `single` group does not remember the last focused control, since it always starts at the
-    // pressed toggle button.
     const focusgroup = `toolbar inline wrap${this.selects === 'single' ? ' nomemory' : ''}`;
 
     return html`
@@ -129,13 +139,17 @@ export class ToolBarGroup extends LitElement {
 
   /** Focus the control that Tab would move the focus to. */
   override focus(options?: FocusOptions): void {
-    const elements = this.#getFocusableElements();
+    const buttons = this.#getButtons(),
+      start =
+        this.selects === 'single'
+          ? this.#getPressedButton()
+          : buttons.find(button => button === this.#lastFocused);
 
-    elements[this.#getStartIndex(elements)]?.focus(options);
+    (start ?? buttons[0])?.focus(options);
   }
 
   #onFocusin(event: Event): void {
-    this.#lastFocused = this.#getFocusableElements().find(el => event.composedPath().includes(el));
+    this.#lastFocused = this.#getButtons().find(button => event.composedPath().includes(button));
   }
 
   #onKeydown(event: KeyboardEvent): void {
@@ -150,7 +164,7 @@ export class ToolBarGroup extends LitElement {
   }
 
   #onSlotchange(): void {
-    this.#updateStart();
+    void this.#updateFocusGroup();
   }
 
   #onToggle(event: SlToggleEvent<boolean>): void {
@@ -165,32 +179,98 @@ export class ToolBarGroup extends LitElement {
     });
   }
 
-  /** Returns the elements that receive focus; for a menu button that is the button inside it. */
-  #getFocusableElements(): HTMLElement[] {
+  /**
+   * The polyfill can also find the items itself, but it would find every button twice: the custom
+   * element and the `<button>` inside it. It also keeps a reference to every group it has seen.
+   */
+  #createItemCollection(): FocusGroupItemCollection {
+    let items: HTMLElement[] = [];
+
+    const contains = (element: Element): boolean => items.includes(element as HTMLElement),
+      getPressedButton = (): HTMLElement | null => this.#getPressedButton() ?? null;
+
+    return {
+      contains,
+      decorate: () => (items = this.#getButtons()),
+      first: () => items.at(0) ?? null,
+      items: () => items.map(element => ({ element })),
+      last: () => items.at(-1) ?? null,
+      next: current => items[items.indexOf(current) + 1] ?? null,
+      previous: current => items[items.indexOf(current) - 1] ?? null,
+      get start() {
+        return getPressedButton();
+      }
+    };
+  }
+
+  /** Returns the element inside the control that receives the focus. */
+  #getButton(control: HTMLElement): HTMLElement | null {
+    if (control instanceof MenuButton) {
+      return control.button?.button;
+    } else if (control instanceof Button || control instanceof ToggleButton) {
+      return control.button;
+    }
+
+    return control;
+  }
+
+  #getButtons(): HTMLElement[] {
     return this.controls
-      .map(el => (el instanceof MenuButton ? el.button : el))
-      .filter(el => el && !el.hasAttribute('disabled'));
+      .filter(el => !el.hasAttribute('disabled'))
+      .map(el => this.#getButton(el))
+      .filter(el => el !== null);
   }
 
-  #getStartIndex(elements: HTMLElement[]): number {
-    const start =
-      this.selects === 'single'
-        ? elements.findIndex(el => el instanceof ToggleButton && el.pressed)
-        : elements.indexOf(this.#lastFocused!);
+  /** Returns the button where a `single` group starts. */
+  #getPressedButton(): HTMLElement | undefined {
+    if (this.selects !== 'single') {
+      return undefined;
+    }
 
-    return Math.max(start, 0);
-  }
-
-  /** Make sure Tab moves the focus to the pressed toggle button in a `single` group. */
-  #updateStart(): void {
-    this.controls
+    return this.controls
       .filter(el => el instanceof ToggleButton)
-      .forEach(async el => {
-        await el.updateComplete;
+      .find(el => el.pressed && !el.disabled)?.button;
+  }
 
-        el.button?.toggleAttribute('focusgroupstart', this.selects === 'single' && !!el.pressed);
-      });
+  async #updateFocusGroup(): Promise<void> {
+    await this.updateComplete;
 
-    this.#rovingTabindexController?.clearElementCache();
+    // Wait until the buttons inside the controls are rendered.
+    await Promise.all(
+      this.controls.map(async el => {
+        await (el as Partial<LitElement>).updateComplete;
+
+        if (el instanceof MenuButton) {
+          await el.button.updateComplete;
+        }
+      })
+    );
+
+    if (this.#supportsFocusGroup) {
+      const pressed = this.#getPressedButton();
+
+      this.#getButtons().forEach(el => el.toggleAttribute('focusgroupstart', el === pressed));
+
+      return;
+    }
+
+    // A `single` group does not remember the last focused control, since it always starts at the
+    // pressed toggle button.
+    const definition = {
+      axis: 'inline',
+      behavior: 'toolbar',
+      memory: this.selects !== 'single',
+      wrap: true
+    } as const;
+
+    if (this.#focusGroup) {
+      this.#focusGroup.update({ definition });
+    } else {
+      this.#focusGroup = new FocusGroup(
+        this.renderRoot.querySelector<HTMLElement>('[part="group"]')!,
+        this.#createItemCollection(),
+        { definition }
+      );
+    }
   }
 }

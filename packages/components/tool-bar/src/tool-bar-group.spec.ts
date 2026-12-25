@@ -129,9 +129,9 @@ describe('sl-tool-bar-group', () => {
   });
 
   // The browser handles the keyboard navigation when it supports `focusgroup`. Remove the support to
-  // test the fallback in the same browser.
+  // test the polyfill in the same browser.
   [true, false].forEach(native => {
-    describe(`keyboard navigation ${native ? 'using focusgroup' : 'without focusgroup support'}`, () => {
+    describe(`keyboard navigation ${native ? 'using focusgroup' : 'using the polyfill'}`, () => {
       const descriptor = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'focusGroup');
 
       let el: ToolBar;
@@ -224,6 +224,30 @@ describe('sl-tool-bar-group', () => {
         await userEvent.keyboard('{Tab}{ArrowRight}');
 
         expect(focused()).to.equal('underline');
+      });
+
+      it('should include a button after it is enabled again', async () => {
+        toggle(el, 'italic').disabled = true;
+        await settle();
+        toggle(el, 'italic').disabled = false;
+        await settle();
+
+        await userEvent.keyboard('{Tab}{ArrowRight}');
+
+        expect(focused()).to.equal('italic');
+      });
+
+      it('should include a button that is added later', async () => {
+        const button = document.createElement('sl-toggle-button');
+        button.id = 'strikethrough';
+        button.textContent = 'Strikethrough';
+
+        toggle(el, 'underline').after(button);
+        await settle();
+
+        await userEvent.keyboard('{Tab}{ArrowLeft}');
+
+        expect(focused()).to.equal('strikethrough');
       });
 
       it('should not leave an open menu when using the arrow keys', async () => {

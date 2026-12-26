@@ -258,11 +258,17 @@ slot[name='heading']::slotted(:is(h1, h2, h3, h4, h5, h6)) {
     scroll-snap-align: start;
   }
 
-  /* The open position. The sheet is not a snap target, so it is free to animate. */
+  /*
+   * The open position. The sheet is not a snap target, so it is free to animate. This overlaps the
+   * sheet instead of being empty: Safari on iOS does not snap back to a target that is out of view,
+   * so the drawer would close after dragging it just a little.
+   */
   .snap-open {
-    block-size: 0;
+    block-size: 100svh;
     display: block;
     flex: none;
+    margin-block-start: -100svh;
+    pointer-events: none;
     scroll-snap-align: end;
   }
 

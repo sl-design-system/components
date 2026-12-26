@@ -1,6 +1,6 @@
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
-import { spy } from 'sinon';
+import { restore, spy, stub } from 'sinon';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { type Drawer, type DrawerPlacement } from './drawer.js';
@@ -180,6 +180,95 @@ describe('sl-drawer', () => {
 
       expect(el.open).to.equal(true);
       expect(isOpen()).to.equal(true);
+    });
+  });
+
+  describe('closing animation without overlay support', () => {
+    const closing = (): boolean => dialog().hasAttribute('data-closing');
+
+    beforeEach(async () => {
+      stub(CSS, 'supports').returns(false);
+
+      // The tests run with reduced motion, which turns off the animation
+      el.style.setProperty('--_duration', '200ms');
+      el.toggle(true);
+      await el.updateComplete;
+      await until(() => dialog().getAnimations({ subtree: true }).length === 0);
+    });
+
+    afterEach(() => restore());
+
+    it('should slide out before hiding the popover', async () => {
+      const onToggle = spy();
+      el.addEventListener('sl-toggle', onToggle);
+
+      el.toggle(false);
+      await el.updateComplete;
+
+      expect(isOpen()).to.equal(true);
+      expect(closing()).to.equal(true);
+      expect(dialog().inert).to.equal(true);
+
+      await until(() => !isOpen());
+
+      expect(closing()).to.equal(false);
+      expect(dialog().inert).to.equal(false);
+      expect(el.open).to.equal(false);
+      expect(onToggle).to.have.been.calledOnce;
+    });
+
+    it('should stay open when opened again while closing', async () => {
+      el.toggle(false);
+      await el.updateComplete;
+      expect(closing()).to.equal(true);
+
+      el.toggle(true);
+      await el.updateComplete;
+      await new Promise(resolve => setTimeout(resolve, 400));
+
+      expect(el.open).to.equal(true);
+      expect(isOpen()).to.equal(true);
+      expect(closing()).to.equal(false);
+      expect(dialog().inert).to.equal(false);
+      expect((el.renderRoot as ShadowRoot).activeElement).to.equal(dialog());
+    });
+
+    it('should hide right away when removed while closing', async () => {
+      el.toggle(false);
+      await el.updateComplete;
+
+      const parent = el.parentElement!;
+      el.remove();
+      parent.append(el);
+      await el.updateComplete;
+
+      expect(isOpen()).to.equal(false);
+      expect(closing()).to.equal(false);
+    });
+
+    it('should unlock the page and restore focus when it starts closing', async () => {
+      const trigger = document.createElement('button');
+      el.before(trigger);
+
+      el.toggle(false);
+      await el.updateComplete;
+      await until(() => !isOpen());
+
+      trigger.focus();
+      el.lockScroll = true;
+      el.toggle(true);
+      await el.updateComplete;
+      expect(trigger.inert).to.equal(true);
+      await until(() => dialog().getAnimations({ subtree: true }).length === 0);
+
+      el.toggle(false);
+      await el.updateComplete;
+
+      expect(isOpen()).to.equal(true);
+      expect(trigger.inert).to.equal(false);
+      expect(document.activeElement).to.equal(trigger);
+
+      trigger.remove();
     });
   });
 

@@ -94,6 +94,9 @@ export class Drawer extends ScopedElementsMixin(LitElement) {
   /** @internal */
   static override styles: CSSResultGroup = styles;
 
+  /** Counts the animated closes, so only the latest one hides the popover. */
+  #closes = 0;
+
   /** The furthest the pointer moved during a mouse drag, to tell a drag from a click. */
   #dragDistance = 0;
 
@@ -197,6 +200,11 @@ export class Drawer extends ScopedElementsMixin(LitElement) {
     this.#stopDragging();
     this.#setPageInert(false);
     this.#setScrollLock(false);
+
+    if (this.dialog) {
+      this.#stopClosing(this.dialog);
+    }
+
     this.#previouslyFocused = null;
 
     super.disconnectedCallback();
@@ -399,7 +407,8 @@ export class Drawer extends ScopedElementsMixin(LitElement) {
   #onToggle(): void {
     const open = !!this.dialog?.matches(':popover-open');
 
-    if (open !== !!this.open) {
+    // While closing with an animation, the popover is still shown on purpose
+    if (open !== !!this.open && !(open && this.dialog?.hasAttribute('data-closing'))) {
       this.open = open;
     }
 
@@ -427,6 +436,42 @@ export class Drawer extends ScopedElementsMixin(LitElement) {
     }
 
     this.#previouslyFocused = null;
+  }
+
+  /**
+   * Hide the popover. Without support for `overlay` (Safari and Firefox), the popover leaves the
+   * top layer right away, so there the sheet has to slide out before hiding the popover.
+   */
+  #hidePopover(dialog: HTMLDialogElement): void {
+    // There is nothing left to animate after the sheet was dragged out of view
+    dialog.toggleAttribute('data-snapped', this.#snapped);
+
+    if (!this.#snapped && !CSS.supports('overlay', 'auto')) {
+      dialog.toggleAttribute('data-closing', true);
+
+      const animations = dialog.getAnimations({ subtree: true }),
+        close = ++this.#closes;
+
+      if (animations.length) {
+        dialog.inert = true;
+
+        void Promise.allSettled(animations.map(animation => animation.finished)).then(() => {
+          // The drawer may have been opened again in the meantime
+          if (close === this.#closes) {
+            if (dialog.matches(':popover-open')) {
+              dialog.hidePopover();
+            }
+
+            this.#stopClosing(dialog);
+          }
+        });
+
+        return;
+      }
+    }
+
+    dialog.hidePopover();
+    this.#stopClosing(dialog);
   }
 
   /** Scroll the sheet into view on mobile; the animation is done by the sheet itself. */
@@ -477,6 +522,13 @@ export class Drawer extends ScopedElementsMixin(LitElement) {
     }
   }
 
+  #stopClosing(dialog: HTMLDialogElement): void {
+    this.#closes++;
+
+    dialog.inert = false;
+    dialog.removeAttribute('data-closing');
+  }
+
   #stopDragging(): void {
     document.removeEventListener('mousemove', this.#onDragMove);
     document.removeEventListener('mouseup', this.#onDragEnd);
@@ -502,25 +554,28 @@ export class Drawer extends ScopedElementsMixin(LitElement) {
       return;
     }
 
-    const open = dialog.matches(':popover-open');
+    const closing = dialog.hasAttribute('data-closing'),
+      shown = dialog.matches(':popover-open');
 
-    if (open && !this.open) {
-      // There is nothing left to animate after the sheet was dragged out of view
-      dialog.toggleAttribute('data-snapped', this.#snapped);
-      dialog.hidePopover();
-
+    if (shown && !closing && !this.open) {
+      this.#hidePopover(dialog);
       this.#restoreFocus();
-    } else if (!open && this.open) {
+    } else if (this.open && (!shown || closing)) {
+      this.#stopClosing(dialog);
       dialog.removeAttribute('data-snapped');
 
       this.#previouslyFocused ??= deepActiveElement();
 
-      dialog.showPopover();
+      if (!shown) {
+        dialog.showPopover();
+      }
 
       // Focus the drawer instead of its first button, so screen readers announce the drawer
       dialog.focus();
 
       this.#scrollToOpen();
+    } else if (!shown) {
+      this.#stopClosing(dialog);
     }
 
     this.#snapped = false;

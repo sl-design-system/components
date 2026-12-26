@@ -92,6 +92,17 @@ dialog:popover-open [part='sheet'] {
   }
 }
 
+/* The drawer slides out before it is hidden, in browsers that do not support `overlay`. */
+dialog[data-closing] {
+  &::backdrop {
+    opacity: 0;
+  }
+
+  [part='sheet'] {
+    translate: var(--_closed);
+  }
+}
+
 /* The sheet was dragged out of view, so there is nothing left to animate. */
 dialog[data-snapped],
 dialog[data-snapped]::backdrop,
@@ -256,6 +267,7 @@ slot[name='heading']::slotted(:is(h1, h2, h3, h4, h5, h6)) {
     inline-size: 100%;
     padding: 0;
     scroll-snap-align: start;
+    -webkit-tap-highlight-color: transparent;
   }
 
   /*

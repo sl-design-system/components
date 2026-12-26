@@ -77,7 +77,7 @@ To place the drawer below an element, such as a page header, anchor the `dialog`
 
 The drawer has no tokens of its own; it uses these tokens of the theme.
 
-<div class="ds-table-wrapper">
+<div class="ds-table-wrapper" tabindex="0" role="region" aria-label="Design tokens table">
 
 | Element | Property | Token |
 |---------|----------|-------|

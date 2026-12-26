@@ -1,93 +1,306 @@
 :host {
-  --_background: var(--sl-color-elevation-surface-raised);
-  --_border: 0;
-  --_border-radius: 3px;
-  --_box-shadow: 0 6px 10px -6px rgb(0 0 0 / 70%);
-  --_gap: 0.5rem;
-  --_spacing: 0.5rem;
-  --_max-inline-size: var(--sl-drawer-max-inline-size, 500px);
+  --_border: var(--sl-size-borderWidth-default) solid var(--sl-color-border-plain);
+  --_duration: var(--sl-animation-duration-slow, 500ms);
+  --_easing: cubic-bezier(0.32, 0.72, 0, 1);
+  --_size: var(--sl-drawer-size, auto);
 
-  display: block;
-}
+  display: contents;
 
-:host([attachment='right']) dialog {
-  --_fade-start-x: 100%;
-
-  block-size: 100vh;
-  inset-block-start: 0;
-  inset-inline: unset 0;
-}
-
-:host([attachment='left']) dialog {
-  --_fade-start-x: -100%;
-
-  block-size: 100vh;
-  inset-block-start: 0;
-  inset-inline: 0 unset;
-}
-
-:host([attachment='top']) dialog {
-  --_fade-start-y: -100%;
-
-  inline-size: 100vw;
-  inset-block: 0 unset;
-  inset-inline-start: 0;
-  max-inline-size: 100vw;
-}
-
-:host([attachment='bottom']) dialog {
-  --_fade-start-y: 100%;
-
-  inline-size: 100vw;
-  inset-block: unset 0;
-  inset-inline-start: 0;
-  max-inline-size: 100vw;
+  @media (prefers-reduced-motion: reduce) {
+    --_duration: 0s;
+  }
 }
 
 dialog {
-  background: var(--_background);
-  border: var(--_border);
-  border-radius: var(--_border-radius);
-  box-shadow: var(--_box-shadow);
-  display: flex;
+  --_direction: 1;
+
+  background: transparent;
+  border: 0;
+  box-sizing: border-box;
+  color: var(--sl-color-foreground-plain);
+  display: none;
   flex-direction: column;
-  gap: var(--_gap);
   margin: 0;
-  max-block-size: min(100vh, 100%);
-  max-block-size: min(100dvb, 100%);
-  max-inline-size: min(90vw, var(--_max-inline-size));
-  padding: 1rem;
+  overflow: visible;
+  padding: 0;
   position: fixed;
-  transform: translate(var(--_fade-start-x, 0), var(--_fade-start-y, 0))
-    scale(var(--_fade-start-sx, 1), var(--_fade-start-sx, 1));
+  transition:
+    display var(--_duration) allow-discrete,
+    overlay var(--_duration) allow-discrete;
+
+  &:dir(rtl) {
+    --_direction: -1;
+  }
 
   &::backdrop {
-    -webkit-backdrop-filter: blur(3px);
-    backdrop-filter: blur(3px);
-    transition: backdrop-filter 0.5s ease;
+    background: var(--sl-color-blanket-plain);
+    opacity: 0;
+    transition:
+      opacity var(--_duration) var(--_easing),
+      display var(--_duration) allow-discrete,
+      overlay var(--_duration) allow-discrete;
   }
 
-  @media (prefers-reduced-motion: no-preference) {
-    transition: all 0.5s cubic-bezier(0.25, 0, 0.3, 1);
+  &:focus {
+    outline: none;
+  }
+
+  &:popover-open {
+    display: flex;
+
+    &::backdrop {
+      opacity: 1;
+
+      @starting-style {
+        opacity: 0;
+      }
+    }
   }
 }
 
-dialog[open] {
-  transform: translate(0, 0) scale(1, 1);
+:host([hide-backdrop]) dialog::backdrop,
+:host(:not([lock-scroll])) dialog::backdrop {
+  display: none;
 }
 
-div {
+[part='scroller'] {
+  box-sizing: border-box;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+/* The sheet slides in and out; `--_closed` is where it is when the drawer is closed. */
+[part='sheet'] {
+  background: var(--sl-elevation-surface-raised-default);
+  box-shadow: var(--sl-elevation-shadow-overlay);
+  box-sizing: border-box;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-block-size: 0;
+  transition: translate var(--_duration) var(--_easing);
+  translate: var(--_closed);
+}
+
+dialog:popover-open [part='sheet'] {
+  translate: 0 0;
+
+  @starting-style {
+    translate: var(--_closed);
+  }
+}
+
+/* The sheet was dragged out of view, so there is nothing left to animate. */
+dialog[data-snapped],
+dialog[data-snapped]::backdrop,
+dialog[data-snapped] [part='sheet'] {
+  transition: none;
+}
+
+/* These are only used by the bottom sheet on mobile. */
+.snap-open,
+[part='curtain'],
+[part='handle'] {
+  display: none;
+}
+
+/*
+ * The border is on the edge that faces the page. It is on the sheet, since the dialog itself does
+ * not move.
+ */
+:host([placement='inline-end']) dialog {
+  --_closed: calc(100% * var(--_direction)) 0;
+
+  inset-block: 0;
+  inset-inline: auto 0;
+
+  [part='sheet'] {
+    border-inline-start: var(--_border);
+  }
+}
+
+:host([placement='inline-start']) dialog {
+  --_closed: calc(-100% * var(--_direction)) 0;
+
+  inset-block: 0;
+  inset-inline: 0 auto;
+
+  [part='sheet'] {
+    border-inline-end: var(--_border);
+  }
+}
+
+:host([placement='block-start']) dialog {
+  --_closed: 0 -100%;
+
+  inset-block: 0 auto;
+  inset-inline: 0;
+
+  [part='sheet'] {
+    border-block-end: var(--_border);
+  }
+}
+
+:host([placement='block-end']) dialog {
+  --_closed: 0 100%;
+
+  inset-block: auto 0;
+  inset-inline: 0;
+
+  [part='sheet'] {
+    border-block-start: var(--_border);
+  }
+}
+
+/* The insets determine the other dimension, so a page can anchor the drawer to an element. */
+:host([placement^='inline']) dialog {
+  block-size: auto;
+  inline-size: var(--_size);
+  max-block-size: none;
+  max-inline-size: min(100%, var(--sl-drawer-max-size, 60dvw));
+}
+
+:host([placement^='block']) dialog {
+  block-size: var(--_size);
+  inline-size: auto;
+  max-block-size: min(100%, var(--sl-drawer-max-size, 60dvh));
+  max-inline-size: none;
+}
+
+[part='header'] {
   align-items: center;
-  display: grid;
-  gap: var(--_gap);
-  grid-auto-flow: column;
-  grid-template-columns: 1fr auto;
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--sl-size-100);
+  justify-content: space-between;
+  min-block-size: var(--sl-size-450);
+  padding: var(--sl-size-100) var(--sl-size-200);
+}
+
+slot[name='heading']::slotted(:is(h1, h2, h3, h4, h5, h6)) {
+  color: var(--sl-color-foreground-bold);
+  font-size: calc((20 / 14) * 1em);
+  font-weight: var(--sl-text-new-typeset-fontWeight-semiBold);
+  line-height: calc(24 / 20);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.sl-close {
+  flex-shrink: 0;
+  margin-inline-start: auto;
+}
+
+/* The space at the start is for the focus ring of a field at the top of the body. */
+[part='body'] {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow: auto;
+  padding: calc(var(--sl-size-outlineOffset-default) + var(--sl-size-borderWidth-focusRing))
+    var(--sl-size-200) var(--sl-size-200);
+}
+
+[part='footer'] {
+  align-items: center;
+  border-block-start: var(--sl-size-borderWidth-subtle) solid var(--sl-color-border-plain);
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--sl-size-100);
+  justify-content: flex-end;
+  padding: var(--sl-size-200);
+
+  &[hidden] {
+    display: none;
+  }
 
   sl-button-bar {
-    grid-column-start: -1;
+    flex: 1;
+  }
+}
+
+/*
+ * On mobile, the drawer is a bottom sheet in a scroll container that covers the viewport. Scrolling
+ * the container moves the sheet, and it snaps to either the open or the closed position.
+ */
+@media (width <= 600px) {
+  :host([placement]) dialog {
+    --_closed: 0 100%;
+
+    block-size: auto;
+    inline-size: auto;
+    inset: 0;
+    max-block-size: none;
+    max-inline-size: none;
   }
 
-  [sl-dialog-close] {
-    order: 1;
+  [part='scroller'] {
+    overflow-y: auto;
+    overscroll-behavior: none;
+    scroll-behavior: smooth;
+    scroll-snap-type: y mandatory;
+    scrollbar-width: none;
+
+    &[data-dragging] {
+      scroll-snap-type: none;
+    }
+  }
+
+  /* The closed position: a screen's worth of space to drag the sheet into. */
+  [part='curtain'] {
+    background: transparent;
+    border: 0;
+    display: block;
+    flex: 1 0 100svh;
+    inline-size: 100%;
+    padding: 0;
+    scroll-snap-align: start;
+  }
+
+  /* The open position. The sheet is not a snap target, so it is free to animate. */
+  .snap-open {
+    block-size: 0;
+    display: block;
+    flex: none;
+    scroll-snap-align: end;
+  }
+
+  :host([placement]) dialog [part='sheet'] {
+    border-block: var(--_border) 0;
+    border-inline: 0;
+    border-start-end-radius: var(--sl-size-200);
+    border-start-start-radius: var(--sl-size-200);
+    flex: none;
+    max-block-size: 95svh;
+  }
+
+  [part='handle'] {
+    align-items: center;
+    background: transparent;
+    block-size: var(--sl-size-350);
+    border: 0;
+    border-radius: var(--sl-size-200);
+    cursor: pointer;
+    display: flex;
+    flex: none;
+    justify-content: center;
+    padding: 0;
+
+    &:focus-visible {
+      outline: var(--sl-color-border-focused) solid var(--sl-size-borderWidth-focusRing);
+      outline-offset: calc(var(--sl-size-borderWidth-focusRing) * -1);
+    }
+
+    span {
+      background: var(--sl-color-border-bold);
+      block-size: var(--sl-size-050);
+      border-radius: var(--sl-size-borderRadius-full);
+      inline-size: var(--sl-size-450);
+    }
+  }
+
+  [part='header'] {
+    padding-block: 0;
   }
 }

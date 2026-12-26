@@ -1,15 +1,14 @@
 ---
 title: Drawer
-description: Drawer component description
+description: A drawer slides in from an edge of the screen to show extra content or controls, while users stay on the same page.
 componentType: overlay
-shortDescription: We are still working on the drawer component
+shortDescription: A panel that slides in from an edge of the screen with extra content or controls.
 layout: "categories/components/components.njk"
 tags: component
+packageName: drawer
 storybookCategory: overlay
-eleventyExcludeFromCollections: true
 eleventyNavigation:
   parent: Components
   key: Drawer
-  status: coming
+  status: draft
 ---
-

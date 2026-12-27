@@ -217,6 +217,19 @@ describe('sl-drawer', () => {
       expect(onToggle).to.have.been.calledOnce;
     });
 
+    it('should not wait for other animations', async () => {
+      const body = el.renderRoot.querySelector('[part="body"]')!,
+        animation = body.animate({ opacity: [1, 0.5] }, { duration: 100, iterations: Infinity });
+
+      el.toggle(false);
+      await el.updateComplete;
+      expect(isOpen()).to.equal(true);
+
+      await until(() => !isOpen());
+
+      animation.cancel();
+    });
+
     it('should stay open when opened again while closing', async () => {
       el.toggle(false);
       await el.updateComplete;
@@ -503,6 +516,122 @@ describe('sl-drawer', () => {
       sibling.remove();
     });
 
+    it('should not lock the page when removed before it has opened', async () => {
+      const parent = el.parentElement!;
+
+      el.lockScroll = true;
+      el.toggle(true);
+      el.remove();
+      await el.updateComplete;
+      expect(overflow()).to.equal('');
+
+      parent.append(el);
+      await el.updateComplete;
+      expect(isOpen()).to.equal(true);
+      expect(overflow()).to.equal('hidden');
+    });
+
+    it('should make elements inert that are added while open', async () => {
+      const sibling = document.createElement('button');
+
+      el.lockScroll = true;
+      el.toggle(true);
+      await el.updateComplete;
+
+      document.body.append(sibling);
+      await until(() => sibling.inert);
+
+      el.toggle(false);
+      await el.updateComplete;
+      expect(sibling.inert).to.equal(false);
+
+      sibling.remove();
+    });
+
+    it('should not block a modal dialog that is added while open', async () => {
+      const host = document.createElement('div');
+      host.innerHTML = '<dialog><button>OK</button></dialog>';
+
+      el.lockScroll = true;
+      el.toggle(true);
+      await el.updateComplete;
+
+      document.body.append(host);
+      await until(() => host.inert);
+      host.querySelector('dialog')!.showModal();
+      host.querySelector('button')!.focus();
+
+      expect(document.activeElement).to.equal(host.querySelector('button'));
+
+      host.remove();
+    });
+
+    it('should make the elements next to the slot it is in inert', async () => {
+      const host = document.createElement('div'),
+        root = host.attachShadow({ mode: 'open' });
+
+      root.innerHTML = '<button></button><main><slot></slot></main>';
+      document.body.append(host);
+      host.append(el);
+
+      el.lockScroll = true;
+      el.toggle(true);
+      await el.updateComplete;
+
+      expect(root.querySelector('button')!.inert).to.equal(true);
+      expect(root.querySelector('main')!.inert).to.equal(false);
+      expect(root.querySelector('slot')!.inert).to.equal(false);
+
+      el.toggle(false);
+      await el.updateComplete;
+      expect(root.querySelector('button')!.inert).to.equal(false);
+
+      host.remove();
+    });
+
+    it('should keep the page locked until the last drawer closes', async () => {
+      const sibling = document.createElement('div'),
+        other = document.createElement('sl-drawer');
+
+      document.body.append(sibling, other);
+
+      for (const drawer of [el, other]) {
+        drawer.closedBy = 'none';
+        drawer.lockScroll = true;
+        drawer.toggle(true);
+        await drawer.updateComplete;
+      }
+
+      // The last drawer is on top
+      expect(el.closest('[inert]')).to.exist;
+      expect(other.inert).to.equal(false);
+      expect(other.renderRoot.contains((other.renderRoot as ShadowRoot).activeElement)).to.equal(
+        true
+      );
+
+      other.toggle(false);
+      await other.updateComplete;
+      expect(el.closest('[inert]')).not.to.exist;
+      expect(sibling.inert).to.equal(true);
+      expect(overflow()).to.equal('hidden');
+      expect((el.renderRoot as ShadowRoot).activeElement).to.equal(dialog());
+
+      other.toggle(true);
+      await other.updateComplete;
+      el.toggle(false);
+      await el.updateComplete;
+      expect(sibling.inert).to.equal(true);
+      expect(overflow()).to.equal('hidden');
+
+      other.toggle(false);
+      await other.updateComplete;
+      expect(sibling.inert).to.equal(false);
+      expect(overflow()).to.equal('');
+
+      other.remove();
+      sibling.remove();
+    });
+
     it('should make the page outside its shadow root inert', async () => {
       const host = document.createElement('div'),
         sibling = document.createElement('div'),
@@ -668,6 +797,28 @@ describe('sl-drawer', () => {
   });
 
   describe('focus', () => {
+    it('should restore focus when it is in the shadow root of a slotted component', async () => {
+      const trigger = document.createElement('button'),
+        host = document.createElement('div');
+
+      host.attachShadow({ mode: 'open' }).innerHTML = '<button></button>';
+      el.append(host);
+      el.before(trigger);
+      trigger.focus();
+
+      el.closedBy = 'none';
+      el.toggle(true);
+      await el.updateComplete;
+
+      host.shadowRoot!.querySelector('button')!.focus();
+      el.toggle(false);
+      await el.updateComplete;
+
+      expect(document.activeElement).to.equal(trigger);
+
+      trigger.remove();
+    });
+
     it('should not take the focus back from a field that was clicked to close it', async () => {
       const trigger = document.createElement('button'),
         input = document.createElement('input');
@@ -706,6 +857,43 @@ describe('sl-drawer', () => {
     it('should show the drag handle and the curtain', () => {
       expect(getComputedStyle(handle()).display).to.not.equal('none');
       expect(getComputedStyle(curtain()).display).to.not.equal('none');
+    });
+
+    it('should hide the curtain from assistive technology', () => {
+      expect(curtain().ariaHidden).to.equal('true');
+      expect(curtain().matches('button')).to.equal(false);
+    });
+
+    it('should only cover the page above the sheet while modal', async () => {
+      el.closedBy = 'none';
+      el.toggle(true);
+      await el.updateComplete;
+      await until(() => scroller().scrollTop > 0);
+
+      await until(() => document.elementFromPoint(200, 10) !== el);
+      expect(
+        document.elementFromPoint(200, window.innerHeight - 10)?.closest('sl-drawer')
+      ).to.equal(el);
+
+      el.lockScroll = true;
+      await el.updateComplete;
+      expect(document.elementFromPoint(200, 10)).to.equal(el);
+    });
+
+    it('should stay above the on-screen keyboard', async () => {
+      el.innerHTML = '<div style="block-size: 5000px"></div>';
+      el.toggle(true);
+      await el.updateComplete;
+      await until(() => scroller().scrollTop > 0);
+
+      dialog().style.setProperty('--_visual-viewport-block-end', '300px');
+
+      // The browser scrolls back to the snap point
+      await until(
+        () => Math.abs(sheet().getBoundingClientRect().bottom - (window.innerHeight - 300)) < 1
+      );
+
+      expect(sheet().getBoundingClientRect().top).to.be.at.least(0);
     });
 
     it('should fill the viewport as a bottom sheet', async () => {

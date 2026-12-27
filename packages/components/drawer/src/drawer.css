@@ -14,6 +14,10 @@
 dialog {
   --_direction: 1;
 
+  /* The parts of the page that are not visible, such as below the on-screen keyboard. */
+  --_inset-end: var(--_visual-viewport-block-end, 0px);
+  --_inset-start: var(--_visual-viewport-block-start, 0px);
+
   background: transparent;
   border: 0;
   box-sizing: border-box;
@@ -74,7 +78,9 @@ dialog {
 /* The sheet slides in and out; `--_closed` is where it is when the drawer is closed. */
 [part='sheet'] {
   background: var(--sl-elevation-surface-raised-default);
-  box-shadow: var(--sl-elevation-shadow-overlay);
+
+  /* The overlay shadow falls down, so on its own it does not show above a bottom sheet. */
+  box-shadow: var(--sl-elevation-shadow-overflow), var(--sl-elevation-shadow-overlay);
   box-sizing: border-box;
   display: flex;
   flex: 1 1 auto;
@@ -124,7 +130,7 @@ dialog[data-snapped] [part='sheet'] {
 :host([placement='inline-end']) dialog {
   --_closed: calc(100% * var(--_direction)) 0;
 
-  inset-block: 0;
+  inset-block: var(--_inset-start) var(--_inset-end);
   inset-inline: auto 0;
 
   [part='sheet'] {
@@ -135,7 +141,7 @@ dialog[data-snapped] [part='sheet'] {
 :host([placement='inline-start']) dialog {
   --_closed: calc(-100% * var(--_direction)) 0;
 
-  inset-block: 0;
+  inset-block: var(--_inset-start) var(--_inset-end);
   inset-inline: 0 auto;
 
   [part='sheet'] {
@@ -146,7 +152,7 @@ dialog[data-snapped] [part='sheet'] {
 :host([placement='block-start']) dialog {
   --_closed: 0 -100%;
 
-  inset-block: 0 auto;
+  inset-block: var(--_inset-start) auto;
   inset-inline: 0;
 
   [part='sheet'] {
@@ -157,7 +163,7 @@ dialog[data-snapped] [part='sheet'] {
 :host([placement='block-end']) dialog {
   --_closed: 0 100%;
 
-  inset-block: auto 0;
+  inset-block: auto var(--_inset-end);
   inset-inline: 0;
 
   [part='sheet'] {
@@ -176,7 +182,10 @@ dialog[data-snapped] [part='sheet'] {
 :host([placement^='block']) dialog {
   block-size: var(--_size);
   inline-size: auto;
-  max-block-size: min(100%, var(--sl-drawer-max-size, 60dvh));
+  max-block-size: min(
+    100% - var(--_inset-start) - var(--_inset-end),
+    var(--sl-drawer-max-size, 60dvh)
+  );
   max-inline-size: none;
 }
 
@@ -241,9 +250,24 @@ slot[name='heading']::slotted(:is(h1, h2, h3, h4, h5, h6)) {
 
     block-size: auto;
     inline-size: auto;
-    inset: 0;
+    inset: var(--_inset-start) 0 var(--_inset-end);
     max-block-size: none;
     max-inline-size: none;
+  }
+
+  /*
+   * Without a backdrop, the page above the sheet stays interactive. This clips the scroll container,
+   * with some space for the shadow, instead of turning off its pointer events: Safari on iOS does
+   * not scroll a container without pointer events, so the sheet could not be dragged.
+   */
+  :host([hide-backdrop]) dialog,
+  :host(:not([lock-scroll])) dialog {
+    pointer-events: none;
+
+    [part='scroller'] {
+      clip-path: inset(calc(100% - var(--_sheet-size, 100%) - var(--sl-size-300)) 0 0);
+      pointer-events: auto;
+    }
   }
 
   [part='scroller'] {
@@ -260,12 +284,8 @@ slot[name='heading']::slotted(:is(h1, h2, h3, h4, h5, h6)) {
 
   /* The closed position: a screen's worth of space to drag the sheet into. */
   [part='curtain'] {
-    background: transparent;
-    border: 0;
     display: block;
     flex: 1 0 100svh;
-    inline-size: 100%;
-    padding: 0;
     scroll-snap-align: start;
     -webkit-tap-highlight-color: transparent;
   }
@@ -285,12 +305,12 @@ slot[name='heading']::slotted(:is(h1, h2, h3, h4, h5, h6)) {
   }
 
   :host([placement]) dialog [part='sheet'] {
-    border-block: var(--_border) 0;
-    border-inline: 0;
+    border: var(--_border);
+    border-block-end: 0;
     border-start-end-radius: var(--sl-size-200);
     border-start-start-radius: var(--sl-size-200);
     flex: none;
-    max-block-size: 95svh;
+    max-block-size: calc(95svh - var(--_inset-start) - var(--_inset-end));
   }
 
   [part='handle'] {

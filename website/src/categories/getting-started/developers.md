@@ -197,12 +197,14 @@ The following web standards require polyfills at this time:
 - [Invoker Commands API](https://developer.mozilla.org/en-US/docs/Web/API/Invoker_Commands_API)
 - [CSS Anchor Positioning](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_anchor_positioning)
 - [`closedby` on `<dialog>`](https://developer.mozilla.org/en-US/docs/Web/API/HTMLDialogElement/closedBy), used by the dialog to let the user cancel it by clicking outside it
+- [`scrollend` event](https://developer.mozilla.org/en-US/docs/Web/API/Element/scrollend_event), used by the drawer to close it by dragging it down on mobile
 
 To use these polyfills, you need to install the following packages:
 - `@webcomponents/scoped-custom-element-registry`
 - `invokers-polyfill` (version >= 1.0.2, earlier versions do not work properly with custom elements)
 - `@oddbird/css-anchor-positioning`
 - `dialog-closedby-polyfill`
+- `@af-utils/scrollend-polyfill`
 
 Once installed you need to import the polyfills in your application. You can do this by importing the polyfills in your main JS file:
 
@@ -210,6 +212,7 @@ Once installed you need to import the polyfills in your application. You can do 
 import '@webcomponents/scoped-custom-element-registry/scoped-custom-element-registry.min.js';
 import 'invokers-polyfill';
 import 'dialog-closedby-polyfill';
+import '@af-utils/scrollend-polyfill';
 ```
 
 Another option is to include them in your HTML:
@@ -218,6 +221,7 @@ Another option is to include them in your HTML:
 <script src="./node_modules/@webcomponents/scoped-custom-element-registry/scoped-custom-element-registry.min.js"></script>
 <script src="./node_modules/invokers-polyfill/invokers-polyfill.min.js"></script>
 <script type="module" src="./node_modules/dialog-closedby-polyfill/index.js"></script>
+<script type="module" src="./node_modules/@af-utils/scrollend-polyfill/dist/index.js"></script>
 ```
 
 ### CSS Anchor Positioning

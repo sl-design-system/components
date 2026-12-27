@@ -82,7 +82,7 @@ The drawer has no tokens of its own; it uses these tokens of the theme.
 | Element | Property | Token |
 |---------|----------|-------|
 | Sheet | Background | `--sl-elevation-surface-raised-default` |
-| Sheet | Shadow | `--sl-elevation-shadow-overlay` |
+| Sheet | Shadow | `--sl-elevation-shadow-overflow`, `--sl-elevation-shadow-overlay` |
 | Sheet | Border | `--sl-size-borderWidth-default`, `--sl-color-border-plain` |
 | Sheet | Corner radius on mobile | `--sl-size-200` |
 | Sheet | Animation duration | `--sl-animation-duration-slow` |
@@ -105,10 +105,10 @@ The drawer has no tokens of its own; it uses these tokens of the theme.
 
 ## Browser support
 
-Load these polyfills in your application if you support browsers without the feature:
+Browsers without support for these features need a polyfill, see [add polyfills](/categories/getting-started/developers/#add-polyfills):
 
-- [`invokers-polyfill`](https://www.npmjs.com/package/invokers-polyfill), to open and close the drawer with `command` and `commandfor`.
-- [`@af-utils/scrollend-polyfill`](https://www.npmjs.com/package/@af-utils/scrollend-polyfill), to close the drawer by dragging it down on mobile.
+- `invokers-polyfill`, to open and close the drawer with `command` and `commandfor`.
+- `@af-utils/scrollend-polyfill`, to close the drawer by dragging it down on mobile.
 
 </section>
 

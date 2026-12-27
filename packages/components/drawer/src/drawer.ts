@@ -13,6 +13,7 @@ import {
   MediaController,
   event
 } from '@sl-design-system/shared';
+import { VisualViewportController } from '@sl-design-system/shared/controllers/visual-viewport.js';
 import { type SlToggleEvent } from '@sl-design-system/shared/events.js';
 import {
   type CSSResultGroup,
@@ -24,6 +25,7 @@ import {
 } from 'lit';
 import { property, query, state } from 'lit/decorators.js';
 import styles from './drawer.css' with { type: 'css' };
+import { blockPage, lockScroll } from './page.js';
 
 declare global {
   interface GlobalEventHandlersEventMap {
@@ -109,9 +111,6 @@ export class Drawer extends ScopedElementsMixin(LitElement) {
   // oxlint-disable-next-line no-unused-private-class-members
   #events = new EventsController(this, { command: this.#onCommand });
 
-  /** The elements made inert while the drawer is modal. */
-  #inertElements: HTMLElement[] = [];
-
   /** Responsive behavior utility. The styles use the same breakpoint. */
   #media = new MediaController(this, {
     onChange: () => {
@@ -121,14 +120,24 @@ export class Drawer extends ScopedElementsMixin(LitElement) {
     }
   });
 
-  /** The inline `overflow` of the document before the drawer locked scrolling. */
-  #previousOverflow?: string;
-
   /** The element that had focus before the drawer opened. */
   #previouslyFocused: HTMLElement | null = null;
 
+  /** Follows the size of the sheet, and of the scroll container when the keyboard opens. */
+  #resizeObserver = new ResizeObserver(() => {
+    this.scroller?.style.setProperty('--_sheet-size', `${this.sheet?.offsetHeight ?? 0}px`);
+
+    // Safari on iOS does not fully snap back to the open position by itself
+    if (this.open) {
+      this.#scrollToOpen();
+    }
+  });
+
   /** Whether the drawer is closing because the sheet was dragged out of view. */
   #snapped = false;
+
+  /** Keeps the drawer in the part of the page above the on-screen keyboard. */
+  #visualViewport = new VisualViewportController(this, { target: () => this.dialog });
 
   /**
    * How the user can dismiss the drawer. With `none`, pressing Escape or clicking outside the
@@ -179,13 +188,11 @@ export class Drawer extends ScopedElementsMixin(LitElement) {
   /** @internal */
   @query('[part="scroller"]') scroller?: HTMLElement;
 
+  /** @internal */
+  @query('[part="sheet"]') sheet?: HTMLElement;
+
   /** @internal Emits when the drawer opens or closes; the detail is the new open state. */
   @event({ name: 'sl-toggle' }) toggleEvent!: EventEmitter<SlToggleEvent<boolean>>;
-
-  /** Whether the drawer blocks the rest of the page. */
-  get #modal(): boolean {
-    return !!this.open && !!this.lockScroll && !this.hideBackdrop;
-  }
 
   override connectedCallback(): void {
     super.connectedCallback();
@@ -197,9 +204,10 @@ export class Drawer extends ScopedElementsMixin(LitElement) {
   }
 
   override disconnectedCallback(): void {
+    this.#resizeObserver.disconnect();
     this.#stopDragging();
-    this.#setPageInert(false);
-    this.#setScrollLock(false);
+    blockPage(this, false);
+    lockScroll(this, false);
 
     if (this.dialog) {
       this.#stopClosing(this.dialog);
@@ -249,11 +257,7 @@ export class Drawer extends ScopedElementsMixin(LitElement) {
         popover=${this.closedBy === 'none' ? 'manual' : 'auto'}
         tabindex="-1">
         <div @scrollend=${this.#onScrollEnd} part="scroller">
-          <button
-            @click=${this.#onCurtainClick}
-            aria-label=${closeLabel}
-            part="curtain"
-            tabindex="-1"></button>
+          <div @click=${this.#onCurtainClick} aria-hidden="true" part="curtain"></div>
           <div part="sheet">
             <button
               @click=${this.#onHandleClick}
@@ -414,9 +418,26 @@ export class Drawer extends ScopedElementsMixin(LitElement) {
 
     if (!open) {
       // This runs before `updated()`; focus cannot return to a page that is still inert
-      this.#setPageInert(false);
+      blockPage(this, false);
+      this.#resizeObserver.disconnect();
+      this.#visualViewport.disconnect();
       this.#restoreFocus();
     }
+  }
+
+  /** Whether the drawer blocks the rest of the page. */
+  get #modal(): boolean {
+    return !!this.open && !!this.lockScroll && !this.hideBackdrop;
+  }
+
+  /** Whether the element is in the drawer, also when it is in the shadow root of a component. */
+  #containsFocus(element: HTMLElement): boolean {
+    let node: Node | null = element;
+    while (node && node !== this) {
+      node = node instanceof ShadowRoot ? node.host : node.parentNode;
+    }
+
+    return node === this;
   }
 
   /**
@@ -426,12 +447,7 @@ export class Drawer extends ScopedElementsMixin(LitElement) {
   #restoreFocus(): void {
     const active = deepActiveElement();
 
-    if (
-      !active ||
-      active === document.body ||
-      this.contains(active) ||
-      this.renderRoot.contains(active)
-    ) {
+    if (!active || active === document.body || this.#containsFocus(active)) {
       this.#previouslyFocused?.focus();
     }
 
@@ -449,7 +465,15 @@ export class Drawer extends ScopedElementsMixin(LitElement) {
     if (!this.#snapped && !CSS.supports('overlay', 'auto')) {
       dialog.toggleAttribute('data-closing', true);
 
-      const animations = dialog.getAnimations({ subtree: true }),
+      // Leave out other animations: one that repeats forever would keep the drawer from closing
+      const animations = dialog.getAnimations({ subtree: true }).filter(animation => {
+          const { pseudoElement, target } = animation.effect as KeyframeEffect;
+
+          return (
+            animation instanceof CSSTransition &&
+            (pseudoElement === '::backdrop' || (target as Element).matches('[part="sheet"]'))
+          );
+        }),
         close = ++this.#closes;
 
       if (animations.length) {
@@ -483,45 +507,6 @@ export class Drawer extends ScopedElementsMixin(LitElement) {
     });
   }
 
-  /** Make everything outside the drawer inert, also outside the shadow roots it is in. */
-  #setPageInert(inert: boolean): void {
-    if (!inert) {
-      this.#inertElements.forEach(element => (element.inert = false));
-      this.#inertElements = [];
-
-      return;
-    } else if (this.#inertElements.length) {
-      return;
-    }
-
-    const ancestors: Array<Element | ShadowRoot> = [];
-
-    let node = this.parentNode;
-    while (node instanceof Element || node instanceof ShadowRoot) {
-      ancestors.push(node);
-      node = node instanceof ShadowRoot ? node.host : node.parentNode;
-    }
-
-    this.#inertElements = ancestors
-      .flatMap(ancestor => Array.from(ancestor.children))
-      .filter(child => child instanceof HTMLElement)
-      .filter(child => child !== this && !child.inert && !ancestors.includes(child));
-
-    this.#inertElements.forEach(element => (element.inert = true));
-  }
-
-  #setScrollLock(lock: boolean): void {
-    const { style } = document.documentElement;
-
-    if (lock && this.#previousOverflow === undefined) {
-      this.#previousOverflow = style.overflow;
-      style.overflow = 'hidden';
-    } else if (!lock && this.#previousOverflow !== undefined) {
-      style.overflow = this.#previousOverflow;
-      this.#previousOverflow = undefined;
-    }
-  }
-
   #stopClosing(dialog: HTMLDialogElement): void {
     this.#closes++;
 
@@ -538,19 +523,24 @@ export class Drawer extends ScopedElementsMixin(LitElement) {
 
   /** Bring the popover and the page in line with the properties. */
   #sync(): void {
-    // Focus moves when showing or hiding the popover; the page must not be inert at that point
+    // `disconnectedCallback` released the page; `connectedCallback` syncs when the drawer is back
+    if (!this.isConnected) {
+      return;
+    }
+
+    // Focus returns to the page when hiding the popover; the page must not be inert at that point
     if (!this.#modal) {
-      this.#setPageInert(false);
+      blockPage(this, false);
     }
 
     this.#syncPopover();
-    this.#setPageInert(this.#modal);
-    this.#setScrollLock(!!this.open && !!this.lockScroll);
+    blockPage(this, this.#modal);
+    lockScroll(this, !!this.open && !!this.lockScroll);
   }
 
   #syncPopover(): void {
     const dialog = this.dialog;
-    if (!dialog || !this.isConnected) {
+    if (!dialog) {
       return;
     }
 
@@ -566,9 +556,16 @@ export class Drawer extends ScopedElementsMixin(LitElement) {
 
       this.#previouslyFocused ??= deepActiveElement();
 
+      // Another modal drawer may have made this one inert, and then it cannot get focus
+      blockPage(this, this.#modal);
+
       if (!shown) {
         dialog.showPopover();
       }
+
+      this.#visualViewport.observe();
+      this.#resizeObserver.observe(this.scroller!);
+      this.#resizeObserver.observe(this.sheet!);
 
       // Focus the drawer instead of its first button, so screen readers announce the drawer
       dialog.focus();

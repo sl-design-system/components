@@ -4,6 +4,7 @@ import {
   ScopedElementsMixin
 } from '@open-wc/scoped-elements/lit-element.js';
 import { RovingTabindexController } from '@sl-design-system/shared';
+import { calculateOverflow } from '@sl-design-system/shared/helpers/calculate-overflow.js';
 import { Tooltip } from '@sl-design-system/tooltip';
 import {
   type CSSResultGroup,
@@ -545,7 +546,6 @@ export class TagList extends ScopedElementsMixin(LitElement) {
     const originalInlineSize = this.style.inlineSize;
 
     let sizes: number[] = [],
-      totalTagsWidth = 0,
       availableWidth = 0;
 
     try {
@@ -562,37 +562,33 @@ export class TagList extends ScopedElementsMixin(LitElement) {
       this.style.inlineSize = `${availableWidth}px`;
 
       sizes = this.tags.map(t => t.getBoundingClientRect().width);
-
-      // Calculate the total width of all tags
-      totalTagsWidth = sizes.reduce((acc, size) => acc + size, 0);
-      totalTagsWidth += gap * (this.tags.length - 1);
     } finally {
       this.style.inlineSize = originalInlineSize;
     }
 
-    // We only need to determine visibility if there isn't enough space.
-    // We use a small buffer to account for sub-pixel rounding
-    // errors that can cause layout oscillation at certain zoom levels.
-    if (totalTagsWidth > availableWidth + SUBPIXEL_BUFFER_PX) {
-      // Take the stack into account if there isn't enough space
-      availableWidth -= this.stackInlineSize + gap;
-
-      for (let i = 0; i < this.tags.length; i++) {
-        const isLastTag = i === this.tags.length - 1;
-
+    const stackSpace = this.stackInlineSize + gap,
+      { overflowing, visible } = calculateOverflow(sizes, {
+        availableSize: availableWidth,
+        collapseFrom: 'start',
+        gap,
         // Keep at least one actual tag visible next to the stack counter. Otherwise users only see
         // the number of hidden tags without any selected value context.
-        if (isLastTag) {
-          break;
-        }
+        minVisible: 1,
+        overflowSize: stackSpace,
+        // We use a small buffer to account for sub-pixel rounding
+        // errors that can cause layout oscillation at certain zoom levels.
+        tolerance: SUBPIXEL_BUFFER_PX
+      });
 
-        totalTagsWidth -= sizes[i] + (isLastTag ? 0 : gap);
-        this.tags[i].style.display = 'none';
-
-        if (totalTagsWidth <= availableWidth + SUBPIXEL_BUFFER_PX) {
-          break;
-        }
+    this.tags.forEach((tag, index) => {
+      if (!visible[index]) {
+        tag.style.display = 'none';
       }
+    });
+
+    // Take the stack into account if there isn't enough space
+    if (overflowing) {
+      availableWidth -= stackSpace;
     }
 
     this.#constrainLastVisibleTag(availableWidth, sizes, gap);

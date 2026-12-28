@@ -15,6 +15,7 @@
       "./dev-mode.js": "./dist/dev-mode.js",
       "./events.js": "./dist/events.js",
       "./helpers/aria-notify.js": "./dist/helpers/aria-notify.js",
+      "./helpers/calculate-overflow.js": "./dist/helpers/calculate-overflow.js",
       "./helpers/forward-aria.js": "./dist/helpers/forward-aria.js",
       "./mixins/element-internals.js": "./dist/mixins/element-internals.js",
       "./mixins/forward-aria.js": "./dist/mixins/forward-aria.js",
@@ -67,6 +68,10 @@
       "@sl-design-system/source": "./src/helpers/aria-notify.ts",
       "default": "./dist/helpers/aria-notify.js"
     },
+    "./helpers/calculate-overflow.js": {
+      "@sl-design-system/source": "./src/helpers/calculate-overflow.ts",
+      "default": "./dist/helpers/calculate-overflow.js"
+    },
     "./helpers/forward-aria.js": {
       "@sl-design-system/source": "./src/helpers/forward-aria.ts",
       "default": "./dist/helpers/forward-aria.js"
@@ -112,6 +117,7 @@
       "src/dev-mode.ts",
       "src/events.ts",
       "src/helpers/aria-notify.ts",
+      "src/helpers/calculate-overflow.ts",
       "src/helpers/forward-aria.ts",
       "src/mixins/element-internals.ts",
       "src/mixins/forward-aria.ts",

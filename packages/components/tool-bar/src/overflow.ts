@@ -1,31 +1,11 @@
-import { calculateOverflow } from '@sl-design-system/shared/helpers/calculate-overflow.js';
 import { type ToolBarItem } from './mapping.js';
 
 /**
- * Calculate which items should be visible based on available width, reserving space for the
- * overflow menu button when they don't all fit.
- *
- * Orphaned dividers (dividers with no visible non-divider neighbours on either side) are also
- * hidden.
+ * Hide dividers that don't have a visible non-divider item on both sides.
  *
  * This function **mutates** the `visible` property of each item in place.
  */
-export function calculateVisibility(
-  items: ToolBarItem[],
-  widths: number[],
-  availableWidth: number,
-  gap: number,
-  menuButtonWidth: number
-): void {
-  const { visible } = calculateOverflow(widths, {
-    availableSize: availableWidth,
-    gap,
-    overflowSize: menuButtonWidth
-  });
-
-  items.forEach((item, index) => (item.visible = visible[index]));
-
-  // Hide orphaned dividers
+export function hideOrphanedDividers(items: ToolBarItem[]): void {
   for (let i = 0; i < items.length; i++) {
     if (items[i].type !== 'divider' || !items[i].visible) {
       continue;
@@ -58,17 +38,6 @@ export function revealAllItems(items: ToolBarItem[]): void {
     item.element.style.position = '';
     item.visible = true;
   });
-}
-
-/**
- * Measure the widths of all items. Returns `undefined` if measurements are invalid (e.g.
- * non-divider items have zero width).
- */
-export function measureItemWidths(items: ToolBarItem[]): number[] | undefined {
-  const widths = items.map(item => item.element.getBoundingClientRect().width),
-    hasInvalidMeasurements = items.some((item, i) => item.type !== 'divider' && widths[i] === 0);
-
-  return hasInvalidMeasurements ? undefined : widths;
 }
 
 /**
@@ -149,9 +118,4 @@ export function getContentBoxWidth(host: HTMLElement): number {
  */
 export function isFitContent(host: HTMLElement, parent: HTMLElement): boolean {
   return host.getBoundingClientRect().width > parent.clientWidth + 1;
-}
-
-/** Check if the wrapper's content is overflowing its visible bounds. */
-export function hasWrapperOverflow(wrapper: HTMLElement): boolean {
-  return wrapper.clientWidth < wrapper.scrollWidth || wrapper.clientHeight < wrapper.scrollHeight;
 }

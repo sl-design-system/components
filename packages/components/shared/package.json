@@ -8,6 +8,7 @@
     "exports": {
       ".": "./dist/index.js",
       "./controllers/new-focus-group.js": "./dist/controllers/new-focus-group.js",
+      "./controllers/overflow.js": "./dist/controllers/overflow.js",
       "./controllers/visual-viewport.js": "./dist/controllers/visual-viewport.js",
       "./converters.js": "./dist/converters.js",
       "./date.js": "./dist/date.js",
@@ -39,6 +40,10 @@
     "./controllers/new-focus-group.js": {
       "@sl-design-system/source": "./src/controllers/new-focus-group.ts",
       "default": "./dist/controllers/new-focus-group.js"
+    },
+    "./controllers/overflow.js": {
+      "@sl-design-system/source": "./src/controllers/overflow.ts",
+      "default": "./dist/controllers/overflow.js"
     },
     "./controllers/visual-viewport.js": {
       "@sl-design-system/source": "./src/controllers/visual-viewport.ts",
@@ -110,6 +115,7 @@
     "entry": [
       "src/index.ts",
       "src/controllers/new-focus-group.ts",
+      "src/controllers/overflow.ts",
       "src/controllers/visual-viewport.ts",
       "src/converters.ts",
       "src/date.ts",

@@ -4,6 +4,7 @@ import { type TextField } from '@sl-design-system/text-field';
 import '@sl-design-system/text-field/register.js';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
+import { spy } from 'sinon';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { Infotip } from './infotip.js';
@@ -64,6 +65,16 @@ describe('sl-infotip', () => {
       await userEvent.click(button);
 
       expect(popover).to.match(':popover-open');
+    });
+
+    it('should not propagate clicks on the trigger button', async () => {
+      const onClick = spy();
+
+      el.addEventListener('click', onClick);
+      await userEvent.click(button);
+
+      expect(popover).to.match(':popover-open');
+      expect(onClick).not.to.have.been.called;
     });
 
     it('should open the popover when pressing Enter after focusing the host', async () => {

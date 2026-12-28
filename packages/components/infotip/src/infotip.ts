@@ -103,6 +103,7 @@ export class Infotip extends ScopedElementsMixin(LitElement) {
   override render(): TemplateResult {
     return html`
       <button
+        @click=${this.#onClick}
         aria-expanded="false"
         aria-label=${this.#buttonLabel()}
         command="toggle-popover"
@@ -117,6 +118,14 @@ export class Infotip extends ScopedElementsMixin(LitElement) {
         <slot></slot>
       </sl-popover>
     `;
+  }
+
+  /**
+   * Opening the infotip must not also trigger whatever it is in, such as a clickable grid row. The
+   * default is not prevented, because that is what runs the invoker command.
+   */
+  #onClick(event: Event): void {
+    event.stopPropagation();
   }
 
   #buttonLabel(): string {

@@ -2,7 +2,7 @@ import { type Button } from '@sl-design-system/button';
 import '@sl-design-system/button/register.js';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { Popover } from './popover.js';
 import './register.js';
@@ -401,6 +401,21 @@ describe('sl-popover', () => {
       expect(container.scrollHeight).to.equal(container.clientHeight);
     });
 
+    it('should update the placement when the content grows while the popover is open', async () => {
+      await open(70, '10dvh');
+
+      expect(popover.placement).to.equal('bottom');
+
+      popover.querySelector('div')!.style.blockSize = '50dvh';
+
+      await vi.waitFor(() => expect(popover.placement).to.equal('top'));
+
+      expect(popover.matches(':state(anchored-top)')).to.be.true;
+      expect(popover.getBoundingClientRect().bottom).to.be.lessThan(
+        anchor.getBoundingClientRect().top
+      );
+    });
+
     it('should scroll when the content exceeds the maximum set by the consumer', async () => {
       await open(10, '50dvh', 'max-block-size: 100px');
 
@@ -488,6 +503,18 @@ describe('sl-popover', () => {
       await afterToggle();
 
       expect(popover.style.positionAnchor).to.equal('--css-anchor');
+
+      popover.hidePopover();
+      await afterToggle();
+
+      expect(popover.style.positionAnchor).to.equal('--css-anchor');
+    });
+
+    it('should restore the position anchor the consumer set after opening from an invoker', async () => {
+      popover.showPopover({ source: anchor });
+      await afterToggle();
+
+      expect(popover.style.positionAnchor).to.not.equal('--css-anchor');
 
       popover.hidePopover();
       await afterToggle();
@@ -642,6 +669,72 @@ describe('sl-popover', () => {
 
       expect(anchor).not.to.have.attribute('aria-details');
       expect(anchor).not.to.have.attribute('aria-describedby');
+    });
+
+    it('should keep a description that was added while the popover was open', async () => {
+      await setup(html`
+        <div>
+          <button>Toggle</button>
+          <sl-popover>Popover content</sl-popover>
+        </div>
+      `);
+
+      anchor.setAttribute('aria-describedby', `${popover.id} other`);
+      popover.hidePopover();
+      await afterToggle();
+
+      expect(anchor).to.have.attribute('aria-describedby', 'other');
+    });
+  });
+
+  describe('aria on an element that forwards it', () => {
+    // The `toggle` event is queued as a task, so it fires after `updateComplete` has resolved.
+    const afterToggle = () => new Promise(resolve => setTimeout(resolve));
+
+    let first: HTMLElement, second: HTMLElement;
+
+    const describedBy = () =>
+      button.renderRoot.querySelector('button')!.ariaDescribedByElements ?? [];
+
+    beforeEach(async () => {
+      el = await fixture(html`
+        <div>
+          <sl-button aria-describedby="first">Toggle</sl-button>
+          <span id="first">First</span>
+          <span id="second">Second</span>
+          <sl-popover>Popover content</sl-popover>
+        </div>
+      `);
+
+      button = el.querySelector('sl-button')!;
+      first = el.querySelector('#first')!;
+      second = el.querySelector('#second')!;
+      popover = el.querySelector('sl-popover')!;
+    });
+
+    it('should keep the description the consumer set', async () => {
+      popover.showPopover({ source: button });
+      await afterToggle();
+
+      expect(describedBy()).to.deep.equal([first, popover]);
+
+      popover.hidePopover();
+      await afterToggle();
+
+      expect(describedBy()).to.deep.equal([first]);
+    });
+
+    it('should keep a description that was set while the popover was open', async () => {
+      popover.showPopover({ source: button });
+      await afterToggle();
+
+      button.setAttribute('aria-describedby', 'second');
+      await afterToggle();
+
+      popover.hidePopover();
+      await afterToggle();
+
+      expect(describedBy()).to.deep.equal([second]);
     });
   });
 

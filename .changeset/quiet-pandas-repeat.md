@@ -12,11 +12,8 @@ went with it; the browser toggles the popover.
 - The `size` property has been removed. The button is no longer a button in the design system sense,
   so it has no sizes to pick from; it sizes itself to its icon. Style the icon with `--sl-icon-size`
   on the infotip if you need it larger or smaller.
-- The `toggleInfotip()` method has been removed. Toggle the infotip from an invoker instead:
-
-  ```html
-  <button command="toggle-popover" commandfor="...">More information</button>
-  ```
+- The `toggleInfotip()` method has been removed without a replacement; only its own button opens the
+  infotip. Use `sl-popover` if you need to open one from another element.
 
 #### Other changes
 

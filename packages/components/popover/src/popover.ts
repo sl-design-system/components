@@ -20,6 +20,16 @@ const anchorNames = (value?: string): string[] =>
         .filter(Boolean)
     : [];
 
+/** An element that forwards the ARIA attributes set on it, such as `sl-button`. */
+type AriaForwarder = HTMLElement & { getProxyTarget?(): HTMLElement | undefined };
+
+/** The element in the shadow DOM that the given element forwards its ARIA to, if it does. */
+const ariaTarget = (element: AriaForwarder): HTMLElement | undefined => {
+  const target = element.getProxyTarget?.();
+
+  return target ? (ariaTarget(target) ?? target) : undefined;
+};
+
 /**
  * A floating overlay that appears on top of other elements.
  *
@@ -65,8 +75,11 @@ export class Popover extends ElementInternalsMixin(LitElement) {
   /** Controller for the listeners that only run while the popover is open. */
   #openController?: AbortController;
 
-  /** Whether this popover set `aria-describedby` on its anchor, so only that one is removed. */
+  /** Whether this popover described its anchor, so only its own reference is removed. */
   #describedAnchor = false;
+
+  /** The inline `position-anchor` the author set, which is overridden while the popover is open. */
+  #authorPositionAnchor = '';
 
   /**
    * When the contents of your popover is too long to be read inline this should be set to true so
@@ -177,8 +190,9 @@ export class Popover extends ElementInternalsMixin(LitElement) {
 
     /**
      * CSS decides which side the popover ends up on, so the only thing left to do in JS is read
-     * that back for the arrow. The result changes when the anchor moves in or out of view, which is
-     * why this is refreshed on scroll and resize rather than on every frame.
+     * that back for the arrow. The result changes when the anchor moves in or out of view or when
+     * one of the two changes size, which is why this is refreshed on scroll and resize rather than
+     * on every frame.
      */
     this.#updatePlacement();
     document.addEventListener('scroll', this.#updatePlacement, {
@@ -187,6 +201,13 @@ export class Popover extends ElementInternalsMixin(LitElement) {
       signal
     });
     window.addEventListener('resize', this.#updatePlacement, { passive: true, signal });
+
+    if (this.#anchorElement) {
+      const observer = new ResizeObserver(this.#updatePlacement);
+      observer.observe(this);
+      observer.observe(this.#anchorElement);
+      signal.addEventListener('abort', () => observer.disconnect(), { once: true });
+    }
   };
 
   /**
@@ -198,6 +219,7 @@ export class Popover extends ElementInternalsMixin(LitElement) {
     const names = anchorNames(getComputedStyle(anchor).anchorName);
 
     anchor.style.anchorName = [...names, this.#anchorName].join(', ');
+    this.#authorPositionAnchor = this.style.positionAnchor;
     this.style.positionAnchor = this.#anchorName;
     this.#anchorStyle.textContent = `#${CSS.escape(this.id)}::part(arrow) { position-anchor: ${this.#anchorName}; }`;
 
@@ -210,9 +232,11 @@ export class Popover extends ElementInternalsMixin(LitElement) {
     );
 
     /**
-     * `aria-details` is not set here: an invoker command gives the button that implicitly. Whether
-     * the description was set is remembered, because an element that forwards ARIA into its shadow
-     * DOM — `sl-button` does — moves the attribute off the anchor, so it cannot be read back.
+     * `aria-details` is not set here: an invoker command gives the button that implicitly.
+     *
+     * An element that forwards ARIA into its shadow DOM — `sl-button` does — moves the attribute
+     * off itself, replacing what the author set before. There the popover is added to the
+     * references of the element inside instead, so it can also be taken out again on its own.
      */
     this.#describedAnchor =
       isPlainText &&
@@ -221,7 +245,13 @@ export class Popover extends ElementInternalsMixin(LitElement) {
       !anchor.ariaDescribedByElements?.length;
 
     if (this.#describedAnchor) {
-      anchor.setAttribute('aria-describedby', this.id);
+      const target = ariaTarget(anchor);
+
+      if (target) {
+        target.ariaDescribedByElements = [...(target.ariaDescribedByElements ?? []), this];
+      } else {
+        anchor.setAttribute('aria-describedby', this.id);
+      }
     }
 
     // Firefox only derives the expanded state from `popovertarget`, not from an invoker command.
@@ -255,21 +285,47 @@ export class Popover extends ElementInternalsMixin(LitElement) {
       }
 
       if (this.#describedAnchor) {
-        this.#anchorElement.removeAttribute('aria-describedby');
+        this.#undescribe(this.#anchorElement);
       }
 
       this.#anchorElement.setAttribute('aria-expanded', 'false');
     }
 
-    // Only what this popover set is removed; a `position-anchor` the author wrote inline stays.
+    // Only what this popover set is undone; a `position-anchor` the author wrote inline comes back.
     if (this.style.positionAnchor === this.#anchorName) {
-      this.style.removeProperty('position-anchor');
+      this.style.positionAnchor = this.#authorPositionAnchor;
     }
+
+    this.#authorPositionAnchor = '';
 
     this.#anchorElement = undefined;
     this.#describedAnchor = false;
 
     this.#setPlacement(undefined);
+  }
+
+  /** Removes this popover from the description of its anchor, and leaves any other in place. */
+  #undescribe(anchor: HTMLElement): void {
+    const target = ariaTarget(anchor);
+
+    if (target) {
+      const others = (target.ariaDescribedByElements ?? []).filter(element => element !== this);
+
+      target.ariaDescribedByElements = others.length ? others : null;
+      return;
+    }
+
+    const ids = anchor.getAttribute('aria-describedby')?.split(/\s+/) ?? [];
+
+    if (ids.includes(this.id)) {
+      const others = ids.filter(id => id !== this.id);
+
+      if (others.length) {
+        anchor.setAttribute('aria-describedby', others.join(' '));
+      } else {
+        anchor.removeAttribute('aria-describedby');
+      }
+    }
   }
 
   #updatePlacement = (): void => {

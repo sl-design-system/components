@@ -3,7 +3,6 @@ import {
   type ScopedElementsMap,
   ScopedElementsMixin
 } from '@open-wc/scoped-elements/lit-element.js';
-import { announce } from '@sl-design-system/announcer';
 import { format } from '@sl-design-system/format-date';
 import { Icon } from '@sl-design-system/icon';
 import { type EventEmitter, EventsController, event } from '@sl-design-system/shared';
@@ -14,6 +13,7 @@ import {
   type SlSelectEvent,
   type SlToggleEvent
 } from '@sl-design-system/shared/events.js';
+import { ariaNotify } from '@sl-design-system/shared/helpers/aria-notify.js';
 import { LocaleMixin } from '@sl-design-system/shared/mixins/locale.js';
 import {
   type CSSResultGroup,
@@ -479,15 +479,12 @@ export class Calendar extends LocaleMixin(ScopedElementsMixin(LitElement)) {
       this.#rangeChangedInternally = true;
       this.range = undefined;
       this.rangeStart = new Date(date);
-      announce(
-        msg(
-          str`${format(date, this.locale, { day: 'numeric', month: 'long', year: 'numeric' })} selected. Select second date.`,
-          { id: 'sl.calendar.rangeStartSelected' }
-        ),
-        'polite',
-        false,
-        this
+      const message = msg(
+        str`${format(date, this.locale, { day: 'numeric', month: 'long', year: 'numeric' })} selected. Select second date.`,
+        { id: 'sl.calendar.rangeStartSelected' }
       );
+      // The picker can close before the delayed notification reaches the document.
+      ariaNotify(() => (this.isConnected ? message : undefined));
       return;
     }
 
@@ -499,7 +496,7 @@ export class Calendar extends LocaleMixin(ScopedElementsMixin(LitElement)) {
 
     // A containing picker can handle the announcement after it applies the range.
     if (this.changeEvent.emit(range, { cancelable: true })) {
-      announce(getRangeSelectionMessage(range, this.locale), 'polite', false, this);
+      ariaNotify(getRangeSelectionMessage(range, this.locale));
     }
   }
 

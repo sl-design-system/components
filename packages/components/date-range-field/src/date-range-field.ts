@@ -3,7 +3,6 @@ import {
   type ScopedElementsMap,
   ScopedElementsMixin
 } from '@open-wc/scoped-elements/lit-element.js';
-import { Announcer, type SlAnnounceEvent } from '@sl-design-system/announcer';
 import { Button } from '@sl-design-system/button';
 import { ButtonBar } from '@sl-design-system/button-bar';
 import { Calendar, getRangeSelectionMessage } from '@sl-design-system/calendar';
@@ -23,6 +22,7 @@ import {
   type SlChangeEvent,
   type SlFocusEvent
 } from '@sl-design-system/shared/events.js';
+import { ariaNotify } from '@sl-design-system/shared/helpers/aria-notify.js';
 import { ElementInternalsMixin } from '@sl-design-system/shared/mixins/element-internals.js';
 import { LocaleMixin } from '@sl-design-system/shared/mixins/locale.js';
 import { FieldButton } from '@sl-design-system/text-field';
@@ -91,7 +91,6 @@ export class DateRangeField extends LocaleMixin(
   /** @internal */
   static override get scopedElements(): ScopedElementsMap {
     return {
-      'sl-announcer': Announcer,
       'sl-button': Button,
       'sl-button-bar': ButtonBar,
       'sl-calendar': Calendar,
@@ -111,7 +110,7 @@ export class DateRangeField extends LocaleMixin(
     focusout: this.#onFocusOut
   });
 
-  #announcementTimeout?: number;
+  #announcementTimeout?: ReturnType<typeof setTimeout>;
   #initialValue?: DateRange;
 
   /** Watches light DOM changes so action controls can be rendered only when needed. */
@@ -123,8 +122,6 @@ export class DateRangeField extends LocaleMixin(
   @query('#start') private startInput?: DateInput;
   @query('#end') private endInput?: DateInput;
   @query('#picker') private picker?: HTMLDialogElement;
-  @query('#picker-announcer') private pickerAnnouncer?: Announcer;
-  @query('#range-announcer') private rangeAnnouncer?: Announcer;
   @state() private formDisabled = false;
   @state() private hasActionSlotContent = false;
   @state() private pickerOpen = false;
@@ -376,10 +373,8 @@ export class DateRangeField extends LocaleMixin(
       <dialog
         @click=${this.#onPickerClick}
         @close=${this.#onPickerClose}
-        @sl-announce=${this.#onPickerAnnouncement}
         aria-label=${pickerLabel}
         id="picker">
-        <sl-announcer id="picker-announcer" local></sl-announcer>
         ${
           this.pickerOpen
             ? html`
@@ -425,7 +420,6 @@ export class DateRangeField extends LocaleMixin(
             : nothing
         }
       </dialog>
-      <sl-announcer id="range-announcer" local></sl-announcer>
     `;
   }
 
@@ -535,12 +529,7 @@ export class DateRangeField extends LocaleMixin(
     this.focus();
 
     if (this.isConnected && this.value) {
-      const message = getRangeSelectionMessage(this.value, this.locale);
-
-      // Give assistive technology time to process focus returning to the start date.
-      this.#announcementTimeout = window.setTimeout(() => {
-        this.rangeAnnouncer?.announce(message, 'polite', true);
-      }, 250);
+      this.#announcementTimeout = ariaNotify(getRangeSelectionMessage(this.value, this.locale));
     }
   }
 
@@ -652,14 +641,6 @@ export class DateRangeField extends LocaleMixin(
 
     // This emits `sl-validate` as well, so a custom message set by a listener is kept.
     this.updateValidity();
-  }
-
-  #onPickerAnnouncement(event: SlAnnounceEvent): void {
-    event.stopPropagation();
-
-    const { message, urgency, force } = event.detail;
-
-    this.pickerAnnouncer?.announce(message, urgency, force);
   }
 
   #onPickerClick(event: MouseEvent): void {

@@ -1,12 +1,10 @@
-import { type Announcer } from '@sl-design-system/announcer';
-import '@sl-design-system/announcer/register.js';
 import { type Calendar, type MonthView } from '@sl-design-system/calendar';
 import '@sl-design-system/calendar/register.js';
 import { type DateInput } from '@sl-design-system/date-field';
 import '@sl-design-system/form/register.js';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { type DateRangeField } from './date-range-field.js';
 import './register.js';
@@ -17,10 +15,13 @@ function pickerButton() {
   return page.getByRole('button', { includeHidden: true, name: 'Select date range' });
 }
 
-function announcement(field: DateRangeField, id: 'picker' | 'range'): string | null | undefined {
-  return field.renderRoot
-    .querySelector<Announcer>(`#${id}-announcer`)
-    ?.renderRoot.textContent?.trim();
+function listenForAnnouncements() {
+  const notify = vi.spyOn(document, 'ariaNotify');
+  onTestFinished(() => {
+    notify.mockRestore();
+  });
+
+  return () => notify.mock.calls.map(([message]) => message);
 }
 
 function dayButton(calendar: Calendar, day: number): HTMLButtonElement {
@@ -144,14 +145,10 @@ describe('sl-date-range-field', () => {
   });
 
   it('should commit a range in chronological order and announce it after selection', async () => {
-    const wrapper = await fixture(html`
-        <div>
-          <sl-announcer></sl-announcer>
-          <sl-date-range-field .month=${month}></sl-date-range-field>
-        </div>
-      `),
-      field = wrapper.querySelector<DateRangeField>('sl-date-range-field')!,
-      globalAnnouncer = wrapper.querySelector('sl-announcer')!,
+    const field = await fixture<DateRangeField>(
+        html`<sl-date-range-field .month=${month}></sl-date-range-field>`
+      ),
+      announcements = listenForAnnouncements(),
       button = pickerButton(),
       change = vi.fn<(event: Event) => void>();
 
@@ -165,8 +162,7 @@ describe('sl-date-range-field', () => {
     await userEvent.click(dayButton(calendar, 20));
 
     expect(field.value).to.be.undefined;
-    expect(announcement(field, 'picker')).to.contain('Select second date');
-    expect(globalAnnouncer.renderRoot.textContent?.trim()).to.be.empty;
+    await expect.poll(announcements).toEqual([expect.stringContaining('Select second date')]);
 
     await userEvent.click(dayButton(calendar, 14));
 
@@ -175,9 +171,12 @@ describe('sl-date-range-field', () => {
     expect(field.formValue).to.equal('2026-03-14/2026-03-20');
     expect(change).toHaveBeenCalledTimes(1);
     expect((await firstSegment(field, 'start')).matches(':focus')).to.be.true;
-    await expect.poll(() => announcement(field, 'range')).toContain('You selected range');
-    expect(announcement(field, 'picker')).not.to.contain('You selected range');
-    expect(globalAnnouncer.renderRoot.textContent?.trim()).to.be.empty;
+    await expect
+      .poll(announcements)
+      .toEqual([
+        expect.stringContaining('Select second date'),
+        expect.stringContaining('You selected range')
+      ]);
   });
 
   it('should let Escape cancel an unfinished range before dismissing the picker', async () => {
@@ -397,6 +396,7 @@ describe('sl-date-range-field', () => {
           require-confirmation
           .month=${month}></sl-date-range-field>
       `),
+      announcements = listenForAnnouncements(),
       button = pickerButton(),
       change = vi.fn<(event: Event) => void>();
 
@@ -409,14 +409,13 @@ describe('sl-date-range-field', () => {
 
     await userEvent.click(dayButton(calendar, 14));
 
-    expect(announcement(field, 'picker')).to.contain('Select second date');
+    await expect.poll(announcements).toEqual([expect.stringContaining('Select second date')]);
 
     await userEvent.click(dayButton(calendar, 20));
 
     await expect.element(button).toHaveAttribute('aria-expanded', 'true');
     expect(field.value).to.be.undefined;
-    expect(announcement(field, 'range')).to.be.empty;
-    expect(announcement(field, 'picker')).not.to.contain('You selected range');
+    expect(announcements()).toEqual([expect.stringContaining('Select second date')]);
 
     await page.getByRole('button', { name: 'Confirm' }).click();
 
@@ -424,7 +423,12 @@ describe('sl-date-range-field', () => {
     expect(field.formValue).to.equal('2026-03-14/2026-03-20');
     expect(change).toHaveBeenCalledTimes(1);
     expect((await firstSegment(field, 'start')).matches(':focus')).to.be.true;
-    await expect.poll(() => announcement(field, 'range')).toContain('You selected range');
+    await expect
+      .poll(announcements)
+      .toEqual([
+        expect.stringContaining('Select second date'),
+        expect.stringContaining('You selected range')
+      ]);
   });
 
   it('should only close the picker for slotted actions that have hide-picker', async () => {

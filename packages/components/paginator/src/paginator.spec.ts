@@ -16,6 +16,9 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { Paginator } from './paginator.js';
 import './register.js';
 
+// `ariaNotify()` in the shared package passes messages on after a delay
+const waitForAnnouncement = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 200));
+
 describe('sl-paginator', () => {
   let el: Paginator;
 
@@ -312,25 +315,89 @@ describe('sl-paginator', () => {
     });
 
     it('should announce the current page after clicking the previous button', async () => {
-      const announce = spy();
-      document.body.addEventListener('sl-announce', announce);
+      await waitForAnnouncement();
+
+      const ariaNotify = spy(document, 'ariaNotify');
 
       el.renderRoot.querySelector<Button>(':nth-child(1 of sl-button.nav)')?.click();
       await el.updateComplete;
+      await waitForAnnouncement();
 
-      expect(announce).to.have.been.calledOnce;
-      expect(announce).to.have.been.calledWithMatch({ detail: { message: 'Page 5 of 20' } });
+      ariaNotify.restore();
+
+      expect(ariaNotify).to.have.been.calledOnce;
+      expect(ariaNotify).to.have.been.calledWith('Page 5 of 20');
     });
 
     it('should announce the current page after clicking the next button', async () => {
-      const announce = spy();
-      document.body.addEventListener('sl-announce', announce);
+      await waitForAnnouncement();
+
+      const ariaNotify = spy(document, 'ariaNotify');
 
       el.renderRoot.querySelector<Button>(':nth-child(2 of sl-button.nav)')?.click();
       await el.updateComplete;
+      await waitForAnnouncement();
 
-      expect(announce).to.have.been.calledOnce;
-      expect(announce).to.have.been.calledWithMatch({ detail: { message: 'Page 7 of 20' } });
+      ariaNotify.restore();
+
+      expect(ariaNotify).to.have.been.calledOnce;
+      expect(ariaNotify).to.have.been.calledWith('Page 7 of 20');
+    });
+
+    it('should only announce the latest page when clicking the next button quickly', async () => {
+      const ariaNotify = spy(document, 'ariaNotify'),
+        next = el.renderRoot.querySelector<Button>(':nth-child(2 of sl-button.nav)');
+
+      next?.click();
+      await el.updateComplete;
+      next?.click();
+      await el.updateComplete;
+      await waitForAnnouncement();
+
+      ariaNotify.restore();
+
+      expect(ariaNotify).to.have.been.calledOnceWithExactly('Page 8 of 20');
+    });
+
+    it('should not announce the page when another page is selected right after', async () => {
+      const ariaNotify = spy(document, 'ariaNotify');
+
+      el.renderRoot.querySelector<Button>(':nth-child(2 of sl-button.nav)')?.click();
+      await el.updateComplete;
+      el.renderRoot.querySelector<Button>('sl-button.page')?.click();
+      await el.updateComplete;
+      await waitForAnnouncement();
+
+      ariaNotify.restore();
+
+      expect(el.page).to.equal(0);
+      expect(ariaNotify).not.to.have.been.called;
+    });
+
+    it('should not announce the page when the page property is changed right after', async () => {
+      const ariaNotify = spy(document, 'ariaNotify');
+
+      el.renderRoot.querySelector<Button>(':nth-child(2 of sl-button.nav)')?.click();
+      await el.updateComplete;
+      el.page = 0;
+      await el.updateComplete;
+      await waitForAnnouncement();
+
+      ariaNotify.restore();
+
+      expect(ariaNotify).not.to.have.been.called;
+    });
+
+    it('should not announce the page after the paginator is removed', async () => {
+      const ariaNotify = spy(document, 'ariaNotify');
+
+      el.renderRoot.querySelector<Button>(':nth-child(2 of sl-button.nav)')?.click();
+      el.remove();
+      await waitForAnnouncement();
+
+      ariaNotify.restore();
+
+      expect(ariaNotify).not.to.have.been.called;
     });
   });
 
@@ -387,27 +454,35 @@ describe('sl-paginator', () => {
     });
 
     it('should announce the current page when the page size has changed', async () => {
-      const announce = spy();
-      document.body.addEventListener('sl-announce', announce);
+      await waitForAnnouncement();
+
+      const ariaNotify = spy(document, 'ariaNotify');
 
       ds.setPageSize(5);
       ds.update();
       await el.updateComplete;
+      await waitForAnnouncement();
 
-      expect(announce).to.have.been.calledOnce;
-      expect(announce).to.have.been.calledWithMatch({ detail: { message: 'Page 1 of 16' } });
+      ariaNotify.restore();
+
+      expect(ariaNotify).to.have.been.calledOnce;
+      expect(ariaNotify).to.have.been.calledWith('Page 1 of 16');
     });
 
     it('should announce the current page when the size has changed', async () => {
-      const announce = spy();
-      document.body.addEventListener('sl-announce', announce);
+      await waitForAnnouncement();
+
+      const ariaNotify = spy(document, 'ariaNotify');
 
       stub(ds, 'size').get(() => 100);
       ds.update();
       await el.updateComplete;
+      await waitForAnnouncement();
 
-      expect(announce).to.have.been.calledOnce;
-      expect(announce).to.have.been.calledWithMatch({ detail: { message: 'Page 1 of 10' } });
+      ariaNotify.restore();
+
+      expect(ariaNotify).to.have.been.calledOnce;
+      expect(ariaNotify).to.have.been.calledWith('Page 1 of 10');
     });
   });
 

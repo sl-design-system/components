@@ -3,7 +3,6 @@ import {
   type ScopedElementsMap,
   ScopedElementsMixin
 } from '@open-wc/scoped-elements/lit-element.js';
-import { Announcer } from '@sl-design-system/announcer';
 import { Button } from '@sl-design-system/button';
 import { ButtonBar } from '@sl-design-system/button-bar';
 import { Calendar } from '@sl-design-system/calendar';
@@ -54,7 +53,6 @@ export class DateField extends FormControlMixin(ScopedElementsMixin(DateInput)) 
   /** @internal */
   static override get scopedElements(): ScopedElementsMap {
     return {
-      'sl-announcer': Announcer,
       'sl-button': Button,
       'sl-button-bar': ButtonBar,
       'sl-calendar': Calendar,
@@ -244,7 +242,6 @@ export class DateField extends FormControlMixin(ScopedElementsMixin(DateInput)) 
         @keydown=${this.#onKeydown}
         aria-label=${msg('Select date', { id: 'sl.dateField.selectDate' })}
         id="dialog">
-        <sl-announcer></sl-announcer>
         ${
           this.calendarVisible
             ? html`

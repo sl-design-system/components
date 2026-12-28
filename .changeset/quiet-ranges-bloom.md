@@ -19,4 +19,4 @@ Add new `<sl-date-range-field>` component for entering a start and end date, by 
 - Like the date field, it supports `require-confirmation`, slotted action controls with `hide-picker` and a custom calendar in the `calendar` slot
 - Validates that the range is complete, within `min` and `max` and does not start or end on a disabled date; works with `required` and `<sl-form-field>`
 - While the picker is open, it keeps keyboard focus inside the modal dialog. `Escape` first cancels an unfinished range and then closes the picker
-- After a range is committed, focus returns to the start date and a live region announces the range
+- After a range is committed, focus returns to the start date and `ariaNotify()` announces the range

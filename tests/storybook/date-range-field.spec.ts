@@ -1,17 +1,49 @@
-import { expect, test } from '@playwright/test';
+import { type Page, expect, test } from '@playwright/test';
+
+type AnnouncementTarget = (Document | HTMLDialogElement) & {
+  ariaNotify(message: string, options?: unknown): void;
+};
+
+async function listenForAnnouncements(page: Page) {
+  const messages: string[] = [];
+  await page.exposeFunction('recordAnnouncement', (message: string) => {
+    messages.push(message);
+  });
+
+  await page.evaluate(() => {
+    const dialog = document
+        .querySelector('sl-date-range-field')!
+        .shadowRoot!.querySelector('dialog')!,
+      { recordAnnouncement } = window as typeof window & {
+        recordAnnouncement(message: string): void;
+      };
+
+    // The native API uses the document. The polyfill uses the open modal when there is one.
+    for (const target of [document, dialog] as AnnouncementTarget[]) {
+      const notify = target.ariaNotify.bind(target);
+      target.ariaNotify = (message, options) => {
+        recordAnnouncement(message);
+        notify(message, options);
+      };
+    }
+  });
+
+  return messages;
+}
 
 test('announces the range after Next 7 days closes the picker', async ({ page }) => {
   await page.goto('/iframe.html?id=form-date-range-field--hide-picker&globals=locale:en-GB');
 
   const opener = page.getByRole('button', { name: 'Select date range', exact: true });
   await opener.press('Enter');
+  const messages = await listenForAnnouncements(page);
   await page.getByRole('button', { name: 'Next 7 days', exact: true }).press('Enter');
 
   await expect(page.getByRole('dialog')).toBeHidden();
   await expect(opener).toBeFocused();
-  await expect(page.locator('body > sl-announcer [aria-live="polite"]')).toContainText(
-    /You selected range from .+ to .+\./
-  );
+  await expect
+    .poll(() => messages)
+    .toEqual([expect.stringMatching(/You selected range from .+ to .+\./)]);
 });
 
 test('announces that Next 7 days needs confirmation while the picker stays open', async ({
@@ -21,20 +53,22 @@ test('announces that Next 7 days needs confirmation while the picker stays open'
   await page.getByRole('button', { name: 'Select date range', exact: true }).press('Enter');
 
   const picker = page.getByRole('dialog'),
+    messages = await listenForAnnouncements(page),
     action = page.getByRole('button', { name: 'Next 7 days', exact: true });
   await action.press('Enter');
 
   await expect(action).toBeFocused();
-  await expect(picker.locator('sl-announcer [aria-live="polite"]')).toContainText(
-    'Next 7 days selected. Confirm to apply.'
-  );
+  await expect.poll(() => messages).toEqual(['Next 7 days selected. Confirm to apply.']);
 
   await picker.getByRole('button', { name: 'Confirm', exact: true }).press('Enter');
 
   await expect(picker).toBeHidden();
-  await expect(
-    page.locator('sl-date-range-field #range-announcer [aria-live="polite"]')
-  ).toContainText(/You selected range from .+ to .+\./);
+  await expect
+    .poll(() => messages)
+    .toEqual([
+      'Next 7 days selected. Confirm to apply.',
+      expect.stringMatching(/You selected range from .+ to .+\./)
+    ]);
 });
 
 test('switches date segment labels and empty values back to English', async ({ page }) => {

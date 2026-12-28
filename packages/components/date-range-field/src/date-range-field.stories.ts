@@ -1,8 +1,8 @@
-import { announce } from '@sl-design-system/announcer';
 import '@sl-design-system/button/register.js';
 import { type Calendar, getRangeSelectionMessage } from '@sl-design-system/calendar';
 import '@sl-design-system/calendar/register.js';
 import '@sl-design-system/form/register.js';
+import { ariaNotify } from '@sl-design-system/shared/helpers/aria-notify.js';
 import { type Meta, type StoryObj } from '@storybook/web-components-vite';
 import { type TemplateResult, html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
@@ -131,7 +131,7 @@ export const ExtraControls: Story = {
 
         if (calendar) {
           calendar.range = getNextWeekRange();
-          announce('Next 7 days selected. Confirm to apply.', 'polite', true, calendar);
+          ariaNotify('Next 7 days selected. Confirm to apply.');
         }
       };
 
@@ -153,7 +153,7 @@ export const HidePicker: Story = {
       is closed.
     `,
     slot: () => {
-      let announcementTimeout: number | undefined;
+      let announcementTimeout: ReturnType<typeof setTimeout> | undefined;
 
       const onNextWeek = (event: Event & { target: HTMLElement }): void => {
         const field = event.target.closest<DateRangeField>('sl-date-range-field');
@@ -164,11 +164,11 @@ export const HidePicker: Story = {
 
           // Wait for hide-picker to close the dialog and for focus to return to the field button.
           clearTimeout(announcementTimeout);
-          announcementTimeout = window.setTimeout(() => {
-            if (field.isConnected && !field.calendar) {
-              announce(getRangeSelectionMessage(range, field.locale), 'polite', true);
-            }
-          }, 250);
+          announcementTimeout = ariaNotify(() =>
+            field.isConnected && !field.calendar
+              ? getRangeSelectionMessage(range, field.locale)
+              : undefined
+          );
         }
       };
 

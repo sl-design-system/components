@@ -18,8 +18,6 @@ import {
   faPaperPlane,
   faPaste,
   faPen,
-  faRotateLeft,
-  faRotateRight,
   faScissors,
   faStrikethrough,
   faTrash,
@@ -34,6 +32,8 @@ import {
   faItalic as fasItalic,
   faListOl as fasListOl,
   faListUl as fasListUl,
+  faRotateLeft as fasRotateLeft,
+  faRotateRight as fasRotateRight,
   faStrikethrough as fasStrikethrough,
   faUnderline as fasUnderline,
   faUniversalAccess as fasUniversalAccess
@@ -86,8 +86,6 @@ Icon.register(
   faPaperPlane,
   faPaste,
   faPen,
-  faRotateLeft,
-  faRotateRight,
   faScissors,
   faStrikethrough,
   faTrash,
@@ -100,6 +98,8 @@ Icon.register(
   fasItalic,
   fasListOl,
   fasListUl,
+  fasRotateLeft,
+  fasRotateRight,
   fasStrikethrough,
   fasUnderline,
   fasUniversalAccess
@@ -307,66 +307,12 @@ export const Groups: Story = {
       'This example shows a tool bar with groups. Every group is a tab stop: use Tab to move between the groups and the left and right arrow keys to move within a group. Resize the tool bar to see that groups move to the overflow menu as a whole.',
     fill: 'ghost',
     items: () => html`
-      <sl-tool-bar-group label="Formatting" selects="multiple">
-        <sl-toggle-button aria-label="Bold" pressed>
-          <sl-icon name="far-bold" slot="default"></sl-icon>
-          <sl-icon name="fas-bold" slot="pressed"></sl-icon>
-        </sl-toggle-button>
-        <sl-toggle-button aria-label="Italic">
-          <sl-icon name="far-italic" slot="default"></sl-icon>
-          <sl-icon name="fas-italic" slot="pressed"></sl-icon>
-        </sl-toggle-button>
-        <sl-toggle-button aria-label="Underline">
-          <sl-icon name="far-underline" slot="default"></sl-icon>
-          <sl-icon name="fas-underline" slot="pressed"></sl-icon>
-        </sl-toggle-button>
-      </sl-tool-bar-group>
-      <sl-tool-bar-divider></sl-tool-bar-divider>
-      <sl-tool-bar-group label="View" selects="single">
-        <sl-toggle-button pressed>Day</sl-toggle-button>
-        <sl-toggle-button>Week</sl-toggle-button>
-        <sl-toggle-button>Month</sl-toggle-button>
-      </sl-tool-bar-group>
-      <sl-tool-bar-divider></sl-tool-bar-divider>
-      <sl-tool-bar-group label="Clipboard">
-        <sl-button>
-          <sl-icon name="far-scissors"></sl-icon>
-          Cut
-        </sl-button>
-        <sl-button>
-          <sl-icon name="far-copy"></sl-icon>
-          Copy
-        </sl-button>
-        <sl-button>
-          <sl-icon name="far-paste"></sl-icon>
-          Paste
-        </sl-button>
-      </sl-tool-bar-group>
-    `
-  }
-};
-
-export const GroupsInverted: Story = {
-  args: {
-    ...Groups.args,
-    contained: true,
-    description: 'This example shows an inverted tool bar with groups and toggle buttons.',
-    inverted: true
-  }
-};
-
-export const RichTextEditor: Story = {
-  args: {
-    description:
-      'This example shows a tool bar for a rich text editor. The buttons are not connected to an editor.',
-    fill: 'ghost',
-    items: () => html`
       <sl-tool-bar-group label="History">
         <sl-button aria-label="Undo">
-          <sl-icon name="far-rotate-left"></sl-icon>
+          <sl-icon name="fas-rotate-left"></sl-icon>
         </sl-button>
         <sl-button aria-label="Redo">
-          <sl-icon name="far-rotate-right"></sl-icon>
+          <sl-icon name="fas-rotate-right"></sl-icon>
         </sl-button>
       </sl-tool-bar-group>
       <sl-tool-bar-divider></sl-tool-bar-divider>
@@ -424,6 +370,15 @@ export const RichTextEditor: Story = {
         </sl-toggle-button>
       </sl-tool-bar-group>
     `
+  }
+};
+
+export const GroupsInverted: Story = {
+  args: {
+    ...Groups.args,
+    contained: true,
+    description: 'This example shows an inverted tool bar with groups and toggle buttons.',
+    inverted: true
   }
 };
 

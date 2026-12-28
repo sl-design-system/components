@@ -114,7 +114,7 @@ eleventyNavigation:
 
 ## Groups
 
-Use `<sl-tool-bar-group>` when a tool bar has many related controls, such as the tool bar of a text editor. Every group is a separate tab stop: Tab moves between the groups, and the left and right arrow keys move between the controls within a group. The group is highlighted while it contains the focus.
+Use `<sl-tool-bar-group>` when a tool bar has many related controls. Every group is a separate tab stop: Tab moves between the groups, and the left and right arrow keys move between the controls within a group. The group is highlighted while it contains the focus.
 
 When space is limited, a group moves to the overflow menu as a whole, with its `label` as the heading. Always set a `label`, since it is also announced by screen readers.
 
@@ -123,7 +123,7 @@ Set `selects="single"` when only one toggle button in the group can be pressed a
 <div class="ds-code">
 
   ```html
-  <sl-tool-bar aria-label="Text editor" fill="ghost">
+  <sl-tool-bar aria-label="Text formatting" fill="ghost">
     <sl-tool-bar-group label="Formatting" selects="multiple">
       <sl-toggle-button aria-label="Bold">
         <sl-icon name="far-bold" slot="default"></sl-icon>

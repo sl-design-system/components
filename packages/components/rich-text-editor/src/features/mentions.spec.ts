@@ -516,3 +516,37 @@ describe('mentions', () => {
     });
   });
 });
+
+describe('mentions that are found late', () => {
+  ['blur', 'readonly'].forEach(reason => {
+    it(`should not add a mention after ${reason}`, async () => {
+      let resolve!: (users: MentionUser[]) => void;
+
+      const users = [{ id: '1', name: 'Noor' }],
+        source = () => new Promise<MentionUser[]>(res => (resolve = res)),
+        el = await fixture<RichTextEditor>(html`
+          <sl-rich-text-editor
+            .features=${['default', mentions.configure({ source })]}></sl-rich-text-editor>
+        `);
+
+      el.focus();
+      '@Noor '.split('').forEach(char => el.view!.dispatch(el.view!.state.tr.insertText(char)));
+      expect(resolve).to.be.a('function');
+
+      if (reason === 'blur') {
+        el.querySelector<HTMLElement>('.sl-rich-text-editor-content')!.blur();
+      } else {
+        el.readonly = true;
+        await el.updateComplete;
+      }
+
+      resolve(users);
+      await new Promise(done => setTimeout(done));
+
+      expect(el.view!.state.doc.textContent).to.equal('@Noor ');
+      expect(
+        el.querySelector<HTMLElement>('.sl-rich-text-editor-content')!.querySelector('.sl-mention')
+      ).not.to.exist;
+    });
+  });
+});

@@ -25,7 +25,7 @@ import {
   faStrikethrough as fasStrikethrough,
   faUnderline as fasUnderline
 } from '@fortawesome/pro-solid-svg-icons';
-import { localized, msg, str } from '@lit/localize';
+import { LOCALE_STATUS_EVENT, localized, msg, str } from '@lit/localize';
 import {
   type ScopedElementsMap,
   ScopedElementsMixin
@@ -60,7 +60,7 @@ import { live } from 'lit/directives/live.js';
 import { baseKeymap } from 'prosemirror-commands';
 import { history } from 'prosemirror-history';
 import { keymap } from 'prosemirror-keymap';
-import { type Schema } from 'prosemirror-model';
+import { DOMSerializer, type Mark, type Schema } from 'prosemirror-model';
 import { EditorState, Plugin, TextSelection } from 'prosemirror-state';
 import { Decoration, DecorationSet, type EditorProps, EditorView } from 'prosemirror-view';
 import { SET_HTML_META, setHTML } from './commands.js';
@@ -89,7 +89,14 @@ import {
   linkRangeAt,
   setBlockTypeCommand
 } from './toolbar.js';
-import { createContentNode, getHTML, getText, normalizeHref } from './utils.js';
+import {
+  createContentNode,
+  getHTML,
+  getText,
+  hasMaxLength,
+  normalizeHref,
+  parseHTML
+} from './utils.js';
 
 export type SlEnterFullscreenEvent = CustomEvent<void>;
 
@@ -221,6 +228,9 @@ export class RichTextEditor extends FormControlMixin(
   /** Unique id prefix for elements in the shadow root. */
   #id = `sl-rich-text-editor-${nextUniqueId++}`;
 
+  /** The value to go back to when the form is reset. */
+  #initialValue = '';
+
   /** The range the link popover or link sheet applies to. */
   #linkRange?: { from: number; to: number };
 
@@ -235,6 +245,9 @@ export class RichTextEditor extends FormControlMixin(
    * no feature for, so this still has everything when that feature is added later.
    */
   #originalValue?: string;
+
+  /** The status of each feature, by its name. The last one is shown. */
+  #statuses = new Map<string, string>();
 
   /** The toolbar buttons for the enabled features. */
   #toolbarItems: ToolbarItem[] = [];
@@ -296,6 +309,9 @@ export class RichTextEditor extends FormControlMixin(
   /** @internal Emits when the component gains focus. */
   @event({ name: 'sl-focus' }) focusEvent!: EventEmitter<SlFocusEvent>;
 
+  /** @internal Whether the browser disabled the editor, such as in a disabled `<fieldset>`. */
+  @state() formDisabled = false;
+
   /** @internal Whether the editor is open full screen. */
   @state() @cssState() fullscreen = false;
 
@@ -344,8 +360,17 @@ export class RichTextEditor extends FormControlMixin(
     this.#value = value ?? '';
     this.#originalValue = this.#value;
 
-    if (this.view && this.#value !== getHTML(this.view.state)) {
-      setHTML(this.#value)(this.view.state, this.view.dispatch);
+    if (this.view) {
+      this.#completeOriginalValue();
+
+      if (this.#originalValue !== getHTML(this.view.state)) {
+        const original = this.#originalValue;
+
+        setHTML(original)(this.view.state, this.view.dispatch);
+        this.#originalValue = original;
+      } else {
+        this.#value = this.#originalValue;
+      }
     }
 
     // Read it back, since the editor may have normalized the HTML.
@@ -374,6 +399,11 @@ export class RichTextEditor extends FormControlMixin(
 
     // Listens on the host, so leaving from the toolbar or a checkbox counts as well.
     this.addEventListener('focusout', this.#onFocusout, { signal: this.#eventController.signal });
+
+    // The labels of the toolbar buttons are made only once.
+    window.addEventListener(LOCALE_STATUS_EVENT, this.#onLocaleStatus, {
+      signal: this.#eventController.signal
+    });
 
     onFeatureRegistered(this.#onFeatureRegistered, this.#eventController.signal);
 
@@ -409,14 +439,42 @@ export class RichTextEditor extends FormControlMixin(
     super.disconnectedCallback();
   }
 
+  formAssociatedCallback(): void {
+    // Moving the editor to another form is not a reason to keep the changes of the user.
+    if (!this.dirty) {
+      this.#initialValue = this.#originalValue ?? this.#value;
+    }
+  }
+
+  formDisabledCallback(disabled: boolean): void {
+    this.formDisabled = disabled;
+  }
+
+  formResetCallback(): void {
+    this.reset(this.#initialValue);
+    this.changeEvent.emit(this.#value);
+  }
+
   override firstUpdated(changes: PropertyValues<this>): void {
     super.firstUpdated(changes);
 
     this.#createView();
+
+    // In a template, the form is there before the properties are set.
+    this.#initialValue = this.#originalValue ?? this.#value;
   }
 
   override willUpdate(changes: PropertyValues<this>): void {
     super.willUpdate(changes);
+
+    // Lit removes the attribute after rendering, which would be too late for `formDisabled`.
+    if (changes.has('disabled') && !this.disabled) {
+      this.removeAttribute('disabled');
+    }
+
+    if (changes.has('disabled') || changes.has('formDisabled') || changes.has('readonly')) {
+      this.#dock.setFocused(this.#editable && this.#hasFocus());
+    }
 
     if (changes.has('features')) {
       this.#updateFeatures();
@@ -442,20 +500,30 @@ export class RichTextEditor extends FormControlMixin(
       this.#syncToolbarTabStop();
     }
 
-    if ((changes.has('disabled') || changes.has('readonly')) && this.view) {
+    const editableChanged =
+      changes.has('disabled') || changes.has('formDisabled') || changes.has('readonly');
+
+    if (editableChanged && this.view) {
       // New node views make ProseMirror redraw them, so checkboxes pick up the new state.
       this.view.setProps({
         editable: () => this.#editable,
+        markViews: this.#buildMarkViews(),
         nodeViews: this.#buildNodeViews(this.view.state.schema)
       });
+
+      // This is only done for text that can change.
+      if (this.#completeOriginalValue()) {
+        const original = this.#originalValue!;
+
+        setHTML(original)(this.view.state, tr =>
+          this.view?.dispatch(tr.setMeta('addToHistory', false))
+        );
+        this.#originalValue = original;
+        this.#committedValue = this.#value;
+      }
     }
 
-    if (
-      changes.has('disabled') ||
-      changes.has('placeholder') ||
-      changes.has('readonly') ||
-      changes.has('required')
-    ) {
+    if (editableChanged || changes.has('placeholder') || changes.has('required')) {
       this.#syncContentAttributes();
       // Re-apply the placeholder decoration and node views (checkboxes are disabled when read-only).
       this.view?.dispatch(this.view.state.tr.setMeta('addToHistory', false));
@@ -479,7 +547,10 @@ export class RichTextEditor extends FormControlMixin(
       showToolbar = !this.readonly && (!this.#dock.touch || this.#dock.docked);
 
     const toolbar = showToolbar ? this.#renderToolbar(state) : nothing,
-      content = html`<slot name="content"></slot>`;
+      content = html`<slot name="content"></slot>`,
+      hasLink = this.#features.has('link') && !this.readonly,
+      // Everything outside the full-screen dialog is inert, so the popover has to be in there.
+      linkPopover = hasLink && !this.#dock.touch ? this.#renderLinkPopover() : nothing;
 
     return html`
       ${this.fullscreen ? nothing : toolbar} ${this.fullscreen ? nothing : content}
@@ -517,7 +588,7 @@ export class RichTextEditor extends FormControlMixin(
                   </sl-button>
                 </header>
                 <div class="fullscreen-body">${content}</div>
-                ${toolbar}
+                ${toolbar} ${linkPopover}
               </dialog>
             `
           : nothing
@@ -537,13 +608,8 @@ export class RichTextEditor extends FormControlMixin(
             `
           : nothing
       }
-      ${
-        this.#features.has('link') && !this.readonly
-          ? this.#dock.touch
-            ? this.#renderLinkSheet()
-            : this.#renderLinkPopover()
-          : nothing
-      }
+      ${hasLink && this.#dock.touch ? this.#renderLinkSheet() : nothing}
+      ${this.fullscreen ? nothing : linkPopover}
     `;
   }
 
@@ -580,6 +646,33 @@ export class RichTextEditor extends FormControlMixin(
     this.#content.focus(options);
   }
 
+  override setCustomValidity(message: string | Promise<string>): void {
+    super.setCustomValidity(message);
+
+    // Removing the custom error also removes the errors of the editor itself.
+    this.updateInternalValidity();
+  }
+
+  /** @internal */
+  override updateInternalValidity(): void {
+    if (this.validity.customError) {
+      return;
+    }
+
+    const { characterCount, maxLength } = this,
+      over = hasMaxLength(maxLength) ? characterCount - maxLength : 0,
+      tooLong = over > 0;
+
+    this.elementInternals.setValidity(
+      { valueMissing: !!this.required && this.empty, tooLong },
+      tooLong
+        ? msg(str`Please remove at least ${over} character(s).`, {
+            id: 'sl.richTextEditor.validation.tooLong'
+          })
+        : msg('Please fill in this field.', { id: 'sl.form.validation.valueMissing' })
+    );
+  }
+
   /** Whether the given feature is enabled. */
   hasFeature(feature: string): boolean {
     return this.#features.has(feature);
@@ -605,8 +698,12 @@ export class RichTextEditor extends FormControlMixin(
       text = doc.textContent;
 
     this.characterCount = text.length;
-    this.empty = text.trim().length === 0 && !doc.firstChild?.type.spec.group?.includes('list');
-    this.#value = this.empty && doc.childCount <= 1 ? '' : getHTML(this.view.state);
+    this.empty = text.trim().length === 0;
+    // Without text, a list still has its items, with their ticks and ids.
+    this.#value =
+      this.empty && doc.childCount <= 1 && doc.firstChild?.isTextblock !== false
+        ? ''
+        : getHTML(this.view.state);
     this.#updateValueAndValidity();
   }
 
@@ -619,29 +716,50 @@ export class RichTextEditor extends FormControlMixin(
   };
 
   #onFocus(): void {
-    this.#dock.setFocused(true);
+    // Read-only text can have the focus too, but that doesn't open a keyboard.
+    this.#dock.setFocused(this.#editable);
     this.focusEvent.emit();
   }
 
-  #onFocusout(): void {
-    // Focus moving into the toolbar or the link popover doesn't count as leaving the editor.
-    requestAnimationFrame(() => {
-      // Not `:focus-within`: in WebKit that doesn't match after the text moves to the full-screen
-      // dialog, even though the text has focus.
-      if (this.contains((this.getRootNode() as Document | ShadowRoot).activeElement)) {
-        return;
+  /** Focus moving into the toolbar or the link popover doesn't count as leaving the editor. */
+  #onFocusout({ relatedTarget }: FocusEvent): void {
+    if (relatedTarget) {
+      if (!this.contains(relatedTarget as Node)) {
+        this.#onLeave();
       }
 
-      this.#dock.setFocused(false);
-      this.blurEvent.emit();
-      this.updateState({ touched: true });
+      return;
+    }
 
-      if (this.#value !== this.#committedValue) {
-        this.#committedValue = this.#value;
-        this.changeEvent.emit(this.#value);
-        this.updateState({ dirty: true });
+    // Nothing gets the focus, or it is not known yet, such as when the text moves to the full-screen
+    // dialog. Safari doesn't focus a button that is clicked, so don't wait longer than that click.
+    const controller = new AbortController(),
+      options = { capture: true, signal: controller.signal };
+
+    const onSettled = (): void => {
+      if (!controller.signal.aborted) {
+        controller.abort();
+
+        if (!this.#hasFocus()) {
+          this.#onLeave();
+        }
       }
-    });
+    };
+
+    document.addEventListener('click', onSettled, options);
+    document.addEventListener('submit', onSettled, options);
+    requestAnimationFrame(onSettled);
+  }
+
+  #onLeave(): void {
+    this.#dock.setFocused(false);
+    this.blurEvent.emit();
+    this.updateState({ touched: true });
+
+    if (this.#value !== this.#committedValue) {
+      this.#committedValue = this.#value;
+      this.changeEvent.emit(this.#value);
+    }
   }
 
   /** Escape, or the back gesture on Android, returns to the form. */
@@ -655,6 +773,13 @@ export class RichTextEditor extends FormControlMixin(
 
     this.linkHref = event.detail;
   }
+
+  #onLocaleStatus = ({ detail }: WindowEventMap[typeof LOCALE_STATUS_EVENT]): void => {
+    if (detail.status === 'ready' && this.view) {
+      this.#toolbarItems = this.#buildToolbarItems(this.view.state.schema);
+      this.requestUpdate();
+    }
+  };
 
   /** The dialog closes itself after this event. */
   #onLinkSheetCancel(event: Event): void {
@@ -692,9 +817,19 @@ export class RichTextEditor extends FormControlMixin(
     }
 
     const href = normalizeHref(this.renderRoot.querySelector<TextField>('.link-url')?.value ?? ''),
-      text = (this.renderRoot.querySelector<TextField>('.link-text')?.value ?? '').trim() || href;
+      input = (this.renderRoot.querySelector<TextField>('.link-text')?.value ?? '').trim(),
+      text = input || href;
 
-    if (text) {
+    if (range.from < range.to && input === this.linkText.trim()) {
+      // Only the address changed, so keep the formatting, badges and paragraphs of the text.
+      const tr = view.state.tr.removeMark(range.from, range.to, link);
+
+      if (href) {
+        tr.addMark(range.from, range.to, link.create({ href }));
+      }
+
+      view.dispatch(tr.setSelection(TextSelection.create(tr.doc, range.to)).scrollIntoView());
+    } else if (text) {
       // Keep the other marks at the start of the range, and swap the link for the new one.
       const marks = link.removeFromSet(view.state.doc.resolve(range.from).marks()),
         node = view.state.schema.text(text, href ? [...marks, link.create({ href })] : marks),
@@ -864,7 +999,7 @@ export class RichTextEditor extends FormControlMixin(
   }
 
   #renderToolbar(state?: EditorState): TemplateResult {
-    const disabled = !!this.disabled,
+    const disabled = this.#disabled,
       docked = this.#dock.docked;
 
     let groups = TOOLBAR_GROUPS.map(group =>
@@ -1141,8 +1276,46 @@ export class RichTextEditor extends FormControlMixin(
       : msg('Edit full screen', { id: 'sl.richTextEditor.enterFullscreen' });
   }
 
+  /** Whether the editor is disabled, by itself or by the browser. */
+  get #disabled(): boolean {
+    return !!this.disabled || this.formDisabled;
+  }
+
   get #editable(): boolean {
-    return !this.disabled && !this.readonly;
+    return !this.#disabled && !this.readonly;
+  }
+
+  /**
+   * Lets the features complete the value that was set from code, so that it is still the same when
+   * the editor starts over. Returns whether that changed anything.
+   */
+  #completeOriginalValue(): boolean {
+    const features = this.#optInFeatures.filter(({ completeContent }) => completeContent);
+
+    if (!this.#originalValue || !this.#editable || !features.length) {
+      return false;
+    }
+
+    const template = parseHTML(this.#originalValue),
+      before = template.innerHTML;
+
+    features.forEach(feature => feature.completeContent?.(template.content));
+
+    if (template.innerHTML === before) {
+      return false;
+    }
+
+    this.#originalValue = template.innerHTML;
+
+    return true;
+  }
+
+  /**
+   * Whether the focus is in the editor. Not with `:focus-within`: in WebKit that doesn't match
+   * after the text moves to the full-screen dialog, even though the text has focus.
+   */
+  #hasFocus(): boolean {
+    return this.contains((this.getRootNode() as Document | ShadowRoot).activeElement);
   }
 
   /** Adds the styles for the text, including those of the features, to the root it is in. */
@@ -1186,6 +1359,8 @@ export class RichTextEditor extends FormControlMixin(
   }
 
   #createView(): void {
+    this.#completeOriginalValue();
+
     const schema = buildSchema(this.#features, this.#optInFeatures),
       original = this.#originalValue,
       // oxlint-disable-next-line typescript/no-this-alias
@@ -1194,6 +1369,8 @@ export class RichTextEditor extends FormControlMixin(
 
     this.view?.destroy();
     this.#content.replaceChildren();
+    this.#statuses.clear();
+    this.status = '';
     this.#toolbarItems = this.#buildToolbarItems(schema);
 
     this.view = new EditorView(
@@ -1201,6 +1378,7 @@ export class RichTextEditor extends FormControlMixin(
       {
         state: this.#createState(schema),
         editable: () => this.#editable,
+        markViews: this.#buildMarkViews(),
         nodeViews: this.#buildNodeViews(schema),
         handleDOMEvents: {
           focus: () => {
@@ -1210,16 +1388,26 @@ export class RichTextEditor extends FormControlMixin(
         },
         dispatchTransaction(tr) {
           // `this` is bound to the view instance.
-          const view = this as unknown as EditorView;
+          const view = this as unknown as EditorView,
+            { doc } = view.state,
+            edited = host.#value !== host.#committedValue,
+            editing = tr.docChanged && !tr.getMeta(SET_HTML_META);
 
           view.updateState(view.state.apply(tr));
 
-          if (tr.docChanged) {
-            if (!tr.getMeta(SET_HTML_META)) {
-              host.#originalValue = undefined;
-            }
+          if (editing) {
+            host.#originalValue = undefined;
+          }
 
+          // A plugin can add changes of its own, also when this transaction has none.
+          if (doc !== view.state.doc) {
             host.#onDocChange();
+
+            if (editing) {
+              host.updateState({ dirty: true });
+            } else if (!edited) {
+              host.#committedValue = host.#value;
+            }
           }
 
           host.revision++;
@@ -1264,7 +1452,10 @@ export class RichTextEditor extends FormControlMixin(
     }
   }
 
-  #createFeatureContext(schema: Schema, { defaults = {} }: EditorFeature): EditorFeatureContext {
+  #createFeatureContext(
+    schema: Schema,
+    { defaults = {}, name }: EditorFeature
+  ): EditorFeatureContext {
     return {
       editor: this,
       options: defaults,
@@ -1274,11 +1465,41 @@ export class RichTextEditor extends FormControlMixin(
       getDockedToolbar: () =>
         (this.#dock.docked && this.renderRoot.querySelector<HTMLElement>('[part="toolbar"]')) ||
         undefined,
+      isDisabled: () => this.#disabled,
       isEditable: () => this.#editable,
       // This also makes the docked toolbar scroll the text clear of what the feature shows.
       setStatus: status => {
-        this.status = status;
+        this.#statuses.delete(name);
+
+        if (status) {
+          this.#statuses.set(name, status);
+        }
+
+        this.status = [...this.#statuses.values()].at(-1) ?? '';
         this.requestUpdate();
+      }
+    };
+  }
+
+  /**
+   * A disabled editor has links that can't be used. They have no address then, so that a screen
+   * reader can still read their text; `inert` would hide it.
+   */
+  #buildMarkViews(): EditorProps['markViews'] {
+    if (!this.#disabled || !this.#features.has('link')) {
+      return {};
+    }
+
+    return {
+      link: (mark: Mark, _view, inline) => {
+        const { contentDOM, dom } = DOMSerializer.renderSpec(
+          document,
+          mark.type.spec.toDOM!(mark, inline)
+        );
+
+        (dom as HTMLElement).removeAttribute('href');
+
+        return { contentDOM, dom };
       }
     };
   }
@@ -1470,7 +1691,7 @@ export class RichTextEditor extends FormControlMixin(
 
     // Read-only text has no caret, so in a text box a screen reader can't read it line by line. As a
     // group it reads like the rest of the page, with its headings, links and checkboxes.
-    const group = this.readonly && !this.disabled;
+    const group = this.readonly && !this.#disabled;
 
     set('role', group ? 'group' : 'textbox');
     // Read-only text has to be reachable as well. Editable text already is.
@@ -1481,7 +1702,7 @@ export class RichTextEditor extends FormControlMixin(
     set('aria-describedby', this.getAttribute('aria-describedby'));
     set('aria-required', this.required && !group ? 'true' : null);
     set('aria-readonly', this.readonly && !group ? 'true' : null);
-    set('aria-disabled', this.disabled ? 'true' : null);
+    set('aria-disabled', this.#disabled ? 'true' : null);
     set('aria-invalid', this.showValidity === 'invalid' && !group ? 'true' : null);
     set('aria-placeholder', group ? null : this.placeholder);
     set('autocapitalize', 'sentences');
@@ -1490,20 +1711,7 @@ export class RichTextEditor extends FormControlMixin(
   }
 
   #updateValueAndValidity(): void {
-    const tooLong = !!this.maxLength && this.characterCount > this.maxLength;
-
-    const over = this.characterCount - (this.maxLength ?? 0);
-
     this.elementInternals.setFormValue(this.#value);
-    this.elementInternals.setValidity(
-      { valueMissing: !!this.required && this.empty, tooLong },
-      tooLong
-        ? msg(str`Please remove at least ${over} character(s).`, {
-            id: 'sl.richTextEditor.validation.tooLong'
-          })
-        : msg('Please fill in this field.', { id: 'sl.form.validation.valueMissing' })
-    );
-
     this.updateValidity();
   }
 }

@@ -20,9 +20,14 @@ export interface EditorFeatureContext<O extends object = object> {
   createElement<K extends keyof HTMLElementTagNameMap>(name: K): HTMLElementTagNameMap[K];
   /** The toolbar, when it is docked above the on-screen keyboard. */
   getDockedToolbar(): HTMLElement | undefined;
+  /** Whether the editor is disabled, by itself or by a `<fieldset>` around it. */
+  isDisabled(): boolean;
   /** Whether the user can change the text right now. */
   isEditable(): boolean;
-  /** Shows a short text in the footer, if there is a footer. Announce it separately. */
+  /**
+   * Shows a short text in the footer, if there is a footer. Announce it separately. An empty text
+   * only removes the text of this feature.
+   */
   setStatus(status: string): void;
 }
 
@@ -52,6 +57,12 @@ export interface EditorFeature<O extends object = object> {
   inputRules?(context: EditorFeatureContext<O>): InputRule[];
   /** Keyboard shortcuts. These go before the shortcuts of the editor itself. */
   keymap?(context: EditorFeatureContext<O>): Record<string, Command>;
+  /**
+   * Completes HTML that is set as the value, before the editor reads it. Use this for what has to
+   * stay the same when the editor reads that HTML again, such as generated ids. This is only called
+   * while the user can change the text.
+   */
+  completeContent?(content: DocumentFragment): void;
   /** Views for the nodes the feature adds. */
   nodeViews?(context: EditorFeatureContext<O>): NonNullable<EditorProps['nodeViews']>;
   /** Additional ProseMirror plugins. */

@@ -8300,6 +8300,7 @@ __metadata:
     "@sl-design-system/shared": "npm:^0.14.2"
     "@sl-design-system/text-field": "npm:^1.7.2"
     "@sl-design-system/toggle-button": "npm:^2.0.1"
+    lit: "npm:^3.3.3"
     prosemirror-commands: "npm:^1.5.2"
     prosemirror-history: "npm:^1.4.0"
     prosemirror-inputrules: "npm:^1.4.0"
@@ -8311,6 +8312,7 @@ __metadata:
   peerDependencies:
     "@lit/localize": ^0.12.2
     "@open-wc/scoped-elements": 3.0.10
+    lit: ^3.1.4
     prosemirror-commands: ^1.5.2
     prosemirror-history: ^1.4.0
     prosemirror-inputrules: ^1.4.0

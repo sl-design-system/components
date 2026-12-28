@@ -121,13 +121,29 @@ const toggleList =
     return wrapInList(listType)(state, dispatch);
   };
 
-/** Wraps the selection in a block quote, or lifts it out when it is already in one. */
+/**
+ * Wraps the selection in a block quote, or lifts it out when it is already in one. A list in the
+ * quote stays a list.
+ */
 const toggleBlockquote =
   (blockquote: NodeType): Command =>
-  (state, dispatch) =>
-    findParentDepth(state, [blockquote]) > -1
-      ? lift(state, dispatch)
-      : wrapIn(blockquote)(state, dispatch);
+  (state, dispatch) => {
+    if (findParentDepth(state, [blockquote]) === -1) {
+      return wrapIn(blockquote)(state, dispatch);
+    }
+
+    const { $from, $to } = state.selection,
+      range = $from.blockRange($to, node => node.type === blockquote);
+
+    // The selection continues after the quote.
+    if (!range) {
+      return lift(state, dispatch);
+    }
+
+    dispatch?.(state.tr.lift(range, range.depth - 1).scrollIntoView());
+
+    return true;
+  };
 
 /** Indents or outdents the list item the caret is in. */
 const indent =
@@ -358,7 +374,7 @@ export const linkRangeAt = ($pos: ResolvedPos, type: MarkType): LinkRange | unde
 
   // At the end of a link, the caret sits after its last text node.
   if (index === parent.childCount || !type.isInSet(parent.child(index).marks)) {
-    if (index > 0 && type.isInSet(parent.child(index - 1).marks)) {
+    if (index > 0 && $pos.textOffset === 0 && type.isInSet(parent.child(index - 1).marks)) {
       index--;
     } else {
       return undefined;

@@ -396,6 +396,9 @@ const mentionsPlugin = (context: EditorFeatureContext<MentionOptions>): Plugin<M
             user &&
             !signal.aborted &&
             !view.composing &&
+            // After the user has left, the change would go unnoticed.
+            view.hasFocus() &&
+            context.isEditable() &&
             name &&
             view.state.doc.textBetween(name.from, name.to, undefined, LEAF) === `@${text}`
           ) {

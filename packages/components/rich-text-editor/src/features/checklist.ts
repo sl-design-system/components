@@ -125,34 +125,70 @@ const createTaskId = (): string =>
     ? crypto.randomUUID()
     : `task-${Date.now().toString(36)}-${nextTaskId++}`;
 
+/** Gives the items in HTML an id, so that they have the same one each time the HTML is read. */
+const completeTaskIds = (content: DocumentFragment): void => {
+  const seen = new Set<string>();
+
+  content.querySelectorAll<HTMLElement>('ul[data-type="task-list"] > li').forEach(item => {
+    if (!item.dataset.task || seen.has(item.dataset.task)) {
+      item.dataset.task = createTaskId();
+    }
+
+    seen.add(item.dataset.task);
+  });
+};
+
 /**
- * Gives every checklist item a stable id and re-ids duplicates. Duplicates appear when Enter splits
- * an item or when an item is pasted; the first item keeps its id, so a ticked item keeps its tick.
- * This only happens while editing: for a reader the new ids would be different every time.
+ * Gives every checklist item a stable id and re-ids duplicates. Duplicates appear when an item is
+ * pasted; the item that was already there keeps its id, also when the copy comes before it. This
+ * only happens while editing: for a reader the new ids would be different every time.
  */
 export const taskIdsPlugin = (taskItem: NodeType, isEditable: () => boolean): Plugin =>
   new Plugin({
-    appendTransaction(_transactions, _oldState, state) {
+    appendTransaction(transactions, oldState, state) {
       if (!isEditable()) {
         return null;
       }
 
-      const seen = new Set<string>(),
-        tr = state.tr;
+      const tr = state.tr,
+        items = new Map<string, number[]>();
 
       state.doc.descendants((node, pos) => {
         if (node.type !== taskItem) {
           return;
         }
 
-        let id = node.attrs.id as string | null;
-        if (!id || seen.has(id)) {
-          id = createTaskId();
-          tr.setNodeAttribute(pos, 'id', id);
+        const id = node.attrs.id as string | null;
+        if (id) {
+          items.set(id, [...(items.get(id) ?? []), pos]);
+        } else {
+          tr.setNodeAttribute(pos, 'id', createTaskId());
         }
-
-        seen.add(id);
       });
+
+      const duplicates = [...items].filter(([, positions]) => positions.length > 1);
+
+      if (duplicates.length) {
+        // Where the items that were already there are now.
+        const existing = new Map<string, number>();
+
+        oldState.doc.descendants((node, pos) => {
+          if (node.type === taskItem && node.attrs.id) {
+            existing.set(
+              node.attrs.id as string,
+              transactions.reduce((mapped, { mapping }) => mapping.map(mapped), pos)
+            );
+          }
+        });
+
+        duplicates.forEach(([id, positions]) => {
+          const original = positions.find(pos => pos === existing.get(id)) ?? positions[0];
+
+          positions
+            .filter(pos => pos !== original)
+            .forEach(pos => tr.setNodeAttribute(pos, 'id', createTaskId()));
+        });
+      }
 
       return tr.docChanged ? tr.setMeta('addToHistory', false) : null;
     }
@@ -188,12 +224,44 @@ export const toggleTaskAtCaret =
     return false;
   };
 
+/**
+ * Splits the checklist item the caret is in. The new item is not ticked and gets its own id. With
+ * the caret at the start of the text the new item comes first, so the text keeps its tick and id.
+ */
+const splitTaskItem =
+  (taskItem: NodeType): Command =>
+  (state, dispatch) =>
+    splitListItem(taskItem)(
+      state,
+      dispatch &&
+        (tr => {
+          const { $from, $to } = state.selection,
+            { content } = $from.parent;
+
+          // At the end of a nested list, Enter in an empty item moves it out instead.
+          if (!content.size && $from.node(-1).childCount === $from.indexAfter(-1)) {
+            dispatch(tr);
+
+            return;
+          }
+
+          const pos = $from.before(-1),
+            atStart =
+              $from.index(-1) === 0 && $from.parentOffset === 0 && $to.parentOffset < content.size,
+            added = atStart ? pos : pos + tr.doc.nodeAt(pos)!.nodeSize;
+
+          dispatch(
+            tr.setNodeAttribute(added, 'checked', false).setNodeAttribute(added, 'id', null)
+          );
+        })
+    );
+
 /** Keyboard shortcuts for checklists. Each one returns `false` outside a checklist item. */
 export const buildChecklistKeymap = (
   taskItem: NodeType,
   onToggle?: (checked: boolean, text: string) => void
 ): Record<string, Command> => ({
-  Enter: splitListItem(taskItem, { checked: false, id: null }),
+  Enter: splitTaskItem(taskItem),
   Tab: sinkListItem(taskItem),
   'Shift-Tab': liftListItem(taskItem),
   // The checkbox that changes doesn't have focus, so report the new state for screen readers.
@@ -500,9 +568,10 @@ class ProgressView {
   }
 
   update(): void {
-    const { disabled, readonly } = this.context.editor,
-      document =
-        readonly && !disabled ? progressKey.getState(this.view.state)?.document : undefined;
+    const document =
+      this.context.editor.readonly && !this.context.isDisabled()
+        ? progressKey.getState(this.view.state)?.document
+        : undefined;
 
     if (document !== this.#document) {
       this.#document = document;
@@ -644,7 +713,7 @@ const progressPlugin = (
     },
     props: {
       decorations: state =>
-        context.isEditable() || context.editor.disabled
+        context.isEditable() || context.isDisabled()
           ? null
           : progressKey.getState(state)?.decorations
     },
@@ -672,6 +741,7 @@ export const checklist = defineFeature<ChecklistOptions>({
   nodes: { taskList, taskItem },
   scopedElements: { 'sl-checkbox': Checkbox },
   styles,
+  completeContent: completeTaskIds,
   // `[] ` starts a checklist.
   inputRules: ({ schema }) => [wrappingInputRule(/^\s*\[ ?\]\s$/, schema.nodes.taskList)],
   keymap: ({ schema }) => buildChecklistKeymap(schema.nodes.taskItem, announceToggle),

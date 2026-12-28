@@ -1,3 +1,4 @@
+import { LOCALE_STATUS_EVENT } from '@lit/localize';
 import { type Button } from '@sl-design-system/button';
 import { type Dialog } from '@sl-design-system/dialog';
 import { type Form } from '@sl-design-system/form';
@@ -12,9 +13,11 @@ import { TextSelection } from 'prosemirror-state';
 import { type SinonSpy, type SinonStub, spy, stub } from 'sinon';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
+import { type EditorFeatureContext, defineFeature } from './features/feature.js';
 import { DEFAULT_FEATURES, resolveFeatures } from './features/index.js';
 import './register.js';
 import { type RichTextEditor } from './rich-text-editor.js';
+import { getLinkRange } from './toolbar.js';
 import { normalizeHref } from './utils.js';
 
 const toolbarLabels = (el: RichTextEditor): string[] =>
@@ -32,6 +35,45 @@ const content = (el: RichTextEditor): HTMLElement =>
 
 // `ariaNotify()` in the shared package passes messages on after a delay
 const waitForAnnouncement = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 200));
+
+const toolbarButton = (el: RichTextEditor, id: string): HTMLElement =>
+  el.renderRoot.querySelector<HTMLElement>(`[id$="-${id}"]`) ??
+  el.renderRoot
+    .querySelector<HTMLElement>(`sl-icon[name$="-${id}"]`)!
+    .closest<HTMLElement>('sl-toggle-button, sl-button')!;
+
+const setCaret = (el: RichTextEditor, pos: number, to = pos): void =>
+  el.view!.dispatch(
+    el.view!.state.tr.setSelection(TextSelection.create(el.view!.state.doc, pos, to))
+  );
+
+/** Returns the position of the given text in the document. */
+const find = (el: RichTextEditor, text: string): number => {
+  let found = -1;
+
+  el.view!.state.doc.descendants((node, pos) => {
+    if (found < 0 && node.isText && node.text!.includes(text)) {
+      found = pos + node.text!.indexOf(text);
+    }
+  });
+
+  return found;
+};
+
+const stubTouch = (): SinonStub => {
+  const original = window.matchMedia.bind(window);
+
+  return stub(window, 'matchMedia').callsFake(query =>
+    query === '(pointer: coarse)'
+      ? ({
+          addEventListener: () => {},
+          matches: true,
+          media: query,
+          removeEventListener: () => {}
+        } as unknown as MediaQueryList)
+      : original(query)
+  );
+};
 
 describe('resolveFeatures', () => {
   it('should use the default set when nothing is given', () => {
@@ -1124,5 +1166,199 @@ describe('sl-rich-text-editor', () => {
     it('should add its value to the form value', () => {
       expect(form.value).to.deep.equal({ description: '<p>Hello</p>' });
     });
+  });
+});
+
+describe('links', () => {
+  let el: RichTextEditor;
+
+  it('should not find a link that ends before the text the caret is in', async () => {
+    el = await fixture(html`
+      <sl-rich-text-editor
+        .value=${'<p><a href="https://a.nl">link</a> and more</p>'}></sl-rich-text-editor>
+    `);
+
+    const { link } = el.view!.state.schema.marks;
+
+    setCaret(el, 5);
+    expect(getLinkRange(el.view!.state, link).href).to.equal('https://a.nl');
+
+    setCaret(el, 8);
+    expect(getLinkRange(el.view!.state, link)).to.deep.equal({ from: 8, href: '', to: 8 });
+  });
+
+  it('should show the link popover inside the full-screen dialog', async () => {
+    el = await fixture(html`
+      <sl-rich-text-editor .value=${'<p>Hello</p>'} allow-fullscreen></sl-rich-text-editor>
+    `);
+    await el.enterFullscreen();
+
+    expect(el.linkPopover?.closest('dialog.fullscreen')).to.exist;
+
+    toolbarButton(el, 'link').click();
+    await vi.waitFor(
+      () => expect(el.linkPopover?.querySelector('input')?.matches(':focus')).to.be.true
+    );
+    await userEvent.keyboard('example.com{Enter}');
+    expect(el.value).to.contain('<a href="https://example.com">');
+
+    await el.exitFullscreen();
+    expect(el.linkPopover).to.exist;
+  });
+
+  it('should keep the formatting when only the address changes on touch', async () => {
+    const matchMedia = stubTouch();
+
+    try {
+      el = await fixture(html`
+        <sl-rich-text-editor
+          .value=${'<p>One <strong>two</strong></p><p>three</p>'}></sl-rich-text-editor>
+      `);
+      content(el).focus();
+      el.view!.dispatch(
+        el.view!.state.tr.setSelection(
+          TextSelection.create(el.view!.state.doc, 1, el.view!.state.doc.content.size - 1)
+        )
+      );
+      await el.updateComplete;
+      toolbarButton(el, 'link').click();
+      await el.updateComplete;
+
+      el.renderRoot.querySelector<HTMLElement & { value: string }>('.link-url')!.value =
+        'https://a.nl';
+      el.renderRoot.querySelector<HTMLElement>('.link-apply')!.click();
+
+      expect(el.view!.state.doc.childCount).to.equal(2);
+      expect(content(el).querySelector('strong')).to.have.text('two');
+      expect(content(el).querySelectorAll('a[href="https://a.nl"]').length).to.be.at.least(2);
+    } finally {
+      matchMedia.restore();
+    }
+  });
+});
+
+describe('quotes', () => {
+  it('should keep a list when removing the quote around it', async () => {
+    const el = await fixture<RichTextEditor>(html`
+      <sl-rich-text-editor
+        .value=${'<blockquote><ul><li><p>One</p></li><li><p>Two</p></li></ul></blockquote>'}></sl-rich-text-editor>
+    `);
+
+    setCaret(el, find(el, 'Two'));
+    await el.updateComplete;
+    toolbarButton(el, 'block-quote').click();
+
+    expect(el.value).to.equal('<ul><li><p>One</p></li><li><p>Two</p></li></ul>');
+  });
+});
+
+describe('parsing', () => {
+  it('should not run event handlers in the value', async () => {
+    const onError = spy();
+
+    (window as unknown as { onEditorError(): void }).onEditorError = onError;
+
+    await fixture(html`
+      <sl-rich-text-editor
+        .value=${'<p>Hello<img src="data:image/png;base64,x" onerror="onEditorError()"></p>'}></sl-rich-text-editor>
+    `);
+    await new Promise(resolve => setTimeout(resolve, 100));
+
+    expect(onError).not.to.have.been.called;
+  });
+});
+
+describe('features', () => {
+  it('should only remove the status of the feature itself', async () => {
+    const contexts: EditorFeatureContext[] = [],
+      create = (name: string) =>
+        defineFeature({
+          name,
+          plugins: context => {
+            contexts.push(context);
+
+            return [];
+          }
+        }),
+      el = await fixture<RichTextEditor>(html`
+        <sl-rich-text-editor
+          .features=${['default', create('one'), create('two')]}></sl-rich-text-editor>
+      `);
+
+    contexts[0].setStatus('Failed');
+    contexts[1].setStatus('');
+    expect(el.status).to.equal('Failed');
+
+    contexts[1].setStatus('Found');
+    expect(el.status).to.equal('Found');
+
+    contexts[1].setStatus('');
+    expect(el.status).to.equal('Failed');
+
+    contexts[0].setStatus('');
+    expect(el.status).to.equal('');
+  });
+
+  it('should translate the toolbar buttons again after the language changes', async () => {
+    let label = 'Star';
+
+    const star = defineFeature({
+        name: 'star',
+        toolbarItems: () => [
+          { id: 'star', group: 'blocks', icon: 'bold', isEnabled: () => true, label, toggle: true }
+        ]
+      }),
+      el = await fixture<RichTextEditor>(html`
+        <sl-rich-text-editor .features=${[star]}></sl-rich-text-editor>
+      `),
+      { view } = el;
+
+    expect(toolbarButton(el, 'star')).to.have.attribute('tooltip', 'Star');
+
+    label = 'Ster';
+    window.dispatchEvent(
+      new CustomEvent(LOCALE_STATUS_EVENT, { detail: { readyLocale: 'nl', status: 'ready' } })
+    );
+    await el.updateComplete;
+
+    expect(toolbarButton(el, 'star')).to.have.attribute('tooltip', 'Ster');
+    expect(el.view).to.equal(view);
+  });
+});
+
+describe('read-only on touch', () => {
+  let matchMedia: SinonStub;
+
+  beforeEach(() => (matchMedia = stubTouch()));
+
+  afterEach(() => matchMedia.restore());
+
+  it('should not dock the toolbar or hide the footer when the text gets the focus', async () => {
+    const el = await fixture<RichTextEditor>(html`
+      <sl-rich-text-editor
+        features="default character-count"
+        readonly
+        .value=${'<p>Hello</p>'}></sl-rich-text-editor>
+    `);
+
+    content(el).focus();
+    await el.updateComplete;
+
+    expect(el.docked).to.be.false;
+    expect(el.renderRoot.querySelector('[part="footer"]')).to.exist;
+  });
+
+  it('should undock when the focused editor becomes read-only', async () => {
+    const el = await fixture<RichTextEditor>(
+      html`<sl-rich-text-editor .value=${'<p>Hello</p>'}></sl-rich-text-editor>`
+    );
+
+    content(el).focus();
+    await el.updateComplete;
+    expect(el.docked).to.be.true;
+
+    el.readonly = true;
+    await el.updateComplete;
+    expect(el.docked).to.be.false;
   });
 });

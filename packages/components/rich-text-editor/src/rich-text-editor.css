@@ -41,7 +41,7 @@
   cursor: auto;
 }
 
-:host([disabled]) {
+:host(:disabled) {
   --_divider: var(--sl-size-borderWidth-default) solid var(--sl-color-border-disabled);
 
   background: var(--sl-color-background-disabled);
@@ -220,7 +220,7 @@ slot[name='content'] {
 }
 
 /* The hover style is for the text only as well, not the toolbar and footer. */
-:host(:not([disabled])) > slot[name='content']:hover:not(:focus-within) {
+:host(:not(:disabled)) > slot[name='content']:hover:not(:focus-within) {
   --_bg-opacity: var(--sl-opacity-interactive-plain-hover);
 
   background-color: color-mix(
@@ -249,7 +249,7 @@ slot[name='content'] {
   padding: var(--sl-size-100) var(--sl-size-200);
 }
 
-:host([disabled]) [part='footer'] {
+:host(:disabled) [part='footer'] {
   color: var(--sl-color-foreground-disabled);
 }
 

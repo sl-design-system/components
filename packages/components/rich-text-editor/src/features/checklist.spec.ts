@@ -45,6 +45,53 @@ let el: RichTextEditor;
 // `ariaNotify()` in the shared package passes messages on after a delay
 const waitForAnnouncement = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 200));
 
+const setCaret = (el: RichTextEditor, pos: number, to = pos): void =>
+  el.view!.dispatch(
+    el.view!.state.tr.setSelection(TextSelection.create(el.view!.state.doc, pos, to))
+  );
+
+/** Returns the position of the given text in the document. */
+const find = (el: RichTextEditor, text: string): number => {
+  let found = -1;
+
+  el.view!.state.doc.descendants((node, pos) => {
+    if (found < 0 && node.isText && node.text!.includes(text)) {
+      found = pos + node.text!.indexOf(text);
+    }
+  });
+
+  return found;
+};
+
+const enter = (el: RichTextEditor): void => {
+  content(el).dispatchEvent(
+    new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'Enter' })
+  );
+};
+
+const task = (id: string, text: string, checked = false): string =>
+  `<li data-checked="${checked}" data-task="${id}"><p>${text}</p></li>`;
+
+const tasks = (...items: string[]): string => `<ul data-type="task-list">${items.join('')}</ul>`;
+
+const checklistItems = (
+  el: RichTextEditor
+): Array<{ checked: boolean; id: string; text: string }> => {
+  const items: Array<{ checked: boolean; id: string; text: string }> = [];
+
+  el.view!.state.doc.descendants(node => {
+    if (node.type.name === 'taskItem') {
+      items.push({
+        checked: node.attrs.checked as boolean,
+        id: node.attrs.id as string,
+        text: node.textContent
+      });
+    }
+  });
+
+  return items;
+};
+
 describe('checklist', () => {
   beforeEach(async () => {
     el = await fixture(html`
@@ -440,5 +487,116 @@ describe('checklist progress', () => {
 
     expect(boxes(el).every(box => box.disabled)).to.be.true;
     expect(el.renderRoot.querySelector('.status')).to.have.text("Can't load your progress");
+  });
+});
+
+describe('identity of checklist items', () => {
+  const create = (value: string): Promise<RichTextEditor> =>
+    fixture(html`
+      <sl-rich-text-editor
+        .features=${['default', checklist]}
+        .value=${value}></sl-rich-text-editor>
+    `);
+
+  it('should keep the id of an item when a copy is pasted before it', async () => {
+    const el = await create(tasks(task('a', 'One'), task('b', 'Two', true))),
+      { state } = el.view!,
+      copy = state.doc.firstChild!.child(1);
+
+    el.view!.dispatch(state.tr.insert(1, copy));
+
+    const items = checklistItems(el);
+
+    expect(items.map(({ text }) => text)).to.deep.equal(['Two', 'One', 'Two']);
+    expect(items[0].id).not.to.equal('b');
+    expect(items[1].id).to.equal('a');
+    expect(items[2].id).to.equal('b');
+  });
+
+  it('should keep the tick and id with the text when splitting at the start', async () => {
+    const el = await create(tasks(task('a', 'Read', true)));
+
+    setCaret(el, find(el, 'Read'));
+    enter(el);
+
+    const items = checklistItems(el);
+
+    expect(items.map(({ checked, text }) => ({ checked, text }))).to.deep.equal([
+      { checked: false, text: '' },
+      { checked: true, text: 'Read' }
+    ]);
+    expect(items[1].id).to.equal('a');
+    expect(items[0].id).to.be.a('string').and.not.equal('a');
+  });
+
+  it('should add an item without a tick when splitting in the middle', async () => {
+    const el = await create(tasks(task('a', 'ReadWrite', true)));
+
+    setCaret(el, find(el, 'Write'));
+    enter(el);
+
+    const items = checklistItems(el);
+
+    expect(items.map(({ checked, text }) => ({ checked, text }))).to.deep.equal([
+      { checked: true, text: 'Read' },
+      { checked: false, text: 'Write' }
+    ]);
+    expect(items[0].id).to.equal('a');
+    expect(items[1].id).to.be.a('string').and.not.equal('a');
+  });
+
+  it('should keep generated ids when the editor starts over', async () => {
+    const el = await create(tasks(task('', 'One'), task('x', 'Two'), task('x', 'Three'))),
+      ids = checklistItems(el).map(({ id }) => id);
+
+    expect(new Set(ids).size).to.equal(3);
+
+    el.features = ['default', checklist, 'code'];
+    await el.updateComplete;
+    expect(checklistItems(el).map(({ id }) => id)).to.deep.equal(ids);
+
+    const parent = el.parentElement!;
+    el.remove();
+    parent.append(el);
+    await el.updateComplete;
+    expect(checklistItems(el).map(({ id }) => id)).to.deep.equal(ids);
+  });
+
+  it('should have the generated ids in the value after becoming editable', async () => {
+    const el = await fixture<RichTextEditor>(html`
+        <sl-rich-text-editor
+          .features=${['default', checklist]}
+          .value=${tasks(task('', 'One'))}
+          readonly></sl-rich-text-editor>
+      `),
+      onChange = spy();
+
+    expect(checklistItems(el)[0].id).to.be.null;
+
+    el.addEventListener('sl-change', onChange);
+    el.readonly = false;
+    await el.updateComplete;
+
+    const { id } = checklistItems(el)[0];
+
+    expect(id).to.be.a('string');
+    expect(el.value).to.contain(`data-task="${id}"`);
+    expect(el.dirty).to.be.false;
+
+    el.focus();
+    content(el).blur();
+    await new Promise(resolve => setTimeout(resolve, 50));
+    expect(onChange).not.to.have.been.called;
+  });
+
+  it('should keep an item without text in the value', async () => {
+    const value = tasks(task('a', '', true)),
+      el = await create(value);
+
+    expect(el.value).to.equal(value);
+
+    el.required = true;
+    await el.updateComplete;
+    expect(el.valid).to.be.false;
   });
 });

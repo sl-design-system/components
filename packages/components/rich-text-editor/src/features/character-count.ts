@@ -3,13 +3,14 @@ import { getPluralCategory } from '@sl-design-system/shared';
 import { ariaNotify } from '@sl-design-system/shared/helpers/aria-notify.js';
 import { html } from 'lit';
 import { Plugin } from 'prosemirror-state';
+import { hasMaxLength } from '../utils.js';
 import { type EditorFeature } from './feature.js';
 
 type CountState = 'default' | 'caution' | 'danger';
 
 /** The same states as in `sl-text-area`: caution starts when 10% or less is left. */
 const getCountState = (count: number, maxLength?: number): CountState => {
-  if (!maxLength || maxLength - count > maxLength * 0.1) {
+  if (!hasMaxLength(maxLength) || maxLength - count > maxLength * 0.1) {
     return 'default';
   }
 
@@ -67,7 +68,7 @@ export const characterCountFeature: EditorFeature = {
               count = view.state.doc.textContent.length;
 
             if (
-              maxLength &&
+              hasMaxLength(maxLength) &&
               view.hasFocus() &&
               getCountState(count, maxLength) !==
                 getCountState(previous.doc.textContent.length, maxLength)
@@ -81,6 +82,8 @@ export const characterCountFeature: EditorFeature = {
     })
   ],
   renderFooter: ({ characterCount, maxLength }) => html`
-    <span class="count">${maxLength ? `${characterCount} / ${maxLength}` : characterCount}</span>
+    <span class="count"
+      >${hasMaxLength(maxLength) ? `${characterCount} / ${maxLength}` : characterCount}</span
+    >
   `
 };

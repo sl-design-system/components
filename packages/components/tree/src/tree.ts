@@ -3,10 +3,10 @@ import {
   type ScopedElementsMap,
   ScopedElementsMixin
 } from '@open-wc/scoped-elements/lit-element.js';
-import { announce } from '@sl-design-system/announcer';
 import { Icon } from '@sl-design-system/icon';
 import { type EventEmitter, event } from '@sl-design-system/shared';
 import { type SlChangeEvent, type SlSelectEvent } from '@sl-design-system/shared/events.js';
+import { ariaNotify } from '@sl-design-system/shared/helpers/aria-notify.js';
 import { ObserveAttributesMixin } from '@sl-design-system/shared/mixins/observe-attributes.js';
 import { Skeleton } from '@sl-design-system/skeleton';
 import { Spinner } from '@sl-design-system/spinner';
@@ -465,13 +465,13 @@ export class Tree<T = any> extends ObserveAttributesMixin(ScopedElementsMixin(Li
     if (started.length) {
       const names = this.#formatList(started);
 
-      announce(msg(str`${names} items are being loaded`, { id: 'sl.tree.loadingStarted' }));
+      ariaNotify(msg(str`${names} items are being loaded`, { id: 'sl.tree.loadingStarted' }));
     }
 
     if (finished.length) {
       const names = this.#formatList(finished);
 
-      announce(msg(str`${names} item loading finished`, { id: 'sl.tree.loadingFinished' }));
+      ariaNotify(msg(str`${names} item loading finished`, { id: 'sl.tree.loadingFinished' }));
     }
   };
 

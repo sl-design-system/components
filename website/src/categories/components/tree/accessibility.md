@@ -58,6 +58,6 @@ When a node loads its children lazily, the tree shows a "Loading" row or skeleto
 
 The tree announces the loading state instead: when it starts ("Fruits items are being loaded") and when it finishes ("Fruits item loading finished"). Nodes that start or finish loading at the same time share one announcement ("Fruits and Vegetables items are being loaded").
 
-The announcements are sent through `@sl-design-system/announcer`, so the page needs an `<sl-announcer>` element.
+The announcements use [`document.ariaNotify()`](https://developer.mozilla.org/en-US/docs/Web/API/Document/ariaNotify). Browsers without `ariaNotify()` support don't announce them; load the [ariaNotify polyfill](https://github.com/github/arianotify-polyfill) if you need them there.
 
 </section>

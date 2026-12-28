@@ -1,7 +1,7 @@
 import { type Icon } from '@sl-design-system/icon';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { type MockInstance, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { FlatTreeDataSource } from './flat-tree-data-source.js';
 import { NestedTreeDataSource } from './nested-tree-data-source.js';
@@ -818,12 +818,10 @@ describe('sl-tree', () => {
       Array.from({ length: count }, (_, i) => ({ id: `${parent}-${i}`, name: `${parent} ${i}` }));
 
     let ds: NestedTreeDataSource<LazyItem>;
-    let messages: string[];
+    let ariaNotify: MockInstance<Document['ariaNotify']>;
     let resolvers: Map<string, (children: LazyItem[]) => void>;
 
-    const onAnnounce = (event: Event): void => {
-      messages.push((event as CustomEvent<{ message: string }>).detail.message);
-    };
+    const messages = (): string[] => ariaNotify.mock.calls.map(([message]) => message);
 
     const rowByLabel = (label: string): TreeNode | undefined =>
       Array.from(el.renderRoot.querySelectorAll<TreeNode>('sl-tree-node')).find(
@@ -856,15 +854,14 @@ describe('sl-tree', () => {
     };
 
     beforeEach(async () => {
-      messages = [];
       resolvers = new Map();
-      document.body.addEventListener('sl-announce', onAnnounce);
+      ariaNotify = vi.spyOn(document, 'ariaNotify').mockImplementation(() => {});
 
       await setup();
     });
 
     afterEach(() => {
-      document.body.removeEventListener('sl-announce', onAnnounce);
+      ariaNotify.mockRestore();
     });
 
     it('should not let the loading row be focused', async () => {
@@ -999,12 +996,12 @@ describe('sl-tree', () => {
     it('should announce when a node starts and finishes loading', async () => {
       ds.expand(ds.nodes[0]);
 
-      await expect.poll(() => messages).to.deep.equal(['Fruits items are being loaded']);
+      await expect.poll(messages).to.deep.equal(['Fruits items are being loaded']);
 
       resolvers.get('fruits')!(children('Fruits'));
 
       await expect
-        .poll(() => messages)
+        .poll(messages)
         .to.deep.equal(['Fruits items are being loaded', 'Fruits item loading finished']);
     });
 
@@ -1012,15 +1009,13 @@ describe('sl-tree', () => {
       ds.expand(ds.nodes[0]);
       ds.expand(ds.nodes[2]);
 
-      await expect
-        .poll(() => messages)
-        .to.deep.equal(['Fruits and Vegetables items are being loaded']);
+      await expect.poll(messages).to.deep.equal(['Fruits and Vegetables items are being loaded']);
 
       resolvers.get('fruits')!(children('Fruits'));
       resolvers.get('vegetables')!(children('Vegetables'));
 
       await expect
-        .poll(() => messages)
+        .poll(messages)
         .to.deep.equal([
           'Fruits and Vegetables items are being loaded',
           'Fruits and Vegetables item loading finished'
@@ -1029,21 +1024,23 @@ describe('sl-tree', () => {
 
     it('should not announce that loading finished for a node collapsed while loading', async () => {
       ds.expand(ds.nodes[0]);
-      await expect.poll(() => messages).to.have.length(1);
+      await expect.poll(messages).to.have.length(1);
 
       ds.collapse(ds.nodes[0]);
       resolvers.get('fruits')!(children('Fruits'));
-      await new Promise(resolve => setTimeout(resolve, 200));
+      // Longer than the tree's batching delay plus the delay in `ariaNotify()`
+      await new Promise(resolve => setTimeout(resolve, 400));
 
-      expect(messages).to.deep.equal(['Fruits items are being loaded']);
+      expect(messages()).to.deep.equal(['Fruits items are being loaded']);
     });
 
     it('should not announce a node that loads within the same moment', async () => {
       ds.expand(ds.nodes[0]);
       resolvers.get('fruits')!(children('Fruits'));
-      await new Promise(resolve => setTimeout(resolve, 200));
+      // Longer than the tree's batching delay plus the delay in `ariaNotify()`
+      await new Promise(resolve => setTimeout(resolve, 400));
 
-      expect(messages).to.deep.equal([]);
+      expect(messages()).to.deep.equal([]);
     });
   });
 });

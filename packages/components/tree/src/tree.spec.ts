@@ -542,6 +542,19 @@ describe('sl-tree', () => {
       expect(el.shadowRoot?.activeElement).to.have.trimmed.text('Navigation');
     });
 
+    it('should move the roving tabindex to a node that gets focus without the keyboard', async () => {
+      const tree = el.renderRoot.querySelector<HTMLElement>('sl-tree-node:nth-of-type(3)')!;
+
+      tree.focus();
+      await el.updateComplete;
+
+      const tabbable = Array.from(
+        el.renderRoot.querySelectorAll<HTMLElement>('sl-tree-node[tabindex="0"]')
+      ).map(node => node.ariaLabel);
+
+      expect(tabbable).to.deep.equal(['Tree']);
+    });
+
     it('should expand and collapse tree nodes when pressing the right/left arrow keys', async () => {
       el.focus();
 
@@ -960,6 +973,27 @@ describe('sl-tree', () => {
       expect(
         Array.from(el.renderRoot.querySelectorAll('sl-tree-node[tabindex="0"]'))
       ).to.have.length(1);
+    });
+
+    it('should keep focus when loaded children push the focused row out of the rendered range', async () => {
+      el = await fixture(
+        html`<sl-tree .dataSource=${ds} style="block-size: 128px; overflow: auto"></sl-tree>`
+      );
+
+      ds.expand(ds.nodes[0]);
+      await el.updateComplete;
+
+      el.focus();
+      await userEvent.keyboard('{End}');
+      await expect.poll(() => el.shadowRoot?.activeElement).to.equal(rowByLabel('Vegetables'));
+
+      resolvers.get('fruits')!(children('Fruits', 50));
+
+      await expect.poll(() => el.wrapper.getAttribute('aria-rowcount')).to.equal('53');
+      await expect
+        .poll(() => el.shadowRoot?.activeElement?.getAttribute('aria-rowindex'))
+        .to.equal('53');
+      expect(el.shadowRoot?.activeElement).to.have.attribute('aria-label', 'Vegetables');
     });
 
     it('should announce when a node starts and finishes loading', async () => {

@@ -42,6 +42,12 @@ export type TreeItemRenderer<T = any> = (item: TreeDataSourceNode<T>) => Templat
  */
 const LOADING_ANNOUNCEMENT_DELAY = 100;
 
+/** How many frames the tree waits for a row to be rendered before it gives up focusing it. */
+const FOCUS_ATTEMPTS = 10;
+
+/** How many frames in a row a row must keep focus before the tree stops watching it. */
+const FOCUS_STABLE_FRAMES = 2;
+
 /** Rows that stand in for children that are still loading. */
 // oxlint-disable-next-line typescript/no-explicit-any
 const isLoadingRow = (item?: TreeDataSourceNode<any>): boolean =>
@@ -84,6 +90,12 @@ export class Tree<T = any> extends ObserveAttributesMixin(ScopedElementsMixin(Li
    * index of a node changes when children above it finish loading.
    */
   #focusedNode?: TreeDataSourceNode<T>;
+
+  /** Identifies the latest request to focus a row, so earlier requests can stop. */
+  #focusRequest = 0;
+
+  /** The node whose row should get focus once it is rendered. */
+  #nodeToFocus?: TreeDataSourceNode<T>;
 
   /** The index of the row with the roving tabindex at the last update. */
   #lastFocusedIndex?: number;
@@ -222,6 +234,7 @@ export class Tree<T = any> extends ObserveAttributesMixin(ScopedElementsMixin(Li
         aria-rowcount=${this.#rowCount}
         aria-controls=${ifDefined(rootIds)}
         aria-owns=${ifDefined(rootIds)}
+        @focusin=${this.#onFocusin}
         part="wrapper"
         role="treegrid"
         style="block-size: ${virtualizer.getTotalSize()}px">
@@ -318,6 +331,19 @@ export class Tree<T = any> extends ObserveAttributesMixin(ScopedElementsMixin(Li
     this.selectEvent.emit(node);
   }
 
+  /**
+   * Keeps the roving tabindex on the row that has focus, also when it got focus another way than
+   * the keyboard, such as a click.
+   */
+  #onFocusin(event: FocusEvent): void {
+    const row = (event.target as Element).closest<TreeNode<T>>('sl-tree-node');
+
+    if (row?.node && !isLoadingRow(row.node) && row.node !== this.#focusedNode) {
+      this.#focusedNode = row.node;
+      this.requestUpdate();
+    }
+  }
+
   #onKeydown(event: KeyboardEvent): void {
     const target = event.currentTarget as TreeNode<T>;
 
@@ -401,7 +427,10 @@ export class Tree<T = any> extends ObserveAttributesMixin(ScopedElementsMixin(Li
   #onUpdate = (): void => {
     const items = this.dataSource?.items ?? [],
       active = this.shadowRoot?.activeElement,
-      rowHasFocus = active instanceof TreeNode && active.node === this.#focusedNode;
+      rowHasFocus =
+        (active instanceof TreeNode && active.node === this.#focusedNode) ||
+        // The row may already have lost focus to an earlier update that moved it out of view
+        (!!this.#nodeToFocus && this.#nodeToFocus === this.#focusedNode);
 
     this.#virtualizer.updateOptions({ count: items.length });
 
@@ -513,15 +542,63 @@ export class Tree<T = any> extends ObserveAttributesMixin(ScopedElementsMixin(Li
     }
 
     const node = this.dataSource?.items[index];
+    if (node) {
+      this.#nodeToFocus = node;
+      this.#focusWhenRendered(node, ++this.#focusRequest, FOCUS_ATTEMPTS);
+    }
+  }
 
-    // Wait for the next frame, so the node is rendered and can be focused
+  /**
+   * Focuses the row of the given node once the virtualizer has rendered it. The virtualizer can
+   * take a few frames to settle after rows were added (it first renders the new rows, then measures
+   * them and trims the rendered range), so this keeps checking until the row stayed focused for
+   * `FOCUS_STABLE_FRAMES` frames, or it runs out of attempts.
+   */
+  #focusWhenRendered(
+    node: TreeDataSourceNode<T>,
+    request: number,
+    attempts: number,
+    focusedFrames = 0
+  ): void {
     requestAnimationFrame(() => {
-      const nodeToFocus = this.renderRoot.querySelector<HTMLElement>(`[data-index="${index}"]`);
-      if (nodeToFocus) {
-        nodeToFocus.tabIndex = 0;
-        nodeToFocus.focus();
+      // A later request took over
+      if (request !== this.#focusRequest) {
+        return;
+      }
+
+      // Don't take focus back when the user moved it out of the tree in the meantime
+      const active = document.activeElement;
+      if (active && active !== document.body && !this.matches(':focus-within')) {
+        this.#nodeToFocus = undefined;
+        return;
+      }
+
+      // Look the row up by node: its index changes when rows above it are added or removed
+      const index = this.dataSource?.items.indexOf(node) ?? -1,
+        row = this.renderRoot.querySelector<TreeNode<T>>(`[data-index="${index}"]`);
+
+      if (index === -1) {
+        this.#nodeToFocus = undefined;
+        return;
+      }
+
+      if (row?.node === node) {
+        if (this.shadowRoot?.activeElement !== row) {
+          row.tabIndex = 0;
+          row.focus();
+        }
 
         this.#focusedNode = node;
+        focusedFrames++;
+      } else {
+        this.#virtualizer.instance.scrollToIndex(index);
+        focusedFrames = 0;
+      }
+
+      if (focusedFrames >= FOCUS_STABLE_FRAMES || attempts <= 1) {
+        this.#nodeToFocus = undefined;
+      } else {
+        this.#focusWhenRendered(node, request, attempts - 1, focusedFrames);
       }
     });
   }

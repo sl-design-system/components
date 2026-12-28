@@ -6,6 +6,7 @@ import {
 import { Button } from '@sl-design-system/button';
 import { Icon } from '@sl-design-system/icon';
 import { type EventEmitter, event } from '@sl-design-system/shared';
+import { ariaNotify } from '@sl-design-system/shared/helpers/aria-notify.js';
 import {
   type CSSResultGroup,
   LitElement,
@@ -151,9 +152,7 @@ export class NotificationManager extends ScopedElementsMixin(LitElement) {
 
     this.markAllRead();
 
-    (this as Element & { ariaNotify?(text: string): void }).ariaNotify?.(
-      msg('All notifications marked as read', { id: 'sl.notification.markedAllRead' })
-    );
+    ariaNotify(msg('All notifications marked as read', { id: 'sl.notification.markedAllRead' }));
   }
 
   #onClose(): void {

@@ -5,6 +5,7 @@ import {
 } from '@open-wc/scoped-elements/lit-element.js';
 import { ShortcutController } from '@sl-design-system/shared';
 import { cssState } from '@sl-design-system/shared/decorators/css-state.js';
+import { ariaNotify } from '@sl-design-system/shared/helpers/aria-notify.js';
 import { ElementInternalsMixin } from '@sl-design-system/shared/mixins/element-internals.js';
 import {
   type CSSResultGroup,
@@ -452,13 +453,9 @@ export class NotificationStack extends ScopedElementsMixin(ElementInternalsMixin
       );
     }
 
-    const text = parts.filter(Boolean).join('. '),
-      // While the stack is hidden behind the manager, announce in the manager: the rest is inert
-      target = (this.#manager ?? this) as Element & {
-        ariaNotify?(text: string, options?: { priority?: 'normal' | 'high' }): void;
-      };
-
-    target.ariaNotify?.(text, { priority: notification.variant === 'error' ? 'high' : 'normal' });
+    ariaNotify(parts.filter(Boolean).join('. '), {
+      priority: notification.variant === 'error' ? 'high' : 'normal'
+    });
   }
 
   /** Synchronizes the rendered notifications with the active ones in the store. */

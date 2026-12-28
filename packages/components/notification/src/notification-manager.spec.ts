@@ -1,7 +1,7 @@
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
 import { type Button } from '@sl-design-system/button';
-import { spy } from 'sinon';
+import { type SinonSpy, spy } from 'sinon';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { type NotificationButton } from './notification-button.js';
@@ -634,29 +634,42 @@ describe('sl-notification-manager', () => {
     expect(el.shadowRoot?.activeElement).to.equal(button);
   });
 
-  it('should announce that all notifications are marked as read', async () => {
-    const ariaNotify = spy();
-    Object.assign(el, { ariaNotify });
+  describe('announcements', () => {
+    let ariaNotify: SinonSpy<Parameters<Document['ariaNotify']>>;
 
-    el.renderRoot.querySelector<HTMLElement>('[part="header"] sl-button')?.click();
-    await el.updateComplete;
+    beforeEach(() => {
+      ariaNotify = spy(Document.prototype, 'ariaNotify');
+    });
 
-    expect(ariaNotify).to.have.been.calledOnceWith('All notifications marked as read');
+    afterEach(() => ariaNotify.restore());
 
-    // Using it again does nothing, and announces nothing
-    el.renderRoot.querySelector<HTMLElement>('[part="header"] sl-button')?.click();
+    it('should announce that all notifications are marked as read', async () => {
+      el.renderRoot.querySelector<HTMLElement>('[part="header"] sl-button')?.click();
+      await el.updateComplete;
 
-    expect(ariaNotify).to.have.been.calledOnce;
-  });
+      await vi.waitFor(() =>
+        expect(ariaNotify).to.have.been.calledWith('All notifications marked as read')
+      );
 
-  it('should not announce when marking all as read through the API', () => {
-    const ariaNotify = spy();
-    Object.assign(el, { ariaNotify });
+      // Using it again does nothing, and announces nothing
+      ariaNotify.resetHistory();
+      el.renderRoot.querySelector<HTMLElement>('[part="header"] sl-button')?.click();
+      await new Promise(resolve => setTimeout(resolve, 300));
 
-    el.markAllRead();
+      expect(ariaNotify).not.to.have.been.called;
+    });
 
-    expect(store.unreadCount).to.equal(0);
-    expect(ariaNotify).not.to.have.been.called;
+    it('should not announce when marking all as read through the API', async () => {
+      // Let announcements of earlier tests pass first
+      await new Promise(resolve => setTimeout(resolve, 300));
+      ariaNotify.resetHistory();
+
+      el.markAllRead();
+      await new Promise(resolve => setTimeout(resolve, 300));
+
+      expect(store.unreadCount).to.equal(0);
+      expect(ariaNotify).not.to.have.been.called;
+    });
   });
 
   it('should focus the heading', () => {

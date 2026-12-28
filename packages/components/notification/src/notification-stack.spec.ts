@@ -3,7 +3,7 @@ import '@sl-design-system/dialog/register.js';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
 import { type SinonSpy, spy } from 'sinon';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type NotificationButton } from './notification-button.js';
 import { type NotificationStack } from './notification-stack.js';
 import { Notification, NotificationStore } from './notification-store.js';
@@ -586,44 +586,41 @@ describe('sl-notification-stack', () => {
       expect(el.matches(':popover-open')).to.be.false;
     });
 
-    it('should announce new notifications in the manager while it is open', async () => {
-      await button.show();
+    it('should still announce new notifications while the manager is open', async () => {
+      const ariaNotify = spy(Document.prototype, 'ariaNotify');
 
-      const ariaNotify = spy();
-      Object.assign(button.dialog!, { ariaNotify });
+      try {
+        await button.show();
+        store.add({ label: 'Uploaded' });
 
-      store.add({ label: 'Uploaded' });
-      await el.updateComplete;
-      await el.updateComplete;
-
-      expect(ariaNotify).to.have.been.calledOnce;
-      expect(ariaNotify.firstCall.args[0]).to.match(/^Uploaded/);
+        await vi.waitFor(() => expect(ariaNotify).to.have.been.calledWithMatch(/^Uploaded/));
+      } finally {
+        ariaNotify.restore();
+      }
     });
   });
 
   describe('announcements', () => {
-    let ariaNotify: SinonSpy<[string, { priority: 'normal' | 'high' }?], void>;
+    let ariaNotify: SinonSpy<Parameters<Document['ariaNotify']>>;
 
     beforeEach(() => {
-      ariaNotify = spy((_text: string, _options?: { priority: 'normal' | 'high' }): void => {});
-      Object.assign(el, { ariaNotify });
+      ariaNotify = spy(Document.prototype, 'ariaNotify');
     });
+
+    afterEach(() => ariaNotify.restore());
 
     it('should announce a new notification with ariaNotify', async () => {
       store.add({ label: 'Saved', description: 'Your changes are saved' });
-      await el.updateComplete;
-      await el.updateComplete;
 
-      expect(ariaNotify).to.have.been.calledOnce;
+      await vi.waitFor(() => expect(ariaNotify).to.have.been.calledOnce);
       expect(ariaNotify.firstCall.args[0]).to.match(/^Saved\. Your changes are saved/);
       expect(ariaNotify.firstCall.args[1]).to.deep.equal({ priority: 'normal' });
     });
 
     it('should announce errors with a high priority', async () => {
       store.add({ label: 'Failed', variant: 'error' });
-      await el.updateComplete;
-      await el.updateComplete;
 
+      await vi.waitFor(() => expect(ariaNotify).to.have.been.calledOnce);
       expect(ariaNotify.firstCall.args[1]).to.deep.equal({ priority: 'high' });
     });
 
@@ -631,9 +628,8 @@ describe('sl-notification-stack', () => {
       store.add({ label: 'One' });
       await el.updateComplete;
       store.add({ label: 'Two' });
-      await el.updateComplete;
-      await el.updateComplete;
 
+      await vi.waitFor(() => expect(ariaNotify).to.have.been.calledTwice);
       expect(ariaNotify.args.map(([text]) => text.split('.')[0])).to.deep.equal(['One', 'Two']);
     });
   });

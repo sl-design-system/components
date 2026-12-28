@@ -141,8 +141,14 @@
   box-sizing: border-box;
   color: var(--sl-color-foreground-plain);
   min-block-size: 0;
+  outline: transparent solid var(--sl-size-borderWidth-focusRing);
+  outline-offset: var(--sl-size-outlineOffset-default);
   overflow: auto;
   padding: var(--sl-size-200);
+
+  &:focus-visible {
+    outline-color: var(--sl-color-border-focused);
+  }
 }
 
 [part='arrow'] {

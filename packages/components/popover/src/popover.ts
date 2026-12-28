@@ -20,6 +20,28 @@ const anchorNames = (value?: string): string[] =>
         .filter(Boolean)
     : [];
 
+const FOCUSABLE = [
+  'a[href]',
+  'audio[controls]',
+  'button',
+  'iframe',
+  'input',
+  'select',
+  'summary',
+  'textarea',
+  'video[controls]',
+  '[contenteditable]',
+  '[tabindex]'
+].join(',');
+
+/** Whether the user can tab to the element or to anything in it, including in its shadow DOM. */
+const hasTabStop = (element: Element): boolean =>
+  (element.matches(FOCUSABLE) &&
+    (element as HTMLElement).tabIndex >= 0 &&
+    !element.matches(':disabled, [inert], [inert] *') &&
+    element.checkVisibility({ visibilityProperty: true })) ||
+  [...element.children, ...(element.shadowRoot?.children ?? [])].some(hasTabStop);
+
 /** An element that forwards the ARIA attributes set on it, such as `sl-button`. */
 type AriaForwarder = HTMLElement & { getProxyTarget?(): HTMLElement | undefined };
 
@@ -143,7 +165,7 @@ export class Popover extends ElementInternalsMixin(LitElement) {
     return html`
       <div part="wrapper">
         <div part="container">
-          <slot></slot>
+          <slot @slotchange=${this.#onSlotchange}></slot>
         </div>
         <div aria-hidden="true" part="arrow">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
@@ -202,12 +224,20 @@ export class Popover extends ElementInternalsMixin(LitElement) {
     });
     window.addEventListener('resize', this.#updatePlacement, { passive: true, signal });
 
+    this.#updateScrollable();
+
+    const observer = new ResizeObserver(() => {
+      this.#updatePlacement();
+      this.#updateScrollable();
+    });
+
+    observer.observe(this);
+
     if (this.#anchorElement) {
-      const observer = new ResizeObserver(this.#updatePlacement);
-      observer.observe(this);
       observer.observe(this.#anchorElement);
-      signal.addEventListener('abort', () => observer.disconnect(), { once: true });
     }
+
+    signal.addEventListener('abort', () => observer.disconnect(), { once: true });
   };
 
   /**
@@ -364,6 +394,43 @@ export class Popover extends ElementInternalsMixin(LitElement) {
       }
 
       this.#setPlacement(placement);
+    }
+  };
+
+  /** Components that were just added still have to render before it is known if they can be focused. */
+  #onSlotchange = (): void => {
+    requestAnimationFrame(this.#updateScrollable);
+  };
+
+  /**
+   * Content that scrolls has to be reachable with the keyboard. Safari, unlike the other browsers,
+   * does not let the user tab to a scroll container, so it is made focusable here. That is not
+   * needed when there is something else in the popover to tab to, because the arrow keys scroll the
+   * content from there.
+   */
+  #updateScrollable = (): void => {
+    const container = this.renderRoot.querySelector<HTMLElement>('[part="container"]');
+
+    if (!container || !this.matches(':popover-open')) {
+      return;
+    }
+
+    const scrollable =
+      container.scrollHeight > container.clientHeight &&
+      !container
+        .querySelector('slot')!
+        .assignedElements({ flatten: true })
+        .some(element => hasTabStop(element));
+
+    if (scrollable) {
+      container.tabIndex = 0;
+      container.role = 'group';
+      container.ariaLabelledByElements = this.#anchorElement ? [this.#anchorElement] : null;
+    } else if (!container.matches(':focus')) {
+      // Taking the tab stop away from under the user would make them lose their place.
+      container.removeAttribute('tabindex');
+      container.removeAttribute('role');
+      container.ariaLabelledByElements = null;
     }
   };
 

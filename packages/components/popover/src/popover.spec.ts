@@ -416,6 +416,47 @@ describe('sl-popover', () => {
       );
     });
 
+    it('should be able to focus and scroll the content with the keyboard', async () => {
+      await open(40, '200dvh');
+
+      expect(container.tabIndex).to.equal(0);
+      expect(container).to.have.attribute('role', 'group');
+      expect(container.ariaLabelledByElements).to.deep.equal([anchor]);
+
+      anchor.focus();
+      await userEvent.keyboard('{Tab}');
+
+      expect(popover.shadowRoot!.activeElement).to.equal(container);
+
+      await userEvent.keyboard('{PageDown}');
+      await vi.waitFor(() => expect(container.scrollTop).to.be.greaterThan(0));
+    });
+
+    it('should not make the content focusable when it does not scroll', async () => {
+      await open(40, '10dvh');
+
+      expect(container).not.to.have.attribute('tabindex');
+      expect(container).not.to.have.attribute('role');
+    });
+
+    it('should stop making the content focusable when it no longer scrolls', async () => {
+      await open(40, '200dvh');
+
+      popover.querySelector('div')!.style.blockSize = '10dvh';
+
+      await vi.waitFor(() => expect(container).not.to.have.attribute('tabindex'));
+    });
+
+    it('should not make the content focusable when there is something else to focus', async () => {
+      await open(40, '200dvh');
+
+      const action = document.createElement('sl-button');
+      action.textContent = 'Action';
+      popover.append(action);
+
+      await vi.waitFor(() => expect(container).not.to.have.attribute('tabindex'));
+    });
+
     it('should scroll when the content exceeds the maximum set by the consumer', async () => {
       await open(10, '50dvh', 'max-block-size: 100px');
 

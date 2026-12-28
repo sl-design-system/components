@@ -17,7 +17,8 @@ side when there is not enough room.
   `position-area` and `position-try-fallbacks` on the popover; the default is `bottom span-all`,
   falling back to `flip-block`, `flip-inline` and `flip-block flip-inline`. A popover that fits on
   none of those sides takes the larger of the space below and above its anchor, and its content
-  scrolls instead of covering the anchor.
+  scrolls instead of covering the anchor. The content can then be scrolled with the keyboard as
+  well.
 
   ```css
   sl-popover {

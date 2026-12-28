@@ -48,6 +48,7 @@ export const templates = {
   'sl.dateField.selectDate': 'Wybierz datę',
   'sl.dateField.typeMismatch': 'Wprowadź prawidłową datę.',
   'sl.dateField.valueMissing': 'Wprowadź datę.',
+  'sl.dateRangeField.confirmToApply': 'Potwierdź, aby zastosować zakres.',
   'sl.dateRangeField.endDate': 'Data końcowa',
   'sl.dateRangeField.incomplete': 'Wprowadź datę początkową i końcową.',
   'sl.dateRangeField.selectRange': 'Wybierz zakres dat',

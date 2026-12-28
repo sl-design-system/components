@@ -111,6 +111,7 @@ export class DateRangeField extends LocaleMixin(
   });
 
   #announcementTimeout?: ReturnType<typeof setTimeout>;
+  #emittingChange = false;
   #initialValue?: DateRange;
 
   /** Watches light DOM changes so action controls can be rendered only when needed. */
@@ -172,7 +173,10 @@ export class DateRangeField extends LocaleMixin(
   /** The earliest selectable date. */
   @property({ converter: dateConverter }) min?: Date;
 
-  /** The month to show when opening the calendar without a completed range. */
+  /**
+   * The month to show when opening the calendar. A completed range takes precedence and opens the
+   * calendar on its start date.
+   */
   @property({ converter: dateConverter }) month?: Date;
 
   /** The preferred number of months in the picker. */
@@ -373,6 +377,7 @@ export class DateRangeField extends LocaleMixin(
       <dialog
         @click=${this.#onPickerClick}
         @close=${this.#onPickerClose}
+        @keydown=${this.#onPickerKeydown}
         aria-label=${pickerLabel}
         id="picker">
         ${
@@ -489,15 +494,17 @@ export class DateRangeField extends LocaleMixin(
             : [normalizeDateTime(end), normalizeDateTime(start)]
           : undefined;
 
-    this.#syncInputs = syncInputs;
-
     if (
       (!previous && !range) ||
       (previous && range && isSameDate(previous[0], range[0]) && isSameDate(previous[1], range[1]))
     ) {
+      // A listener can write the emitted value back while the editors still contain a draft.
+      // An explicit clear or reset outside the event must still synchronize both inputs.
+      this.#syncInputs ||= syncInputs && !this.#emittingChange;
       return false;
     }
 
+    this.#syncInputs = syncInputs;
     this.#value = range;
     this.requestUpdate('value', previous);
     return true;
@@ -510,7 +517,12 @@ export class DateRangeField extends LocaleMixin(
     this.updateValidity();
 
     if (changed) {
-      this.changeEvent.emit(this.value);
+      this.#emittingChange = true;
+      try {
+        this.changeEvent.emit(this.value);
+      } finally {
+        this.#emittingChange = false;
+      }
     }
   }
 
@@ -573,9 +585,20 @@ export class DateRangeField extends LocaleMixin(
 
     if (Array.isArray(event.detail) && event.detail.length === 2) {
       event.preventDefault();
+      const range: DateRange = [event.detail[0], event.detail[1]];
 
       if (!this.requireConfirmation) {
-        this.#selectRange([event.detail[0], event.detail[1]]);
+        this.#selectRange(range);
+      } else if (!this.readonly) {
+        const message = getRangeSelectionMessage(range, this.locale),
+          instruction = msg('Confirm to apply.', { id: 'sl.dateRangeField.confirmToApply' });
+
+        clearTimeout(this.#announcementTimeout);
+        this.#announcementTimeout = ariaNotify(() =>
+          this.picker?.open && this.calendar?.range === event.detail
+            ? `${message} ${instruction}`
+            : undefined
+        );
       }
     }
   }
@@ -590,9 +613,9 @@ export class DateRangeField extends LocaleMixin(
     const calendar = this.calendar,
       [start, end] = calendar?.range ?? [];
 
-    // An unfinished selection has nothing to confirm and a readonly field nothing to apply, so
-    // the selection is dropped like on Escape.
-    if (!calendar || calendar.rangeStart || this.readonly) {
+    // An untouched picker has no range when the user has only typed one date. An empty array
+    // represents an explicit clear, even when the field contains only a draft.
+    if (!calendar || calendar.rangeStart || this.readonly || (!calendar.range && !this.value)) {
       this.#syncSlottedCalendar();
       this.hidePicker();
     } else {
@@ -663,6 +686,13 @@ export class DateRangeField extends LocaleMixin(
   #onPickerClose(): void {
     if (!this.picker?.open) {
       this.pickerOpen = false;
+    }
+  }
+
+  #onPickerKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+      // Keep native dialog dismissal and focus restoration scoped to this picker.
+      event.stopPropagation();
     }
   }
 }

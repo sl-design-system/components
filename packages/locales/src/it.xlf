@@ -662,6 +662,10 @@
   <source>Please choose dates that are available.</source>
   <target>Seleziona date disponibili.</target>
 </trans-unit>
+<trans-unit id="sl.dateRangeField.confirmToApply">
+  <source>Confirm to apply.</source>
+  <target>Conferma per applicare l’intervallo.</target>
+</trans-unit>
 <trans-unit id="sl.dateRangeField.incomplete">
   <source>Please enter a start and end date.</source>
   <target>Inserisci una data di inizio e una data di fine.</target>

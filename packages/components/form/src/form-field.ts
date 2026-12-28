@@ -302,12 +302,21 @@ export class FormField extends ScopedElementsMixin(LitElement) {
     });
 
     if (!this.#customError) {
-      // A control can report its initial validity before it has an ID for the error entry.
-      this.errors = Object.fromEntries(
-        formControls
-          .filter(control => control.showValidity === 'invalid')
-          .map(control => [control.id, control.getLocalizedValidationMessage()])
+      // Nested controls report their validity through the slot, but aren't directly assigned to it.
+      const errors = Object.fromEntries(
+        Object.entries(this.errors).filter(([id]) => this.querySelector(`#${CSS.escape(id)}`))
       );
+
+      // A directly slotted control can report its initial validity before it has an ID.
+      for (const control of formControls) {
+        if (control.showValidity === 'invalid') {
+          errors[control.id] = control.getLocalizedValidationMessage();
+        } else {
+          delete errors[control.id];
+        }
+      }
+
+      this.errors = errors;
     }
 
     if (formControls.length) {

@@ -662,6 +662,10 @@
   <source>Please choose dates that are available.</source>
   <target>Wybierz dostępne daty.</target>
 </trans-unit>
+<trans-unit id="sl.dateRangeField.confirmToApply">
+  <source>Confirm to apply.</source>
+  <target>Potwierdź, aby zastosować zakres.</target>
+</trans-unit>
 <trans-unit id="sl.dateRangeField.incomplete">
   <source>Please enter a start and end date.</source>
   <target>Wprowadź datę początkową i końcową.</target>

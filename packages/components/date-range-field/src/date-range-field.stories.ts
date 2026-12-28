@@ -122,7 +122,7 @@ export const ExtraControls: Story = {
 
         if (calendar) {
           calendar.rangeStart = undefined;
-          calendar.range = undefined;
+          calendar.range = [];
         }
       };
 

@@ -149,6 +149,35 @@ describe('sl-form-field', () => {
       await waitForAnnouncement();
     });
 
+    it('should preserve a nested control error when the direct controls change', async () => {
+      const field = await fixture<FormField>(html`
+          <sl-form-field label="Name">
+            <div><sl-text-field id="name" required></sl-text-field></div>
+          </sl-form-field>
+        `),
+        nested = field.querySelector('sl-text-field')!;
+
+      expect(nested.reportValidity()).to.be.false;
+      await field.updateComplete;
+      expect(field.querySelector('sl-error')).to.have.text('Please fill in this field.');
+
+      const direct = document.createElement('sl-text-field');
+      direct.customValidity = 'Direct error';
+      direct.setAttribute('show-validity', 'invalid');
+      field.append(direct);
+      await expect.poll(() => field.querySelectorAll('sl-error').length).toBe(2);
+
+      direct.remove();
+      await expect.poll(() => field.querySelectorAll('sl-error').length).toBe(1);
+      expect(field.querySelector('sl-error')).to.have.text('Please fill in this field.');
+
+      nested.value = 'Ada';
+      await nested.updateComplete;
+      expect(nested.reportValidity()).to.be.true;
+      await field.updateComplete;
+      expect(field.querySelector('sl-error')).not.to.exist;
+    });
+
     it('should keep generated errors accessible when announceErrors is false', async () => {
       el.announceErrors = false;
       el.querySelector('sl-text-field')?.reportValidity();

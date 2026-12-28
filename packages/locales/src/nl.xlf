@@ -662,6 +662,10 @@
   <source>Please choose dates that are available.</source>
   <target>Kies beschikbare datums.</target>
 </trans-unit>
+<trans-unit id="sl.dateRangeField.confirmToApply">
+  <source>Confirm to apply.</source>
+  <target>Bevestig om de periode toe te passen.</target>
+</trans-unit>
 <trans-unit id="sl.dateRangeField.incomplete">
   <source>Please enter a start and end date.</source>
   <target>Vul een startdatum en een einddatum in.</target>

@@ -6,7 +6,7 @@ import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { type DateRangeField } from './date-range-field.js';
+import { type DateRange, type DateRangeField } from './date-range-field.js';
 import './register.js';
 
 const month = new Date(2026, 2, 14);
@@ -183,7 +183,12 @@ describe('sl-date-range-field', () => {
     const field = await fixture<DateRangeField>(
         html`<sl-date-range-field number-of-months="1" .month=${month}></sl-date-range-field>`
       ),
-      button = pickerButton();
+      button = pickerButton(),
+      onEscape = vi.fn<(event: KeyboardEvent) => void>();
+
+    const parent = field.parentElement!;
+    parent.addEventListener('keydown', onEscape);
+    onTestFinished(() => parent.removeEventListener('keydown', onEscape));
 
     await button.click();
 
@@ -210,6 +215,7 @@ describe('sl-date-range-field', () => {
     await expect.element(button).toHaveAttribute('aria-expanded', 'false');
     expect(button.element().matches(':focus')).to.be.true;
     expect(field.value).to.be.undefined;
+    expect(onEscape.mock.calls.some(([event]) => event.key === 'Escape')).to.be.false;
   });
 
   it('should allow calendar browsing in readonly mode without enabling date selection', async () => {
@@ -352,6 +358,10 @@ describe('sl-date-range-field', () => {
       start = await firstSegment(field, 'start'),
       end = await firstSegment(field, 'end');
 
+    field.addEventListener('sl-change', (event: CustomEvent<DateRange | undefined>) => {
+      field.value = event.detail;
+    });
+
     start.focus();
     paste(start, '2026-03-25');
     end.focus();
@@ -372,6 +382,37 @@ describe('sl-date-range-field', () => {
     expect(editor(field, 'start').value).to.equalDate(new Date(2026, 2, 10));
     expect(editor(field, 'end').value).to.equalDate(new Date(2026, 2, 25));
     expect(field.formValue).to.equal('2026-03-10/2026-03-25');
+  });
+
+  it('should preserve the remaining date parts when an app writes back sl-change', async () => {
+    const field = await fixture<DateRangeField>(html`
+        <sl-date-range-field locale="en-GB" value="2026-03-14/2026-03-20"></sl-date-range-field>
+      `),
+      start = editor(field, 'start'),
+      end = editor(field, 'end');
+
+    field.addEventListener('sl-change', (event: CustomEvent<DateRange | undefined>) => {
+      field.value = event.detail;
+    });
+
+    (await firstSegment(field, 'start')).focus();
+    await userEvent.keyboard('{Backspace}');
+    await field.updateComplete;
+    await Promise.all([start.updateComplete, end.updateComplete]);
+
+    expect(field.formValue).to.be.null;
+    expect(start.dateParts.month).to.equal(3);
+    expect(start.dateParts.year).to.equal(2026);
+    expect(start.dateParts.day).to.be.undefined;
+    expect(end.value).to.equalDate(new Date(2026, 2, 20));
+    expect(field.valid).to.be.false;
+
+    field.value = undefined;
+    await field.updateComplete;
+    await Promise.all([start.updateComplete, end.updateComplete]);
+
+    expect(start.dateParts).to.deep.equal({});
+    expect(end.dateParts).to.deep.equal({});
   });
 
   it('should move focus to the end date when tabbing out of a fully selected start date', async () => {
@@ -415,7 +456,14 @@ describe('sl-date-range-field', () => {
 
     await expect.element(button).toHaveAttribute('aria-expanded', 'true');
     expect(field.value).to.be.undefined;
-    expect(announcements()).toEqual([expect.stringContaining('Select second date')]);
+    await expect
+      .poll(announcements)
+      .toEqual([
+        expect.stringContaining('Select second date'),
+        expect.stringContaining('Confirm to apply.')
+      ]);
+    expect(announcements()[1]).to.contain('March 14, 2026');
+    expect(announcements()[1]).to.contain('March 20, 2026');
 
     await page.getByRole('button', { name: 'Confirm' }).click();
 
@@ -427,8 +475,60 @@ describe('sl-date-range-field', () => {
       .poll(announcements)
       .toEqual([
         expect.stringContaining('Select second date'),
+        expect.stringContaining('Confirm to apply.'),
         expect.stringContaining('You selected range')
       ]);
+  });
+
+  it('should preserve a typed start date when confirming an empty picker', async () => {
+    const field = await fixture<DateRangeField>(
+        html`<sl-date-range-field require-confirmation></sl-date-range-field>`
+      ),
+      start = editor(field, 'start');
+
+    paste(await firstSegment(field, 'start'), '2026-03-14');
+    await start.updateComplete;
+    await pickerButton().click();
+    await page.getByRole('button', { name: 'Confirm' }).click();
+    await field.updateComplete;
+    await start.updateComplete;
+
+    expect(start.value).to.equalDate(month);
+    expect(field.formValue).to.be.null;
+    expect(field.valid).to.be.false;
+  });
+
+  it('should apply an explicit clear when confirming the picker', async () => {
+    const field = await fixture<DateRangeField>(html`
+      <sl-date-range-field require-confirmation value="2026-03-14/2026-03-20"></sl-date-range-field>
+    `);
+
+    await pickerButton().click();
+    field.calendar!.range = undefined;
+    await page.getByRole('button', { name: 'Confirm' }).click();
+    await field.updateComplete;
+
+    expect(field.value).to.be.undefined;
+    expect(editor(field, 'start').value).to.be.undefined;
+    expect(editor(field, 'end').value).to.be.undefined;
+  });
+
+  it('should clear a typed draft when the picker explicitly selects an empty range', async () => {
+    const field = await fixture<DateRangeField>(
+        html`<sl-date-range-field require-confirmation></sl-date-range-field>`
+      ),
+      start = editor(field, 'start');
+
+    paste(await firstSegment(field, 'start'), '2026-03-14');
+    await start.updateComplete;
+    await pickerButton().click();
+    field.calendar!.range = [];
+    await page.getByRole('button', { name: 'Confirm' }).click();
+    await field.updateComplete;
+    await start.updateComplete;
+
+    expect(start.value).to.be.undefined;
+    expect(field.valid).to.be.true;
   });
 
   it('should only close the picker for slotted actions that have hide-picker', async () => {

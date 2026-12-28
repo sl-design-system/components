@@ -48,6 +48,7 @@ export const templates = {
   'sl.dateField.selectDate': 'Seleziona data',
   'sl.dateField.typeMismatch': 'Inserisci una data valida.',
   'sl.dateField.valueMissing': 'Inserisci una data.',
+  'sl.dateRangeField.confirmToApply': 'Conferma per applicare l’intervallo.',
   'sl.dateRangeField.endDate': 'Data di fine',
   'sl.dateRangeField.incomplete': 'Inserisci una data di inizio e una data di fine.',
   'sl.dateRangeField.selectRange': 'Seleziona un intervallo di date',

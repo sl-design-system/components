@@ -197,13 +197,22 @@ describe('MediaQueryController', () => {
       let dispatched = false;
 
       await page.viewport(400, 800);
-      const el = await fixture<MqcHost>(html`<mqc-host></mqc-host>`);
+
+      // Listen before connecting, so an event dispatched while connecting is caught as well
+      const el = document.createElement('mqc-host') as MqcHost;
       el.addEventListener('sl-media-query-change', () => (dispatched = true));
+      document.body.append(el);
 
-      // Wait a macrotask so any debounced initial dispatch would have fired.
-      await new Promise(resolve => setTimeout(resolve));
+      try {
+        await el.updateComplete;
 
-      expect(dispatched).to.be.false;
+        // Wait a macrotask so any debounced initial dispatch would have fired.
+        await new Promise(resolve => setTimeout(resolve));
+
+        expect(dispatched).to.be.false;
+      } finally {
+        el.remove();
+      }
     });
 
     it('should request a host update when the breakpoint changes', async () => {

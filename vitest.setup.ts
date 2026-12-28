@@ -32,3 +32,9 @@ const link = document.createElement('link');
 link.rel = 'stylesheet';
 link.href = '/packages/themes/sanoma-learning/fonts.css';
 document.head.appendChild(link);
+
+// Load the polyfill for ariaNotify() if needed (e.g. Playwright's WebKit)
+if (!('ariaNotify' in document)) {
+  // oxlint-disable-next-line typescript/no-explicit-any, typescript/no-unnecessary-type-assertion
+  await import('@github/arianotify-polyfill' as any);
+}

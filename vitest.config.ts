@@ -39,6 +39,10 @@ export default defineConfig({
       },
       {
         extends: true,
+        optimizeDeps: {
+          // Not every browser loads this, so Vite would only find it halfway and reload the tests
+          include: ['@github/arianotify-polyfill']
+        },
         test: {
           name: 'unit',
           include: ['packages/components/**/*.spec.ts', 'examples/lit/**/*.spec.ts'],

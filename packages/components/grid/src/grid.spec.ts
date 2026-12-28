@@ -18,7 +18,7 @@ import { html } from 'lit';
 import { type SinonSpy, spy, stub } from 'sinon';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { type GridColumn } from './column.js';
+import { type GridColumn, type GridColumnDataRenderer } from './column.js';
 import { type Grid, type SlActiveRowChangeEvent } from './grid.js';
 import { type GridGroupHeader } from './group-header.js';
 import './register.js';
@@ -1623,6 +1623,62 @@ describe('sl-grid', () => {
 
       expect(dragClone.isConnected).to.be.false;
       expect(el.renderRoot.querySelectorAll('tr[aria-hidden="true"]')).to.have.lengthOf(0);
+
+      row.dispatchEvent(
+        new DragEvent('dragend', { bubbles: true, composed: true, cancelable: true, dataTransfer })
+      );
+    });
+
+    it('should decode images in the drag image synchronously', async () => {
+      const src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+
+      const avatarRenderer: GridColumnDataRenderer<{ name: string }> = ({ name }) => html`
+        <img alt="" src=${src} />
+        <sl-avatar .displayName=${name} .pictureUrl=${src}></sl-avatar>
+      `;
+
+      el = await fixture(html`
+        <sl-grid .items=${[{ name: 'John Doe' }, { name: 'Jane Smith' }]}>
+          <sl-grid-drag-handle-column></sl-grid-drag-handle-column>
+          <sl-grid-column
+            path="name"
+            .renderer=${avatarRenderer}
+            .scopedElements=${{ 'sl-avatar': Avatar }}></sl-grid-column>
+        </sl-grid>
+      `);
+      await waitForGridToRenderData(el);
+
+      const row = el.renderRoot.querySelector<HTMLTableRowElement>('tbody tr')!,
+        dataTransfer = new DataTransfer(),
+        setDragImage = spy(dataTransfer, 'setDragImage');
+
+      row
+        .querySelector('[part~="drag-handle"]')!
+        .dispatchEvent(new MouseEvent('mousedown', { bubbles: true, composed: true }));
+      row.dispatchEvent(
+        new DragEvent('dragstart', {
+          bubbles: true,
+          composed: true,
+          cancelable: true,
+          dataTransfer
+        })
+      );
+
+      const dragClone = setDragImage.firstCall.args[0],
+        avatar = dragClone.querySelector<Avatar>('sl-avatar')!;
+
+      // The browser takes the snapshot after all microtasks have run, but before the next task
+      await new Promise<void>(resolve => {
+        const { port1, port2 } = new MessageChannel();
+        port1.onmessage = () => resolve();
+        port2.postMessage(undefined);
+      });
+
+      expect(dragClone.querySelector('img')).to.have.property('decoding', 'sync');
+      expect(avatar.renderRoot.querySelector('img')).to.have.property('decoding', 'sync');
+
+      // The images in the grid itself are left alone
+      expect(row.querySelector('img')).to.have.property('decoding', 'auto');
 
       row.dispatchEvent(
         new DragEvent('dragend', { bubbles: true, composed: true, cancelable: true, dataTransfer })

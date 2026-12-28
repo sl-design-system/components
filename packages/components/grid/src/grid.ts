@@ -1078,6 +1078,7 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
 
     this.#dragClone = dragClone;
     this.renderRoot.appendChild(dragClone);
+    void this.#decodeImagesSync(dragClone);
     event.dataTransfer!.setDragImage(
       dragClone,
       event.clientX - rowRect.left,
@@ -1613,6 +1614,26 @@ export class Grid<T = any> extends ScopedElementsMixin(LitElement) {
     });
 
     return clone;
+  }
+
+  /**
+   * Firefox doesn't wait for images to be decoded when it takes the snapshot of the drag image, so
+   * new images in the clone are often missing. This forces them to be decoded while painting.
+   *
+   * Custom elements (such as `<sl-avatar>`) render their images asynchronously, but only using
+   * microtasks. Those all run before the browser takes the snapshot.
+   */
+  async #decodeImagesSync(root: ParentNode): Promise<void> {
+    root.querySelectorAll('img').forEach(img => (img.decoding = 'sync'));
+
+    await Promise.all(
+      Array.from(root.querySelectorAll<HTMLElement & { updateComplete?: Promise<unknown> }>('*'))
+        .filter(el => el.shadowRoot)
+        .map(async el => {
+          await el.updateComplete;
+          await this.#decodeImagesSync(el.shadowRoot!);
+        })
+    );
   }
 
   /**

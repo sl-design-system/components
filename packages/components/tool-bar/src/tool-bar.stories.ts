@@ -308,10 +308,10 @@ export const Groups: Story = {
     fill: 'ghost',
     items: () => html`
       <sl-tool-bar-group label="History">
-        <sl-button aria-label="Undo">
+        <sl-button tooltip="Undo">
           <sl-icon name="fas-rotate-left"></sl-icon>
         </sl-button>
-        <sl-button aria-label="Redo">
+        <sl-button tooltip="Redo">
           <sl-icon name="fas-rotate-right"></sl-icon>
         </sl-button>
       </sl-tool-bar-group>
@@ -326,45 +326,45 @@ export const Groups: Story = {
       </sl-tool-bar-group>
       <sl-tool-bar-divider></sl-tool-bar-divider>
       <sl-tool-bar-group label="Formatting" selects="multiple">
-        <sl-toggle-button aria-label="Bold" pressed>
+        <sl-toggle-button pressed tooltip="Bold">
           <sl-icon name="far-bold" slot="default"></sl-icon>
           <sl-icon name="fas-bold" slot="pressed"></sl-icon>
         </sl-toggle-button>
-        <sl-toggle-button aria-label="Italic">
+        <sl-toggle-button tooltip="Italic">
           <sl-icon name="far-italic" slot="default"></sl-icon>
           <sl-icon name="fas-italic" slot="pressed"></sl-icon>
         </sl-toggle-button>
-        <sl-toggle-button aria-label="Underline">
+        <sl-toggle-button tooltip="Underline">
           <sl-icon name="far-underline" slot="default"></sl-icon>
           <sl-icon name="fas-underline" slot="pressed"></sl-icon>
         </sl-toggle-button>
-        <sl-toggle-button aria-label="Strikethrough">
+        <sl-toggle-button tooltip="Strikethrough">
           <sl-icon name="far-strikethrough" slot="default"></sl-icon>
           <sl-icon name="fas-strikethrough" slot="pressed"></sl-icon>
         </sl-toggle-button>
       </sl-tool-bar-group>
       <sl-tool-bar-divider></sl-tool-bar-divider>
       <sl-tool-bar-group label="Alignment" selects="single">
-        <sl-toggle-button aria-label="Align left" pressed>
+        <sl-toggle-button pressed tooltip="Align left">
           <sl-icon name="far-align-left" slot="default"></sl-icon>
           <sl-icon name="fas-align-left" slot="pressed"></sl-icon>
         </sl-toggle-button>
-        <sl-toggle-button aria-label="Align center">
+        <sl-toggle-button tooltip="Align center">
           <sl-icon name="far-align-center" slot="default"></sl-icon>
           <sl-icon name="fas-align-center" slot="pressed"></sl-icon>
         </sl-toggle-button>
-        <sl-toggle-button aria-label="Align right">
+        <sl-toggle-button tooltip="Align right">
           <sl-icon name="far-align-right" slot="default"></sl-icon>
           <sl-icon name="fas-align-right" slot="pressed"></sl-icon>
         </sl-toggle-button>
       </sl-tool-bar-group>
       <sl-tool-bar-divider></sl-tool-bar-divider>
       <sl-tool-bar-group label="Lists" selects="single">
-        <sl-toggle-button aria-label="Bulleted list">
+        <sl-toggle-button tooltip="Bulleted list">
           <sl-icon name="far-list-ul" slot="default"></sl-icon>
           <sl-icon name="fas-list-ul" slot="pressed"></sl-icon>
         </sl-toggle-button>
-        <sl-toggle-button aria-label="Numbered list">
+        <sl-toggle-button tooltip="Numbered list">
           <sl-icon name="far-list-ol" slot="default"></sl-icon>
           <sl-icon name="fas-list-ol" slot="pressed"></sl-icon>
         </sl-toggle-button>

@@ -120,16 +120,18 @@ When space is limited, a group moves to the overflow menu as a whole, with its `
 
 Set `selects="single"` when only one toggle button in the group can be pressed at a time. Pressing a button then releases the others, and Tab moves the focus to the pressed button.
 
+Set a `tooltip` on icon-only buttons. It is also used as their accessible name.
+
 <div class="ds-code">
 
   ```html
   <sl-tool-bar aria-label="Text formatting" fill="ghost">
     <sl-tool-bar-group label="Formatting" selects="multiple">
-      <sl-toggle-button aria-label="Bold">
+      <sl-toggle-button tooltip="Bold">
         <sl-icon name="far-bold" slot="default"></sl-icon>
         <sl-icon name="fas-bold" slot="pressed"></sl-icon>
       </sl-toggle-button>
-      <sl-toggle-button aria-label="Italic">
+      <sl-toggle-button tooltip="Italic">
         <sl-icon name="far-italic" slot="default"></sl-icon>
         <sl-icon name="fas-italic" slot="pressed"></sl-icon>
       </sl-toggle-button>

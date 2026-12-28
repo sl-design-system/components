@@ -3,18 +3,17 @@ import {
   type ScopedElementsMap,
   ScopedElementsMixin
 } from '@open-wc/scoped-elements/lit-element.js';
-import { Announcer } from '@sl-design-system/announcer';
 import { Button } from '@sl-design-system/button';
 import { ButtonBar } from '@sl-design-system/button-bar';
 import { Icon } from '@sl-design-system/icon';
 import {
   type EventEmitter,
   EventsController,
-  MediaController,
   event,
   lockScroll,
   unlockScroll
 } from '@sl-design-system/shared';
+import { MediaQueryController } from '@sl-design-system/shared/controllers/media-query.js';
 import { VisualViewportController } from '@sl-design-system/shared/controllers/visual-viewport.js';
 import { type SlToggleEvent } from '@sl-design-system/shared/events.js';
 import {
@@ -87,7 +86,6 @@ export class Drawer extends ScopedElementsMixin(LitElement) {
   /** @internal */
   static override get scopedElements(): ScopedElementsMap {
     return {
-      'sl-announcer': Announcer,
       'sl-button': Button,
       'sl-button-bar': ButtonBar,
       'sl-icon': Icon
@@ -113,16 +111,13 @@ export class Drawer extends ScopedElementsMixin(LitElement) {
   #dragStartY = 0;
 
   // oxlint-disable-next-line no-unused-private-class-members
-  #events = new EventsController(this, { command: this.#onCommand });
+  #events = new EventsController(this, {
+    command: this.#onCommand,
+    'sl-media-query-change': this.#onMediaQueryChange
+  });
 
   /** Responsive behavior utility. The styles use the same breakpoint. */
-  #media = new MediaController(this, {
-    onChange: () => {
-      if (this.open) {
-        this.#scrollToOpen();
-      }
-    }
-  });
+  #media = new MediaQueryController(this);
 
   /** Whether the drawer blocks the rest of the page. This is decided when it opens. */
   #modal = false;
@@ -308,10 +303,6 @@ export class Drawer extends ScopedElementsMixin(LitElement) {
           </div>
           <div aria-hidden="true" class="snap-open"></div>
         </div>
-        ${
-          // The announcer of the page is inert while the drawer is modal
-          this.open && this.#modal ? html`<sl-announcer></sl-announcer>` : nothing
-        }
       </dialog>
     `;
   }
@@ -421,6 +412,12 @@ export class Drawer extends ScopedElementsMixin(LitElement) {
     // Dragging ends with a click as well. A click by keyboard has no detail, and is never a drag.
     if (event.detail === 0 || this.#dragDistance <= 5) {
       this.toggle(false);
+    }
+  }
+
+  #onMediaQueryChange(): void {
+    if (this.open) {
+      this.#scrollToOpen();
     }
   }
 

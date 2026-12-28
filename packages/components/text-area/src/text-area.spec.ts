@@ -2,8 +2,8 @@ import { type SlFormControlEvent } from '@sl-design-system/form';
 import '@sl-design-system/form/register.js';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { LitElement, type TemplateResult, html } from 'lit';
-import { spy } from 'sinon';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { type SinonSpy, spy } from 'sinon';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import './register.js';
 import { TextArea } from './text-area.js';
@@ -1003,6 +1003,62 @@ describe('sl-text-area', () => {
           el => el.id.includes('sl-text-area-count-') && el.id.endsWith('-description')
         )
       ).to.be.true;
+    });
+
+    describe('announcements', () => {
+      let ariaNotify: SinonSpy;
+
+      // Simulate typing without waiting between the characters
+      const type = (value: string): void => {
+        const textarea = el.querySelector('textarea')!;
+
+        for (let i = 1; i <= value.length; i++) {
+          textarea.value = value.slice(0, i);
+          textarea.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+        }
+      };
+
+      beforeEach(() => {
+        ariaNotify = spy(document, 'ariaNotify');
+      });
+
+      afterEach(() => ariaNotify.restore());
+
+      it('should announce the count when the limit is exceeded', async () => {
+        type('abcdef');
+
+        await vi.waitFor(() => expect(ariaNotify).to.have.been.called);
+
+        expect(ariaNotify).to.have.been.calledOnceWithExactly('1 character too many');
+      });
+
+      it('should only announce the latest count when typing quickly', async () => {
+        type('abcdefg');
+
+        await new Promise(resolve => setTimeout(resolve, 250));
+
+        expect(ariaNotify).to.have.been.calledOnceWithExactly('2 characters too many');
+      });
+
+      it('should not announce the count when the value is changed programmatically', async () => {
+        type('abcdefg');
+        await el.updateComplete;
+
+        el.value = '';
+        await el.updateComplete;
+        await new Promise(resolve => setTimeout(resolve, 250));
+
+        expect(ariaNotify).not.to.have.been.called;
+      });
+
+      it('should not announce the count after the text area is removed', async () => {
+        type('abcdefg');
+        el.remove();
+
+        await new Promise(resolve => setTimeout(resolve, 250));
+
+        expect(ariaNotify).not.to.have.been.called;
+      });
     });
   });
 });

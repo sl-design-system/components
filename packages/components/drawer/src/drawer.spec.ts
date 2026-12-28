@@ -741,19 +741,6 @@ describe('sl-drawer', () => {
 
       other.remove();
     });
-
-    it('should only have its own announcer while modal', async () => {
-      el.toggle(true);
-      await el.updateComplete;
-      expect(el.renderRoot.querySelector('sl-announcer')).not.to.exist;
-
-      el.toggle(false);
-      await el.updateComplete;
-      el.lockScroll = true;
-      el.toggle(true);
-      await el.updateComplete;
-      expect(el.renderRoot.querySelector('sl-announcer')).to.exist;
-    });
   });
 
   describe('size', () => {

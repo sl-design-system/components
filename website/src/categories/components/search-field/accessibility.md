@@ -47,7 +47,7 @@ Here's an overview of the common keyboard interactions associated with a search 
 
 ## Autocomplete announcements and focus
 
-- **Inline proposals** are announced through `sl-announcer`, so make sure `<sl-announcer>` is present in your application. The proposal and how to accept it are also added to the input's accessible description, next to existing descriptions such as a hint. Proposals that are not accepted are excluded from the value, form submission and validation.
+- **Inline proposals** are announced through the native [`document.ariaNotify()`](https://developer.mozilla.org/en-US/docs/Web/API/Document/ariaNotify). Use the [ariaNotify polyfill](https://github.com/github/arianotify-polyfill) for browsers that do not support it. The proposal and how to accept it are also added to the input's accessible description, next to existing descriptions such as a hint. Proposals that are not accepted are excluded from the value, form submission and validation.
 - **Suggestion modes** are exposed on the input with `aria-autocomplete`. While the suggestion list is visible, the input refers to it with `aria-controls`.
 - **The suggestion list** is a separate, focusable listbox. The active option is identified with `aria-activedescendant`. Moving through the list with the arrow keys does not select a phrase or change the query. `aria-selected` is only `true` for the option that exactly matches the text in the field.
 - **Updating suggestions** keeps the active phrase when it is still available. If no options remain, focus returns to the input.

@@ -3723,10 +3723,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@github/arianotify-polyfill@npm:^2.4.1":
-  version: 2.4.1
-  resolution: "@github/arianotify-polyfill@npm:2.4.1"
-  checksum: 10c0/6951293ace0052719a6da9d042702fc8dbeec686bf9433671a61533e7e9b19c9225c1b008fadd1ed3f1667430138b37e31fd72f2107c62eef7c2017a532e36ac
+"@github/arianotify-polyfill@npm:^2.4.0":
+  version: 2.4.0
+  resolution: "@github/arianotify-polyfill@npm:2.4.0"
+  checksum: 10c0/0b36ce2259f668c214c8423123bb950097f7eee6f0a388179341c04492462dd9f35e02a4b4bc4d75808cc000c14478cc24e401333c47f2de2ee040173cc1ef5e
   languageName: node
   linkType: hard
 
@@ -7483,7 +7483,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@sl-design-system/announcer@npm:^0.1.3, @sl-design-system/announcer@workspace:packages/components/announcer":
+"@sl-design-system/announcer@workspace:packages/components/announcer":
   version: 0.0.0-use.local
   resolution: "@sl-design-system/announcer@workspace:packages/components/announcer"
   dependencies:
@@ -7589,7 +7589,6 @@ __metadata:
   dependencies:
     "@lit/localize": "npm:^0.12.2"
     "@open-wc/scoped-elements": "npm:^3.0.10"
-    "@sl-design-system/announcer": "npm:^0.1.3"
     "@sl-design-system/button": "npm:^2.3.1"
     "@sl-design-system/format-date": "npm:^0.1.9"
     "@sl-design-system/icon": "npm:^1.4.5"
@@ -7714,7 +7713,6 @@ __metadata:
   dependencies:
     "@lit/localize": "npm:^0.12.2"
     "@open-wc/scoped-elements": "npm:^3.0.10"
-    "@sl-design-system/announcer": "npm:^0.1.3"
     "@sl-design-system/button": "npm:^2.3.2"
     "@sl-design-system/button-bar": "npm:^1.6.1"
     "@sl-design-system/calendar": "npm:^0.2.0"
@@ -7736,7 +7734,6 @@ __metadata:
   dependencies:
     "@lit/localize": "npm:^0.12.2"
     "@open-wc/scoped-elements": "npm:^3.0.10"
-    "@sl-design-system/announcer": "npm:^0.1.3"
     "@sl-design-system/button": "npm:^2.3.1"
     "@sl-design-system/button-bar": "npm:^1.6.1"
     "@sl-design-system/icon": "npm:^1.4.5"
@@ -7907,7 +7904,6 @@ __metadata:
   dependencies:
     "@lit/localize": "npm:^0.12.2"
     "@open-wc/scoped-elements": "npm:^3.0.10"
-    "@sl-design-system/announcer": "npm:^0.1.3"
     "@sl-design-system/icon": "npm:^1.4.6"
     "@sl-design-system/inline-message": "npm:^2.1.4"
     "@sl-design-system/shared": "npm:^0.14.2"
@@ -7940,7 +7936,6 @@ __metadata:
     "@lit-labs/virtualizer": "npm:^2.1.1"
     "@lit/localize": "npm:^0.12.2"
     "@open-wc/scoped-elements": "npm:^3.0.10"
-    "@sl-design-system/announcer": "npm:^0.1.3"
     "@sl-design-system/button": "npm:^2.3.2"
     "@sl-design-system/checkbox": "npm:^2.4.3"
     "@sl-design-system/data-source": "npm:^0.4.6"
@@ -8001,7 +7996,6 @@ __metadata:
   dependencies:
     "@lit/localize": "npm:^0.12.2"
     "@open-wc/scoped-elements": "npm:^3.0.10"
-    "@sl-design-system/announcer": "npm:^0.1.3"
     "@sl-design-system/button": "npm:^2.3.1"
     "@sl-design-system/icon": "npm:^1.4.5"
     "@sl-design-system/shared": "npm:^0.14.1"
@@ -8135,7 +8129,7 @@ __metadata:
     "@changesets/get-github-info": "npm:^0.8.0"
     "@custom-elements-manifest/analyzer": "npm:^0.11.0"
     "@faker-js/faker": "npm:^10.5.0"
-    "@github/arianotify-polyfill": "npm:^2.4.1"
+    "@github/arianotify-polyfill": "npm:^2.4.0"
     "@lit/localize-tools": "npm:^0.8.2"
     "@oddbird/css-anchor-positioning": "npm:0.10.1"
     "@playwright/test": "npm:^1.62.1"
@@ -8251,7 +8245,6 @@ __metadata:
   dependencies:
     "@lit/localize": "npm:^0.12.2"
     "@open-wc/scoped-elements": "npm:^3.0.10"
-    "@sl-design-system/announcer": "npm:^0.1.3"
     "@sl-design-system/button": "npm:^2.3.1"
     "@sl-design-system/data-source": "npm:^0.4.6"
     "@sl-design-system/form": "npm:^1.7.1"
@@ -8475,7 +8468,6 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sl-design-system/search-field@workspace:packages/components/search-field"
   dependencies:
-    "@sl-design-system/announcer": "npm:^0.1.3"
     "@sl-design-system/listbox": "npm:^0.2.3"
     "@sl-design-system/shared": "npm:^0.14.1"
     "@sl-design-system/text-field": "npm:^1.7.2"
@@ -8632,7 +8624,6 @@ __metadata:
   dependencies:
     "@lit/localize": "npm:^0.12.2"
     "@open-wc/scoped-elements": "npm:^3.0.10"
-    "@sl-design-system/announcer": "npm:^0.1.3"
     "@sl-design-system/form": "npm:^1.5.1"
     "@sl-design-system/icon": "npm:^1.4.5"
     "@sl-design-system/shared": "npm:^0.14.1"
@@ -8803,6 +8794,7 @@ __metadata:
     "@fortawesome/free-brands-svg-icons": "npm:^7.3.0"
     "@fortawesome/pro-regular-svg-icons": "npm:^7.2.0"
     "@fortawesome/pro-solid-svg-icons": "npm:^7.2.0"
+    "@github/arianotify-polyfill": "npm:^2.4.0"
     "@luncheon/esbuild-plugin-gzip": "npm:^0.1.0"
     "@types/markdown-it": "npm:^14.1.2"
     "@web/dev-server": "npm:^0.4.6"

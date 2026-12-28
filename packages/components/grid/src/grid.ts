@@ -10,7 +10,6 @@ import {
   type ScopedElementsMap,
   ScopedElementsMixin
 } from '@open-wc/scoped-elements/lit-element.js';
-import { announce } from '@sl-design-system/announcer';
 import { Button } from '@sl-design-system/button';
 import {
   ArrayListDataSource,
@@ -27,6 +26,7 @@ import { Scrollbar } from '@sl-design-system/scrollbar';
 import { type EventEmitter, event, isSafari, positionPopover } from '@sl-design-system/shared';
 import { ForwardAriaMixin } from '@sl-design-system/shared/mixins/forward-aria.js';
 import { type SlSelectEvent, type SlToggleEvent } from '@sl-design-system/shared/events.js';
+import { ariaNotify } from '@sl-design-system/shared/helpers/aria-notify.js';
 import { Skeleton } from '@sl-design-system/skeleton';
 import { ToggleGroup } from '@sl-design-system/toggle-group';
 import { ToolBar } from '@sl-design-system/tool-bar';
@@ -74,9 +74,9 @@ declare global {
 
 // Prevents "ResizeObserver loop completed with undelivered notifications." errors while
 /**
-* Prevents "ResizeObserver loop completed with undelivered notifications." errors while scrolling; 
-* this applies to every virtualizer created after this module has loaded.
-*/
+ * Prevents "ResizeObserver loop completed with undelivered notifications." errors while scrolling;
+ * this applies to every virtualizer created after this module has loaded.
+ */
 provideResizeObserver(DeferredResizeObserver);
 
 /** Callback method for setting the parts on the `<tr>` for this item. */
@@ -1126,11 +1126,10 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
     const headerRowCount = this.thead?.querySelectorAll('tr').length ?? 0,
       rowNumber = index + headerRowCount;
 
-    announce(
+    ariaNotify(
       isSelected
         ? msg(str`Row ${rowNumber} activated`, { id: 'sl.grid.rowActivated' })
-        : msg(str`Row ${rowNumber} deactivated`, { id: 'sl.grid.rowDeactivated' }),
-      'polite'
+        : msg(str`Row ${rowNumber} deactivated`, { id: 'sl.grid.rowDeactivated' })
     );
   }
 
@@ -1153,12 +1152,10 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
       const headerRowCount = this.thead?.querySelectorAll('tr').length ?? 0,
         rowNumber = Number(index) + (this.arrowNavigation ? 0 : headerRowCount);
 
-      // Use 'assertive' so the user knows right away which row they are in
-      announce(
-        msg(str`In activated row ${rowNumber}`, { id: 'sl.grid.inActivatedRow' }),
-        'assertive',
-        true
-      );
+      // Use 'high' priority so the user knows right away which row they are in
+      ariaNotify(msg(str`In activated row ${rowNumber}`, { id: 'sl.grid.inActivatedRow' }), {
+        priority: 'high'
+      });
     }
   }
 

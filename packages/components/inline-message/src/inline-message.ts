@@ -3,10 +3,10 @@ import {
   type ScopedElementsMap,
   ScopedElementsMixin
 } from '@open-wc/scoped-elements/lit-element.js';
-import { announce } from '@sl-design-system/announcer';
 import { Button } from '@sl-design-system/button';
 import { Icon } from '@sl-design-system/icon';
 import { type EventEmitter, event } from '@sl-design-system/shared';
+import { ariaNotify } from '@sl-design-system/shared/helpers/aria-notify.js';
 import {
   type CSSResultGroup,
   LitElement,
@@ -283,20 +283,25 @@ export class InlineMessage extends ScopedElementsMixin(LitElement) {
 
     // Set a short timeout to debounce multiple calls, announce only when content actually changed
     this.#announceTimeoutId = setTimeout(() => {
-      if (
-        this.#content !== this.#lastAnnouncedContent ||
-        this.#title !== this.#lastAnnouncedTitle
-      ) {
-        this.#lastAnnouncedContent = this.#content;
-        this.#lastAnnouncedTitle = this.#title;
+      // Keep tracking the timer, so the announcement can still be cancelled while it is delayed
+      this.#announceTimeoutId = ariaNotify(
+        () => {
+          this.#announceTimeoutId = undefined;
 
-        announce(
-          `${this.#title ?? ''} ${this.#content ?? ''}`,
-          this.variant === 'danger' ? 'assertive' : 'polite'
-        );
-      }
+          if (
+            this.#content === this.#lastAnnouncedContent &&
+            this.#title === this.#lastAnnouncedTitle
+          ) {
+            return undefined;
+          }
 
-      this.#announceTimeoutId = undefined;
+          this.#lastAnnouncedContent = this.#content;
+          this.#lastAnnouncedTitle = this.#title;
+
+          return `${this.#title ?? ''} ${this.#content ?? ''}`;
+        },
+        { priority: this.variant === 'danger' ? 'high' : 'normal' }
+      );
     }, 50);
   }
 }

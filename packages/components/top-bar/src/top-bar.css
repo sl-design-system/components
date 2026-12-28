@@ -1,0 +1,133 @@
+:host {
+  /* Keep the flow-compensation margin from collapsing with adjacent content margins. */
+  display: inline-block;
+  inline-size: 100%;
+  inset-block-start: 0;
+  margin-block-end: 0;
+  min-inline-size: 0;
+  position: sticky;
+  vertical-align: top;
+  z-index: 1;
+}
+
+[part='bar'] {
+  align-items: center;
+  background: var(--sl-elevation-surface-raised-alternative);
+  block-size: var(--sl-size-800);
+  /* stylelint-disable-next-line custom-property-pattern -- Theme tokens use camelCase. */
+  border-block-end: var(--sl-size-borderWidth-subtle) solid var(--sl-color-border-plain);
+  box-sizing: border-box;
+  color: var(--sl-color-foreground-plain);
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr) max-content;
+
+  /* Focus-ring padding must not expand the row and shift its contents down. */
+  grid-template-rows: minmax(0, 1fr);
+
+  /* Include the inside separator in the padding without shifting the 44px controls. */
+  /* stylelint-disable custom-property-pattern -- Theme tokens use camelCase. */
+  padding: var(--sl-space-static-125) var(--sl-space-150)
+    calc(var(--sl-space-static-125) - var(--sl-size-borderWidth-subtle));
+  /* stylelint-enable custom-property-pattern */
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :host(:state(scroll-transition)) {
+    transition: margin-block-end 0.2s ease-in-out;
+  }
+
+  :host(:state(scroll-transition)) [part='bar'] {
+    transition: 0.2s ease-in-out;
+    transition-property: block-size, padding-block-start, padding-block-end;
+  }
+}
+
+slot,
+nav {
+  align-items: center;
+  display: flex;
+  gap: var(--sl-space-new-md);
+  min-inline-size: 0;
+}
+
+slot {
+  flex-shrink: 0;
+}
+
+slot:not([data-filled]),
+nav[hidden] {
+  display: none;
+}
+
+nav {
+  /* Keep outward focus rings inside the scrollport without changing the slot spacing. */
+  /* stylelint-disable custom-property-pattern -- Theme tokens use camelCase. */
+  --focus-ring-space: calc(
+    var(--sl-size-borderWidth-focusRing) + var(--sl-size-outlineOffset-default)
+  );
+  /* stylelint-enable custom-property-pattern */
+
+  grid-column: 2;
+  margin-inline: calc(-1 * var(--focus-ring-space));
+  overflow-x: auto;
+  padding: var(--focus-ring-space);
+  scroll-padding-inline: var(--focus-ring-space);
+}
+
+slot[name='identity'] {
+  grid-column: 1;
+}
+
+/* Grid gaps would also reserve space for empty slots. */
+:host(:not(:state(compact)))
+  [part='bar']:has(> nav:not([hidden]), > slot[name='utilities'][data-filled])
+  > slot[name='identity'],
+:host(:state(compact))
+  [part='bar']:has(> slot[name='utilities'][data-filled])
+  > slot[name='identity'] {
+  margin-inline-end: var(--sl-space-200);
+}
+
+:host(:not(:state(compact))) [part='bar']:has(> slot[name='utilities'][data-filled]) > nav,
+:host(:state(compact))
+  [part='bar']:has(> slot[name='identity'][data-filled], > slot[name='utilities'][data-filled])
+  > nav {
+  margin-inline-end: calc(var(--sl-space-200) - var(--focus-ring-space));
+}
+
+[part='bar'][data-measuring] nav,
+[part='bar'][data-measuring] slot[name='identity'] {
+  inline-size: max-content;
+}
+
+slot[name='utilities'] {
+  grid-column: 3;
+}
+
+:host(:state(compact)) [part='bar'] {
+  block-size: var(--sl-size-700);
+  /* stylelint-disable custom-property-pattern -- Theme tokens use camelCase. */
+  padding: var(--sl-space-new-sm) var(--sl-space-new-sm)
+    calc(var(--sl-space-new-sm) - var(--sl-size-borderWidth-subtle));
+  /* stylelint-enable custom-property-pattern */
+}
+
+:host(:state(compact):state(scrolled)) {
+  margin-block-end: calc(var(--sl-size-700) - var(--sl-size-600));
+}
+
+:host(:state(compact):state(scrolled)) [part='bar'] {
+  block-size: var(--sl-size-600);
+  /* stylelint-disable custom-property-pattern -- Theme tokens use camelCase. */
+  padding-block: var(--sl-space-new-2xs)
+    calc(var(--sl-space-new-2xs) - var(--sl-size-borderWidth-subtle));
+  /* stylelint-enable custom-property-pattern */
+}
+
+:host(:state(compact)) nav {
+  grid-column: 1;
+}
+
+:host(:state(compact)) slot[name='identity'] {
+  grid-column: 2;
+}

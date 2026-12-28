@@ -172,7 +172,8 @@ export class TabGroup extends ScopedElementsMixin(LitElement) {
 
       return index === -1 ? 0 : index;
     },
-    isFocusableElement: (el: Tab) => !el.disabled,
+    // Disabled tabs stay focusable, so assistive technology users can discover them
+    isFocusableElement: () => true,
     listenerScope: (): HTMLElement =>
       this.renderRoot.querySelector('[part="tablist"]') as HTMLElement
   });
@@ -336,7 +337,7 @@ export class TabGroup extends ScopedElementsMixin(LitElement) {
   #onClick(event: Event & { target: HTMLElement }): void {
     const tab = event.target.closest('sl-tab');
 
-    if (!tab) {
+    if (!tab || tab.disabled) {
       return;
     }
 
@@ -347,6 +348,7 @@ export class TabGroup extends ScopedElementsMixin(LitElement) {
   #onFocusin(event: FocusEvent): void {
     if (
       event.target instanceof Tab &&
+      !event.target.disabled &&
       this.selectedTab !== event.target &&
       this.activation === 'auto'
     ) {
@@ -361,7 +363,7 @@ export class TabGroup extends ScopedElementsMixin(LitElement) {
 
     const tab = event.target.closest('sl-tab');
 
-    if (!(tab instanceof Tab)) {
+    if (!(tab instanceof Tab) || tab.disabled) {
       return;
     }
 

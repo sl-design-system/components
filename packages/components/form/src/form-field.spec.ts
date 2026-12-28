@@ -1,33 +1,32 @@
-import { type SlAnnounceEvent } from '@sl-design-system/announcer';
 import '@sl-design-system/radio-group/register.js';
+import { type TextField } from '@sl-design-system/text-field';
 import '@sl-design-system/text-field/register.js';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
 import { type SinonSpy, spy } from 'sinon';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { FormField } from './form-field.js';
 import './register.js';
 
-const waitForAnnouncement = (delay = 250): Promise<void> =>
+// The form field waits 250 ms, and `ariaNotify()` in the shared package another 150 ms
+const waitForAnnouncement = (delay = 450): Promise<void> =>
   new Promise(resolve => setTimeout(resolve, delay));
 
 describe('sl-form-field', () => {
   let el: FormField;
-  const announceListenerControllers: AbortController[] = [];
+  let restoreAriaNotify: (() => void) | undefined;
 
-  const listenForAnnouncements = () => {
-    const announceSpy = spy() as SinonSpy<[SlAnnounceEvent], void>,
-      controller = new AbortController();
+  const listenForAnnouncements = (): SinonSpy<Parameters<Document['ariaNotify']>> => {
+    const ariaNotify = spy(Document.prototype, 'ariaNotify');
+    restoreAriaNotify = () => ariaNotify.restore();
 
-    announceListenerControllers.push(controller);
-    document.body.addEventListener('sl-announce', announceSpy, { signal: controller.signal });
-
-    return announceSpy;
+    return ariaNotify;
   };
 
   afterEach(() => {
-    announceListenerControllers.splice(0).forEach(controller => controller.abort());
+    restoreAriaNotify?.();
+    restoreAriaNotify = undefined;
   });
 
   describe('defaults', () => {
@@ -133,20 +132,18 @@ describe('sl-form-field', () => {
     });
 
     it('should announce the validation message when invalid state is shown', async () => {
-      const announceSpy = listenForAnnouncements();
+      const ariaNotify = listenForAnnouncements();
 
       el.querySelector('sl-text-field')?.reportValidity();
       await el.updateComplete;
       await waitForAnnouncement();
 
-      expect(announceSpy).to.have.been.calledOnce;
-      expect(announceSpy).to.have.been.calledWithMatch({
-        detail: { message: 'Please fill in this field.', force: true }
-      });
+      expect(ariaNotify).to.have.been.calledOnce;
+      expect(ariaNotify).to.have.been.calledWith('Please fill in this field.');
     });
 
     it('should include the field label in announced validation messages', async () => {
-      const announceSpy = listenForAnnouncements(),
+      const ariaNotify = listenForAnnouncements(),
         labelledField = await fixture<FormField>(html`
           <sl-form-field label="First name">
             <sl-text-field required></sl-text-field>
@@ -157,13 +154,11 @@ describe('sl-form-field', () => {
       await labelledField.updateComplete;
       await waitForAnnouncement();
 
-      expect(announceSpy).to.have.been.calledWithMatch({
-        detail: { message: 'First name: Please fill in this field.', force: true }
-      });
+      expect(ariaNotify).to.have.been.calledWith('First name: Please fill in this field.');
     });
 
     it('should not announce the same validation message twice in a row', async () => {
-      const announceSpy = listenForAnnouncements(),
+      const ariaNotify = listenForAnnouncements(),
         textField = el.querySelector('sl-text-field');
 
       textField?.reportValidity();
@@ -174,11 +169,11 @@ describe('sl-form-field', () => {
       await el.updateComplete;
       await waitForAnnouncement();
 
-      expect(announceSpy).to.have.been.calledOnce;
+      expect(ariaNotify).to.have.been.calledOnce;
     });
 
     it('should announce validation messages for controls inside a shadow root', async () => {
-      const announceSpy = listenForAnnouncements(),
+      const ariaNotify = listenForAnnouncements(),
         host = await fixture<HTMLElement>(html`<div></div>`),
         shadowRoot = host.attachShadow({ mode: 'open' }),
         field = await fixture<FormField>(
@@ -195,35 +190,33 @@ describe('sl-form-field', () => {
       await field.updateComplete;
       await waitForAnnouncement();
 
-      expect(announceSpy).to.have.been.calledOnce;
-      expect(announceSpy).to.have.been.calledWithMatch({
-        detail: { message: 'Name: Please fill in this field.', force: true }
-      });
+      expect(ariaNotify).to.have.been.calledOnce;
+      expect(ariaNotify).to.have.been.calledWith('Name: Please fill in this field.');
     });
 
     it('should not announce validation messages after the field is disconnected', async () => {
-      const announceSpy = listenForAnnouncements();
+      const ariaNotify = listenForAnnouncements();
 
       el.querySelector('sl-text-field')!.reportValidity();
       el.remove();
       await waitForAnnouncement();
 
-      expect(announceSpy).not.to.have.been.called;
+      expect(ariaNotify).not.to.have.been.called;
     });
 
     it('should not announce validation messages after the control is removed', async () => {
-      const announceSpy = listenForAnnouncements(),
+      const ariaNotify = listenForAnnouncements(),
         control = el.querySelector('sl-text-field')!;
 
       control.reportValidity();
       control.remove();
       await waitForAnnouncement();
 
-      expect(announceSpy).not.to.have.been.called;
+      expect(ariaNotify).not.to.have.been.called;
     });
 
     it('should cancel pending announcements when the control becomes valid', async () => {
-      const announceSpy = listenForAnnouncements(),
+      const ariaNotify = listenForAnnouncements(),
         control = el.querySelector('sl-text-field')!;
 
       control.reportValidity();
@@ -233,18 +226,63 @@ describe('sl-form-field', () => {
       await el.updateComplete;
       await waitForAnnouncement();
 
-      expect(announceSpy).not.to.have.been.called;
+      expect(ariaNotify).not.to.have.been.called;
+    });
+
+    describe('while the announcement is delayed by ariaNotify()', () => {
+      let ariaNotify: SinonSpy<Parameters<Document['ariaNotify']>>, control: TextField;
+
+      beforeEach(() => {
+        ariaNotify = listenForAnnouncements();
+        control = el.querySelector<TextField>('sl-text-field')!;
+
+        // Go past the 250ms of the form field, but not the extra 150ms of ariaNotify()
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+        control.reportValidity();
+        vi.advanceTimersByTime(300);
+      });
+
+      afterEach(() => vi.useRealTimers());
+
+      it('should announce when nothing changes', () => {
+        vi.advanceTimersByTime(200);
+
+        expect(ariaNotify).to.have.been.calledOnce;
+      });
+
+      it('should not announce when the control becomes valid', async () => {
+        control.value = 'Name';
+        await control.updateComplete;
+        control.reportValidity();
+        vi.advanceTimersByTime(500);
+
+        expect(ariaNotify).not.to.have.been.called;
+      });
+
+      it('should not announce when the field is disconnected', () => {
+        el.remove();
+        vi.advanceTimersByTime(500);
+
+        expect(ariaNotify).not.to.have.been.called;
+      });
+
+      it('should not announce when the control is removed', () => {
+        control.remove();
+        vi.advanceTimersByTime(500);
+
+        expect(ariaNotify).not.to.have.been.called;
+      });
     });
 
     it('should keep the pending announcement when the same error is reported again', async () => {
-      const announceSpy = listenForAnnouncements(),
+      const ariaNotify = listenForAnnouncements(),
         control = el.querySelector('sl-text-field')!;
 
       control.reportValidity();
       control.reportValidity();
       await waitForAnnouncement();
 
-      expect(announceSpy).to.have.been.calledOnce;
+      expect(ariaNotify).to.have.been.calledOnce;
     });
 
     it('should not show validation after calling setCustomValidity', async () => {

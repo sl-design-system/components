@@ -3,12 +3,12 @@ import {
   type ScopedElementsMap,
   ScopedElementsMixin
 } from '@open-wc/scoped-elements/lit-element.js';
-import { announce } from '@sl-design-system/announcer';
 import { Button } from '@sl-design-system/button';
 import { Icon } from '@sl-design-system/icon';
 import { type EventEmitter, NewFocusGroupController, event } from '@sl-design-system/shared';
 import { dateConverter } from '@sl-design-system/shared/converters.js';
 import { type SlSelectEvent } from '@sl-design-system/shared/events.js';
+import { ariaNotify } from '@sl-design-system/shared/helpers/aria-notify.js';
 import {
   type CSSResultGroup,
   LitElement,
@@ -367,14 +367,12 @@ export class SelectYear extends ScopedElementsMixin(LitElement) {
 
     // Set a short timeout to debounce multiple calls
     this.#announceTimeoutId = setTimeout(() => {
-      announce(
+      // Keep tracking the timer, so the announcement can still be cancelled while it is delayed
+      this.#announceTimeoutId = ariaNotify(
         msg(str`Years between ${yearsRange.at(0) ?? ''} and ${yearsRange.at(-1) ?? ''}`, {
           id: 'sl.calendar.announceYears'
-        }),
-        'polite'
+        })
       );
-
-      this.#announceTimeoutId = undefined;
     }, 50);
   }
 }

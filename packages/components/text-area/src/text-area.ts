@@ -75,6 +75,9 @@ export class TextArea extends ObserveAttributesMixin(
   /** @internal */
   static override styles: CSSResultGroup = styles;
 
+  /** Timeout id of the pending count announcement, to be used with `clearTimeout`. */
+  #announceTimeoutId?: ReturnType<typeof setTimeout>;
+
   /** ID used to connect the character count to the textarea via aria-describedby. */
   #countId = `sl-text-area-count-${nextUniqueId++}`;
 
@@ -231,6 +234,7 @@ export class TextArea extends ObserveAttributesMixin(
   }
 
   override disconnectedCallback(): void {
+    clearTimeout(this.#announceTimeoutId);
     this.#observer.disconnect();
     this.#describedByObserver.disconnect();
     this.#detachTextareaListeners(this.textarea);
@@ -256,6 +260,9 @@ export class TextArea extends ObserveAttributesMixin(
     }
 
     if (valueChangedProgrammatically || changes.has('showCount')) {
+      // The pending announcement is about what the user typed, which no longer applies.
+      clearTimeout(this.#announceTimeoutId);
+
       this.#syncCountValidity();
       // updateValidity() mutates showValidity and must be called from willUpdate, not updated.
       this.updateValidity();
@@ -669,7 +676,9 @@ export class TextArea extends ObserveAttributesMixin(
         this.#previousCountState !== undefined &&
         currentCountState !== this.#previousCountState
       ) {
-        ariaNotify(this.#getCountText());
+        // Get the count at the moment of announcing, since the user may have typed more by then.
+        clearTimeout(this.#announceTimeoutId);
+        this.#announceTimeoutId = ariaNotify(() => this.#getCountText());
       }
 
       this.#previousCountState = currentCountState;

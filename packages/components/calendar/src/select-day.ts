@@ -477,9 +477,7 @@ export class SelectDay extends LocaleMixin(ScopedElementsMixin(LitElement)) {
 
       <div
         @focusin=${this.#onMonthFocusIn}
-        @pointerdown=${this.#onUserScroll}
         @scrollend=${this.#onScrollEnd}
-        @wheel=${this.#onUserScroll}
         class="scroller ${showTwoMonths ? '' : 'single-month'}"
         tabindex="-1">
         ${
@@ -705,11 +703,6 @@ export class SelectDay extends LocaleMixin(ScopedElementsMixin(LitElement)) {
       this.#announceAfterScroll = false;
       this.#announce(this.month);
     }
-  }
-
-  /** The user takes over scrolling, so the button navigation should no longer be resumed. */
-  #onUserScroll(): void {
-    this.#navigationDirection = undefined;
   }
 
   #onSelect(event: SlSelectEvent<Date>): void {

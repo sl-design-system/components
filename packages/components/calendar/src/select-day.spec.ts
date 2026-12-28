@@ -2113,17 +2113,6 @@ describe('sl-select-day', () => {
       expect(el.month).to.equalDate(new Date(2023, 1, 1));
     });
 
-    it('should not resume navigating after the user has taken over scrolling', async () => {
-      el.renderRoot.querySelector<HTMLElement>('sl-button.next-month')!.click();
-      el.scroller!.dispatchEvent(new WheelEvent('wheel'));
-      el.showWeekNumbers = true;
-
-      await new Promise(resolve => setTimeout(resolve, 500));
-
-      expect(el.month).to.equalDate(new Date(2023, 2, 14));
-      expect(ariaNotify).not.to.have.been.called;
-    });
-
     it('should cancel an outdated announcement when navigating again', async () => {
       el.renderRoot.querySelector<HTMLElement>('sl-button.next-month')!.click();
       await vi.waitFor(() => expect(el.month).to.equalDate(new Date(2023, 3, 1)));

@@ -1,5 +1,6 @@
 import { faBold, faItalic, faUnderline } from '@fortawesome/pro-regular-svg-icons';
 import { faBold as fasBold, faItalic as fasItalic } from '@fortawesome/pro-solid-svg-icons';
+import { type Button } from '@sl-design-system/button';
 import '@sl-design-system/button/register.js';
 import { Icon } from '@sl-design-system/icon';
 import '@sl-design-system/icon/register.js';
@@ -169,6 +170,29 @@ describe('sl-tool-bar-group', () => {
 
       await userEvent.keyboard('{ArrowRight}');
       expect(focused()).to.equal('link');
+    });
+
+    it('should navigate backwards when the controls have a tooltip', async () => {
+      const stops: Array<string | undefined> = [];
+
+      el.querySelectorAll<Button | MenuButton | ToggleButton>(
+        'sl-button, sl-menu-button, sl-toggle-button'
+      ).forEach(control => (control.tooltip = 'Tooltip'));
+      await settle();
+
+      toggle(el, 'underline').focus();
+
+      for (const key of ['ArrowLeft', 'ArrowLeft', 'ArrowLeft']) {
+        await userEvent.keyboard(`{${key}}`);
+        stops.push(focused());
+      }
+
+      expect(stops).to.deep.equal(['italic', 'bold', 'underline']);
+
+      toggle(el, 'link').focus();
+      await userEvent.keyboard('{ArrowLeft}');
+
+      expect(focused()).to.equal('insert');
     });
 
     it('should return to the last focused control', async () => {

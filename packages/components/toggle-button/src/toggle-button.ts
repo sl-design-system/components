@@ -212,7 +212,18 @@ export class ToggleButton extends ForwardAriaMixin(
       ariaType = this.iconOnly ? 'label' : 'description';
     }
 
+    // Render the tooltip before the button. When it is the last element, the focusgroup polyfill
+    // skips the button when navigating backwards.
     return html`
+      ${
+        this.tooltip
+          ? html`
+              <sl-tooltip for="button" part="tooltip" type=${ifDefined(ariaType)}>
+                ${this.tooltip}
+              </sl-tooltip>
+            `
+          : nothing
+      }
       <button
         @click=${this.#onClick}
         ?disabled=${this.disabled}
@@ -226,15 +237,6 @@ export class ToggleButton extends ForwardAriaMixin(
         </slot>
         <slot @slotchange=${this.#onSlotChange}></slot>
       </button>
-      ${
-        this.tooltip
-          ? html`
-              <sl-tooltip for="button" part="tooltip" type=${ifDefined(ariaType)}>
-                ${this.tooltip}
-              </sl-tooltip>
-            `
-          : nothing
-      }
     `;
   }
 

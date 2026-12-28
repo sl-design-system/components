@@ -11,7 +11,9 @@ import {
   type EventEmitter,
   EventsController,
   MediaController,
-  event
+  event,
+  lockScroll,
+  unlockScroll
 } from '@sl-design-system/shared';
 import { VisualViewportController } from '@sl-design-system/shared/controllers/visual-viewport.js';
 import { type SlToggleEvent } from '@sl-design-system/shared/events.js';
@@ -25,7 +27,6 @@ import {
 } from 'lit';
 import { property, query, state } from 'lit/decorators.js';
 import styles from './drawer.css' with { type: 'css' };
-import { blockPage, lockScroll } from './page.js';
 
 declare global {
   interface GlobalEventHandlersEventMap {
@@ -96,7 +97,10 @@ export class Drawer extends ScopedElementsMixin(LitElement) {
   /** @internal */
   static override styles: CSSResultGroup = styles;
 
-  /** Counts the animated closes, so only the latest one hides the popover. */
+  /** When the user last pressed Escape or clicked outside the drawer. */
+  #cancelled = -Infinity;
+
+  /** Counts the animated closes, so only the latest one hides the drawer. */
   #closes = 0;
 
   /** The furthest the pointer moved during a mouse drag, to tell a drag from a click. */
@@ -120,7 +124,10 @@ export class Drawer extends ScopedElementsMixin(LitElement) {
     }
   });
 
-  /** The element that had focus before the drawer opened. */
+  /** Whether the drawer blocks the rest of the page. This is decided when it opens. */
+  #modal = false;
+
+  /** The element that had focus before a drawer that is not modal opened. */
   #previouslyFocused: HTMLElement | null = null;
 
   /** Follows the size of the sheet, and of the scroll container when the keyboard opens. */
@@ -155,6 +162,7 @@ export class Drawer extends ScopedElementsMixin(LitElement) {
 
   /**
    * Hides the backdrop of a drawer with `lock-scroll`, and keeps the rest of the page interactive.
+   * Changing this while the drawer is open has no effect until it opens again.
    *
    * @default false
    */
@@ -169,7 +177,8 @@ export class Drawer extends ScopedElementsMixin(LitElement) {
 
   /**
    * Makes the drawer modal while it is open: the page behind it does not scroll, is covered by a
-   * backdrop and cannot be interacted with. By default, the page stays interactive.
+   * backdrop and cannot be interacted with. By default, the page stays interactive. Changing this
+   * while the drawer is open has no effect until it opens again.
    *
    * @default false
    */
@@ -197,25 +206,29 @@ export class Drawer extends ScopedElementsMixin(LitElement) {
   override connectedCallback(): void {
     super.connectedCallback();
 
-    // The browser hides the popover when the drawer is moved in the DOM, so show it again
+    // `disconnectedCallback` hid the drawer; show it again when it was only moved in the DOM
     if (this.hasUpdated && this.open) {
       this.#sync();
     }
   }
 
   override disconnectedCallback(): void {
-    this.#resizeObserver.disconnect();
     this.#stopDragging();
-    blockPage(this, false);
-    lockScroll(this, false);
+    this.#release();
 
     if (this.dialog) {
-      this.#stopClosing(this.dialog);
+      this.#close(this.dialog);
     }
 
-    this.#previouslyFocused = null;
-
     super.disconnectedCallback();
+  }
+
+  override willUpdate(changes: PropertyValues<this>): void {
+    super.willUpdate(changes);
+
+    if (changes.has('open') && this.open) {
+      this.#modal = !!this.lockScroll && !this.hideBackdrop;
+    }
   }
 
   override firstUpdated(changes: PropertyValues<this>): void {
@@ -225,6 +238,8 @@ export class Drawer extends ScopedElementsMixin(LitElement) {
     changes.delete('open');
 
     if (this.open) {
+      // The `slotchange` event is too late: the drawer needs its name when it gets the focus
+      this.#updateLabel();
       this.#sync();
     }
   }
@@ -232,17 +247,12 @@ export class Drawer extends ScopedElementsMixin(LitElement) {
   override updated(changes: PropertyValues<this>): void {
     super.updated(changes);
 
-    if (
-      changes.has('closedBy') ||
-      changes.has('hideBackdrop') ||
-      changes.has('lockScroll') ||
-      changes.has('open')
-    ) {
+    if (changes.has('open')) {
       this.#sync();
-    }
 
-    if (changes.has('open') && !!changes.get('open') !== !!this.open) {
-      this.toggleEvent.emit(!!this.open);
+      if (!!changes.get('open') !== !!this.open) {
+        this.toggleEvent.emit(!!this.open);
+      }
     }
   }
 
@@ -251,10 +261,13 @@ export class Drawer extends ScopedElementsMixin(LitElement) {
 
     return html`
       <dialog
-        @toggle=${this.#onToggle}
+        @cancel=${this.#onCancel}
+        @close=${this.#onClose}
         aria-modal=${this.#modal ? 'true' : 'false'}
+        autofocus
+        closedby=${this.closedBy === 'none' ? 'none' : 'any'}
         part="dialog"
-        popover=${this.closedBy === 'none' ? 'manual' : 'auto'}
+        popover="manual"
         tabindex="-1">
         <div @scrollend=${this.#onScrollEnd} part="scroller">
           <div @click=${this.#onCurtainClick} aria-hidden="true" part="curtain"></div>
@@ -267,7 +280,7 @@ export class Drawer extends ScopedElementsMixin(LitElement) {
               <span></span>
             </button>
             <header part="header">
-              <slot @slotchange=${this.#onHeadingSlotChange} name="heading"></slot>
+              <slot @slotchange=${this.#updateLabel} name="heading"></slot>
               ${
                 this.hideCloseButton
                   ? nothing
@@ -297,7 +310,7 @@ export class Drawer extends ScopedElementsMixin(LitElement) {
         </div>
         ${
           // The announcer of the page is inert while the drawer is modal
-          this.#modal ? html`<sl-announcer></sl-announcer>` : nothing
+          this.open && this.#modal ? html`<sl-announcer></sl-announcer>` : nothing
         }
       </dialog>
     `;
@@ -305,7 +318,35 @@ export class Drawer extends ScopedElementsMixin(LitElement) {
 
   /** Toggle the drawer. Pass `true` to open the drawer, or `false` to close it. */
   toggle(force?: boolean): void {
-    this.open = force ?? !this.open;
+    // Clicking the button that toggles the drawer also counts as clicking outside, which closes the
+    // drawer just before the click; on a touch screen that can take a moment. Do not open it again.
+    const cancelled = performance.now() - this.#cancelled < 300;
+
+    this.open = force ?? (!this.open && !cancelled);
+  }
+
+  /** The user pressed Escape or clicked outside the drawer. */
+  #onCancel(event: Event): void {
+    // A file input inside the drawer has a `cancel` event as well, and that one bubbles
+    if (event.target !== this.dialog) {
+      return;
+    }
+
+    // The browser would close the dialog without the animation
+    event.preventDefault();
+
+    if (this.closedBy !== 'none') {
+      this.#cancelled = performance.now();
+      this.toggle(false);
+    }
+  }
+
+  /** Follow the dialog when the browser closes it, for example with `<form method="dialog">`. */
+  #onClose(): void {
+    // This event is late, so the drawer may have been opened again or removed in the meantime
+    if (this.isConnected && !this.dialog?.open) {
+      this.toggle(false);
+    }
   }
 
   #onCloseClick(): void {
@@ -383,15 +424,6 @@ export class Drawer extends ScopedElementsMixin(LitElement) {
     }
   }
 
-  #onHeadingSlotChange(event: Event & { target: HTMLSlotElement }): void {
-    const elements = event.target.assignedElements();
-
-    // The heading is in the light DOM, where `aria-labelledby` cannot reach it
-    if (this.dialog) {
-      this.dialog.ariaLabelledByElements = elements.length ? elements : null;
-    }
-  }
-
   #onScrollEnd(): void {
     if (
       this.open &&
@@ -404,30 +436,34 @@ export class Drawer extends ScopedElementsMixin(LitElement) {
     }
   }
 
-  /**
-   * Follow the popover when the browser closes it. This looks at the current state rather than that
-   * of the event, since changing `closedby` closes and reopens the popover.
-   */
-  #onToggle(): void {
-    const open = !!this.dialog?.matches(':popover-open');
+  #close(dialog: HTMLDialogElement): void {
+    this.#closes++;
 
-    // While closing with an animation, the popover is still shown on purpose
-    if (open !== !!this.open && !(open && this.dialog?.hasAttribute('data-closing'))) {
-      this.open = open;
+    this.#closeDialog(dialog);
+
+    if (dialog.matches(':popover-open')) {
+      dialog.hidePopover();
     }
 
-    if (!open) {
-      // This runs before `updated()`; focus cannot return to a page that is still inert
-      blockPage(this, false);
-      this.#resizeObserver.disconnect();
-      this.#visualViewport.disconnect();
-      this.#restoreFocus();
-    }
+    dialog.inert = false;
+    dialog.removeAttribute('data-closing');
   }
 
-  /** Whether the drawer blocks the rest of the page. */
-  get #modal(): boolean {
-    return !!this.open && !!this.lockScroll && !this.hideBackdrop;
+  /**
+   * Close the dialog and return the focus. The browser does that for a modal drawer. Otherwise,
+   * browsers differ, and the focus should stay where it is when the user already moved it: clicking
+   * on a field closes the drawer, but that field should keep the focus.
+   */
+  #closeDialog(dialog: HTMLDialogElement): void {
+    const active = deepActiveElement(),
+      moved = active && active !== document.body && !this.#containsFocus(active);
+
+    dialog.close();
+
+    if (this.#previouslyFocused) {
+      (moved ? active : this.#previouslyFocused).focus();
+      this.#previouslyFocused = null;
+    }
   }
 
   /** Whether the element is in the drawer, also when it is in the shadow root of a component. */
@@ -441,24 +477,12 @@ export class Drawer extends ScopedElementsMixin(LitElement) {
   }
 
   /**
-   * Return focus to where it was before the drawer opened, unless the user already moved it: when
-   * clicking on a field closes the drawer, the field should keep the focus.
+   * Without support for `overlay` (Safari and Firefox), the dialog leaves the top layer right away,
+   * so there the sheet has to slide out before closing the dialog.
    */
-  #restoreFocus(): void {
-    const active = deepActiveElement();
+  #hide(dialog: HTMLDialogElement): void {
+    this.#release();
 
-    if (!active || active === document.body || this.#containsFocus(active)) {
-      this.#previouslyFocused?.focus();
-    }
-
-    this.#previouslyFocused = null;
-  }
-
-  /**
-   * Hide the popover. Without support for `overlay` (Safari and Firefox), the popover leaves the
-   * top layer right away, so there the sheet has to slide out before hiding the popover.
-   */
-  #hidePopover(dialog: HTMLDialogElement): void {
     // There is nothing left to animate after the sheet was dragged out of view
     dialog.toggleAttribute('data-snapped', this.#snapped);
 
@@ -477,16 +501,17 @@ export class Drawer extends ScopedElementsMixin(LitElement) {
         close = ++this.#closes;
 
       if (animations.length) {
+        if (!this.#modal) {
+          // Return the focus right away; the popover keeps the drawer visible
+          this.#closeDialog(dialog);
+        }
+
         dialog.inert = true;
 
         void Promise.allSettled(animations.map(animation => animation.finished)).then(() => {
           // The drawer may have been opened again in the meantime
           if (close === this.#closes) {
-            if (dialog.matches(':popover-open')) {
-              dialog.hidePopover();
-            }
-
-            this.#stopClosing(dialog);
+            this.#close(dialog);
           }
         });
 
@@ -494,8 +519,15 @@ export class Drawer extends ScopedElementsMixin(LitElement) {
       }
     }
 
-    dialog.hidePopover();
-    this.#stopClosing(dialog);
+    this.#close(dialog);
+  }
+
+  /** Stop everything that is only needed while the drawer is open. */
+  #release(): void {
+    this.#resizeObserver.disconnect();
+    this.#visualViewport.disconnect();
+
+    unlockScroll(this);
   }
 
   /** Scroll the sheet into view on mobile; the animation is done by the sheet itself. */
@@ -507,11 +539,45 @@ export class Drawer extends ScopedElementsMixin(LitElement) {
     });
   }
 
-  #stopClosing(dialog: HTMLDialogElement): void {
+  #show(dialog: HTMLDialogElement): void {
+    // It may still be closing in the other mode
+    if (dialog.matches(':modal') !== this.#modal) {
+      this.#close(dialog);
+    }
+
     this.#closes++;
 
     dialog.inert = false;
     dialog.removeAttribute('data-closing');
+    dialog.removeAttribute('data-snapped');
+
+    if (this.#modal) {
+      if (!dialog.open) {
+        dialog.showModal();
+      }
+    } else {
+      this.#previouslyFocused = deepActiveElement();
+      dialog.show();
+      dialog.focus();
+
+      // Only for the top layer; the dialog takes care of `closedby`
+      if (!dialog.matches(':popover-open')) {
+        dialog.showPopover();
+      }
+    }
+
+    if (this.lockScroll) {
+      lockScroll(this);
+    }
+
+    this.#visualViewport.observe();
+    this.#resizeObserver.observe(this.scroller!);
+    this.#resizeObserver.observe(this.sheet!);
+
+    // Focus the drawer instead of its first button, so screen readers announce the drawer
+    dialog.focus();
+
+    this.#scrollToOpen();
   }
 
   #stopDragging(): void {
@@ -521,60 +587,30 @@ export class Drawer extends ScopedElementsMixin(LitElement) {
     this.scroller?.removeAttribute('data-dragging');
   }
 
-  /** Bring the popover and the page in line with the properties. */
+  /** Bring the dialog in line with the `open` property. */
   #sync(): void {
-    // `disconnectedCallback` released the page; `connectedCallback` syncs when the drawer is back
-    if (!this.isConnected) {
+    // `connectedCallback` syncs when the drawer is back
+    if (!this.dialog || !this.isConnected) {
       return;
     }
 
-    // Focus returns to the page when hiding the popover; the page must not be inert at that point
-    if (!this.#modal) {
-      blockPage(this, false);
-    }
-
-    this.#syncPopover();
-    blockPage(this, this.#modal);
-    lockScroll(this, !!this.open && !!this.lockScroll);
-  }
-
-  #syncPopover(): void {
-    const dialog = this.dialog;
-    if (!dialog) {
-      return;
-    }
-
-    const closing = dialog.hasAttribute('data-closing'),
-      shown = dialog.matches(':popover-open');
-
-    if (shown && !closing && !this.open) {
-      this.#hidePopover(dialog);
-      this.#restoreFocus();
-    } else if (this.open && (!shown || closing)) {
-      this.#stopClosing(dialog);
-      dialog.removeAttribute('data-snapped');
-
-      this.#previouslyFocused ??= deepActiveElement();
-
-      // Another modal drawer may have made this one inert, and then it cannot get focus
-      blockPage(this, this.#modal);
-
-      if (!shown) {
-        dialog.showPopover();
-      }
-
-      this.#visualViewport.observe();
-      this.#resizeObserver.observe(this.scroller!);
-      this.#resizeObserver.observe(this.sheet!);
-
-      // Focus the drawer instead of its first button, so screen readers announce the drawer
-      dialog.focus();
-
-      this.#scrollToOpen();
-    } else if (!shown) {
-      this.#stopClosing(dialog);
+    if (this.open) {
+      this.#show(this.dialog);
+    } else {
+      this.#hide(this.dialog);
     }
 
     this.#snapped = false;
+  }
+
+  /** The heading is in the light DOM, where `aria-labelledby` cannot reach it. */
+  #updateLabel(): void {
+    const elements = this.renderRoot
+      .querySelector<HTMLSlotElement>('slot[name="heading"]')
+      ?.assignedElements();
+
+    if (this.dialog) {
+      this.dialog.ariaLabelledByElements = elements?.length ? elements : null;
+    }
   }
 }

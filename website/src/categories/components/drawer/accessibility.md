@@ -43,7 +43,7 @@ When the drawer opens, focus moves to the drawer itself, so screen readers annou
 |-----------|-------|-------------|
 | `role` | `dialog` | The drawer is a `<dialog>` element. |
 | `aria-labelledby` | Heading | The element in the `heading` slot is the name of the drawer. Always add one, preferably a heading element. |
-| `aria-modal` | `true` or `false` | Whether the drawer blocks the rest of the page, which is the case with `lock-scroll` and without `hide-backdrop`. The rest of the page is `inert` then. |
+| `aria-modal` | `true` or `false` | Whether the drawer blocks the rest of the page, which is the case with `lock-scroll` and without `hide-backdrop`. |
 
 {.ds-table .ds-table-align-top}
 

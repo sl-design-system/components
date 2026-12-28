@@ -8788,6 +8788,7 @@ __metadata:
     "@webcomponents/scoped-custom-element-registry": "npm:^0.0.10"
     cem-plugin-expanded-types: "npm:^1.4.0"
     cpx: "npm:^1.5.0"
+    dialog-closedby-polyfill: "npm:^1.4.1"
     elasticlunr: "npm:^0.9.5"
     esbuild: "npm:^0.25.12"
     html-minifier: "npm:^4.0.0"

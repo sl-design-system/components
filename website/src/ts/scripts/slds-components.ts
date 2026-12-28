@@ -4,6 +4,8 @@ import '@webcomponents/scoped-custom-element-registry/scoped-custom-element-regi
 // The polyfills check for support themselves, and have to load before the components
 import 'invokers-polyfill';
 // eslint-disable-next-line import/order
+import 'dialog-closedby-polyfill';
+// eslint-disable-next-line import/order
 import '@af-utils/scrollend-polyfill';
 import {
   faArrowDownWideShort,

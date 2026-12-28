@@ -196,7 +196,7 @@ The following web standards require polyfills at this time:
 - [Scoped Custom Element Registry](https://github.com/WICG/webcomponents/blob/gh-pages/proposals/Scoped-Custom-Element-Registries.md)
 - [Invoker Commands API](https://developer.mozilla.org/en-US/docs/Web/API/Invoker_Commands_API)
 - [CSS Anchor Positioning](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_anchor_positioning)
-- [`closedby` on `<dialog>`](https://developer.mozilla.org/en-US/docs/Web/API/HTMLDialogElement/closedBy), used by the dialog to let the user cancel it by clicking outside it
+- [`closedby` on `<dialog>`](https://developer.mozilla.org/en-US/docs/Web/API/HTMLDialogElement/closedBy), used by the dialog and the drawer to let the user close them by clicking outside
 - [`scrollend` event](https://developer.mozilla.org/en-US/docs/Web/API/Element/scrollend_event), used by the drawer to close it by dragging it down on mobile
 
 To use these polyfills, you need to install the following packages:

@@ -92,7 +92,7 @@ The drawer slides in from the end of the screen by default. Use `placement` for 
 
 ## Modal drawer
 
-Add `lock-scroll` when users should finish what they do in the drawer first. The page behind it does not scroll, is covered by a backdrop and cannot be interacted with.
+Add `lock-scroll` when users should finish what they do in the drawer first. The page behind it does not scroll, is covered by a backdrop and cannot be interacted with. Set `lock-scroll` and `hide-backdrop` before opening the drawer; changing them while it is open has no effect until it opens again.
 
 <div class="ds-example">
 

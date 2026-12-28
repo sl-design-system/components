@@ -49,7 +49,8 @@ dialog {
     outline: none;
   }
 
-  &:popover-open {
+  /* A drawer that is not modal is a popover as well, and only that while it slides out. */
+  &:is([open], :popover-open) {
     display: flex;
 
     &::backdrop {
@@ -62,8 +63,7 @@ dialog {
   }
 }
 
-:host([hide-backdrop]) dialog::backdrop,
-:host(:not([lock-scroll])) dialog::backdrop {
+dialog[aria-modal='false']::backdrop {
   display: none;
 }
 
@@ -90,7 +90,7 @@ dialog {
   translate: var(--_closed);
 }
 
-dialog:popover-open [part='sheet'] {
+dialog:is([open], :popover-open) [part='sheet'] {
   translate: 0 0;
 
   @starting-style {
@@ -99,7 +99,7 @@ dialog:popover-open [part='sheet'] {
 }
 
 /* The drawer slides out before it is hidden, in browsers that do not support `overlay`. */
-dialog[data-closing] {
+dialog[data-closing]:is([open], :popover-open) {
   &::backdrop {
     opacity: 0;
   }
@@ -260,8 +260,7 @@ slot[name='heading']::slotted(:is(h1, h2, h3, h4, h5, h6)) {
    * with some space for the shadow, instead of turning off its pointer events: Safari on iOS does
    * not scroll a container without pointer events, so the sheet could not be dragged.
    */
-  :host([hide-backdrop]) dialog,
-  :host(:not([lock-scroll])) dialog {
+  dialog[aria-modal='false'] {
     pointer-events: none;
 
     [part='scroller'] {

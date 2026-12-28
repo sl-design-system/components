@@ -177,6 +177,7 @@
     "@webcomponents/scoped-custom-element-registry": "^0.0.10",
     "cem-plugin-expanded-types": "^1.4.0",
     "cpx": "^1.5.0",
+    "dialog-closedby-polyfill": "^1.4.1",
     "elasticlunr": "^0.9.5",
     "esbuild": "^0.25.12",
     "html-minifier": "^4.0.0",

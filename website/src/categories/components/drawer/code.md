@@ -108,6 +108,7 @@ The drawer has no tokens of its own; it uses these tokens of the theme.
 Browsers without support for these features need a polyfill, see [add polyfills](/categories/getting-started/developers/#add-polyfills):
 
 - `invokers-polyfill`, to open and close the drawer with `command` and `commandfor`.
+- `dialog-closedby-polyfill`, to close the drawer by pressing `Escape` or clicking outside it.
 - `@af-utils/scrollend-polyfill`, to close the drawer by dragging it down on mobile.
 
 </section>

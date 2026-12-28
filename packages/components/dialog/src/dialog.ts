@@ -11,7 +11,9 @@ import {
   type EventEmitter,
   EventsController,
   MediaController,
-  event
+  event,
+  lockScroll,
+  unlockScroll
 } from '@sl-design-system/shared';
 import { VisualViewportController } from '@sl-design-system/shared/controllers/visual-viewport.js';
 import { type SlCancelEvent } from '@sl-design-system/shared/events.js';
@@ -208,10 +210,7 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
     this.#primaryActionsObserver.disconnect();
     this.#primaryActionsChanges++;
 
-    if (this.dialog?.open) {
-      // Restore scrolling only when this dialog is currently open
-      document.documentElement.style.overflow = '';
-    }
+    unlockScroll(this);
 
     super.disconnectedCallback();
   }
@@ -391,7 +390,7 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
     // does that in Chrome and Firefox; this is the fallback for Safari until it supports
     // `overscroll-behavior` on a scroll container without overflow.
     // See https://bugs.webkit.org/show_bug.cgi?id=243452
-    document.documentElement.style.overflow = 'hidden';
+    lockScroll(this);
 
     // Only follow the visual viewport while the dialog is open; `#onClose` stops it again
     this.#visualViewport.observe();
@@ -531,7 +530,7 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
     this.#shown = false;
 
     // Re-enable scrolling now that the dialog is actually closed
-    document.documentElement.style.overflow = '';
+    unlockScroll(this);
 
     // A closed dialog usually stays in the DOM, so the controller will not stop on its own
     this.#visualViewport.disconnect();

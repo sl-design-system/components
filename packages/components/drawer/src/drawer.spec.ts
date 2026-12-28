@@ -1,3 +1,4 @@
+import '@sl-design-system/dialog/register.js';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
 import { restore, spy, stub } from 'sinon';
@@ -11,7 +12,21 @@ describe('sl-drawer', () => {
 
   const dialog = (): HTMLDialogElement => el.renderRoot.querySelector('dialog')!;
   const footer = (): HTMLElement => el.renderRoot.querySelector('[part="footer"]')!;
-  const isOpen = (): boolean => dialog().matches(':popover-open');
+  const isOpen = (): boolean => dialog().matches(':modal, :popover-open');
+
+  /** Whether the element can get the focus, which it cannot when a modal drawer blocks the page. */
+  const isBlocked = (element: HTMLElement | SVGElement): boolean => {
+    let active = document.activeElement as HTMLElement | null;
+    while (active?.shadowRoot?.activeElement) {
+      active = active.shadowRoot.activeElement as HTMLElement;
+    }
+
+    element.focus();
+    const blocked = !element.matches(':focus');
+    active?.focus();
+
+    return blocked;
+  };
 
   const command = (name: string): void => {
     const event = new Event('command', { bubbles: true });
@@ -137,15 +152,19 @@ describe('sl-drawer', () => {
       expect(states).to.deep.equal([true, false]);
     });
 
-    it('should keep open in sync when the popover is hidden', async () => {
-      el.toggle(true);
-      await el.updateComplete;
+    it('should keep open in sync when the browser closes the dialog', async () => {
+      for (const lockScroll of [false, true]) {
+        el.lockScroll = lockScroll;
+        el.toggle(true);
+        await el.updateComplete;
 
-      dialog().hidePopover();
-      await new Promise(resolve => setTimeout(resolve));
-      await el.updateComplete;
+        dialog().close();
+        await until(() => !el.open);
+        await el.updateComplete;
 
-      expect(el.open).to.equal(false);
+        expect(isOpen()).to.equal(false);
+        expect(document.documentElement.style.overflow).to.equal('');
+      }
     });
   });
 
@@ -259,7 +278,29 @@ describe('sl-drawer', () => {
       expect(closing()).to.equal(false);
     });
 
-    it('should unlock the page and restore focus when it starts closing', async () => {
+    it('should restore focus when it starts closing', async () => {
+      const trigger = document.createElement('button');
+      el.before(trigger);
+
+      el.toggle(false);
+      await el.updateComplete;
+      await until(() => !isOpen());
+
+      trigger.focus();
+      el.toggle(true);
+      await el.updateComplete;
+      await until(() => dialog().getAnimations({ subtree: true }).length === 0);
+
+      el.toggle(false);
+      await el.updateComplete;
+
+      expect(isOpen()).to.equal(true);
+      expect(document.activeElement).to.equal(trigger);
+
+      trigger.remove();
+    });
+
+    it('should block the page and restore focus after closing a modal drawer', async () => {
       const trigger = document.createElement('button');
       el.before(trigger);
 
@@ -271,17 +312,54 @@ describe('sl-drawer', () => {
       el.lockScroll = true;
       el.toggle(true);
       await el.updateComplete;
-      expect(trigger.inert).to.equal(true);
       await until(() => dialog().getAnimations({ subtree: true }).length === 0);
 
       el.toggle(false);
       await el.updateComplete;
-
       expect(isOpen()).to.equal(true);
-      expect(trigger.inert).to.equal(false);
+      expect(isBlocked(trigger)).to.equal(true);
+
+      await until(() => !isOpen());
       expect(document.activeElement).to.equal(trigger);
 
       trigger.remove();
+    });
+
+    it('should slide out on Escape and when clicking outside', async () => {
+      await userEvent.keyboard('{Escape}');
+      await until(() => !el.open);
+      await el.updateComplete;
+      expect(closing()).to.equal(true);
+      await until(() => !isOpen());
+
+      el.toggle(true);
+      await el.updateComplete;
+      await userEvent.click(document.body);
+      await until(() => !el.open);
+      await el.updateComplete;
+      expect(closing()).to.equal(true);
+      await until(() => !isOpen());
+    });
+
+    it('should open as a modal drawer while closing as a non-modal one', async () => {
+      el.toggle(false);
+      await el.updateComplete;
+      expect(closing()).to.equal(true);
+
+      el.lockScroll = true;
+      el.toggle(true);
+      await el.updateComplete;
+      expect(dialog().matches(':modal')).to.equal(true);
+
+      el.toggle(false);
+      await el.updateComplete;
+      expect(closing()).to.equal(true);
+
+      el.lockScroll = false;
+      el.toggle(true);
+      await el.updateComplete;
+      expect(dialog().matches(':modal')).to.equal(false);
+      expect(isOpen()).to.equal(true);
     });
   });
 
@@ -324,35 +402,14 @@ describe('sl-drawer', () => {
   });
 
   describe('dismissing', () => {
-    it('should be an auto popover by default', async () => {
+    it('should pass closedby on to the dialog', async () => {
       expect(el.closedBy).to.equal(undefined);
-      expect(dialog().popover).to.equal('auto');
-      expect(dialog().hasAttribute('closedby')).to.equal(false);
-
-      el.closedBy = 'any';
-      await el.updateComplete;
-
-      expect(dialog().popover).to.equal('auto');
-    });
-
-    it('should be a manual popover when closedby is none', async () => {
-      el.closedBy = 'none';
-      await el.updateComplete;
-
-      expect(dialog().popover).to.equal('manual');
-    });
-
-    it('should stay open when the popover type changes', async () => {
-      el.toggle(true);
-      await el.updateComplete;
+      expect(dialog().getAttribute('closedby')).to.equal('any');
 
       el.closedBy = 'none';
       await el.updateComplete;
-      await new Promise(resolve => setTimeout(resolve));
 
-      expect(el.open).to.equal(true);
-      expect(isOpen()).to.equal(true);
-      expect(dialog().popover).to.equal('manual');
+      expect(dialog().getAttribute('closedby')).to.equal('none');
     });
 
     it('should close on Escape', async () => {
@@ -360,9 +417,7 @@ describe('sl-drawer', () => {
       await el.updateComplete;
 
       await userEvent.keyboard('{Escape}');
-      await el.updateComplete;
-
-      expect(el.open).to.equal(false);
+      await until(() => !el.open);
     });
 
     it('should close on Escape without a backdrop', async () => {
@@ -371,9 +426,7 @@ describe('sl-drawer', () => {
       await el.updateComplete;
 
       await userEvent.keyboard('{Escape}');
-      await el.updateComplete;
-
-      expect(el.open).to.equal(false);
+      await until(() => !el.open);
     });
 
     it('should not close on Escape when closedby is none', async () => {
@@ -396,9 +449,79 @@ describe('sl-drawer', () => {
 
       // The drawer is on the inline-end edge, so the center of the page is backdrop.
       await userEvent.click(document.body);
-      await el.updateComplete;
+      await until(() => !el.open);
+    });
+
+    it('should close once when clicking the button that toggles it', async () => {
+      const onToggle = spy(),
+        trigger = document.createElement('button');
+
+      trigger.textContent = 'Toggle';
+      trigger.addEventListener('click', () => el.toggle());
+      el.before(trigger);
+      el.addEventListener('sl-toggle', onToggle);
+
+      await userEvent.click(trigger);
+      await until(() => isOpen());
+
+      await userEvent.click(trigger);
+      await until(() => !isOpen());
+      await new Promise(resolve => setTimeout(resolve, 50));
 
       expect(el.open).to.equal(false);
+      expect(onToggle).to.have.been.calledTwice;
+
+      trigger.remove();
+    });
+
+    it('should stay closed when the click comes later, as on a touch screen', async () => {
+      el.toggle(true);
+      await el.updateComplete;
+
+      await userEvent.click(document.body);
+      await until(() => !el.open);
+      command('--toggle-drawer');
+      await el.updateComplete;
+      expect(el.open).to.equal(false);
+
+      await new Promise(resolve => setTimeout(resolve, 300));
+      command('--toggle-drawer');
+      await el.updateComplete;
+      expect(el.open).to.equal(true);
+    });
+
+    [false, true].forEach(lockScroll => {
+      it(`should stay open when a dialog opens on top, with lock-scroll ${lockScroll}`, async () => {
+        const other = document.createElement('dialog');
+        other.innerHTML = '<button>OK</button>';
+        document.body.append(other);
+
+        el.lockScroll = lockScroll;
+        el.toggle(true);
+        await el.updateComplete;
+
+        other.showModal();
+        await userEvent.click(other.querySelector('button')!);
+        await userEvent.keyboard('{Escape}');
+        await until(() => !other.open);
+
+        expect(el.open).to.equal(true);
+        expect(isOpen()).to.equal(true);
+
+        other.remove();
+      });
+    });
+
+    it('should not close when a file input in the drawer is cancelled', async () => {
+      const input = document.createElement('input');
+      el.append(input);
+      el.toggle(true);
+      await el.updateComplete;
+
+      input.dispatchEvent(new Event('cancel', { bubbles: true, composed: true }));
+      await new Promise(resolve => setTimeout(resolve, 50));
+
+      expect(el.open).to.equal(true);
     });
 
     it('should close when the close button is clicked', async () => {
@@ -431,36 +554,43 @@ describe('sl-drawer', () => {
       expect(dialog().ariaModal).to.equal('false');
     });
 
-    it('should make the page inert only while it has a backdrop', async () => {
-      const sibling = document.createElement('div');
-      document.body.append(sibling);
+    it('should block the page only when it has a backdrop', async () => {
+      const button = document.createElement('button');
+      document.body.append(button);
 
       el.lockScroll = true;
       el.toggle(true);
       await el.updateComplete;
-      expect(sibling.inert).to.equal(true);
-
-      el.hideBackdrop = true;
-      await el.updateComplete;
-      expect(sibling.inert).to.equal(false);
+      expect(isBlocked(button)).to.equal(true);
 
       el.toggle(false);
       await el.updateComplete;
-      expect(sibling.inert).to.equal(false);
+      expect(isBlocked(button)).to.equal(false);
 
-      sibling.remove();
+      el.hideBackdrop = true;
+      el.toggle(true);
+      await el.updateComplete;
+      expect(isBlocked(button)).to.equal(false);
+
+      button.remove();
     });
 
-    it('should stay open when the backdrop is toggled', async () => {
+    it('should not change the mode until it opens again', async () => {
       el.toggle(true);
       await el.updateComplete;
 
-      el.hideBackdrop = true;
+      el.lockScroll = true;
       await el.updateComplete;
-      await new Promise(resolve => setTimeout(resolve));
-
-      expect(el.open).to.equal(true);
       expect(isOpen()).to.equal(true);
+      expect(dialog().ariaModal).to.equal('false');
+      expect(dialog().matches(':modal')).to.equal(false);
+
+      el.toggle(false);
+      await el.updateComplete;
+      el.toggle(true);
+      await el.updateComplete;
+      expect(dialog().ariaModal).to.equal('true');
+      expect(dialog().matches(':modal')).to.equal(true);
     });
   });
 
@@ -485,35 +615,20 @@ describe('sl-drawer', () => {
       expect(overflow()).to.equal('');
     });
 
-    it('should follow changes while open', async () => {
-      el.toggle(true);
-      await el.updateComplete;
-
-      el.lockScroll = true;
-      await el.updateComplete;
-      expect(overflow()).to.equal('hidden');
-      expect(dialog().ariaModal).to.equal('true');
-
-      el.lockScroll = false;
-      await el.updateComplete;
-      expect(overflow()).to.equal('');
-      expect(dialog().ariaModal).to.equal('false');
-    });
-
     it('should unlock the page when removed while open', async () => {
-      const sibling = document.createElement('div');
-      document.body.append(sibling);
+      const button = document.createElement('button');
+      document.body.append(button);
 
       el.lockScroll = true;
       el.toggle(true);
       await el.updateComplete;
-      expect(sibling.inert).to.equal(true);
+      expect(isBlocked(button)).to.equal(true);
 
       el.remove();
       expect(overflow()).to.equal('');
-      expect(sibling.inert).to.equal(false);
+      expect(isBlocked(button)).to.equal(false);
 
-      sibling.remove();
+      button.remove();
     });
 
     it('should not lock the page when removed before it has opened', async () => {
@@ -531,69 +646,47 @@ describe('sl-drawer', () => {
       expect(overflow()).to.equal('hidden');
     });
 
-    it('should make elements inert that are added while open', async () => {
-      const sibling = document.createElement('button');
-
-      el.lockScroll = true;
-      el.toggle(true);
-      await el.updateComplete;
-
-      document.body.append(sibling);
-      await until(() => sibling.inert);
-
-      el.toggle(false);
-      await el.updateComplete;
-      expect(sibling.inert).to.equal(false);
-
-      sibling.remove();
-    });
-
-    it('should not block a modal dialog that is added while open', async () => {
+    it('should not block content that is forwarded into the drawer', async () => {
       const host = document.createElement('div');
-      host.innerHTML = '<dialog><button>OK</button></dialog>';
 
-      el.lockScroll = true;
-      el.toggle(true);
-      await el.updateComplete;
-
+      host.innerHTML = '<button></button>';
+      host.attachShadow({ mode: 'open' }).innerHTML =
+        '<sl-drawer lock-scroll open><slot></slot></sl-drawer>';
       document.body.append(host);
-      await until(() => host.inert);
-      host.querySelector('dialog')!.showModal();
-      host.querySelector('button')!.focus();
+      await host.shadowRoot!.querySelector('sl-drawer')!.updateComplete;
 
-      expect(document.activeElement).to.equal(host.querySelector('button'));
+      expect(isBlocked(host.querySelector('button')!)).to.equal(false);
 
       host.remove();
     });
 
-    it('should make the elements next to the slot it is in inert', async () => {
+    it('should block everything around the drawer', async () => {
       const host = document.createElement('div'),
-        root = host.attachShadow({ mode: 'open' });
+        root = host.attachShadow({ mode: 'open' }),
+        outside = document.createElement('div');
 
-      root.innerHTML = '<button></button><main><slot></slot></main>';
-      document.body.append(host);
+      root.innerHTML = '<button></button><main tabindex="0"><slot></slot></main>';
+      outside.innerHTML = '<svg><a href="#"><text>Link</text></a></svg>';
+      document.body.append(host, outside);
       host.append(el);
 
       el.lockScroll = true;
       el.toggle(true);
       await el.updateComplete;
 
-      expect(root.querySelector('button')!.inert).to.equal(true);
-      expect(root.querySelector('main')!.inert).to.equal(false);
-      expect(root.querySelector('slot')!.inert).to.equal(false);
-
-      el.toggle(false);
-      await el.updateComplete;
-      expect(root.querySelector('button')!.inert).to.equal(false);
+      expect(isBlocked(root.querySelector('button')!)).to.equal(true);
+      expect(isBlocked(root.querySelector('main')!)).to.equal(true);
+      expect(isBlocked(outside.querySelector('a')!)).to.equal(true);
 
       host.remove();
+      outside.remove();
     });
 
     it('should keep the page locked until the last drawer closes', async () => {
-      const sibling = document.createElement('div'),
+      const button = document.createElement('button'),
         other = document.createElement('sl-drawer');
 
-      document.body.append(sibling, other);
+      document.body.append(button, other);
 
       for (const drawer of [el, other]) {
         drawer.closedBy = 'none';
@@ -603,16 +696,12 @@ describe('sl-drawer', () => {
       }
 
       // The last drawer is on top
-      expect(el.closest('[inert]')).to.exist;
-      expect(other.inert).to.equal(false);
-      expect(other.renderRoot.contains((other.renderRoot as ShadowRoot).activeElement)).to.equal(
-        true
-      );
+      expect(document.activeElement).to.equal(other);
+      expect(isBlocked(dialog())).to.equal(true);
 
       other.toggle(false);
       await other.updateComplete;
-      expect(el.closest('[inert]')).not.to.exist;
-      expect(sibling.inert).to.equal(true);
+      expect(isBlocked(button)).to.equal(true);
       expect(overflow()).to.equal('hidden');
       expect((el.renderRoot as ShadowRoot).activeElement).to.equal(dialog());
 
@@ -620,39 +709,37 @@ describe('sl-drawer', () => {
       await other.updateComplete;
       el.toggle(false);
       await el.updateComplete;
-      expect(sibling.inert).to.equal(true);
+      expect(isBlocked(button)).to.equal(true);
       expect(overflow()).to.equal('hidden');
 
       other.toggle(false);
       await other.updateComplete;
-      expect(sibling.inert).to.equal(false);
+      expect(isBlocked(button)).to.equal(false);
       expect(overflow()).to.equal('');
 
       other.remove();
-      sibling.remove();
+      button.remove();
     });
 
-    it('should make the page outside its shadow root inert', async () => {
-      const host = document.createElement('div'),
-        sibling = document.createElement('div'),
-        root = host.attachShadow({ mode: 'open' });
-
-      document.body.append(host, sibling);
-      root.append(el);
+    it('should keep the page locked when a dialog closes', async () => {
+      const other = document.createElement('sl-dialog');
+      document.body.append(other);
+      await other.updateComplete;
 
       el.lockScroll = true;
       el.toggle(true);
       await el.updateComplete;
 
-      expect(sibling.inert).to.equal(true);
-      expect(host.inert).to.equal(false);
+      other.showModal();
+      other.close();
+      await until(() => other.inert);
+      expect(overflow()).to.equal('hidden');
 
       el.toggle(false);
       await el.updateComplete;
-      expect(sibling.inert).to.equal(false);
+      expect(overflow()).to.equal('');
 
-      host.remove();
-      sibling.remove();
+      other.remove();
     });
 
     it('should only have its own announcer while modal', async () => {
@@ -660,7 +747,10 @@ describe('sl-drawer', () => {
       await el.updateComplete;
       expect(el.renderRoot.querySelector('sl-announcer')).not.to.exist;
 
+      el.toggle(false);
+      await el.updateComplete;
       el.lockScroll = true;
+      el.toggle(true);
       await el.updateComplete;
       expect(el.renderRoot.querySelector('sl-announcer')).to.exist;
     });
@@ -753,6 +843,24 @@ describe('sl-drawer', () => {
       expect(dialog().ariaLabelledByElements).to.deep.equal([el.querySelector('h1')]);
     });
 
+    it('should have its label when it gets the focus', async () => {
+      let labels: number | undefined;
+
+      const onFocus = (event: FocusEvent): void => {
+        const target = event.composedPath()[0] as HTMLElement;
+
+        if (target.matches('dialog')) {
+          labels = target.ariaLabelledByElements?.length;
+        }
+      };
+
+      document.addEventListener('focusin', onFocus);
+      el = await fixture(html`<sl-drawer open><h1 slot="heading">Drawer</h1></sl-drawer>`);
+      document.removeEventListener('focusin', onFocus);
+
+      expect(labels).to.equal(1);
+    });
+
     it('should not label the dialog when no heading is slotted', async () => {
       el = await fixture(html`<sl-drawer>Body content</sl-drawer>`);
 
@@ -797,6 +905,29 @@ describe('sl-drawer', () => {
   });
 
   describe('focus', () => {
+    it('should restore focus to a trigger in a shadow root', async () => {
+      const host = document.createElement('div');
+
+      host.attachShadow({ mode: 'open' }).innerHTML = '<button></button>';
+      el.before(host);
+
+      const trigger = host.shadowRoot!.querySelector('button')!;
+
+      for (const lockScroll of [false, true]) {
+        trigger.focus();
+        el.lockScroll = lockScroll;
+        el.toggle(true);
+        await el.updateComplete;
+        el.toggle(false);
+        await el.updateComplete;
+
+        expect(host.shadowRoot!.activeElement).to.equal(trigger);
+        trigger.blur();
+      }
+
+      host.remove();
+    });
+
     it('should restore focus when it is in the shadow root of a slotted component', async () => {
       const trigger = document.createElement('button'),
         host = document.createElement('div');
@@ -875,9 +1006,12 @@ describe('sl-drawer', () => {
         document.elementFromPoint(200, window.innerHeight - 10)?.closest('sl-drawer')
       ).to.equal(el);
 
-      el.lockScroll = true;
+      el.toggle(false);
       await el.updateComplete;
-      expect(document.elementFromPoint(200, 10)).to.equal(el);
+      el.lockScroll = true;
+      el.toggle(true);
+      await el.updateComplete;
+      await until(() => document.elementFromPoint(200, 10) === el);
     });
 
     it('should stay above the on-screen keyboard', async () => {

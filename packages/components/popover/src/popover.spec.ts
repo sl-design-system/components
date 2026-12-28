@@ -223,6 +223,23 @@ describe('sl-popover', () => {
     });
 
     describe('the arrow', () => {
+      it('should stay anchored when the content of the popover is replaced', async () => {
+        const arrow = popover.renderRoot.querySelector('[part="arrow"]')!;
+
+        popover.textContent = 'Other content';
+        await afterToggle();
+
+        popover.showPopover({ source: button });
+        await afterToggle();
+
+        expect(getComputedStyle(arrow).positionAnchor).to.equal(popover.style.positionAnchor);
+
+        popover.replaceChildren('More content');
+        await vi.waitFor(() =>
+          expect(getComputedStyle(arrow).positionAnchor).to.equal(popover.style.positionAnchor)
+        );
+      });
+
       /** The gap between the anchor and the given rect, on the side the popover ended up on. */
       const gap = (anchor: DOMRect, rect: DOMRect, placement: string): number => {
         switch (placement) {
@@ -414,6 +431,42 @@ describe('sl-popover', () => {
       expect(popover.getBoundingClientRect().bottom).to.be.lessThan(
         anchor.getBoundingClientRect().top
       );
+    });
+
+    it('should update the placement when the anchor moves while the popover is open', async () => {
+      await open(10, '20dvh');
+
+      expect(popover.placement).to.equal('bottom');
+
+      anchor.style.insetBlockStart = '90dvh';
+      await vi.waitFor(() => expect(popover.placement).to.equal('top'));
+
+      // It has to keep up with every move, not just the first.
+      anchor.style.insetBlockStart = '10dvh';
+      await vi.waitFor(() => expect(popover.placement).to.equal('bottom'));
+
+      anchor.style.insetBlockStart = '90dvh';
+      await vi.waitFor(() => expect(popover.placement).to.equal('top'));
+    });
+
+    it('should update the placement when the anchor scrolls inside a shadow root', async () => {
+      const host = await fixture<HTMLElement>(html`<div></div>`),
+        root = host.attachShadow({ mode: 'open' });
+
+      root.innerHTML = `
+        <div style="block-size: 100dvh; inset: 0; overflow: auto; position: fixed">
+          <button style="display: block; margin-block: 90dvh 200dvh">Anchor</button>
+          <sl-popover><div style="block-size: 20dvh">Popover content</div></sl-popover>
+        </div>
+      `;
+      popover = root.querySelector('sl-popover')!;
+      await popover.updateComplete;
+
+      popover.showPopover({ source: root.querySelector('button')! });
+      await vi.waitFor(() => expect(popover.placement).to.equal('top'));
+
+      root.querySelector('div')!.scrollTop = window.innerHeight * 0.8;
+      await vi.waitFor(() => expect(popover.placement).to.equal('bottom'));
     });
 
     it('should be able to focus and scroll the content with the keyboard', async () => {
@@ -617,6 +670,33 @@ describe('sl-popover', () => {
       expect(getComputedStyle(anchor).anchorName).to.contain(other.style.positionAnchor);
     });
 
+    it('should keep a name from a stylesheet while another popover is open on the same anchor', async () => {
+      const other = document.createElement('sl-popover');
+      other.setAttribute('popover', 'manual');
+      other.textContent = 'Other popover';
+      el.append(other);
+
+      popover.setAttribute('popover', 'manual');
+
+      popover.showPopover({ source: anchor });
+      await afterToggle();
+      other.showPopover({ source: anchor });
+      await afterToggle();
+
+      popover.hidePopover();
+      await afterToggle();
+
+      expect(getComputedStyle(anchor).anchorName).to.equal(
+        `--css-anchor, ${other.style.positionAnchor}`
+      );
+
+      other.hidePopover();
+      await afterToggle();
+
+      expect(anchor.style.anchorName).to.equal('');
+      expect(getComputedStyle(anchor).anchorName).to.equal('--css-anchor');
+    });
+
     it('should not leave a name that came from a stylesheet behind inline', async () => {
       popover.showPopover({ source: anchor });
       await afterToggle();
@@ -669,6 +749,31 @@ describe('sl-popover', () => {
       expect(anchor).to.have.attribute('aria-expanded', 'true');
 
       popover.hidePopover();
+      await afterToggle();
+
+      expect(anchor).to.have.attribute('aria-expanded', 'false');
+    });
+
+    it('should keep the invoker expanded until the last of its popovers closes', async () => {
+      await setup(html`
+        <div>
+          <button>Toggle</button>
+          <sl-popover popover="manual">Popover content</sl-popover>
+          <sl-popover popover="manual">Other popover</sl-popover>
+        </div>
+      `);
+
+      const other = el.querySelector<Popover>('sl-popover:last-of-type')!;
+
+      other.showPopover({ source: anchor });
+      await afterToggle();
+
+      popover.hidePopover();
+      await afterToggle();
+
+      expect(anchor).to.have.attribute('aria-expanded', 'true');
+
+      other.hidePopover();
       await afterToggle();
 
       expect(anchor).to.have.attribute('aria-expanded', 'false');

@@ -1,7 +1,7 @@
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { Breadcrumbs } from './breadcrumbs.js';
 import './register.js';
 
@@ -450,19 +450,17 @@ describe('sl-breadcrumbs', () => {
       await new Promise(resolve => setTimeout(resolve, 100));
     });
 
-    it('should toggle popover when button is clicked', async () => {
-      const button = el.renderRoot.querySelector('sl-button'),
-        popover = el.renderRoot.querySelector('sl-popover');
+    it('should toggle the popover when the button is clicked', async () => {
+      const button = el.renderRoot.querySelector('sl-button')!,
+        popover = el.renderRoot.querySelector('sl-popover')!;
 
-      expect(button).to.exist;
-      expect(popover).to.exist;
+      expect(popover.matches(':popover-open')).to.be.false;
 
-      button?.click();
-      await el.updateComplete;
+      await userEvent.click(button);
+      expect(popover.matches(':popover-open')).to.be.true;
 
-      // The popover should be toggled (implementation depends on Popover component)
-      // We can verify the click handler was called without errors
-      expect(popover).to.exist;
+      await userEvent.click(button);
+      expect(popover.matches(':popover-open')).to.be.false;
     });
 
     it('should have inverted button variant when breadcrumbs are inverted', async () => {

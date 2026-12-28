@@ -34,6 +34,12 @@ const FOCUSABLE = [
   '[tabindex]'
 ].join(',');
 
+/**
+ * The open popovers of each anchor. Popovers can share one, and then the last to close is the one
+ * that collapses it.
+ */
+const openPopovers = new WeakMap<HTMLElement, Set<Popover>>();
+
 /** The keys that scroll the content and that also move the focus in a group of controls. */
 const SCROLL_KEYS = ['ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'End', 'Home'];
 
@@ -146,9 +152,7 @@ export class Popover extends ElementInternalsMixin(LitElement) {
      *
      * This is a workaround until support for `position-anchor: match-parent` is added to browsers.
      */
-    if (this.#anchorStyle.parentElement !== this) {
-      this.append(this.#anchorStyle);
-    }
+    this.#attachAnchorStyle();
 
     if (this.#eventController.signal.aborted) {
       this.#eventController = new AbortController();
@@ -219,9 +223,8 @@ export class Popover extends ElementInternalsMixin(LitElement) {
 
     /**
      * CSS decides which side the popover ends up on, so the only thing left to do in JS is read
-     * that back for the arrow. The result changes when the anchor moves in or out of view or when
-     * one of the two changes size, which is why this is refreshed on scroll and resize rather than
-     * on every frame.
+     * that back for the arrow. The result changes when the anchor moves or when one of the two
+     * changes size, so this is refreshed when that happens rather than on every frame.
      */
     this.#updatePlacement();
     document.addEventListener('scroll', this.#updatePlacement, {
@@ -243,10 +246,63 @@ export class Popover extends ElementInternalsMixin(LitElement) {
 
     if (this.#anchorElement) {
       observer.observe(this.#anchorElement);
+      this.#observeAnchorPosition(this.#anchorElement, signal);
     }
 
     signal.addEventListener('abort', () => observer.disconnect(), { once: true });
   };
+
+  /**
+   * Refreshes the placement when the anchor moves without a scroll or resize event that says so:
+   * when the layout around it changes, or when something scrolls in a shadow root.
+   *
+   * No observer reports the position of an element. But when the area an `IntersectionObserver`
+   * looks at is shrunk to exactly the anchor, any move makes the anchor stick out of it. After each
+   * move the area is laid around the new position.
+   */
+  #observeAnchorPosition(anchor: HTMLElement, signal: AbortSignal): void {
+    let observer: IntersectionObserver | undefined;
+
+    const observe = () => {
+      observer?.disconnect();
+
+      const { clientHeight, clientWidth } = document.documentElement,
+        { bottom, left, right, top } = anchor.getBoundingClientRect(),
+        margins = [top, clientWidth - right, clientHeight - bottom, left];
+
+      observer = new IntersectionObserver(
+        () => {
+          const rect = anchor.getBoundingClientRect();
+
+          // The observer also reports once when it starts, and then the anchor usually did not move.
+          if (rect.top !== top || rect.left !== left) {
+            this.#updatePlacement();
+            observe();
+          }
+        },
+        {
+          root: document,
+          rootMargin: margins.map(margin => `${-Math.floor(margin)}px`).join(' '),
+          // An anchor that is partly clipped is never fully in the area, so every step counts.
+          threshold: Array.from({ length: 101 }, (_, i) => i / 100)
+        }
+      );
+      observer.observe(anchor);
+    };
+
+    observe();
+
+    // The area is relative to the edges of the viewport.
+    window.addEventListener('resize', observe, { passive: true, signal });
+    signal.addEventListener('abort', () => observer?.disconnect(), { once: true });
+  }
+
+  /** Content set with `textContent` or `replaceChildren()` takes the stylesheet away with it. */
+  #attachAnchorStyle(): void {
+    if (this.#anchorStyle.parentElement !== this) {
+      this.append(this.#anchorStyle);
+    }
+  }
 
   /**
    * Points the popover, its arrow and the accessibility tree at the element that invoked it.
@@ -294,6 +350,8 @@ export class Popover extends ElementInternalsMixin(LitElement) {
 
     // Firefox only derives the expanded state from `popovertarget`, not from an invoker command.
     anchor.setAttribute('aria-expanded', 'true');
+
+    openPopovers.set(anchor, (openPopovers.get(anchor) ?? new Set()).add(this));
   }
 
   #cleanup(): void {
@@ -305,8 +363,9 @@ export class Popover extends ElementInternalsMixin(LitElement) {
       /**
        * Take this popover's name back off its anchor, or reopening it from an earlier element would
        * leave it anchored to the previous one. `anchor-name` is a list that may also hold a name
-       * from a stylesheet or from another popover, so the inline declaration is dropped first and
-       * only the names that do not come back from CSS are written inline again.
+       * from a stylesheet or from another popover, so the inline declaration is dropped first to
+       * see which names come back from CSS. It is only needed again when that is not all of them,
+       * and then it holds the ones from CSS as well, because it overrides those.
        */
       if (this.#anchorElement.style.anchorName.includes(this.#anchorName)) {
         const names = anchorNames(this.#anchorElement.style.anchorName).filter(
@@ -315,11 +374,10 @@ export class Popover extends ElementInternalsMixin(LitElement) {
 
         this.#anchorElement.style.removeProperty('anchor-name');
 
-        const stylesheet = anchorNames(getComputedStyle(this.#anchorElement).anchorName),
-          inline = names.filter(name => !stylesheet.includes(name));
+        const stylesheet = anchorNames(getComputedStyle(this.#anchorElement).anchorName);
 
-        if (inline.length) {
-          this.#anchorElement.style.anchorName = inline.join(', ');
+        if (names.some(name => !stylesheet.includes(name))) {
+          this.#anchorElement.style.anchorName = names.join(', ');
         }
       }
 
@@ -327,7 +385,12 @@ export class Popover extends ElementInternalsMixin(LitElement) {
         this.#undescribe(this.#anchorElement);
       }
 
-      this.#anchorElement.setAttribute('aria-expanded', 'false');
+      const others = openPopovers.get(this.#anchorElement);
+      others?.delete(this);
+
+      if (!others?.size) {
+        this.#anchorElement.setAttribute('aria-expanded', 'false');
+      }
     }
 
     // Only what this popover set is undone; a `position-anchor` the author wrote inline comes back.
@@ -407,6 +470,7 @@ export class Popover extends ElementInternalsMixin(LitElement) {
   };
 
   #onSlotchange = (): void => {
+    this.#attachAnchorStyle();
     this.#observeContent();
     this.#onContentChange();
   };

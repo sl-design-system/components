@@ -2,7 +2,7 @@ import { configureLocalization } from '@lit/localize';
 import '@sl-design-system/dialog/register.js';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
-import { spy } from 'sinon';
+import { type SinonSpy, spy } from 'sinon';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { type NotificationButton } from './notification-button.js';
 import { type NotificationStack } from './notification-stack.js';
@@ -534,6 +534,107 @@ describe('sl-notification-stack', () => {
       );
 
       expect(el.parentElement).not.to.equal(dialog);
+    });
+  });
+
+  describe('notification manager', () => {
+    let button: NotificationButton;
+
+    beforeEach(async () => {
+      button = document.createElement('sl-notification-button');
+      button.store = store;
+      document.body.append(button);
+      await button.updateComplete;
+
+      store.add({ label: 'Saved' });
+      await el.updateComplete;
+    });
+
+    afterEach(() => button.remove());
+
+    it('should hide while the manager is open', async () => {
+      await button.show();
+
+      expect(el.matches(':popover-open')).to.be.false;
+      expect(el.parentElement).not.to.equal(button.dialog);
+    });
+
+    it('should show the active notifications again when the manager closes', async () => {
+      await button.show();
+
+      const closed = new Promise(resolve =>
+        button.dialog!.addEventListener('close', resolve, { once: true })
+      );
+      button.hide();
+      await closed;
+
+      expect(el.matches(':popover-open')).to.be.true;
+      expect(visible().map(n => n.label)).to.deep.equal(['Saved']);
+    });
+
+    it('should not show again when all notifications were marked as read', async () => {
+      await button.show();
+      store.markAllRead();
+
+      const closed = new Promise(resolve =>
+        button.dialog!.addEventListener('close', resolve, { once: true })
+      );
+      button.hide();
+      await closed;
+      await new Promise(resolve => setTimeout(resolve, 500));
+
+      expect(el.matches(':popover-open')).to.be.false;
+    });
+
+    it('should announce new notifications in the manager while it is open', async () => {
+      await button.show();
+
+      const ariaNotify = spy();
+      Object.assign(button.dialog!, { ariaNotify });
+
+      store.add({ label: 'Uploaded' });
+      await el.updateComplete;
+      await el.updateComplete;
+
+      expect(ariaNotify).to.have.been.calledOnce;
+      expect(ariaNotify.firstCall.args[0]).to.match(/^Uploaded/);
+    });
+  });
+
+  describe('announcements', () => {
+    let ariaNotify: SinonSpy<[string, { priority: 'normal' | 'high' }?], void>;
+
+    beforeEach(() => {
+      ariaNotify = spy((_text: string, _options?: { priority: 'normal' | 'high' }): void => {});
+      Object.assign(el, { ariaNotify });
+    });
+
+    it('should announce a new notification with ariaNotify', async () => {
+      store.add({ label: 'Saved', description: 'Your changes are saved' });
+      await el.updateComplete;
+      await el.updateComplete;
+
+      expect(ariaNotify).to.have.been.calledOnce;
+      expect(ariaNotify.firstCall.args[0]).to.match(/^Saved\. Your changes are saved/);
+      expect(ariaNotify.firstCall.args[1]).to.deep.equal({ priority: 'normal' });
+    });
+
+    it('should announce errors with a high priority', async () => {
+      store.add({ label: 'Failed', variant: 'error' });
+      await el.updateComplete;
+      await el.updateComplete;
+
+      expect(ariaNotify.firstCall.args[1]).to.deep.equal({ priority: 'high' });
+    });
+
+    it('should announce each new notification', async () => {
+      store.add({ label: 'One' });
+      await el.updateComplete;
+      store.add({ label: 'Two' });
+      await el.updateComplete;
+      await el.updateComplete;
+
+      expect(ariaNotify.args.map(([text]) => text.split('.')[0])).to.deep.equal(['One', 'Two']);
     });
   });
 });

@@ -3,7 +3,6 @@ import {
   type ScopedElementsMap,
   ScopedElementsMixin
 } from '@open-wc/scoped-elements/lit-element.js';
-import { announce } from '@sl-design-system/announcer';
 import { ShortcutController } from '@sl-design-system/shared';
 import { cssState } from '@sl-design-system/shared/decorators/css-state.js';
 import { ElementInternalsMixin } from '@sl-design-system/shared/mixins/element-internals.js';
@@ -88,7 +87,12 @@ let shortcutHintAnnounced = false;
  * notifications, they scroll.
  *
  * When a modal dialog opens, the stack moves into that dialog and shows itself again, so the
- * notifications stay visible _and_ usable above the backdrop.
+ * notifications stay visible _and_ usable above the backdrop. The notification manager is the
+ * exception: while it is open, the stack hides, so it doesn't cover the list. When the manager
+ * closes, the notifications that are still active show again.
+ *
+ * Every new notification is announced with `ariaNotify()`. Browsers without it need the
+ * `@github/arianotify-polyfill`.
  *
  * ```html
  * <sl-notification-stack position="bottom-end"></sl-notification-stack>
@@ -129,6 +133,9 @@ export class NotificationStack extends ScopedElementsMixin(ElementInternalsMixin
 
   /** Notifications that are animating out, with the timer that removes them. */
   #leaving = new Map<Notification, ReturnType<typeof setTimeout>>();
+
+  /** The dialog of the notification manager, while it is open; the stack is hidden meanwhile. */
+  #manager?: HTMLDialogElement;
 
   /** Open modal dialogs, oldest first. */
   #modals: HTMLDialogElement[] = [];
@@ -210,6 +217,11 @@ export class NotificationStack extends ScopedElementsMixin(ElementInternalsMixin
   /** Whether there are notifications on screen. */
   get hasNotifications(): boolean {
     return this.#rendered.length > 0;
+  }
+
+  /** Whether the stack should be shown: it has notifications and the manager is closed. */
+  get #visible(): boolean {
+    return this.hasNotifications && !this.#manager;
   }
 
   override connectedCallback(): void {
@@ -441,17 +453,12 @@ export class NotificationStack extends ScopedElementsMixin(ElementInternalsMixin
     }
 
     const text = parts.filter(Boolean).join('. '),
-      el = this.renderRoot.querySelector<HTMLElement>(`[data-id="${notification.id}"]`),
-      target = (el ?? this) as HTMLElement & {
+      // While the stack is hidden behind the manager, announce in the manager: the rest is inert
+      target = (this.#manager ?? this) as Element & {
         ariaNotify?(text: string, options?: { priority?: 'normal' | 'high' }): void;
       };
 
-    // Announce on the notification element, so the announcement uses its `lang`
-    if (typeof target.ariaNotify === 'function') {
-      target.ariaNotify(text, { priority: notification.variant === 'error' ? 'high' : 'normal' });
-    } else {
-      announce(text, notification.variant === 'error' ? 'assertive' : 'polite');
-    }
+    target.ariaNotify?.(text, { priority: notification.variant === 'error' ? 'high' : 'normal' });
   }
 
   /** Synchronizes the rendered notifications with the active ones in the store. */
@@ -516,9 +523,9 @@ export class NotificationStack extends ScopedElementsMixin(ElementInternalsMixin
 
     const open = this.matches(':popover-open');
 
-    if (this.hasNotifications && !open) {
+    if (this.#visible && !open) {
       this.showPopover();
-    } else if (!this.hasNotifications && open) {
+    } else if (!this.#visible && open) {
       this.hidePopover();
       this.collapse();
     }
@@ -776,6 +783,13 @@ export class NotificationStack extends ScopedElementsMixin(ElementInternalsMixin
 
     const { dialog, open } = event.detail;
 
+    // The manager shows all notifications already; hide the stack instead of covering the list
+    if (this.#isManager(dialog)) {
+      this.#manager = open ? dialog : undefined;
+      this.#updatePopover();
+      return;
+    }
+
     if (open && dialog.matches(':modal')) {
       // When it was closed and opened again, it is now on top of the stack; move in again
       this.#modals = this.#modals.filter(d => d !== dialog);
@@ -800,7 +814,7 @@ export class NotificationStack extends ScopedElementsMixin(ElementInternalsMixin
   }
 
   #onShortcut = (event: KeyboardEvent): void => {
-    if (!this.hasNotifications) {
+    if (!this.#visible) {
       return;
     }
 
@@ -867,6 +881,13 @@ export class NotificationStack extends ScopedElementsMixin(ElementInternalsMixin
     );
   }
 
+  /** Whether the dialog is the one of the notification manager of this stack's button. */
+  #isManager(dialog: HTMLDialogElement): boolean {
+    const button = this.#findButton();
+
+    return !!button?.shadowRoot && dialog.getRootNode() === button.shadowRoot;
+  }
+
   #onViewAll(): void {
     this.collapse();
     void this.#findButton()?.show();
@@ -924,7 +945,7 @@ export class NotificationStack extends ScopedElementsMixin(ElementInternalsMixin
       this.hidePopover();
     }
 
-    if (this.hasNotifications) {
+    if (this.#visible) {
       this.showPopover();
     }
 
@@ -955,7 +976,7 @@ export class NotificationStack extends ScopedElementsMixin(ElementInternalsMixin
     this.#moving = true;
     document.body.append(this);
 
-    if (this.hasNotifications) {
+    if (this.#visible) {
       this.showPopover();
     }
 

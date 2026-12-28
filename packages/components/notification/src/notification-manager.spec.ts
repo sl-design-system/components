@@ -252,7 +252,7 @@ describe('sl-notification-button', () => {
       expect(el.dialog?.open).not.to.be.true;
     });
 
-    it('should keep the notifications above the manager when it changes mode while open', async () => {
+    it('should keep the notifications hidden when the manager changes mode while open', async () => {
       const stack = document.createElement('sl-notification-stack'),
         onClose = spy(),
         width = innerWidth,
@@ -269,7 +269,7 @@ describe('sl-notification-button', () => {
         await el.show();
 
         expect(el.mode).to.equal('popover');
-        expect(stack.parentElement).to.equal(el.dialog);
+        expect(stack.matches(':popover-open')).to.be.false;
 
         await page.viewport(800, 800);
         await vi.waitFor(() => expect(el.mode).to.equal('drawer'));
@@ -279,8 +279,7 @@ describe('sl-notification-button', () => {
 
         expect(el.open).to.be.true;
         expect(el.dialog?.matches(':modal')).to.be.true;
-        expect(stack.parentElement).to.equal(el.dialog);
-        expect(stack.matches(':popover-open')).to.be.true;
+        expect(stack.matches(':popover-open')).to.be.false;
         expect(onClose).not.to.have.been.called;
 
         const onClosed = closed();
@@ -288,6 +287,7 @@ describe('sl-notification-button', () => {
         await onClosed;
 
         expect(stack.parentElement).to.equal(document.body);
+        expect(stack.matches(':popover-open')).to.be.true;
       } finally {
         stack.remove();
         await page.viewport(width, height);

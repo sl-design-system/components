@@ -3723,6 +3723,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@github/arianotify-polyfill@npm:^2.4.1":
+  version: 2.4.1
+  resolution: "@github/arianotify-polyfill@npm:2.4.1"
+  checksum: 10c0/6951293ace0052719a6da9d042702fc8dbeec686bf9433671a61533e7e9b19c9225c1b008fadd1ed3f1667430138b37e31fd72f2107c62eef7c2017a532e36ac
+  languageName: node
+  linkType: hard
+
 "@github/catalyst@npm:^1.6.0":
   version: 1.8.0
   resolution: "@github/catalyst@npm:1.8.0"
@@ -8128,6 +8135,7 @@ __metadata:
     "@changesets/get-github-info": "npm:^0.8.0"
     "@custom-elements-manifest/analyzer": "npm:^0.11.0"
     "@faker-js/faker": "npm:^10.5.0"
+    "@github/arianotify-polyfill": "npm:^2.4.1"
     "@lit/localize-tools": "npm:^0.8.2"
     "@oddbird/css-anchor-positioning": "npm:0.10.1"
     "@playwright/test": "npm:^1.62.1"
@@ -8214,7 +8222,6 @@ __metadata:
   dependencies:
     "@lit/localize": "npm:^0.12.2"
     "@open-wc/scoped-elements": "npm:^3.0.10"
-    "@sl-design-system/announcer": "npm:^0.1.3"
     "@sl-design-system/badge": "npm:^1.1.7"
     "@sl-design-system/button": "npm:^2.3.2"
     "@sl-design-system/icon": "npm:^1.4.6"

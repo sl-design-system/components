@@ -3,7 +3,6 @@ import {
   type ScopedElementsMap,
   ScopedElementsMixin
 } from '@open-wc/scoped-elements/lit-element.js';
-import { announce } from '@sl-design-system/announcer';
 import { Button } from '@sl-design-system/button';
 import { Icon } from '@sl-design-system/icon';
 import { type EventEmitter, event } from '@sl-design-system/shared';
@@ -152,14 +151,9 @@ export class NotificationManager extends ScopedElementsMixin(LitElement) {
 
     this.markAllRead();
 
-    const text = msg('All notifications marked as read', { id: 'sl.notification.markedAllRead' }),
-      target = this as HTMLElement & { ariaNotify?(text: string): void };
-
-    if (typeof target.ariaNotify === 'function') {
-      target.ariaNotify(text);
-    } else {
-      announce(text);
-    }
+    (this as Element & { ariaNotify?(text: string): void }).ariaNotify?.(
+      msg('All notifications marked as read', { id: 'sl.notification.markedAllRead' })
+    );
   }
 
   #onClose(): void {

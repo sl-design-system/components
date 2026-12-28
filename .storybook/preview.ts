@@ -43,6 +43,9 @@ if (!('command' in HTMLButtonElement.prototype)) {
   }
 }
 
+// Load the polyfill for ariaNotify() if needed; it checks for support itself
+await import('@github/arianotify-polyfill');
+
 // Load the polyfill for the scrollend event if needed
 if (!('onscrollend' in window)) {
   // oxlint-disable-next-line typescript/no-explicit-any, typescript/no-unnecessary-type-assertion

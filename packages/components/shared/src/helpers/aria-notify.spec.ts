@@ -1,4 +1,4 @@
-import { type SinonSpy, spy } from 'sinon';
+import { type SinonSpy, type SinonStub, spy, stub } from 'sinon';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ariaNotify } from './aria-notify.js';
 
@@ -90,5 +90,89 @@ describe('ariaNotify', () => {
     } finally {
       Reflect.deleteProperty(document, 'ariaNotify');
     }
+  });
+
+  describe('modal dialogs', () => {
+    let host: HTMLElement, dialog: HTMLDialogElement;
+
+    beforeEach(() => {
+      host = document.createElement('div');
+      host.attachShadow({ mode: 'open' }).innerHTML = '<dialog><slot></slot></dialog>';
+      host.innerHTML = '<button>Button</button>';
+      document.body.append(host);
+
+      dialog = host.shadowRoot!.querySelector('dialog')!;
+    });
+
+    afterEach(() => host.remove());
+
+    it('should notify from the document when ariaNotify is native', () => {
+      const elementAriaNotify = spy(dialog, 'ariaNotify');
+
+      dialog.showModal();
+      ariaNotify('Message');
+      vi.runAllTimers();
+
+      expect(nativeAriaNotify).to.have.been.calledOnce;
+      expect(elementAriaNotify).not.to.have.been.called;
+    });
+
+    describe('with a polyfill', () => {
+      let polyfill: SinonStub<Parameters<Element['ariaNotify']>>;
+
+      beforeEach(() => {
+        polyfill = stub(Element.prototype, 'ariaNotify');
+      });
+
+      afterEach(() => polyfill.restore());
+
+      it('should notify from the open modal dialog', () => {
+        dialog.showModal();
+        host.querySelector('button')!.focus();
+        ariaNotify('Message', { priority: 'high' });
+        vi.runAllTimers();
+
+        expect(nativeAriaNotify).not.to.have.been.called;
+        expect(polyfill).to.have.been.calledOnceWithExactly('Message', { priority: 'high' });
+        expect(polyfill.firstCall.thisValue).to.equal(dialog);
+      });
+
+      it('should notify from the open modal dialog when it does not have the focus', () => {
+        dialog.showModal();
+        host.querySelector('button')!.blur();
+        dialog.blur();
+        ariaNotify('Message');
+        vi.runAllTimers();
+
+        expect(polyfill).to.have.been.calledOnce;
+        expect(polyfill.firstCall.thisValue).to.equal(dialog);
+      });
+
+      it('should notify from the topmost dialog when dialogs are nested', () => {
+        const nested = document.createElement('dialog');
+        nested.innerHTML = '<button>Nested</button>';
+        // Before the other dialog in the document, so that the order does not matter
+        document.body.prepend(nested);
+
+        dialog.showModal();
+        nested.showModal();
+        ariaNotify('Message');
+        vi.runAllTimers();
+        nested.remove();
+
+        expect(polyfill).to.have.been.calledOnce;
+        expect(polyfill.firstCall.thisValue).to.equal(nested);
+      });
+
+      it('should notify from the document when there is no open modal dialog', () => {
+        dialog.showModal();
+        dialog.close();
+        ariaNotify('Message');
+        vi.runAllTimers();
+
+        expect(nativeAriaNotify).to.have.been.calledOnce;
+        expect(polyfill).not.to.have.been.called;
+      });
+    });
   });
 });

@@ -31,6 +31,9 @@ export type MediaDevice = 'mobile' | 'tablet' | 'desktop' | 'digiboard';
  * When the viewport crosses a breakpoint, the controller requests an update of the host and
  * dispatches an `sl-media-query-change` event on it. It does not dispatch the event for the initial
  * state.
+ *
+ * @fires {SlMediaQueryChangeEvent} sl-media-query-change - Fires on the host when the viewport
+ *   crosses a breakpoint.
  */
 export class MediaQueryController implements ReactiveController {
   /** The host element that this controller is attached to. */
@@ -111,7 +114,7 @@ export class MediaQueryController implements ReactiveController {
     this.#timeoutId = window.setTimeout(() => {
       this.#timeoutId = undefined;
       this.#host.dispatchEvent(
-        new CustomEvent('sl-media-query-change', {
+        new CustomEvent<SlMediaQueryChangeEvent['detail']>('sl-media-query-change', {
           detail: {
             desktop: this.desktop,
             digiboard: this.digiboard,

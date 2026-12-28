@@ -542,6 +542,16 @@ describe('sl-rich-text-editor', () => {
       expect(toolbarLabels(el)[0]).to.equal('Bold');
     });
 
+    it('should keep the toolbar docked when entering full screen', async () => {
+      await el.enterFullscreen();
+      // Losing focus is handled in the next frame.
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      await el.updateComplete;
+
+      expect(el.matches(':state(docked)')).to.be.true;
+      expect(el.renderRoot.querySelector('dialog [role="toolbar"]')).to.exist;
+    });
+
     it('should hide the keyboard with the hide keyboard button', async () => {
       await focusEditor();
 

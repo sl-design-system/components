@@ -384,21 +384,26 @@ export class MentionList {
   #dockTo(toolbar: HTMLElement): () => void {
     const controller = new AbortController(),
       { signal } = controller,
-      { style } = this.#element;
+      { style } = this.#element,
+      vv = window.visualViewport;
 
     const position = (): void => {
-      const { left, top, width } = toolbar.getBoundingClientRect();
+      // Not the position of the toolbar from `getBoundingClientRect()`: when iOS Safari moves the
+      // page up for the keyboard, that is not the same as the position for `position: fixed`.
+      const left = vv?.offsetLeft ?? 0,
+        top = (vv ? vv.offsetTop + vv.height : window.innerHeight) - toolbar.offsetHeight,
+        width = vv?.width ?? window.innerWidth;
 
       style.insetBlockStart = `${top - MARGIN}px`;
       style.insetInlineStart = `${left + MARGIN}px`;
       style.inlineSize = `${width - 2 * MARGIN}px`;
       // Always leaves room for the line with the caret.
-      style.maxBlockSize = `${(top - (window.visualViewport?.offsetTop ?? 0)) / 2}px`;
+      style.maxBlockSize = `${(top - (vv?.offsetTop ?? 0)) / 2}px`;
     };
 
     position();
-    window.visualViewport?.addEventListener('resize', position, { signal });
-    window.visualViewport?.addEventListener('scroll', position, { signal });
+    vv?.addEventListener('resize', position, { signal });
+    vv?.addEventListener('scroll', position, { signal });
 
     return () => {
       controller.abort();

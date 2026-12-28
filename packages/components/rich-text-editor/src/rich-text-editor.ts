@@ -626,7 +626,9 @@ export class RichTextEditor extends FormControlMixin(
   #onFocusout(): void {
     // Focus moving into the toolbar or the link popover doesn't count as leaving the editor.
     requestAnimationFrame(() => {
-      if (this.matches(':focus-within')) {
+      // Not `:focus-within`: in WebKit that doesn't match after the text moves to the full-screen
+      // dialog, even though the text has focus.
+      if (this.contains((this.getRootNode() as Document | ShadowRoot).activeElement)) {
         return;
       }
 

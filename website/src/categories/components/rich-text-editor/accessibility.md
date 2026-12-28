@@ -94,7 +94,7 @@ Read-only text is in the tab order, so keyboard users can reach it. It is a labe
 
 ## Announcements
 
-The editor and its features announce changes through the native [`document.ariaNotify()`](https://developer.mozilla.org/en-US/docs/Web/API/Document/ariaNotify). Use the [ariaNotify polyfill](https://github.com/github/arianotify-polyfill) for browsers that do not support it, such as Safari.
+The editor and its features announce changes through the native [`document.ariaNotify()`](https://developer.mozilla.org/en-US/docs/Web/API/Document/ariaNotify). Use the [ariaNotify polyfill](https://github.com/github/arianotify-polyfill) for browsers that do not support it, such as Safari before version 27.
 
 </section>
 

@@ -30,6 +30,9 @@ const undoDepthOf = (el: RichTextEditor): number => undoDepth(el.view!.state) as
 const content = (el: RichTextEditor): HTMLElement =>
   el.querySelector<HTMLElement>('.sl-rich-text-editor-content')!;
 
+// `ariaNotify()` in the shared package passes messages on after a delay
+const waitForAnnouncement = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 200));
+
 describe('resolveFeatures', () => {
   it('should use the default set when nothing is given', () => {
     expect([...resolveFeatures()]).to.deep.equal([...DEFAULT_FEATURES]);
@@ -677,29 +680,28 @@ describe('sl-rich-text-editor', () => {
 
   describe('character count announcements', () => {
     it('should only announce the count near and over the maximum', async () => {
-      const onAnnounce = spy(),
-        messages = () =>
-          onAnnounce.args.map(
-            ([event]) => (event as CustomEvent<{ message: string }>).detail.message
-          );
+      const ariaNotify = spy(document, 'ariaNotify'),
+        messages = () => ariaNotify.args.map(([message]) => message);
 
       el = await fixture(html`
         <sl-rich-text-editor features="character-count" maxlength="10"></sl-rich-text-editor>
       `);
-      document.body.addEventListener('sl-announce', onAnnounce);
 
       try {
         el.focus();
         await userEvent.keyboard('12345678');
+        await waitForAnnouncement();
         expect(messages()).to.deep.equal([]);
 
         await userEvent.keyboard('9');
+        await waitForAnnouncement();
         expect(messages()).to.deep.equal(['1 character remaining']);
 
         await userEvent.keyboard('01');
+        await waitForAnnouncement();
         expect(messages()).to.deep.equal(['1 character remaining', '1 character too many']);
       } finally {
-        document.body.removeEventListener('sl-announce', onAnnounce);
+        ariaNotify.restore();
       }
     });
   });

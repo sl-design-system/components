@@ -1,6 +1,6 @@
 import { msg, str } from '@lit/localize';
-import { announce } from '@sl-design-system/announcer';
 import { getPluralCategory } from '@sl-design-system/shared';
+import { ariaNotify } from '@sl-design-system/shared/helpers/aria-notify.js';
 import { html } from 'lit';
 import { Plugin } from 'prosemirror-state';
 import { type EditorFeature } from './feature.js';
@@ -57,21 +57,27 @@ export const characterCountFeature: EditorFeature = {
   name: 'character-count',
   plugins: ({ editor }) => [
     new Plugin({
-      view: () => ({
-        update: (view, previous) => {
-          const { maxLength } = editor,
-            count = view.state.doc.textContent.length;
+      view: () => {
+        let timer: ReturnType<typeof setTimeout> | undefined;
 
-          if (
-            maxLength &&
-            view.hasFocus() &&
-            getCountState(count, maxLength) !==
-              getCountState(previous.doc.textContent.length, maxLength)
-          ) {
-            announce(getCountText(count, maxLength), 'polite');
+        return {
+          destroy: () => clearTimeout(timer),
+          update: (view, previous) => {
+            const { maxLength } = editor,
+              count = view.state.doc.textContent.length;
+
+            if (
+              maxLength &&
+              view.hasFocus() &&
+              getCountState(count, maxLength) !==
+                getCountState(previous.doc.textContent.length, maxLength)
+            ) {
+              clearTimeout(timer);
+              timer = ariaNotify(() => getCountText(view.state.doc.textContent.length, maxLength));
+            }
           }
-        }
-      })
+        };
+      }
     })
   ],
   renderFooter: ({ characterCount, maxLength }) => html`

@@ -1,6 +1,6 @@
 import { msg, str } from '@lit/localize';
-import { announce } from '@sl-design-system/announcer';
 import { isPopoverOpen, positionPopover } from '@sl-design-system/shared';
+import { ariaNotify } from '@sl-design-system/shared/helpers/aria-notify.js';
 import { type EditorView } from 'prosemirror-view';
 import { type EditorFeatureContext } from './feature.js';
 import { type MentionSource, type MentionUser } from './mentions.js';
@@ -239,7 +239,9 @@ export class MentionList {
   /** Once typing pauses, so that a screen reader isn't interrupted by each key. */
   #announce(message: string): void {
     clearTimeout(this.#announceTimer);
-    this.#announceTimer = setTimeout(() => announce(message, 'polite'), ANNOUNCE_DELAY);
+    this.#announceTimer = setTimeout(() => {
+      this.#announceTimer = ariaNotify(message);
+    }, ANNOUNCE_DELAY);
   }
 
   #renderMessage(message: string, error = false): string {

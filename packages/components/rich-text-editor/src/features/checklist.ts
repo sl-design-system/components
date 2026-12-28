@@ -1,9 +1,9 @@
 import { faListCheck } from '@fortawesome/pro-regular-svg-icons';
 import { faListCheck as fasListCheck } from '@fortawesome/pro-solid-svg-icons';
 import { msg, str } from '@lit/localize';
-import { announce } from '@sl-design-system/announcer';
 import { Checkbox } from '@sl-design-system/checkbox';
 import { type IconDefinition } from '@sl-design-system/icon';
+import { ariaNotify } from '@sl-design-system/shared/helpers/aria-notify.js';
 import { wrappingInputRule } from 'prosemirror-inputrules';
 import {
   type DOMOutputSpec,
@@ -388,26 +388,33 @@ export class TaskItemView implements NodeView {
  */
 const announceStatePlugin = (taskItem: NodeType, isEditable: () => boolean): Plugin =>
   new Plugin({
-    view: () => ({
-      update(view, previous) {
-        const { doc, selection } = view.state;
+    view: () => {
+      let timer: ReturnType<typeof setTimeout> | undefined;
 
-        if (doc !== previous.doc || selection.eq(previous.selection)) {
-          return;
+      return {
+        destroy: () => clearTimeout(timer),
+        update(view, previous) {
+          const { doc, selection } = view.state;
+
+          if (doc !== previous.doc || selection.eq(previous.selection)) {
+            return;
+          }
+
+          const item = findTaskItem(selection.$head, taskItem);
+
+          if (item === findTaskItem(previous.selection.$head, taskItem)) {
+            return;
+          }
+
+          // The caret may already have left an item that is about to be announced.
+          clearTimeout(timer);
+
+          if (item?.attrs.checked && isEditable() && view.hasFocus()) {
+            timer = ariaNotify(msg('Checked', { id: 'sl.richTextEditor.taskIsChecked' }));
+          }
         }
-
-        const item = findTaskItem(selection.$head, taskItem);
-
-        if (
-          item?.attrs.checked &&
-          item !== findTaskItem(previous.selection.$head, taskItem) &&
-          isEditable() &&
-          view.hasFocus()
-        ) {
-          announce(msg('Checked', { id: 'sl.richTextEditor.taskIsChecked' }), 'polite');
-        }
-      }
-    })
+      };
+    }
   });
 
 /**
@@ -424,11 +431,10 @@ const createTaskListView = (): NodeView => {
 
 /** Tells screen reader users the new state of an item ticked with Ctrl/⌘+Enter. */
 const announceToggle = (checked: boolean, text: string): void => {
-  announce(
+  ariaNotify(
     checked
       ? msg(str`${text}, checked`, { id: 'sl.richTextEditor.taskChecked' })
-      : msg(str`${text}, not checked`, { id: 'sl.richTextEditor.taskUnchecked' }),
-    'polite'
+      : msg(str`${text}, not checked`, { id: 'sl.richTextEditor.taskUnchecked' })
   );
 };
 
@@ -583,7 +589,7 @@ class ProgressView {
   /** Tells the user what went wrong, or removes that message. */
   #setFailed(message = ''): void {
     if (message) {
-      announce(message, 'polite', true);
+      ariaNotify(message);
     }
 
     if (message || this.#failed) {

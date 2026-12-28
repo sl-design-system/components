@@ -204,19 +204,15 @@ describe('mentions', () => {
     });
 
     it('should announce the number of people once typing pauses', async () => {
-      const onAnnounce = spy();
-
-      document.body.addEventListener('sl-announce', onAnnounce);
+      const ariaNotify = spy(document, 'ariaNotify');
 
       try {
         await type('@noor');
-        await vi.waitFor(() => expect(onAnnounce).to.have.been.calledOnce, 2000);
+        await vi.waitFor(() => expect(ariaNotify).to.have.been.calledOnce, 2000);
 
-        expect(
-          (onAnnounce.firstCall.args[0] as CustomEvent<{ message: string }>).detail.message
-        ).to.equal('1 person found');
+        expect(ariaNotify.firstCall.args[0]).to.equal('1 person found');
       } finally {
-        document.body.removeEventListener('sl-announce', onAnnounce);
+        ariaNotify.restore();
       }
     });
 

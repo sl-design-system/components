@@ -42,6 +42,9 @@ const defer = () => {
 
 let el: RichTextEditor;
 
+// `ariaNotify()` in the shared package passes messages on after a delay
+const waitForAnnouncement = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 200));
+
 describe('checklist', () => {
   beforeEach(async () => {
     el = await fixture(html`
@@ -110,8 +113,8 @@ describe('checklist', () => {
     expect(el.value).to.equal(value);
   });
 
-  it('should announce that an item is ticked when the caret moves to it', () => {
-    const onAnnounce = spy(),
+  it('should announce that an item is ticked when the caret moves to it', async () => {
+    const ariaNotify = spy(document, 'ariaNotify'),
       view = el.view!,
       setCaret = (pos: number): void =>
         view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, pos)));
@@ -121,29 +124,26 @@ describe('checklist', () => {
 
     el.focus();
     setCaret(second);
-    document.body.addEventListener('sl-announce', onAnnounce);
 
     try {
       setCaret(3);
-      expect(onAnnounce).to.have.been.calledOnce;
-      expect(
-        (onAnnounce.firstCall.args[0] as CustomEvent<{ message: string }>).detail.message
-      ).to.equal('Checked');
+      await waitForAnnouncement();
+      expect(ariaNotify).to.have.been.calledOnce;
+      expect(ariaNotify.firstCall.args[0]).to.equal('Checked');
 
       setCaret(4);
       setCaret(second);
-      expect(onAnnounce).to.have.been.calledOnce;
+      await waitForAnnouncement();
+      expect(ariaNotify).to.have.been.calledOnce;
     } finally {
-      document.body.removeEventListener('sl-announce', onAnnounce);
+      ariaNotify.restore();
     }
   });
 
   it('should announce the new state when ticking with Ctrl/⌘+Enter', async () => {
-    const onAnnounce = spy(),
+    const ariaNotify = spy(document, 'ariaNotify'),
       mac = /Mac/.test(navigator.platform),
       view = el.view!;
-
-    document.body.addEventListener('sl-announce', onAnnounce);
 
     try {
       view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 3)));
@@ -158,12 +158,11 @@ describe('checklist', () => {
       await el.updateComplete;
 
       expect(el.value).to.contain('<li data-checked="false" data-task="a">');
-      expect(onAnnounce).to.have.been.calledOnce;
-      expect(
-        (onAnnounce.firstCall.args[0] as CustomEvent<{ message: string }>).detail.message
-      ).to.equal('Read chapter 4.2, not checked');
+      await waitForAnnouncement();
+      expect(ariaNotify).to.have.been.calledOnce;
+      expect(ariaNotify.firstCall.args[0]).to.equal('Read chapter 4.2, not checked');
     } finally {
-      document.body.removeEventListener('sl-announce', onAnnounce);
+      ariaNotify.restore();
     }
   });
 
@@ -387,15 +386,13 @@ describe('checklist progress', () => {
   });
 
   it('should go back and tell the reader when saving fails', async () => {
-    const onAnnounce = spy();
-
-    document.body.addEventListener('sl-announce', onAnnounce);
+    const ariaNotify = spy(document, 'ariaNotify');
 
     try {
       save.rejects(new Error('Offline'));
       await create();
       boxes(el)[0].click();
-      await vi.waitFor(() => expect(onAnnounce).to.have.been.calledOnce);
+      await vi.waitFor(() => expect(ariaNotify).to.have.been.calledOnce);
       await el.updateComplete;
 
       expect(checked(el)).to.deep.equal([true, true]);
@@ -409,7 +406,7 @@ describe('checklist progress', () => {
       expect(checked(el)).to.deep.equal([false, true]);
       expect(el.renderRoot.querySelector('.status')).not.to.exist;
     } finally {
-      document.body.removeEventListener('sl-announce', onAnnounce);
+      ariaNotify.restore();
     }
   });
 

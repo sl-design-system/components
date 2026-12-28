@@ -1,0 +1,11 @@
+{
+  "name": "@sl-design-system/scripts-check-packages",
+  "license": "ISC",
+  "description": "Verifies the published package exports and theme types",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "typescript": "^6.0.3"
+  }
+}

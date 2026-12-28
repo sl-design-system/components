@@ -1,11 +1,10 @@
 import { configureLocalization, str } from '@lit/localize';
-import { type SlAnnounceEvent } from '@sl-design-system/announcer';
 import { type Form as SlForm } from '@sl-design-system/form';
 import '@sl-design-system/form/register.js';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
-import { spy, stub } from 'sinon';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { type SinonSpy, spy, stub } from 'sinon';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import './register.js';
 import { type SearchField, type SlSearchEvent } from './search-field.js';
@@ -374,6 +373,10 @@ describe('sl-search-field', () => {
           new Promise<FontFace[]>(resolve => (resolveFont = resolve))
         );
 
+      // The font starts loading on first render: hold its fallback timeout from the start,
+      // so a slow runner cannot show the list before the test means to.
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+
       try {
         el = await fixture(
           html`<sl-search-field
@@ -381,6 +384,7 @@ describe('sl-search-field', () => {
             autocomplete="list"
             .suggestions=${['García']}></sl-search-field>`
         );
+
         await userEvent.type(el.input, 'Gar');
         await el.updateComplete;
 
@@ -388,10 +392,12 @@ describe('sl-search-field', () => {
         expect(list()?.hidden ?? true).to.be.true;
 
         resolveFont([]);
+        vi.useRealTimers();
 
         await expect.poll(() => list()?.hidden).to.equal(false);
         expect(list()!.querySelectorAll('sl-option')).to.have.length(1);
       } finally {
+        vi.useRealTimers();
         checkStub.restore();
         loadStub.restore();
       }
@@ -401,6 +407,10 @@ describe('sl-search-field', () => {
       const checkStub = stub(document.fonts, 'check').returns(false),
         loadStub = stub(document.fonts, 'load').returns(new Promise<FontFace[]>(() => undefined));
 
+      // The font starts loading on first render: hold its fallback timeout from the start,
+      // so a slow runner cannot show the list before the test means to.
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+
       try {
         el = await fixture(
           html`<sl-search-field
@@ -408,10 +418,18 @@ describe('sl-search-field', () => {
             autocomplete="list"
             .suggestions=${['García']}></sl-search-field>`
         );
-        await userEvent.type(el.input, 'Gar');
 
-        await expect.poll(() => list()?.hidden, { timeout: 1000 }).to.equal(false);
+        await userEvent.type(el.input, 'Gar');
+        await el.updateComplete;
+
+        expect(list()?.hidden ?? true).to.be.true;
+
+        await vi.advanceTimersByTimeAsync(300);
+        await el.updateComplete;
+
+        expect(list()?.hidden).to.be.false;
       } finally {
+        vi.useRealTimers();
         checkStub.restore();
         loadStub.restore();
       }
@@ -1638,8 +1656,7 @@ describe('sl-search-field', () => {
     });
 
     it('announces an inline-only proposal and describes it without replacing other descriptions', async () => {
-      const onAnnounce = spy();
-      document.body.addEventListener('sl-announce', onAnnounce);
+      const ariaNotify = spy(document, 'ariaNotify');
       el.autocomplete = 'inline';
       const hint = document.createElement('p');
       hint.id = 'search-hint';
@@ -1652,10 +1669,11 @@ describe('sl-search-field', () => {
 
       const description = el.querySelector<HTMLElement>('[slot="inline-description"]')!;
 
-      expect(onAnnounce).to.have.been.calledOnce;
-      expect((onAnnounce.firstCall.args[0] as SlAnnounceEvent).detail.message).to.equal(
+      await vi.waitFor(() => expect(ariaNotify).to.have.been.calledOnce);
+
+      expect(ariaNotify.firstCall.args).to.deep.equal([
         'Suggested completion: García. Press Right Arrow or End to accept.'
-      );
+      ]);
       expect(description.hidden).to.be.true;
       expect(description.textContent).to.equal(
         'Suggested completion: García. Press Right Arrow or End to accept.'
@@ -1673,9 +1691,50 @@ describe('sl-search-field', () => {
       expect(el.value).to.equal('García');
       expect(description.textContent).to.equal('');
       expect(el.input.getAttribute('aria-describedby')).to.equal(hint.id);
-      expect(onAnnounce).to.have.been.calledOnce;
+      expect(ariaNotify).to.have.been.calledOnce;
 
-      document.body.removeEventListener('sl-announce', onAnnounce);
+      ariaNotify.restore();
+    });
+
+    describe('while the announcement is delayed by ariaNotify()', () => {
+      let ariaNotify: SinonSpy<Parameters<Document['ariaNotify']>>;
+
+      const wait = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 300));
+
+      beforeEach(async () => {
+        ariaNotify = spy(document, 'ariaNotify');
+        el.autocomplete = 'inline';
+        await el.updateComplete;
+
+        el.input.focus();
+        el.input.value = 'Gar';
+        el.input.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true }));
+        await vi.waitUntil(() => suffix() === 'cía', { interval: 5 });
+      });
+
+      afterEach(() => ariaNotify.restore());
+
+      it('should announce the proposal when nothing changes', async () => {
+        await wait();
+
+        expect(ariaNotify).to.have.been.calledOnce;
+      });
+
+      it('should not announce the proposal when it is dismissed', async () => {
+        el.input.value = 'Garx';
+        el.input.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true }));
+        await wait();
+
+        expect(suffix()).not.to.equal('cía');
+        expect(ariaNotify).not.to.have.been.called;
+      });
+
+      it('should not announce the proposal when the search field is removed', async () => {
+        el.remove();
+        await wait();
+
+        expect(ariaNotify).not.to.have.been.called;
+      });
     });
 
     it('ignores Enter during composition', () => {

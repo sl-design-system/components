@@ -34,17 +34,49 @@ describe('sl-tab', () => {
       expect(el).to.have.attribute('disabled');
     });
 
-    it('should not emit keydown events when disabled', async () => {
-      const onKeydown = spy();
+    it('should not have aria-disabled', () => {
+      expect(el).not.to.have.attribute('aria-disabled');
+    });
 
-      el.addEventListener('keydown', onKeydown);
+    it('should have aria-disabled when disabled', async () => {
       el.disabled = true;
       await el.updateComplete;
 
-      el.focus();
-      await userEvent.keyboard('asdf');
+      expect(el).to.have.attribute('aria-disabled', 'true');
 
-      expect(onKeydown).not.to.have.been.called;
+      el.disabled = false;
+      await el.updateComplete;
+
+      expect(el).not.to.have.attribute('aria-disabled');
+    });
+
+    it('should not propagate Enter or Space keydown events when disabled', async () => {
+      const keydown = spy();
+
+      el.parentElement?.addEventListener('keydown', keydown);
+      el.disabled = true;
+      el.tabIndex = 0;
+      await el.updateComplete;
+
+      el.focus();
+      await userEvent.keyboard('{Enter}');
+      await userEvent.keyboard(' ');
+
+      expect(keydown).not.to.have.been.called;
+    });
+
+    it('should propagate other keydown events when disabled', async () => {
+      const keydown = spy();
+
+      el.parentElement?.addEventListener('keydown', keydown);
+      el.disabled = true;
+      el.tabIndex = 0;
+      await el.updateComplete;
+
+      el.focus();
+      await userEvent.keyboard('{ArrowRight}');
+
+      expect(keydown).to.have.been.calledOnce;
     });
 
     it('should not render a link', () => {

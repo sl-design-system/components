@@ -1,4 +1,3 @@
-import { type Announcer } from '@sl-design-system/announcer';
 import { type Calendar } from '@sl-design-system/calendar';
 import '@sl-design-system/calendar/register.js';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
@@ -541,7 +540,7 @@ describe('sl-date-field', () => {
       expect(dialog).to.contain('sl-calendar');
     });
 
-    it('should announce the previous month and year inside the modal with a default calendar', async () => {
+    it('should announce the previous month and year with a default calendar', async () => {
       el = await fixture(html`
         <sl-date-field aria-label="Date" locale="en-US" month="2026-01-01"></sl-date-field>
       `);
@@ -549,25 +548,23 @@ describe('sl-date-field', () => {
       el.showPicker();
       await vi.waitFor(() => expect(el.dialog?.matches(':modal')).to.be.true);
 
-      const announcer = el.dialog!.querySelector<Announcer>('sl-announcer');
-
-      expect(announcer).to.exist;
-
-      await announcer!.updateComplete;
       await el.calendar!.updateComplete;
 
       const selectDay = el.calendar!.renderRoot.querySelector<RenderRootElement>('sl-select-day')!;
       await selectDay.updateComplete;
+      const ariaNotify = spy(Document.prototype, 'ariaNotify');
       selectDay.renderRoot.querySelector<HTMLElement>('sl-button.previous-month')!.click();
 
-      await vi.waitFor(() =>
-        expect(announcer!.renderRoot.querySelector('[aria-live="polite"]')).to.have.text(
-          'December 2025'
-        )
-      );
+      try {
+        await vi.waitFor(() => expect(ariaNotify).to.have.been.calledWith('December 2025'), {
+          timeout: 2000
+        });
+      } finally {
+        ariaNotify.restore();
+      }
     });
 
-    it('should announce the next month and year inside the modal with a default calendar', async () => {
+    it('should announce the next month and year with a default calendar', async () => {
       el = await fixture(html`
         <sl-date-field aria-label="Date" locale="en-US" month="2026-01-01"></sl-date-field>
       `);
@@ -575,25 +572,23 @@ describe('sl-date-field', () => {
       el.showPicker();
       await vi.waitFor(() => expect(el.dialog?.matches(':modal')).to.be.true);
 
-      const announcer = el.dialog!.querySelector<Announcer>('sl-announcer');
-
-      expect(announcer).to.exist;
-
-      await announcer!.updateComplete;
       await el.calendar!.updateComplete;
 
       const selectDay = el.calendar!.renderRoot.querySelector<RenderRootElement>('sl-select-day')!;
       await selectDay.updateComplete;
+      const ariaNotify = spy(Document.prototype, 'ariaNotify');
       selectDay.renderRoot.querySelector<HTMLElement>('sl-button.next-month')!.click();
 
-      await vi.waitFor(() =>
-        expect(announcer!.renderRoot.querySelector('[aria-live="polite"]')).to.have.text(
-          'February 2026'
-        )
-      );
+      try {
+        await vi.waitFor(() => expect(ariaNotify).to.have.been.calledWith('February 2026'), {
+          timeout: 2000
+        });
+      } finally {
+        ariaNotify.restore();
+      }
     });
 
-    it('should announce the previous month and year inside the modal with a custom calendar', async () => {
+    it('should announce the previous month and year with a custom calendar', async () => {
       el = await fixture(html`
         <sl-date-field aria-label="Date" locale="en-US" month="2026-01-01">
           <sl-calendar slot="calendar" locale="en-US" month="2026-01-01"></sl-calendar>
@@ -603,25 +598,23 @@ describe('sl-date-field', () => {
       el.showPicker();
       await vi.waitFor(() => expect(el.dialog?.matches(':modal')).to.be.true);
 
-      const announcer = el.dialog!.querySelector<Announcer>('sl-announcer');
-
-      expect(announcer).to.exist;
-
-      await announcer!.updateComplete;
       await el.calendar!.updateComplete;
 
       const selectDay = el.calendar!.renderRoot.querySelector<RenderRootElement>('sl-select-day')!;
       await selectDay.updateComplete;
+      const ariaNotify = spy(Document.prototype, 'ariaNotify');
       selectDay.renderRoot.querySelector<HTMLElement>('sl-button.previous-month')!.click();
 
-      await vi.waitFor(() =>
-        expect(announcer!.renderRoot.querySelector('[aria-live="polite"]')).to.have.text(
-          'December 2025'
-        )
-      );
+      try {
+        await vi.waitFor(() => expect(ariaNotify).to.have.been.calledWith('December 2025'), {
+          timeout: 2000
+        });
+      } finally {
+        ariaNotify.restore();
+      }
     });
 
-    it('should announce the next month and year inside the modal with a custom calendar', async () => {
+    it('should announce the next month and year with a custom calendar', async () => {
       el = await fixture(html`
         <sl-date-field aria-label="Date" locale="en-US" month="2026-01-01">
           <sl-calendar slot="calendar" locale="en-US" month="2026-01-01"></sl-calendar>
@@ -631,22 +624,20 @@ describe('sl-date-field', () => {
       el.showPicker();
       await vi.waitFor(() => expect(el.dialog?.matches(':modal')).to.be.true);
 
-      const announcer = el.dialog!.querySelector<Announcer>('sl-announcer');
-
-      expect(announcer).to.exist;
-
-      await announcer!.updateComplete;
       await el.calendar!.updateComplete;
 
       const selectDay = el.calendar!.renderRoot.querySelector<RenderRootElement>('sl-select-day')!;
       await selectDay.updateComplete;
+      const ariaNotify = spy(Document.prototype, 'ariaNotify');
       selectDay.renderRoot.querySelector<HTMLElement>('sl-button.next-month')!.click();
 
-      await vi.waitFor(() =>
-        expect(announcer!.renderRoot.querySelector('[aria-live="polite"]')).to.have.text(
-          'February 2026'
-        )
-      );
+      try {
+        await vi.waitFor(() => expect(ariaNotify).to.have.been.calledWith('February 2026'), {
+          timeout: 2000
+        });
+      } finally {
+        ariaNotify.restore();
+      }
     });
 
     it('should cancel a pending open when hidePicker is called before updateComplete resolves', async () => {
@@ -1629,6 +1620,249 @@ describe('sl-date-field', () => {
     });
   });
 
+  describe('text selection', () => {
+    async function waitForSelection(): Promise<void> {
+      await el.updateComplete;
+      await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+    }
+
+    function expectCollapsedSelection(part: HTMLElement): void {
+      const selection = el.ownerDocument.getSelection()!;
+
+      expect(el.shadowRoot?.activeElement).to.equal(part);
+      expect(selection.rangeCount).to.equal(1);
+      expect(selection.isCollapsed).to.be.true;
+      expect(selection.toString()).to.equal('');
+    }
+
+    it('should keep selection collapsed when navigating empty parts in en-US', async () => {
+      el = await fixture(html`<sl-date-field aria-label="Date" locale="en-US"></sl-date-field>`);
+      const spans = el.renderRoot.querySelectorAll<HTMLElement>('span[role="spinbutton"]');
+
+      spans[0].focus();
+      await waitForSelection();
+
+      expectCollapsedSelection(spans[0]);
+
+      await userEvent.keyboard('{ArrowRight}');
+      await waitForSelection();
+
+      expectCollapsedSelection(spans[1]);
+
+      await userEvent.keyboard('{ArrowRight}');
+      await waitForSelection();
+
+      expectCollapsedSelection(spans[2]);
+
+      await userEvent.keyboard('{ArrowLeft}');
+      await waitForSelection();
+
+      expectCollapsedSelection(spans[1]);
+
+      await userEvent.keyboard('{ArrowLeft}');
+      await waitForSelection();
+
+      expectCollapsedSelection(spans[0]);
+    });
+
+    it('should keep selection collapsed when navigating filled parts in en-US', async () => {
+      el = await fixture(html`
+        <sl-date-field
+          aria-label="Date"
+          locale="en-US"
+          .value=${new Date(2026, 2, 14)}></sl-date-field>
+      `);
+      const spans = el.renderRoot.querySelectorAll<HTMLElement>('span[role="spinbutton"]');
+
+      spans[0].focus();
+      await waitForSelection();
+
+      expectCollapsedSelection(spans[0]);
+
+      await userEvent.keyboard('{ArrowRight}');
+      await waitForSelection();
+
+      expectCollapsedSelection(spans[1]);
+
+      await userEvent.keyboard('{ArrowRight}');
+      await waitForSelection();
+
+      expectCollapsedSelection(spans[2]);
+
+      await userEvent.keyboard('{ArrowLeft}');
+      await waitForSelection();
+
+      expectCollapsedSelection(spans[1]);
+
+      await userEvent.keyboard('{ArrowLeft}');
+      await waitForSelection();
+
+      expectCollapsedSelection(spans[0]);
+    });
+
+    it('should keep selection collapsed when navigating empty parts in en-GB', async () => {
+      el = await fixture(html`<sl-date-field aria-label="Date" locale="en-GB"></sl-date-field>`);
+      const spans = el.renderRoot.querySelectorAll<HTMLElement>('span[role="spinbutton"]');
+
+      spans[0].focus();
+      await waitForSelection();
+
+      expectCollapsedSelection(spans[0]);
+
+      await userEvent.keyboard('{ArrowRight}');
+      await waitForSelection();
+
+      expectCollapsedSelection(spans[1]);
+
+      await userEvent.keyboard('{ArrowRight}');
+      await waitForSelection();
+
+      expectCollapsedSelection(spans[2]);
+
+      await userEvent.keyboard('{ArrowLeft}');
+      await waitForSelection();
+
+      expectCollapsedSelection(spans[1]);
+
+      await userEvent.keyboard('{ArrowLeft}');
+      await waitForSelection();
+
+      expectCollapsedSelection(spans[0]);
+    });
+
+    it('should keep selection collapsed when navigating filled parts in en-GB', async () => {
+      el = await fixture(html`
+        <sl-date-field
+          aria-label="Date"
+          locale="en-GB"
+          .value=${new Date(2026, 2, 14)}></sl-date-field>
+      `);
+      const spans = el.renderRoot.querySelectorAll<HTMLElement>('span[role="spinbutton"]');
+
+      spans[0].focus();
+      await waitForSelection();
+
+      expectCollapsedSelection(spans[0]);
+
+      await userEvent.keyboard('{ArrowRight}');
+      await waitForSelection();
+
+      expectCollapsedSelection(spans[1]);
+
+      await userEvent.keyboard('{ArrowRight}');
+      await waitForSelection();
+
+      expectCollapsedSelection(spans[2]);
+
+      await userEvent.keyboard('{ArrowLeft}');
+      await waitForSelection();
+
+      expectCollapsedSelection(spans[1]);
+
+      await userEvent.keyboard('{ArrowLeft}');
+      await waitForSelection();
+
+      expectCollapsedSelection(spans[0]);
+    });
+
+    it('should keep selection collapsed after editing the day', async () => {
+      el = await fixture(html`<sl-date-field aria-label="Date" locale="en-GB"></sl-date-field>`);
+      const span = el.renderRoot.querySelector<HTMLElement>(
+        'span[role="spinbutton"][aria-label="Day"]'
+      )!;
+
+      span.focus();
+      await waitForSelection();
+
+      await userEvent.keyboard('1');
+      await waitForSelection();
+
+      expectCollapsedSelection(span);
+      expect(span).to.have.attribute('aria-valuenow', '1');
+
+      await userEvent.keyboard('{ArrowUp}');
+      await waitForSelection();
+
+      expectCollapsedSelection(span);
+      expect(span).to.have.attribute('aria-valuenow', '2');
+
+      await userEvent.keyboard('{Backspace}');
+      await waitForSelection();
+
+      expectCollapsedSelection(span);
+      expect(span).to.have.attribute('aria-valuetext', 'Empty');
+    });
+
+    it('should keep selection collapsed after editing the month', async () => {
+      el = await fixture(html`<sl-date-field aria-label="Date" locale="en-GB"></sl-date-field>`);
+      const span = el.renderRoot.querySelector<HTMLElement>(
+        'span[role="spinbutton"][aria-label="Month"]'
+      )!;
+
+      span.focus();
+      await waitForSelection();
+
+      await userEvent.keyboard('1');
+      await waitForSelection();
+
+      expectCollapsedSelection(span);
+      expect(span).to.have.attribute('aria-valuenow', '1');
+
+      await userEvent.keyboard('{ArrowUp}');
+      await waitForSelection();
+
+      expectCollapsedSelection(span);
+      expect(span).to.have.attribute('aria-valuenow', '2');
+
+      await userEvent.keyboard('{Backspace}');
+      await waitForSelection();
+
+      expectCollapsedSelection(span);
+      expect(span).to.have.attribute('aria-valuetext', 'Empty');
+    });
+
+    it('should keep selection collapsed after editing the year', async () => {
+      el = await fixture(html`<sl-date-field aria-label="Date" locale="en-GB"></sl-date-field>`);
+      const span = el.renderRoot.querySelector<HTMLElement>(
+        'span[role="spinbutton"][aria-label="Year"]'
+      )!;
+
+      span.focus();
+      await waitForSelection();
+
+      await userEvent.keyboard('1');
+      await waitForSelection();
+
+      expectCollapsedSelection(span);
+      expect(span).to.have.attribute('aria-valuenow', '1');
+
+      await userEvent.keyboard('{ArrowUp}');
+      await waitForSelection();
+
+      expectCollapsedSelection(span);
+      expect(span).to.have.attribute('aria-valuenow', '2');
+
+      await userEvent.keyboard('{Backspace}');
+      await waitForSelection();
+
+      expectCollapsedSelection(span);
+      expect(span).to.have.attribute('aria-valuetext', 'Empty');
+    });
+
+    it('should not restore focus after leaving a part before the next animation frame', async () => {
+      el = await fixture(html`<sl-date-field aria-label="Date"></sl-date-field>`);
+      const span = el.renderRoot.querySelector<HTMLElement>('span[role="spinbutton"]')!,
+        button = el.renderRoot.querySelector<HTMLElement>('sl-field-button')!;
+
+      span.focus();
+      button.focus();
+      await waitForSelection();
+
+      expect(el.shadowRoot?.activeElement).to.equal(button);
+      expect(el.hasFocus).to.be.false;
+    });
+  });
+
   describe('keyboard entry', () => {
     let spans: NodeListOf<HTMLElement>;
 
@@ -1651,14 +1885,15 @@ describe('sl-date-field', () => {
       expect(spans[0]).to.have.trimmed.text('05');
     });
 
-    it('should select all text after entering a single digit', async () => {
+    it('should keep the selection collapsed after entering a single digit', async () => {
       spans[0].focus();
       await userEvent.keyboard('5');
 
       await new Promise(resolve => requestAnimationFrame(resolve));
 
       const selection = document.getSelection();
-      expect(selection?.toString()).to.equal('05');
+      expect(selection?.isCollapsed).to.be.true;
+      expect(selection?.toString()).to.equal('');
     });
 
     it('should combine two digits in focused part', async () => {
@@ -2133,13 +2368,31 @@ describe('sl-date-field', () => {
       expect(selectAll).to.have.trimmed.text('03/15/2026');
     });
 
-    it('should have the text selected in select-all mode', async () => {
+    it('should select the complete date with Control+A', async () => {
       spans[0].focus();
       await userEvent.keyboard('{Control>}a{/Control}');
       await el.updateComplete;
+      await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
 
       const selection = el.renderRoot.ownerDocument.getSelection()!;
+
+      expect(el.shadowRoot?.activeElement).to.equal(el.renderRoot.querySelector('.select-all'));
       expect(selection.rangeCount).to.equal(1);
+      expect(selection.isCollapsed).to.be.false;
+      expect(selection.toString()).to.equal('03/15/2026');
+    });
+
+    it('should select the complete date with Meta+A', async () => {
+      spans[0].focus();
+      await userEvent.keyboard('{Meta>}a{/Meta}');
+      await el.updateComplete;
+      await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+
+      const selection = el.renderRoot.ownerDocument.getSelection()!;
+
+      expect(el.shadowRoot?.activeElement).to.equal(el.renderRoot.querySelector('.select-all'));
+      expect(selection.rangeCount).to.equal(1);
+      expect(selection.isCollapsed).to.be.false;
       expect(selection.toString()).to.equal('03/15/2026');
     });
 

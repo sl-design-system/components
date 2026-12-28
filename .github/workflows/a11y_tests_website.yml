@@ -51,7 +51,7 @@ jobs:
         run: yarn playwright install --with-deps
 
       - name: Generate changed URLs
-        run: node scripts/get-changed-urls.js
+        run: node scripts/website-a11y/get-changed-urls.js
         env:
           BASE: origin/${{ github.base_ref || 'main' }}
 

@@ -24,8 +24,8 @@
         "../packages/components/**/*.ts",
         "!../packages/components/**/*.{d,spec,stories}.ts",
         "custom-elements-manifest.config.js",
-        "../scripts/cem-plugins.js",
-        "../scripts/cem-plugin-event-decorator.js"
+        "../scripts/cem/cem-plugins.js",
+        "../scripts/cem/cem-plugin-event-decorator.js"
       ],
       "output": [
         "src/_data/custom-elements/custom-elements.{json,md}"
@@ -170,6 +170,7 @@
     "@fortawesome/free-brands-svg-icons": "^7.3.0",
     "@fortawesome/pro-regular-svg-icons": "^7.2.0",
     "@fortawesome/pro-solid-svg-icons": "^7.2.0",
+    "@github/arianotify-polyfill": "^2.4.0",
     "@luncheon/esbuild-plugin-gzip": "^0.1.0",
     "@types/markdown-it": "^14.1.2",
     "@web/dev-server": "^0.4.6",

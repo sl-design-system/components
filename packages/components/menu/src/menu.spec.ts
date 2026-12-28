@@ -36,6 +36,18 @@ describe('sl-menu', () => {
       expect(el).to.have.attribute('popover');
     });
 
+    it('should return undefined for deepestOpenMenu when closed', () => {
+      expect(el.deepestOpenMenu).to.be.undefined;
+
+      el.showPopover();
+
+      expect(el.deepestOpenMenu).to.equal(el);
+
+      el.hidePopover();
+
+      expect(el.deepestOpenMenu).to.be.undefined;
+    });
+
     it('should have a position', () => {
       expect(el.position).to.equal('right-start');
     });

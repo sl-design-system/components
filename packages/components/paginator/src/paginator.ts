@@ -3,7 +3,6 @@ import {
   type ScopedElementsMap,
   ScopedElementsMixin
 } from '@open-wc/scoped-elements/lit-element.js';
-import { announce } from '@sl-design-system/announcer';
 import { Button, type ButtonFill, type ButtonVariant } from '@sl-design-system/button';
 import {
   LIST_DATA_SOURCE_DEFAULT_PAGE_SIZE,
@@ -15,6 +14,7 @@ import { Menu, MenuButton, MenuItem } from '@sl-design-system/menu';
 import { Select } from '@sl-design-system/select';
 import { type EventEmitter, event, getPluralCategory } from '@sl-design-system/shared';
 import { type SlChangeEvent } from '@sl-design-system/shared/events.js';
+import { ariaNotify } from '@sl-design-system/shared/helpers/aria-notify.js';
 import {
   type CSSResultGroup,
   LitElement,
@@ -75,6 +75,9 @@ export class Paginator<T = any> extends ScopedElementsMixin(LitElement) {
 
   /** @internal */
   static override styles: CSSResultGroup = styles;
+
+  /** Timeout id of the pending page announcement, to be used with `clearTimeout`. */
+  #announceTimeoutId?: ReturnType<typeof setTimeout>;
 
   /** The data source that the paginator controls. */
   #dataSource?: ListDataSource<T>;
@@ -185,6 +188,7 @@ export class Paginator<T = any> extends ScopedElementsMixin(LitElement) {
   }
 
   override disconnectedCallback(): void {
+    clearTimeout(this.#announceTimeoutId);
     this.#observer.disconnect();
     this.dataSource?.removeEventListener('sl-update', this.#onUpdate);
 
@@ -375,6 +379,9 @@ export class Paginator<T = any> extends ScopedElementsMixin(LitElement) {
   }
 
   #onPageClick(page: number, announcePage = false): void {
+    // The pending announcement is about the previous page
+    clearTimeout(this.#announceTimeoutId);
+
     this.page = page;
     this.pageChangeEvent.emit(this.page);
 
@@ -386,10 +393,13 @@ export class Paginator<T = any> extends ScopedElementsMixin(LitElement) {
     this.#updateVisibility();
 
     if (announcePage) {
-      announce(
-        msg(str`Page ${this.page + 1} of ${this.pageCount}`, {
-          id: 'sl.paginator.pageChangeAnnouncement'
-        })
+      // The page can also be changed via the `page` property or the data source in the meantime
+      this.#announceTimeoutId = ariaNotify(() =>
+        this.page === page
+          ? msg(str`Page ${page + 1} of ${this.pageCount}`, {
+              id: 'sl.paginator.pageChangeAnnouncement'
+            })
+          : undefined
       );
     }
   }

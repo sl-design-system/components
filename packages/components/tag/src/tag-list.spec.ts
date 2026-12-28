@@ -447,7 +447,7 @@ describe('sl-tag-list', () => {
     });
 
     it('should not have a stack when there is enough space', async () => {
-      // Give the `#breakResizeObserverLoop` time to do its thing
+      // Give the resize observer time to do its thing
       await new Promise(resolve => setTimeout(resolve, 60));
 
       el.style.inlineSize = '2000px';
@@ -480,6 +480,18 @@ describe('sl-tag-list', () => {
       });
 
       expect(tag).to.have.trimmed.text('+6');
+    });
+
+    it('should update the stack size when the label of a visible tag changes', async () => {
+      el.style.inlineSize = '400px';
+      await new Promise(resolve => setTimeout(resolve, 50));
+
+      const { stackSize } = el;
+
+      el.querySelector('sl-tag:last-child')!.textContent = 'A label that is a whole lot longer';
+      await new Promise(resolve => setTimeout(resolve, 50));
+
+      expect(el.stackSize).to.be.greaterThan(stackSize);
     });
 
     it('should clear legacy stack decoration classes', async () => {

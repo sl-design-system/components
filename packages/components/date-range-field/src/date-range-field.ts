@@ -71,6 +71,13 @@ function parseRange(value: string | null): DateRange | undefined {
 /** The date segments of the start and end date, styled to sit inside the range field. */
 class DateRangeFieldInput extends DateInput {
   static override styles: CSSResultGroup = [DateInput.styles, inputStyles];
+
+  protected override getAdjacentInput(direction: 1 | -1): DateInput | null {
+    const target = direction === 1 ? '#end' : '#start';
+    return this.matches(target)
+      ? null
+      : (this.parentElement?.querySelector<DateInput>(target) ?? null);
+  }
 }
 
 /**

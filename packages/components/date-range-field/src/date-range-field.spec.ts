@@ -69,6 +69,64 @@ describe('sl-date-range-field', () => {
       .toHaveAttribute('aria-expanded', 'false');
   });
 
+  it.each([
+    ['en-GB', 'ltr', '{ArrowRight}', '{ArrowLeft}'],
+    ['ja-JP', 'ltr', '{ArrowRight}', '{ArrowLeft}'],
+    ['en-GB', 'rtl', '{ArrowLeft}', '{ArrowRight}']
+  ])(
+    'should move between date editors with the horizontal arrows in %s (%s)',
+    async (locale, dir, forward, backward) => {
+      const field = await fixture<DateRangeField>(html`
+          <sl-date-range-field
+            dir=${dir}
+            locale=${locale}
+            value="2026-03-14/2026-03-20"></sl-date-range-field>
+        `),
+        start = page.getByRole('group', { name: 'Start date' }).getByRole('spinbutton'),
+        end = page.getByRole('group', { name: 'End date' }).getByRole('spinbutton'),
+        change = vi.fn<(event: Event) => void>();
+
+      field.addEventListener('sl-change', change);
+      field.focus();
+      await userEvent.keyboard(backward);
+
+      expect(start.first().element().matches(':focus')).to.be.true;
+
+      await userEvent.keyboard(forward.repeat(2));
+
+      expect(start.last().element().matches(':focus')).to.be.true;
+
+      await userEvent.keyboard(forward);
+
+      expect(end.first().element().matches(':focus')).to.be.true;
+
+      await userEvent.keyboard(backward);
+
+      expect(start.last().element().matches(':focus')).to.be.true;
+
+      await userEvent.keyboard(forward.repeat(4));
+
+      expect(end.last().element().matches(':focus')).to.be.true;
+
+      expect(change).not.toHaveBeenCalled();
+    }
+  );
+
+  it('should keep focus in the start date after typing its last segment or a separator', async () => {
+    const field = await fixture<DateRangeField>(html`
+        <sl-date-range-field locale="en-GB"></sl-date-range-field>
+      `),
+      year = page.getByRole('group', { name: 'Start date' }).getByRole('spinbutton').last();
+
+    field.focus();
+    await userEvent.keyboard('14032026');
+    expect(year.element().matches(':focus')).to.be.true;
+    await userEvent.keyboard('/');
+    expect(year.element().matches(':focus')).to.be.true;
+    expect(editor(field, 'start').value).to.equalDate(month);
+    expect(editor(field, 'end').value).to.be.undefined;
+  });
+
   it.each(['start', 'end'] as const)(
     'should collapse segment selection and preserve full-date copying in the %s editor',
     async id => {

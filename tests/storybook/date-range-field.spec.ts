@@ -31,6 +31,34 @@ async function listenForAnnouncements(page: Page) {
   return messages;
 }
 
+test('focuses the clicked date when clicking the space after its segments', async ({ page }) => {
+  for (const story of ['basic', 'selected-range']) {
+    await page.goto(`/iframe.html?id=form-date-range-field--${story}&globals=locale:en-GB`);
+    const field = page.locator('sl-date-range-field');
+    await field.evaluate(element => {
+      element.style.inlineSize = '452px';
+      return document.fonts.ready;
+    });
+
+    for (const id of ['start', 'end']) {
+      const input = field.locator(`sl-date-input#${id}`),
+        parts = input.locator('.parts'),
+        segments = input.getByRole('spinbutton');
+
+      await expect(segments).toHaveCount(3);
+
+      const { width, height } = (await parts.boundingBox())!;
+      await parts.click({ position: { x: width - 8, y: height / 2 } });
+
+      await expect(story === 'basic' ? segments.first() : segments.last()).toBeFocused();
+
+      await segments.nth(1).click();
+
+      await expect(segments.nth(1)).toBeFocused();
+    }
+  }
+});
+
 test('announces the range after Next 7 days closes the picker', async ({ page }) => {
   await page.goto('/iframe.html?id=form-date-range-field--hide-picker&globals=locale:en-GB');
 

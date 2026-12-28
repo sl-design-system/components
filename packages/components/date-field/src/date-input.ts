@@ -247,7 +247,9 @@ export class DateInput extends LocaleMixin(ElementInternalsMixin(LitElement)) {
                 </span>
               `
             : html`
-                <div class="parts">${parts.map(part => this.renderPart(part, locale))}</div>
+                <div @click=${this.#onPartsClick} class="parts">
+                  ${parts.map(part => this.renderPart(part, locale))}
+                </div>
                 ${
                   this.placeholder
                     ? html`
@@ -359,12 +361,21 @@ export class DateInput extends LocaleMixin(ElementInternalsMixin(LitElement)) {
     this.dateInputEvent.emit({ dirty });
   }
 
+  /** The next editor, if any, when navigating past the first or last segment with an arrow key. */
+  protected getAdjacentInput(_direction: 1 | -1): DateInput | null {
+    return null;
+  }
+
   /**
    * The element that takes focus when tabbing out of select-all mode. Without one, the browser
    * moves focus to the next element itself.
    */
   protected get selectAllTabTarget(): HTMLElement | null {
     return null;
+  }
+
+  get #segments(): HTMLElement[] {
+    return Array.from(this.renderRoot.querySelectorAll<HTMLElement>('span[role="spinbutton"]'));
   }
 
   #onFocusIn = (): void => {
@@ -383,6 +394,19 @@ export class DateInput extends LocaleMixin(ElementInternalsMixin(LitElement)) {
     }
   };
 
+  #onPartsClick(event: MouseEvent): void {
+    if (this.disabled || event.target !== event.currentTarget) {
+      return;
+    }
+
+    // Firefox leaves the editor unfocused when clicking the space after the segments.
+    if (this.#hasPartialDate()) {
+      this.renderRoot.querySelector<HTMLElement>('span[role="spinbutton"]:last-child')?.focus();
+    } else {
+      this.focus();
+    }
+  }
+
   #onPartBlur(event: FocusEvent): void {
     const relatedTarget = event.relatedTarget as HTMLElement | null,
       isSpinbutton =
@@ -400,8 +424,7 @@ export class DateInput extends LocaleMixin(ElementInternalsMixin(LitElement)) {
 
   #onPartFocus(event: FocusEvent): void {
     const span = event.composedPath().at(0) as HTMLElement,
-      spans = Array.from(this.renderRoot.querySelectorAll<HTMLElement>('span[role="spinbutton"]')),
-      index = spans.indexOf(span);
+      index = this.#segments.indexOf(span);
 
     if (index >= 0 && index !== this.#rovingIndex) {
       this.#rovingIndex = index;
@@ -486,14 +509,12 @@ export class DateInput extends LocaleMixin(ElementInternalsMixin(LitElement)) {
         break;
 
       case 'ArrowLeft':
+      case 'ArrowRight': {
         event.preventDefault();
-        this.#moveFocus(span, -1);
+        const forward = this.matches(':dir(rtl)') ? 'ArrowLeft' : 'ArrowRight';
+        this.#moveFocus(span, event.key === forward ? 1 : -1, true);
         break;
-
-      case 'ArrowRight':
-        event.preventDefault();
-        this.#moveFocus(span, 1);
-        break;
+      }
 
       case 'Backspace':
       case 'Delete':
@@ -745,15 +766,17 @@ export class DateInput extends LocaleMixin(ElementInternalsMixin(LitElement)) {
   }
 
   /** Moves focus to the next or previous spinbutton input. */
-  #moveFocus(current: HTMLElement, direction: 1 | -1): void {
-    const spans = Array.from(
-        this.renderRoot.querySelectorAll<HTMLElement>('span[role="spinbutton"]')
-      ),
-      index = spans.indexOf(current),
-      target = spans[index + direction];
+  #moveFocus(current: HTMLElement, direction: 1 | -1, crossBoundary = false): void {
+    const segments = this.#segments,
+      target = segments[segments.indexOf(current) + direction];
 
     if (target) {
       target.focus();
+    } else if (crossBoundary) {
+      const adjacent = this.getAdjacentInput(direction);
+      if (adjacent && !adjacent.disabled) {
+        adjacent.#segments.at(direction === 1 ? 0 : -1)?.focus();
+      }
     }
   }
 

@@ -3712,6 +3712,13 @@ describe('sl-grid', () => {
           grid = wrapper.querySelector<Grid<Person>>('sl-grid')!;
 
         await waitForGridToRenderData(grid);
+
+        // The grid and row widths arrive asynchronously. Until both have, the body cannot scroll and
+        // `scrollLeft` stays at 0.
+        await expect
+          .poll(() => grid.tbody.scrollWidth - grid.tbody.clientWidth)
+          .toBeGreaterThanOrEqual(100);
+
         grid.tbody.scrollLeft = 100;
         await expect.poll(() => grid.thead.scrollLeft).toBe(100);
         wrapper.scrollTop = scrollTop;

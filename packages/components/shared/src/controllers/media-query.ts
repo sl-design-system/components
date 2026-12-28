@@ -99,24 +99,27 @@ export class MediaQueryController implements ReactiveController {
       this.#internals.states[this.digiboard ? 'add' : 'delete']('digiboard');
     }
 
-    // Crossing a breakpoint fires a change event on two media queries; debounce them into one
+    // Render right away, so the content matches the custom states the styles use
+    this.#host.requestUpdate();
+
+    // Only dispatch the event when this was triggered by an actual change
+    if (!event) {
+      return;
+    }
+
+    // Crossing a breakpoint fires a change event on two media queries; debounce them into one event
     this.#timeoutId = window.setTimeout(() => {
       this.#timeoutId = undefined;
-      this.#host.requestUpdate();
-
-      // Only dispatch the event when this was triggered by an actual change
-      if (event) {
-        this.#host.dispatchEvent(
-          new CustomEvent('sl-media-query-change', {
-            detail: {
-              desktop: this.desktop,
-              digiboard: this.digiboard,
-              mobile: this.mobile,
-              tablet: this.tablet
-            }
-          })
-        );
-      }
+      this.#host.dispatchEvent(
+        new CustomEvent('sl-media-query-change', {
+          detail: {
+            desktop: this.desktop,
+            digiboard: this.digiboard,
+            mobile: this.mobile,
+            tablet: this.tablet
+          }
+        })
+      );
     });
   };
 

@@ -11,10 +11,17 @@ class MqcHost extends LitElement {
   /** Number of times the host has rendered, used to assert update requests. */
   renderCount = 0;
 
+  /** Whether the host last updated for mobile. */
+  renderedMobile?: boolean;
+
   override render() {
     this.renderCount++;
 
     return nothing;
+  }
+
+  override updated(): void {
+    this.renderedMobile = this.mqc.mobile;
   }
 }
 
@@ -210,6 +217,26 @@ describe('MediaQueryController', () => {
       await el.updateComplete;
 
       expect(el.renderCount).to.be.greaterThan(before);
+    });
+
+    it('should render before the next media query listener runs', async () => {
+      const el = await mount(400);
+      await el.updateComplete;
+
+      // Registered after the controller's listener; microtasks, such as Lit's update, run in between
+      const mql = window.matchMedia('(width <= 600px)'),
+        changed = new Promise<{ mobile: boolean; renderedMobile?: boolean }>(resolve => {
+          mql.addEventListener(
+            'change',
+            () =>
+              resolve({ mobile: el.matches(':state(mobile)'), renderedMobile: el.renderedMobile }),
+            { once: true }
+          );
+        });
+
+      await page.viewport(1024, 800);
+
+      expect(await changed).to.deep.equal({ mobile: false, renderedMobile: false });
     });
   });
 });

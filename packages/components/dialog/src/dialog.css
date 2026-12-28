@@ -67,7 +67,7 @@ dialog {
   }
 }
 
-:host(:state(mobile)) dialog {
+:where(:host(:state(mobile))) dialog {
   border: 0;
   border-radius: var(--sl-size-borderRadius-default) var(--sl-size-borderRadius-default) 0 0;
   max-inline-size: 100dvw; /* Override Safari's default max-width on <dialog> */
@@ -118,7 +118,7 @@ dialog {
   }
 }
 
-:host(:not(:state(mobile))) dialog {
+:where(:host(:not(:state(mobile)))) dialog {
   inset-block: calc(var(--_visual-viewport-block-start, 0px) + var(--sl-size-200))
     calc(var(--_visual-viewport-block-end, 0px) + var(--sl-size-200));
   margin: auto;
@@ -177,7 +177,7 @@ dialog {
   padding-block: var(--sl-size-300) var(--sl-size-200);
   padding-inline: var(--sl-size-300);
 
-  :host(:state(mobile)) & {
+  :where(:host(:state(mobile))) & {
     align-items: center;
     border-block-end: var(--sl-size-borderWidth-subtle) solid var(--sl-color-border-plain);
     min-block-size: var(--sl-size-700);
@@ -196,7 +196,7 @@ dialog {
   flex: 1;
   flex-direction: column;
 
-  :host(:state(mobile)) & {
+  :where(:host(:state(mobile))) & {
     align-items: center;
     display: grid;
 
@@ -226,7 +226,7 @@ slot[name='title']::slotted(*) {
 }
 
 slot[name='secondary-actions'] {
-  :host(:state(mobile)) & {
+  :where(:host(:state(mobile))) & {
     display: flex;
     gap: var(--sl-size-100);
     justify-content: stretch;
@@ -246,7 +246,7 @@ sl-button.sl-cancel {
  * The primary actions are either slotted, or fallback content of the slot when they come from
  * `renderPrimaryActions()`; `::slotted()` only matches the former, so both selectors are needed.
  */
-:host(:state(mobile)) {
+:where(:host(:state(mobile))) {
   slot[name='title'] h1,
   slot[name='title']::slotted(*) {
     font-size: calc((18 / 14) * 1em);
@@ -302,11 +302,11 @@ sl-button.sl-cancel
   display: none;
 }
 
-:host(:state(mobile)) ::slotted(:nth-last-child(1 of [slot='secondary-actions'])) {
+:where(:host(:state(mobile))) ::slotted(:nth-last-child(1 of [slot='secondary-actions'])) {
   flex: 1;
 }
 
-:host(:not(:state(mobile))) ::slotted(:nth-last-child(1 of [slot='secondary-actions'])) {
+:where(:host(:not(:state(mobile)))) ::slotted(:nth-last-child(1 of [slot='secondary-actions'])) {
   margin-inline-end: auto;
 }
 
@@ -314,7 +314,7 @@ sl-button.sl-close {
   inset: var(--sl-size-100) var(--sl-size-100) auto auto;
   position: absolute;
 
-  :host(:state(mobile)) & {
+  :where(:host(:state(mobile))) & {
     /* Take part in the header layout, so a long title wraps before the close button */
     flex-shrink: 0;
     margin-inline: var(--sl-size-150) -0.5lh;
@@ -329,7 +329,7 @@ sl-button.sl-close {
   overscroll-behavior: contain;
   padding-inline: var(--sl-size-300);
 
-  :host(:state(mobile)) & {
+  :where(:host(:state(mobile))) & {
     padding: var(--sl-size-100) var(--sl-size-200);
     scrollbar-width: thin;
   }
@@ -350,7 +350,7 @@ sl-button.sl-close {
   align-items: stretch;
   flex-direction: column;
 
-  :host(:not(:state(mobile))) & {
+  :where(:host(:not(:state(mobile)))) & {
     align-items: center;
     flex-direction: row;
   }

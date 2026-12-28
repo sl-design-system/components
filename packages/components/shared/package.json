@@ -7,12 +7,15 @@
     "registry": "https://npm.pkg.github.com",
     "exports": {
       ".": "./dist/index.js",
+      "./controllers/media-query.js": "./dist/controllers/media-query.js",
       "./controllers/new-focus-group.js": "./dist/controllers/new-focus-group.js",
+      "./controllers/visual-viewport.js": "./dist/controllers/visual-viewport.js",
       "./converters.js": "./dist/converters.js",
       "./date.js": "./dist/date.js",
       "./decorators/css-state.js": "./dist/decorators/css-state.js",
       "./dev-mode.js": "./dist/dev-mode.js",
       "./events.js": "./dist/events.js",
+      "./helpers/aria-notify.js": "./dist/helpers/aria-notify.js",
       "./helpers/forward-aria.js": "./dist/helpers/forward-aria.js",
       "./mixins/element-internals.js": "./dist/mixins/element-internals.js",
       "./mixins/forward-aria.js": "./dist/mixins/forward-aria.js",
@@ -33,9 +36,17 @@
       "@sl-design-system/source": "./src/index.ts",
       "default": "./dist/index.js"
     },
+    "./controllers/media-query.js": {
+      "@sl-design-system/source": "./src/controllers/media-query.ts",
+      "default": "./dist/controllers/media-query.js"
+    },
     "./controllers/new-focus-group.js": {
       "@sl-design-system/source": "./src/controllers/new-focus-group.ts",
       "default": "./dist/controllers/new-focus-group.js"
+    },
+    "./controllers/visual-viewport.js": {
+      "@sl-design-system/source": "./src/controllers/visual-viewport.ts",
+      "default": "./dist/controllers/visual-viewport.js"
     },
     "./converters.js": {
       "@sl-design-system/source": "./src/converters.ts",
@@ -56,6 +67,10 @@
     "./events.js": {
       "@sl-design-system/source": "./src/events.ts",
       "default": "./dist/events.js"
+    },
+    "./helpers/aria-notify.js": {
+      "@sl-design-system/source": "./src/helpers/aria-notify.ts",
+      "default": "./dist/helpers/aria-notify.js"
     },
     "./helpers/forward-aria.js": {
       "@sl-design-system/source": "./src/helpers/forward-aria.ts",
@@ -94,12 +109,15 @@
   "tsdown": {
     "entry": [
       "src/index.ts",
+      "src/controllers/media-query.ts",
       "src/controllers/new-focus-group.ts",
+      "src/controllers/visual-viewport.ts",
       "src/converters.ts",
       "src/date.ts",
       "src/decorators/css-state.ts",
       "src/dev-mode.ts",
       "src/events.ts",
+      "src/helpers/aria-notify.ts",
       "src/helpers/forward-aria.ts",
       "src/mixins/element-internals.ts",
       "src/mixins/forward-aria.ts",

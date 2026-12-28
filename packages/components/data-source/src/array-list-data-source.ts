@@ -1,4 +1,5 @@
 import { type PathKeys, getStringByPath, getValueByPath } from '@sl-design-system/shared';
+import { parseISODate } from '@sl-design-system/shared/date.js';
 import { type DataSourceFilterFunction, type DataSourceSortFunction } from './data-source.js';
 import {
   ListDataSource,
@@ -9,6 +10,29 @@ import {
   isListDataSourceDataItem,
   isListDataSourceGroupItem
 } from './list-data-source.js';
+
+/**
+ * Returns the time of a `Date` or ISO 8601 date string, or `undefined` for other values. Invalid
+ * dates return `NaN`.
+ */
+const toTime = (value: unknown): number | undefined => {
+  if (value instanceof Date) {
+    return value.getTime();
+  } else if (typeof value === 'string') {
+    return parseISODate(value)?.getTime();
+  }
+
+  return undefined;
+};
+
+/** Compares two times; invalid times (`NaN`) sort before valid times, like empty values. */
+const compareTimes = (a: number, b: number): number => {
+  if (Number.isNaN(a) || Number.isNaN(b)) {
+    return Number.isNaN(a) === Number.isNaN(b) ? 0 : Number.isNaN(a) ? -1 : 1;
+  }
+
+  return a - b;
+};
 
 /**
  * A data source that can be used to filter, group by, sort, and paginate an array of items. Use
@@ -266,6 +290,15 @@ export class ArrayListDataSource<T = any> extends ListDataSource<T> {
         const path = this.sort.by as PathKeys<T>;
 
         sortFn = (a: T, b: T): number => {
+          // Compare dates and ISO 8601 date strings by time: the string representation of a
+          // `Date` starts with the weekday, and ISO strings can have different offsets
+          const timeA = toTime(getValueByPath(a, path)),
+            timeB = toTime(getValueByPath(b, path));
+
+          if (timeA !== undefined && timeB !== undefined) {
+            return compareTimes(timeA, timeB);
+          }
+
           const valueA = getStringByPath(a, path),
             valueB = getStringByPath(b, path);
 

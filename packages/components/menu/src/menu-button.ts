@@ -249,10 +249,16 @@ export class MenuButton extends ForwardAriaMixin(ScopedElementsMixin(LitElement)
   }
 
   #onKeydownMenu(event: KeyboardEvent): void {
-    if (event.key === 'Escape') {
-      // Prevents the Escape key event from bubbling up, so that pressing 'Escape' inside the menu
-      // does not close parent containers (such as dialogs).
+    if (
+      event.key === 'Escape' &&
+      !event.defaultPrevented &&
+      this.menu.deepestOpenMenu === this.menu
+    ) {
+      // Firefox moves focus to the body before the closing toggle event fires.
+      event.preventDefault();
       event.stopPropagation();
+      this.menu.hidePopover();
+      this.button.focus();
     }
   }
 
@@ -289,7 +295,7 @@ export class MenuButton extends ForwardAriaMixin(ScopedElementsMixin(LitElement)
     if (event.newState === 'closed') {
       this.#popoverJustClosed = false;
 
-      // Only focus the button again if there is no source, aka Escape was pressed
+      // Restore focus if it was left inside the hidden menu.
       if (!event.source && this.menu.matches(':focus-within')) {
         this.button.focus();
       }

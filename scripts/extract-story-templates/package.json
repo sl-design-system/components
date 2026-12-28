@@ -1,0 +1,8 @@
+{
+  "name": "@sl-design-system/scripts-extract-story-templates",
+  "license": "ISC",
+  "description": "Extracts Angular Storybook templates from the stories",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module"
+}

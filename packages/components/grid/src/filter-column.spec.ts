@@ -205,4 +205,38 @@ describe('sl-grid-filter-column', () => {
       expect(options).to.deep.equal(['Regular', 'Premium', 'VIP']);
     });
   });
+
+  describe('label path', () => {
+    beforeEach(async () => {
+      el = await fixture(html`
+        <sl-grid
+          .items=${[
+            { id: 1, price: { amount: 1234.5 }, delivery: { date: '2024-11-29' } },
+            { id: 2, price: { amount: 99 }, delivery: { date: '2024-12-02' } }
+          ]}>
+          <sl-grid-filter-column
+            path="id"
+            label-path="price.amount"
+            type="number"
+            locale="en-US"
+            .formatOptions=${{ style: 'currency', currency: 'EUR' }}></sl-grid-filter-column>
+          <sl-grid-filter-column
+            path="id"
+            label-path="delivery.date"
+            type="date"
+            locale="en-US"></sl-grid-filter-column>
+        </sl-grid>
+      `);
+
+      await waitForGridToRenderData(el);
+    });
+
+    it('should format the label based on the type', () => {
+      const cells = Array.from(el.renderRoot.querySelectorAll('tbody tr:first-of-type td')).map(
+        cell => cell.textContent?.trim()
+      );
+
+      expect(cells).to.deep.equal(['€1,234.50', '11/29/2024']);
+    });
+  });
 });

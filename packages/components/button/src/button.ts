@@ -49,7 +49,8 @@ export type ButtonVariant =
  * @csspart button - The internal <code>&lt;button&gt;</code> element.
  * @csspart tooltip - The tooltip element that is shown when the <code>tooltip</code> attribute is set.
  *
- * @cssstate icon-only - Set when the button contains nothing but an icon.
+ * @cssstate icon-only - Set when the button contains nothing but an icon. Content hidden with
+ *   `display: none` is ignored.
  */
 export class Button extends ForwardAriaMixin(
   ScopedElementsMixin(ElementInternalsMixin(LitElement))
@@ -75,6 +76,16 @@ export class Button extends ForwardAriaMixin(
 
   /** Observe changes to the slotted content that aren't caught by the `slotchange` event. */
   #observer = new MutationObserver(() => this.#onUpdate());
+
+  /** The slotted elements whose size is observed. */
+  #observedElements = new Set<Element>();
+
+  /**
+   * Observe size changes of the slotted elements, to catch content that is shown or hidden with
+   * CSS, for example by a media query. Only used when there is more than one element in the
+   * button.
+   */
+  #resizeObserver = new ResizeObserver(() => this.#onUpdate());
 
   /** Stores tabIndex set before the button is rendered. */
   #tabIndex = 0;
@@ -166,10 +177,17 @@ export class Button extends ForwardAriaMixin(
     super.connectedCallback();
 
     this.#observer.observe(this, { characterData: true, childList: true, subtree: true });
+
+    // When an already rendered button is moved or reinserted, observe its slotted elements again
+    if (this.hasUpdated) {
+      requestAnimationFrame(() => this.#onUpdate());
+    }
   }
 
   override disconnectedCallback(): void {
     this.#observer.disconnect();
+    this.#resizeObserver.disconnect();
+    this.#observedElements.clear();
 
     super.disconnectedCallback();
   }
@@ -248,12 +266,19 @@ export class Button extends ForwardAriaMixin(
   }
 
   #onUpdate(): void {
-    const filteredNodes = this.renderRoot
-      .querySelector('slot')
-      ?.assignedNodes({ flatten: true })
-      .filter(node => {
-        return node.nodeType === Node.ELEMENT_NODE || node.textContent?.trim().length;
-      });
+    const assignedNodes = this.renderRoot.querySelector('slot')?.assignedNodes({ flatten: true }),
+      elements = assignedNodes?.filter(node => node.nodeType === Node.ELEMENT_NODE) ?? [];
+
+    this.#observeElements(elements as Element[]);
+
+    // Ignore elements that are not displayed, such as a label that is hidden on mobile
+    const filteredNodes = assignedNodes?.filter(node => {
+      if (node.nodeType === Node.ELEMENT_NODE) {
+        return getComputedStyle(node as Element).display !== 'none';
+      }
+
+      return node.textContent?.trim().length;
+    });
 
     let iconOnly = false;
 
@@ -269,5 +294,25 @@ export class Button extends ForwardAriaMixin(
     }
 
     this.iconOnly = iconOnly;
+  }
+
+  /**
+   * Only observe elements that weren't observed yet: observing an element triggers the callback,
+   * which would otherwise call this method again in a loop.
+   */
+  #observeElements(elements: Element[]): void {
+    this.#observedElements.forEach(el => {
+      if (!elements.includes(el)) {
+        this.#resizeObserver.unobserve(el);
+        this.#observedElements.delete(el);
+      }
+    });
+
+    elements.forEach(el => {
+      if (!this.#observedElements.has(el)) {
+        this.#resizeObserver.observe(el);
+        this.#observedElements.add(el);
+      }
+    });
   }
 }

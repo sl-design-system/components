@@ -1,11 +1,18 @@
 :host {
+  --_chevron-size: max(0.8em, var(--sl-size-200));
+
   display: inline-flex;
   max-inline-size: 100%;
   position: relative;
   vertical-align: middle;
+
+  @supports (inline-size: 1cap) {
+    --_chevron-size: max(1cap, var(--sl-size-200));
+  }
 }
 
 :host([shape='pill']) button,
+:host([shape='pill']) button::after,
 :host([shape='pill']) button sl-icon {
   border-radius: var(--sl-size-borderRadius-full);
 }
@@ -21,16 +28,33 @@ button {
   cursor: pointer;
   display: inline-grid;
   font: inherit;
-  inline-size: calc(1lh + (var(--sl-size-100) - var(--sl-size-borderWidth-default)) * 2);
+  inline-size: calc(var(--sl-size-400) + 2 * var(--sl-space-new-xs));
   inset-block: 0;
-  inset-inline-end: calc(var(--sl-size-150) + var(--sl-size-100) + var(--sl-size-200));
+  inset-inline-end: calc(
+    var(--sl-size-150) + var(--_chevron-size) + var(--sl-size-100) + var(--sl-space-new-xs)
+  );
   justify-content: center;
   margin-block: auto;
   outline: transparent solid var(--sl-size-borderWidth-focusRing);
   padding: 0;
+  padding-inline: var(--sl-space-new-xs);
   position: absolute;
 
-  &:focus-visible {
+  &::after {
+    block-size: var(--sl-size-400);
+    border-radius: var(--sl-size-borderRadius-lg);
+    content: '';
+    inline-size: var(--sl-size-400);
+    inset-block: 0;
+    inset-inline-start: var(--sl-space-new-xs);
+    margin-block: auto;
+    outline: transparent solid var(--sl-size-borderWidth-focusRing);
+    outline-offset: calc(-1 * var(--sl-size-borderWidth-focusRing));
+    pointer-events: none;
+    position: absolute;
+  }
+
+  &:focus-visible::after {
     outline-color: var(--sl-color-border-focused);
   }
 
@@ -40,12 +64,12 @@ button {
     }
 
     sl-icon[name='circle-xmark-solid'] {
-      opacity: var(--sl-opacity-interactive-reversed-hover);
+      opacity: var(--sl-opacity-bold);
     }
   }
 
   &:active sl-icon[name='circle-xmark-solid'] {
-    opacity: var(--sl-opacity-interactive-reversed-active);
+    color: var(--sl-color-foreground-subtlest);
   }
 
   sl-icon {
@@ -57,7 +81,6 @@ button {
     grid-area: 1 / 1;
     inline-size: var(--sl-size-200);
     justify-content: center;
-    opacity: var(--sl-opacity-interactive-reversed-idle);
 
     &[name='circle-xmark-solid'] {
       opacity: 0;
@@ -71,8 +94,15 @@ button {
 
 :host([size='lg']) button {
   block-size: calc(1lh + (var(--sl-size-175) - var(--sl-size-borderWidth-default)) * 2);
-  inline-size: calc(1lh + (var(--sl-size-175) - var(--sl-size-borderWidth-default)) * 2);
-  inset-inline-end: calc(var(--sl-size-200) + var(--sl-size-100) + var(--sl-size-200));
+  inset-inline-end: calc(
+    var(--sl-size-200) + var(--_chevron-size) + var(--sl-size-100) + var(--sl-space-new-xs)
+  );
+}
+
+:host([shape='pill'][size='lg']) button {
+  inset-inline-end: calc(
+    var(--sl-size-250) + var(--_chevron-size) + var(--sl-size-100) + var(--sl-space-new-xs)
+  );
 }
 
 sl-listbox {

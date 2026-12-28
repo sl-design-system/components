@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "storybook",
+      "runtimeExecutable": "scripts/with-install.sh",
+      "runtimeArgs": ["yarn", "start"],
+      "port": 6006
+    },
+    {
+      "name": "website-legacy",
+      "runtimeExecutable": "scripts/with-install.sh",
+      "runtimeArgs": ["yarn", "workspace", "@sl-design-system/website", "start"],
+      "port": 8000
+    }
+  ]
+}

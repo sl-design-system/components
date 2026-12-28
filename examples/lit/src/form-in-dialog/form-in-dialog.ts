@@ -139,7 +139,7 @@ export class FormInDialog extends Dialog {
 
   override renderPrimaryActions(): TemplateResult {
     return html`
-      <sl-button sl-dialog-close>Cancel</sl-button>
+      <sl-button sl-dialog-cancel>Cancel</sl-button>
       <sl-button @click=${this.#onSave} variant="primary">Save</sl-button>
     `;
   }

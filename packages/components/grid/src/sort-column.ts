@@ -96,6 +96,7 @@ export class GridSortColumn<T = any> extends GridColumn<T> {
         scope=${ifDefined(this.headerScope)}>
         <sl-grid-sorter
           ${ref(this.#sorterRef)}
+          .align=${this.computedAlign}
           .column=${this}
           .direction=${this.direction}
           .headerAriaLabel=${headerAriaLabel}

@@ -5,6 +5,56 @@ export type EmojiGroup = GroupMessage;
 export type Messages = MessagesDataset;
 export type SupportedLocale = Locale;
 
+/** The locales emojibase has data for. */
+export const SUPPORTED_LOCALES = [
+  'bn',
+  'da',
+  'de',
+  'en-gb',
+  'en',
+  'es-mx',
+  'es',
+  'et',
+  'fi',
+  'fr',
+  'hi',
+  'hu',
+  'it',
+  'ja',
+  'ko',
+  'lt',
+  'ms',
+  'nb',
+  'nl',
+  'pl',
+  'pt',
+  'ru',
+  'sv',
+  'th',
+  'uk',
+  'vi',
+  'zh-hant',
+  'zh'
+] as const satisfies readonly SupportedLocale[];
+
+/**
+ * Returns the emojibase locale for a BCP 47 locale, such as `nl` for `nl-NL`: the locale itself
+ * when there is data for it, else its language, else English.
+ */
+export const toSupportedLocale = (locale?: string): SupportedLocale => {
+  const normalized = locale?.toLowerCase() ?? '',
+    language = normalized.split('-')[0],
+    supported: readonly string[] = SUPPORTED_LOCALES;
+
+  if (supported.includes(normalized)) {
+    return normalized as SupportedLocale;
+  } else if (supported.includes(language)) {
+    return language as SupportedLocale;
+  }
+
+  return 'en';
+};
+
 const cachedEmojis = new Map<Intl.LocalesArgument, Emoji[]>(),
   cachedMessages = new Map<Intl.LocalesArgument, MessagesDataset>();
 
@@ -19,6 +69,24 @@ export class EmojiService {
       q = query.toLowerCase();
 
     return emojis.filter(e => e.label.includes(q) || e.tags?.some(t => t.includes(q)));
+  }
+
+  async getEmojiMessages(locale: SupportedLocale): Promise<Messages> {
+    if (cachedMessages.has(locale)) {
+      return cachedMessages.get(locale)!;
+    }
+
+    const response = await fetch(`${this.baseUrl}/${locale.toString()}/messages.json`);
+
+    if (response.ok) {
+      const messages = (await response.json()) as Messages;
+
+      cachedMessages.set(locale, messages);
+
+      return messages;
+    } else {
+      throw new Error(`Failed to load emoji messages: ${response.statusText}`);
+    }
   }
 
   async getEmojis(locale: SupportedLocale): Promise<Emoji[]> {
@@ -39,24 +107,6 @@ export class EmojiService {
       return emojis;
     } else {
       throw new Error(`Failed to load emoji data: ${response.statusText}`);
-    }
-  }
-
-  async getEmojiMessages(locale: SupportedLocale): Promise<Messages> {
-    if (cachedMessages.has(locale)) {
-      return cachedMessages.get(locale)!;
-    }
-
-    const response = await fetch(`${this.baseUrl}/${locale.toString()}/messages.json`);
-
-    if (response.ok) {
-      const messages = (await response.json()) as Messages;
-
-      cachedMessages.set(locale, messages);
-
-      return messages;
-    } else {
-      throw new Error(`Failed to load emoji messages: ${response.statusText}`);
     }
   }
 

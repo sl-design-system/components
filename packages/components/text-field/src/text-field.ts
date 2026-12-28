@@ -76,6 +76,9 @@ export class TextField
   static override styles: CSSResultGroup = styles;
 
   /** The value of the text field. */
+  /** Whether the input element has received the initial constraints. */
+  #constraintsInitialized = false;
+
   #value?: string = '';
 
   /**
@@ -242,10 +245,26 @@ export class TextField
       this.updateInputElement(this.input);
     }
 
-    if (changes.has('disabled')) {
-      // We need to wait for the disabled state to propagate to the input before updating the validity
+    const constraints: Array<keyof TextField> = [
+      'disabled',
+      'maxLength',
+      'minLength',
+      'pattern',
+      'required',
+      'type'
+    ];
+
+    // The initial validity is already set when connecting, so only changes after the first
+    // update need to be validated again (except for disabled, which has always done so)
+    if (
+      changes.has('disabled') ||
+      (this.#constraintsInitialized && constraints.some(prop => changes.has(prop)))
+    ) {
+      // We need to wait for the constraints to propagate to the input before updating the validity
       setTimeout(() => this.updateValidity());
     }
+
+    this.#constraintsInitialized = true;
 
     if (
       changes.has('disabled') ||
@@ -386,8 +405,9 @@ export class TextField
    * when the Enter key is pressed.
    */
   protected onKeydown(event: KeyboardEvent): void {
-    // Simulate native behavior where pressing Enter in a text field will submit the form
-    if (!this.disabled && !this.readonly && event.key === 'Enter') {
+    // Simulate native behavior where pressing Enter in a text field will submit the form, unless
+    // the keydown was default-prevented (just like a native input)
+    if (!event.defaultPrevented && !this.disabled && !this.readonly && event.key === 'Enter') {
       if (this.form) {
         this.form.requestSubmit();
       } else {

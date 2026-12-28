@@ -24,6 +24,9 @@ import { type GridGroupHeader } from './group-header.js';
 import './register.js';
 import { waitForGridToRenderData } from './utils.js';
 
+// `ariaNotify()` in the shared package passes messages on after a delay
+const waitForAnnouncement = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 200));
+
 type Person = { firstName: string; lastName: string; email?: string; group?: string };
 type Student = Person & { school: { id: number; name: string } };
 
@@ -3120,51 +3123,41 @@ describe('sl-grid', () => {
       expect(row).to.have.attribute('aria-selected', 'false');
     });
 
-    it('should dispatch sl-announce event when activating a row', async () => {
-      const announceSpy = spy();
-      document.body.addEventListener('sl-announce', announceSpy);
+    it('should announce when activating a row', async () => {
+      await waitForAnnouncement();
+
+      const ariaNotify = spy(document, 'ariaNotify');
 
       el.renderRoot.querySelector<HTMLTableRowElement>('tbody tr:last-of-type')?.click();
       await new Promise(resolve => setTimeout(resolve));
+      await waitForAnnouncement();
 
-      expect(announceSpy).to.have.been.calledOnce;
+      ariaNotify.restore();
 
-      const event = announceSpy.firstCall.args[0] as CustomEvent<{
-        message: string;
-        urgency: string;
-      }>;
+      expect(ariaNotify).to.have.been.calledOnce;
 
-      expect(event.detail.message).to.equal('Row 3 activated');
-
-      expect(event.detail.urgency).to.equal('polite');
-
-      document.body.removeEventListener('sl-announce', announceSpy);
+      expect(ariaNotify.firstCall.args).to.deep.equal(['Row 3 activated']);
     });
 
-    it('should dispatch sl-announce event when deactivating a row', async () => {
+    it('should announce when deactivating a row', async () => {
       el.renderRoot.querySelector<HTMLTableRowElement>('tbody tr:last-of-type')?.click();
       await new Promise(resolve => setTimeout(resolve));
 
-      const announceSpy = spy();
-      document.body.addEventListener('sl-announce', announceSpy);
+      await waitForAnnouncement();
+
+      const ariaNotify = spy(document, 'ariaNotify');
       el.renderRoot.querySelector<HTMLTableRowElement>('tbody tr:last-of-type')?.click();
       await new Promise(resolve => setTimeout(resolve));
+      await waitForAnnouncement();
 
-      expect(announceSpy).to.have.been.calledOnce;
+      ariaNotify.restore();
 
-      const event = announceSpy.firstCall.args[0] as CustomEvent<{
-        message: string;
-        urgency: string;
-      }>;
+      expect(ariaNotify).to.have.been.calledOnce;
 
-      expect(event.detail.message).to.equal('Row 3 deactivated');
-
-      expect(event.detail.urgency).to.equal('polite');
-
-      document.body.removeEventListener('sl-announce', announceSpy);
+      expect(ariaNotify.firstCall.args).to.deep.equal(['Row 3 deactivated']);
     });
 
-    it('should dispatch sl-announce with force=true when focusing into an active row', async () => {
+    it('should announce with high priority when focusing into an active row', async () => {
       el.renderRoot.querySelector<HTMLTableRowElement>('tbody tr:first-of-type')?.click();
       await new Promise(resolve => setTimeout(resolve));
 
@@ -3172,28 +3165,20 @@ describe('sl-grid', () => {
       tbody.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
       await new Promise(resolve => setTimeout(resolve));
 
-      const announceSpy = spy();
-      document.body.addEventListener('sl-announce', announceSpy);
+      await waitForAnnouncement();
+
+      const ariaNotify = spy(document, 'ariaNotify');
 
       const td = el.renderRoot.querySelector<HTMLTableCellElement>('tbody tr:first-of-type td');
       td?.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
       await new Promise(resolve => setTimeout(resolve));
+      await waitForAnnouncement();
 
-      expect(announceSpy).to.have.been.calledOnce;
+      ariaNotify.restore();
 
-      const event = announceSpy.firstCall.args[0] as CustomEvent<{
-        message: string;
-        urgency: string;
-        force: boolean;
-      }>;
+      expect(ariaNotify).to.have.been.calledOnce;
 
-      expect(event.detail.message).to.equal('In activated row 2');
-
-      expect(event.detail.urgency).to.equal('assertive');
-
-      expect(event.detail.force).to.be.true;
-
-      document.body.removeEventListener('sl-announce', announceSpy);
+      expect(ariaNotify.firstCall.args).to.deep.equal(['In activated row 2', { priority: 'high' }]);
     });
 
     it('should keep active row cells highlighted and opaque with zero idle overlay opacity', async () => {
@@ -3382,55 +3367,45 @@ describe('sl-grid', () => {
       expect(toggleSpy.firstCall.args[0]).to.have.property('data', el.items?.at(0));
     });
 
-    it('should dispatch sl-announce event when selecting a row', async () => {
-      const announceSpy = spy();
-      document.body.addEventListener('sl-announce', announceSpy);
+    it('should announce when selecting a row', async () => {
+      await waitForAnnouncement();
+
+      const ariaNotify = spy(document, 'ariaNotify');
 
       el.renderRoot
         .querySelector<HTMLTableCellElement>('tbody tr:first-of-type td:last-of-type')
         ?.click();
       await new Promise(resolve => setTimeout(resolve));
+      await waitForAnnouncement();
 
-      expect(announceSpy).to.have.been.calledOnce;
+      ariaNotify.restore();
 
-      const event = announceSpy.firstCall.args[0] as CustomEvent<{
-        message: string;
-        urgency: string;
-      }>;
+      expect(ariaNotify).to.have.been.calledOnce;
 
-      expect(event.detail.message).to.equal('Row 2 activated');
-
-      expect(event.detail.urgency).to.equal('polite');
-
-      document.body.removeEventListener('sl-announce', announceSpy);
+      expect(ariaNotify.firstCall.args).to.deep.equal(['Row 2 activated']);
     });
 
-    it('should dispatch sl-announce event when deselecting a row', async () => {
+    it('should announce when deselecting a row', async () => {
       el.renderRoot
         .querySelector<HTMLTableCellElement>('tbody tr:first-of-type td:last-of-type')
         ?.click();
       await new Promise(resolve => setTimeout(resolve));
 
-      const announceSpy = spy();
-      document.body.addEventListener('sl-announce', announceSpy);
+      await waitForAnnouncement();
+
+      const ariaNotify = spy(document, 'ariaNotify');
 
       el.renderRoot
         .querySelector<HTMLTableCellElement>('tbody tr:first-of-type td:last-of-type')
         ?.click();
       await new Promise(resolve => setTimeout(resolve));
+      await waitForAnnouncement();
 
-      expect(announceSpy).to.have.been.calledOnce;
+      ariaNotify.restore();
 
-      const event = announceSpy.firstCall.args[0] as CustomEvent<{
-        message: string;
-        urgency: string;
-      }>;
+      expect(ariaNotify).to.have.been.calledOnce;
 
-      expect(event.detail.message).to.equal('Row 2 deactivated');
-
-      expect(event.detail.urgency).to.equal('polite');
-
-      document.body.removeEventListener('sl-announce', announceSpy);
+      expect(ariaNotify.firstCall.args).to.deep.equal(['Row 2 deactivated']);
     });
   });
 

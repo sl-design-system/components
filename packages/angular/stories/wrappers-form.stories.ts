@@ -11,16 +11,16 @@ import { SwitchComponent } from '@sl-design-system/angular/switch';
 import { TextAreaComponent } from '@sl-design-system/angular/text-area';
 import { TextFieldComponent } from '@sl-design-system/angular/text-field';
 import { TimeFieldComponent } from '@sl-design-system/angular/time-field';
-import { announce } from '@sl-design-system/announcer';
 import {
-  type SlSearchEvent,
-  type SearchField as SearchFieldElement
+  type SearchField as SearchFieldElement,
+  type SlSearchEvent
 } from '@sl-design-system/search-field';
 import { type SlChangeEvent } from '@sl-design-system/shared/events.js';
+import { ariaNotify } from '@sl-design-system/shared/helpers/aria-notify.js';
 import { type Meta, type StoryObj, moduleMetadata } from '@storybook/angular-vite';
 
 const announceSearchedPhrase = (query: string): void => {
-  announce(`Searched phrase: ${query || 'No search yet'}`);
+  ariaNotify(`Searched phrase: ${query || 'No search yet'}`);
 };
 
 const createSearchAutocompleteProps = () => {

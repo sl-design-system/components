@@ -88,6 +88,9 @@ export class SelectDay extends LocaleMixin(ScopedElementsMixin(LitElement)) {
    */
   #intersectionObserver?: IntersectionObserver;
 
+  /** The direction of the button navigation in progress, until the month has changed. */
+  #navigationDirection?: -1 | 1;
+
   /** The currently observed month views. */
   #observedMonths?: NodeListOf<MonthView>;
 
@@ -260,6 +263,7 @@ export class SelectDay extends LocaleMixin(ScopedElementsMixin(LitElement)) {
     }
 
     this.#announceAfterScroll = false;
+    this.#navigationDirection = undefined;
 
     super.disconnectedCallback();
   }
@@ -290,6 +294,10 @@ export class SelectDay extends LocaleMixin(ScopedElementsMixin(LitElement)) {
         style: 'short',
         type: 'dateTimeField'
       }).of('weekOfYear');
+    }
+
+    if (changes.has('month')) {
+      this.#navigationDirection = undefined;
     }
 
     if (changes.has('month') && this.month) {
@@ -469,7 +477,9 @@ export class SelectDay extends LocaleMixin(ScopedElementsMixin(LitElement)) {
 
       <div
         @focusin=${this.#onMonthFocusIn}
+        @pointerdown=${this.#onUserScroll}
         @scrollend=${this.#onScrollEnd}
+        @wheel=${this.#onUserScroll}
         class="scroller ${showTwoMonths ? '' : 'single-month'}"
         tabindex="-1">
         ${
@@ -641,11 +651,13 @@ export class SelectDay extends LocaleMixin(ScopedElementsMixin(LitElement)) {
 
   #onPrevious(): void {
     this.#prepareMonthAnnouncement();
+    this.#navigationDirection = -1;
     this.#scrollToMonth(-1, true);
   }
 
   #onNext(): void {
     this.#prepareMonthAnnouncement();
+    this.#navigationDirection = 1;
     this.#scrollToMonth(1, true);
   }
 
@@ -656,6 +668,12 @@ export class SelectDay extends LocaleMixin(ScopedElementsMixin(LitElement)) {
       displayMonth = firstVisibleMonth ? normalizeDateTime(firstVisibleMonth) : this.displayMonth;
 
     if (!displayMonth || isSameDate(this.month, displayMonth)) {
+      // Layout changes and recentering cancel a smooth scroll that is still in progress. Start it
+      // again, otherwise the navigation (and its announcement) is lost.
+      if (this.#navigationDirection) {
+        this.#scrollToMonth(this.#navigationDirection, true);
+      }
+
       return;
     }
 
@@ -687,6 +705,11 @@ export class SelectDay extends LocaleMixin(ScopedElementsMixin(LitElement)) {
       this.#announceAfterScroll = false;
       this.#announce(this.month);
     }
+  }
+
+  /** The user takes over scrolling, so the button navigation should no longer be resumed. */
+  #onUserScroll(): void {
+    this.#navigationDirection = undefined;
   }
 
   #onSelect(event: SlSelectEvent<Date>): void {

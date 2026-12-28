@@ -3,7 +3,7 @@ import { Button } from '@sl-design-system/button';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { type LitElement, html } from 'lit';
 import sinon, { type SinonSpy, spy } from 'sinon';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { type MonthView } from './month-view.js';
 import { SelectDay } from './select-day.js';
@@ -2075,6 +2075,55 @@ describe('sl-select-day', () => {
         observer.disconnect();
         document.body.removeEventListener('sl-announce', onAnnounce);
       }
+    });
+
+    it('should finish navigating to the previous month when the layout changes while scrolling', async () => {
+      el.renderRoot.querySelector<HTMLElement>('sl-button.previous-month')!.click();
+
+      // Showing the week numbers recenters the current month
+      el.showWeekNumbers = true;
+
+      await vi.waitFor(() => expect(announce).to.have.been.calledOnce);
+
+      expect(el.month).to.equalDate(new Date(2023, 1, 1));
+    });
+
+    it('should finish navigating to the next month when the layout changes while scrolling', async () => {
+      el.renderRoot.querySelector<HTMLElement>('sl-button.next-month')!.click();
+
+      // Showing the week numbers recenters the current month
+      el.showWeekNumbers = true;
+
+      await vi.waitFor(() => expect(announce).to.have.been.calledOnce);
+
+      expect(el.month).to.equalDate(new Date(2023, 3, 1));
+    });
+
+    it('should navigate to the previous month before the current month has been centered', async () => {
+      el.remove();
+      el = document.createElement('sl-select-day');
+      document.body.append(el);
+      onTestFinished(() => el.remove());
+      await el.updateComplete;
+
+      expect(el.scroller!.scrollLeft).to.equal(0);
+
+      el.renderRoot.querySelector<HTMLElement>('sl-button.previous-month')!.click();
+
+      await vi.waitFor(() => expect(announce).to.have.been.calledOnce);
+
+      expect(el.month).to.equalDate(new Date(2023, 1, 1));
+    });
+
+    it('should not resume navigating after the user has taken over scrolling', async () => {
+      el.renderRoot.querySelector<HTMLElement>('sl-button.next-month')!.click();
+      el.scroller!.dispatchEvent(new WheelEvent('wheel'));
+      el.showWeekNumbers = true;
+
+      await new Promise(resolve => setTimeout(resolve, 500));
+
+      expect(el.month).to.equalDate(new Date(2023, 2, 14));
+      expect(announce).not.to.have.been.called;
     });
 
     it('should cancel an outdated announcement when navigating again', async () => {

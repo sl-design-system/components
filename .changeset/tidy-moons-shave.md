@@ -18,7 +18,8 @@ side when there is not enough room.
   falling back to `flip-block`, `flip-inline` and `flip-block flip-inline`. A popover that fits on
   none of those sides takes the larger of the space below and above its anchor, and its content
   scrolls instead of covering the anchor. The content can then be scrolled with the keyboard as
-  well.
+  well; the arrow keys, Home and End no longer bubble out of the popover, so they do not also move
+  the focus in a group the popover is in.
 
   ```css
   sl-popover {

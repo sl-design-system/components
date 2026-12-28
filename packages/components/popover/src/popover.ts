@@ -34,6 +34,9 @@ const FOCUSABLE = [
   '[tabindex]'
 ].join(',');
 
+/** The keys that scroll the content and that also move the focus in a group of controls. */
+const SCROLL_KEYS = ['ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'End', 'Home'];
+
 /** Whether the user can tab to the element or to anything in it, including in its shadow DOM. */
 const hasTabStop = (element: Element): boolean =>
   (element.matches(FOCUSABLE) &&
@@ -90,6 +93,9 @@ export class Popover extends ElementInternalsMixin(LitElement) {
 
   /** Stylesheet in the light DOM that anchors the arrow to the anchor element. */
   #anchorStyle = document.createElement('style');
+
+  /** Watches the content while the popover is open, since it decides if the user can tab to it. */
+  #contentObserver = new MutationObserver(() => this.#onContentChange());
 
   /** Controller for managing event listeners. */
   #eventController = new AbortController();
@@ -177,11 +183,12 @@ export class Popover extends ElementInternalsMixin(LitElement) {
   }
 
   #onKeydown = (event: KeyboardEvent): void => {
-    if (event.key === 'Escape') {
-      /**
-       * Prevents the Escape key event from bubbling up, so that pressing 'Escape' inside the
-       * popover does not close parent containers (such as dialogs).
-       */
+    /**
+     * Keys that do something in the popover must not also do something in what it is in. Escape
+     * would close a parent container, such as a dialog, and the keys that scroll the content would
+     * move the focus in a group, such as the radio group an infotip is in.
+     */
+    if (event.key === 'Escape' || SCROLL_KEYS.includes(event.key)) {
       event.stopPropagation();
     }
   };
@@ -224,6 +231,7 @@ export class Popover extends ElementInternalsMixin(LitElement) {
     });
     window.addEventListener('resize', this.#updatePlacement, { passive: true, signal });
 
+    this.#observeContent();
     this.#updateScrollable();
 
     const observer = new ResizeObserver(() => {
@@ -291,6 +299,7 @@ export class Popover extends ElementInternalsMixin(LitElement) {
   #cleanup(): void {
     this.#openController?.abort();
     this.#openController = undefined;
+    this.#contentObserver.disconnect();
 
     if (this.#anchorElement) {
       /**
@@ -397,10 +406,40 @@ export class Popover extends ElementInternalsMixin(LitElement) {
     }
   };
 
-  /** Components that were just added still have to render before it is known if they can be focused. */
   #onSlotchange = (): void => {
-    requestAnimationFrame(this.#updateScrollable);
+    this.#observeContent();
+    this.#onContentChange();
   };
+
+  /** Components that just changed still have to render before it is known if they can be focused. */
+  #onContentChange(): void {
+    requestAnimationFrame(this.#updateScrollable);
+  }
+
+  /**
+   * Observes the slotted elements rather than the popover itself, because they are not always its
+   * descendants: an infotip slots its own content into the popover in its shadow DOM.
+   */
+  #observeContent(): void {
+    this.#contentObserver.disconnect();
+
+    if (!this.matches(':popover-open')) {
+      return;
+    }
+
+    for (const element of this.#slottedElements()) {
+      this.#contentObserver.observe(element, {
+        attributes: true,
+        characterData: true,
+        childList: true,
+        subtree: true
+      });
+    }
+  }
+
+  #slottedElements(): Element[] {
+    return this.renderRoot.querySelector('slot')?.assignedElements({ flatten: true }) ?? [];
+  }
 
   /**
    * Content that scrolls has to be reachable with the keyboard. Safari, unlike the other browsers,
@@ -416,11 +455,7 @@ export class Popover extends ElementInternalsMixin(LitElement) {
     }
 
     const scrollable =
-      container.scrollHeight > container.clientHeight &&
-      !container
-        .querySelector('slot')!
-        .assignedElements({ flatten: true })
-        .some(element => hasTabStop(element));
+      container.scrollHeight > container.clientHeight && !this.#slottedElements().some(hasTabStop);
 
     if (scrollable) {
       container.tabIndex = 0;

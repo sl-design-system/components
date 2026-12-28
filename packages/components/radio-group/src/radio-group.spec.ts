@@ -412,6 +412,23 @@ describe('sl-radio-group', () => {
       expect(document.activeElement).to.equal(radios[2]);
     });
 
+    it('should not move focus when pressing the arrow keys in the popover of an infotip', async () => {
+      const popover = infotips[0].renderRoot.querySelector('sl-popover')!;
+
+      infotips[0].querySelector('div')!.style.blockSize = '200dvh';
+      infotips[0].focus();
+
+      await userEvent.keyboard('{Enter}');
+      await expect.poll(() => popover.renderRoot.querySelector('[tabindex="0"]')).not.toBeNull();
+
+      await userEvent.tab();
+      expect(popover.matches(':focus-within')).to.be.true;
+
+      await userEvent.keyboard('{ArrowDown}');
+      expect(popover.matches(':focus-within')).to.be.true;
+      expect(el.value).to.be.undefined;
+    });
+
     it('should focus and select the next radio when pressing the down arrow key on an infotip', async () => {
       infotips[0].focus();
 

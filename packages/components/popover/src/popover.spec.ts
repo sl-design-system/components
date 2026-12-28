@@ -457,6 +457,39 @@ describe('sl-popover', () => {
       await vi.waitFor(() => expect(container).not.to.have.attribute('tabindex'));
     });
 
+    it('should make the content focusable when the only thing to focus is disabled', async () => {
+      await open(40, '200dvh');
+
+      const action = document.createElement('sl-button');
+      action.textContent = 'Action';
+      popover.querySelector('div')!.append(action);
+
+      await vi.waitFor(() => expect(container).not.to.have.attribute('tabindex'));
+
+      action.disabled = true;
+      await vi.waitFor(() => expect(container).to.have.attribute('tabindex', '0'));
+
+      action.disabled = false;
+      await vi.waitFor(() => expect(container).not.to.have.attribute('tabindex'));
+    });
+
+    it('should keep the keys that scroll the content inside the popover', async () => {
+      await open(40, '200dvh');
+
+      const onKeydown = vi.fn<(event: Event) => void>();
+      el.addEventListener('keydown', onKeydown);
+
+      container.focus();
+      await userEvent.keyboard('{ArrowDown}{ArrowUp}{ArrowLeft}{ArrowRight}{Home}{End}');
+
+      expect(onKeydown).not.toHaveBeenCalled();
+      await vi.waitFor(() => expect(container.scrollTop).to.be.greaterThan(0));
+
+      await userEvent.keyboard('a');
+
+      expect(onKeydown).toHaveBeenCalledOnce();
+    });
+
     it('should scroll when the content exceeds the maximum set by the consumer', async () => {
       await open(10, '50dvh', 'max-block-size: 100px');
 

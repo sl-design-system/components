@@ -2,7 +2,7 @@
  * The part of the `Capacitor` global used here. The native runtime of an app puts it on the window,
  * so Capacitor is not a dependency of this package.
  */
-interface CapacitorGlobal {
+export interface CapacitorGlobal {
   getPlatform(): string;
   isNativePlatform(): boolean;
   isPluginAvailable(name: string): boolean;

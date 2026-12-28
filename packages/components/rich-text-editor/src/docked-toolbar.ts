@@ -1,6 +1,6 @@
+import { getNativeCapacitor } from '@sl-design-system/shared/capacitor.js';
 import { type ReactiveController, type ReactiveControllerHost } from 'lit';
 import { type EditorView } from 'prosemirror-view';
-import { getNativeCapacitor } from './capacitor.js';
 
 /** Space kept between the caret and the docked toolbar, in px. */
 const CARET_MARGIN = 24;

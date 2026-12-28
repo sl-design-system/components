@@ -7,6 +7,7 @@
     "registry": "https://npm.pkg.github.com",
     "exports": {
       ".": "./dist/index.js",
+      "./capacitor.js": "./dist/capacitor.js",
       "./controllers/media-query.js": "./dist/controllers/media-query.js",
       "./controllers/new-focus-group.js": "./dist/controllers/new-focus-group.js",
       "./controllers/visual-viewport.js": "./dist/controllers/visual-viewport.js",
@@ -35,6 +36,10 @@
     ".": {
       "@sl-design-system/source": "./src/index.ts",
       "default": "./dist/index.js"
+    },
+    "./capacitor.js": {
+      "@sl-design-system/source": "./src/capacitor.ts",
+      "default": "./dist/capacitor.js"
     },
     "./controllers/media-query.js": {
       "@sl-design-system/source": "./src/controllers/media-query.ts",
@@ -109,6 +114,7 @@
   "tsdown": {
     "entry": [
       "src/index.ts",
+      "src/capacitor.ts",
       "src/controllers/media-query.ts",
       "src/controllers/new-focus-group.ts",
       "src/controllers/visual-viewport.ts",

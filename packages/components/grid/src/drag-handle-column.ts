@@ -18,6 +18,10 @@ declare global {
  * If you want drag and drop behavior to be conditional, you can use the `path` property to specify
  * a path to a value in the data item. If the value at that path is truthy, the row will be
  * draggable. If the value is falsy, the row will not be draggable.
+ *
+ * The drag handle can also be used with the keyboard: press Enter or Space to start moving the row,
+ * use the up and down arrow keys to choose a position and press Enter or Space again to drop it.
+ * Press Escape to put the row back.
  */
 // oxlint-disable-next-line typescript/no-explicit-any
 export class GridDragHandleColumn<T = any> extends GridColumn<T> {
@@ -61,6 +65,11 @@ export class GridDragHandleColumn<T = any> extends GridColumn<T> {
           first
             ? html`
                 <span class="visually-hidden">${msg('Reorder', { id: 'sl.grid.reorder' })}</span>
+                <span hidden id=${`${this.headerCellId}-instructions`}
+                  >${msg('Press Enter or Space to start moving the row.', {
+                    id: 'sl.grid.moveRowInstructions'
+                  })}</span
+                >
               `
             : nothing
         }
@@ -79,6 +88,8 @@ export class GridDragHandleColumn<T = any> extends GridColumn<T> {
 
     // FIXME: Once `pointerdown` works properly in WebKit, use that instead
     // of `mousedown` and `touchstart`. See https://bugs.webkit.org/show_bug.cgi?id=267852
+    //
+    // The handle isn't a `<button>`, because Firefox doesn't start dragging a row from a button.
     return html`
       <td
         aria-colindex=${String(this.columnIndex)}
@@ -97,7 +108,21 @@ export class GridDragHandleColumn<T = any> extends GridColumn<T> {
         headers=${this.headerIds}
         part="data drag-handle ${draggable ? '' : 'fixed'}"
         role=${this.grid?.arrowNavigation ? 'gridcell' : 'cell'}>
-        ${draggable ? html`<sl-icon name="grip-lines"></sl-icon>` : nothing}
+        ${
+          draggable
+            ? html`
+                <div
+                  aria-describedby=${`${this.headerCellId}-instructions`}
+                  aria-label=${msg('Reorder', { id: 'sl.grid.reorder' })}
+                  aria-pressed=${this.grid?.isMovingRow(item) ? 'true' : 'false'}
+                  part="drag-handle-button"
+                  role="button"
+                  tabindex="0">
+                  <sl-icon name="grip-lines"></sl-icon>
+                </div>
+              `
+            : nothing
+        }
       </td>
     `;
   }

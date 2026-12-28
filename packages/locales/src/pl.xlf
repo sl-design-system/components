@@ -646,6 +646,42 @@
   <source>Remove sorting for <x id="0" equiv-text="${columnName}"/></source>
   <target>Usuń sortowanie według kolumny <x id="0" equiv-text="${columnName}"/></target>
 </trans-unit>
+<trans-unit id="sl.grid.moveRowInstructions">
+  <source>Press Enter or Space to start moving the row.</source>
+  <target>Naciśnij Enter lub Spację, aby rozpocząć przenoszenie wiersza.</target>
+</trans-unit>
+<trans-unit id="sl.grid.moveCanceled">
+  <source>Move canceled. <x id="0" equiv-text="${location}"/></source>
+  <target>Anulowano przenoszenie. <x id="0" equiv-text="${location}"/></target>
+</trans-unit>
+<trans-unit id="sl.grid.rowDropped">
+  <source>Row dropped. <x id="0" equiv-text="${location}"/></source>
+  <target>Upuszczono wiersz. <x id="0" equiv-text="${location}"/></target>
+</trans-unit>
+<trans-unit id="sl.grid.groupRowPosition">
+  <source><x id="0" equiv-text="${group}"/>, position <x id="1" equiv-text="${row}"/> of <x id="2" equiv-text="${total}"/></source>
+  <target><x id="0" equiv-text="${group}"/>, pozycja <x id="1" equiv-text="${row}"/> z <x id="2" equiv-text="${total}"/></target>
+</trans-unit>
+<trans-unit id="sl.grid.rowPosition">
+  <source>Position <x id="0" equiv-text="${row}"/> of <x id="1" equiv-text="${total}"/></source>
+  <target>Pozycja <x id="0" equiv-text="${row}"/> z <x id="1" equiv-text="${total}"/></target>
+</trans-unit>
+<trans-unit id="sl.grid.dropOnGridInstructions">
+  <source>Press Enter or Space to drop the row on the grid. Press Escape to cancel.</source>
+  <target>Naciśnij Enter lub Spację, aby upuścić wiersz na siatkę. Naciśnij Escape, aby anulować.</target>
+</trans-unit>
+<trans-unit id="sl.grid.dropOnTopOf">
+  <source>On top of: <x id="0" equiv-text="${location}"/></source>
+  <target>Na wierzchu: <x id="0" equiv-text="${location}"/></target>
+</trans-unit>
+<trans-unit id="sl.grid.noDropTarget">
+  <source>No row to drop on</source>
+  <target>Brak wiersza, na który można upuścić</target>
+</trans-unit>
+<trans-unit id="sl.grid.movingRow">
+  <source>Moving row. <x id="0" equiv-text="${location}"/>. Use the up and down arrow keys to choose a position, Enter or Space to drop, or Escape to cancel.</source>
+  <target>Przenoszenie wiersza. <x id="0" equiv-text="${location}"/>. Użyj strzałek w górę i w dół, aby wybrać pozycję, Enter lub Spacji, aby upuścić, albo Escape, aby anulować.</target>
+</trans-unit>
 </body>
 </file>
 </xliff>

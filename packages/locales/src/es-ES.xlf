@@ -646,6 +646,42 @@
   <source>Remove sorting for <x id="0" equiv-text="${columnName}"/></source>
   <target>Quitar la ordenación por <x id="0" equiv-text="${columnName}"/></target>
 </trans-unit>
+<trans-unit id="sl.grid.moveRowInstructions">
+  <source>Press Enter or Space to start moving the row.</source>
+  <target>Pulsa Intro o Espacio para empezar a mover la fila.</target>
+</trans-unit>
+<trans-unit id="sl.grid.moveCanceled">
+  <source>Move canceled. <x id="0" equiv-text="${location}"/></source>
+  <target>Movimiento cancelado. <x id="0" equiv-text="${location}"/></target>
+</trans-unit>
+<trans-unit id="sl.grid.rowDropped">
+  <source>Row dropped. <x id="0" equiv-text="${location}"/></source>
+  <target>Fila soltada. <x id="0" equiv-text="${location}"/></target>
+</trans-unit>
+<trans-unit id="sl.grid.groupRowPosition">
+  <source><x id="0" equiv-text="${group}"/>, position <x id="1" equiv-text="${row}"/> of <x id="2" equiv-text="${total}"/></source>
+  <target><x id="0" equiv-text="${group}"/>, posición <x id="1" equiv-text="${row}"/> de <x id="2" equiv-text="${total}"/></target>
+</trans-unit>
+<trans-unit id="sl.grid.rowPosition">
+  <source>Position <x id="0" equiv-text="${row}"/> of <x id="1" equiv-text="${total}"/></source>
+  <target>Posición <x id="0" equiv-text="${row}"/> de <x id="1" equiv-text="${total}"/></target>
+</trans-unit>
+<trans-unit id="sl.grid.dropOnGridInstructions">
+  <source>Press Enter or Space to drop the row on the grid. Press Escape to cancel.</source>
+  <target>Pulsa Intro o Espacio para soltar la fila en la cuadrícula. Pulsa Escape para cancelar.</target>
+</trans-unit>
+<trans-unit id="sl.grid.dropOnTopOf">
+  <source>On top of: <x id="0" equiv-text="${location}"/></source>
+  <target>Encima de: <x id="0" equiv-text="${location}"/></target>
+</trans-unit>
+<trans-unit id="sl.grid.noDropTarget">
+  <source>No row to drop on</source>
+  <target>No hay ninguna fila sobre la que soltar</target>
+</trans-unit>
+<trans-unit id="sl.grid.movingRow">
+  <source>Moving row. <x id="0" equiv-text="${location}"/>. Use the up and down arrow keys to choose a position, Enter or Space to drop, or Escape to cancel.</source>
+  <target>Moviendo la fila. <x id="0" equiv-text="${location}"/>. Usa las flechas arriba y abajo para elegir una posición, Intro o Espacio para soltar, o Escape para cancelar.</target>
+</trans-unit>
 </body>
 </file>
 </xliff>

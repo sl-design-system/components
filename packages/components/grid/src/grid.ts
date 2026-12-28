@@ -51,6 +51,7 @@ import { type GridFilter, type SlFilterRegisterEvent } from './filter.js';
 import { GridFlowLayout } from './flow-layout.js';
 import styles from './grid.css' with { type: 'css' };
 import { GridGroupHeader } from './group-header.js';
+import { GridKeyboardDrag } from './keyboard-drag.js';
 import { GridKeyboardNavigation } from './keyboard-navigation.js';
 import { GridSelectionColumn } from './selection-column.js';
 import { GridSortColumn } from './sort-column.js';
@@ -170,6 +171,9 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
   #columnWidthCalculation?: Promise<void>;
 
   #keyboard = new GridKeyboardNavigation(this);
+
+  /** Moves rows using the keyboard. */
+  #keyboardDrag = new GridKeyboardDrag(this);
 
   /** The column definitions. */
   #columnDefinitions: Array<GridColumn<T>> = [];
@@ -424,6 +428,8 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
 
     this.#resizeObserver.observe(this);
     this.#keyboard.refresh();
+    // While moving a row, the arrow keys shouldn't navigate; so this listener has to come first
+    this.addEventListener('keydown', this.#keyboardDrag.onKeyDown, true);
     this.addEventListener('keydown', this.#keyboard.onNavigationKeyDown, true);
     window.addEventListener('scroll', this.#onStickyScroll, true);
     let root = this.getRootNode();
@@ -444,6 +450,8 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
   }
 
   override disconnectedCallback(): void {
+    this.removeEventListener('keydown', this.#keyboardDrag.onKeyDown, true);
+    this.#keyboardDrag.disconnect();
     this.removeEventListener('keydown', this.#keyboard.onNavigationKeyDown, true);
     this.#keyboard.disconnect();
     this.#initialColumnWidthsGeneration++;
@@ -562,6 +570,8 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
     } else if (changes.has('arrowNavigation')) {
       this.#keyboard.disconnect();
     }
+
+    this.#keyboardDrag.refresh();
   }
 
   get #headerRowCount(): number {
@@ -671,7 +681,7 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
         </thead>
         <tbody
           id="tbody"
-          tabindex=${ifDefined(arrows ? -1 : undefined)}
+          tabindex=${ifDefined(arrows || this.#keyboardDrag.active ? -1 : undefined)}
           part="tbody"
           @rangeChanged=${() => {
             void this.#scheduleColumnWidthCalculation(true);
@@ -819,6 +829,7 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
         ...(isListDataSourceDataItem(this.#dragItem) && this.#dragItem.data === item.data
           ? ['dragging']
           : []),
+        ...this.#keyboardDrag.getParts(item),
         ...(this.itemParts?.(item.data)?.split(' ') || [])
       ],
       ariaSelected =
@@ -834,7 +845,7 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
 
     return html`
       <tr
-        @click=${() => this.#onClickRow(item, index + 1)}
+        @click=${(event: MouseEvent) => this.#onClickRow(event, item, index + 1)}
         @mousedown=${this.#onDragHandleStart}
         @touchstart=${this.#onDragHandleStart}
         @dragstart=${(event: DragEvent) => this.#onDragStart(event, item)}
@@ -877,7 +888,7 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
         .draggable=${groupDraggable}
         .inert=${hidden}
         role=${sticky && !this.arrowNavigation ? 'presentation' : 'row'}
-        part="group"
+        part=${['group', ...(sticky ? [] : this.#keyboardDrag.getParts(item))].join(' ')}
         index=${index}>
         <td
           aria-colindex=${ifDefined(this.arrowNavigation ? '1' : undefined)}
@@ -932,6 +943,11 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
     );
 
     return header;
+  }
+
+  /** @internal Whether the user is moving the row of the given item with the keyboard. */
+  isMovingRow(item: ListDataSourceItem<T>): boolean {
+    return this.#keyboardDrag.isMoving(item);
   }
 
   /** Updates the `width` of all columns which have `autoWidth` set to `true`. */
@@ -1071,7 +1087,11 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
     this.dataSource?.update();
   }
 
-  #onClickRow(item: ListDataSourceDataItem<T>, index: number): void {
+  #onClickRow(event: MouseEvent, item: ListDataSourceDataItem<T>, index: number): void {
+    if (this.#keyboardDrag.onClick(event)) {
+      return;
+    }
+
     if (this.rowAction === 'activate') {
       this.dataSource?.deselectAll();
       this.dataSource?.update();
@@ -1142,7 +1162,12 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
 
     const row = (event.target as HTMLElement)?.closest?.('tr');
 
-    if (!row || this.rowAction !== 'activate' || !row.part.contains('active')) {
+    if (
+      !row ||
+      this.rowAction !== 'activate' ||
+      !row.part.contains('active') ||
+      this.#keyboardDrag.active
+    ) {
       return;
     }
 
@@ -1988,6 +2013,7 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
   #cloneRowForDragging(row: HTMLTableRowElement, item: ListDataSourceItem<T>): HTMLTableRowElement {
     const clone = document.createElement('tr');
     clone.setAttribute('aria-hidden', 'true');
+    clone.inert = true;
     clone.style.background = 'transparent';
     clone.style.border = 'var(--sl-size-borderWidth-default) solid var(--sl-color-border-plain)';
     clone.style.borderRadius = 'var(--sl-size-borderRadius-default)';

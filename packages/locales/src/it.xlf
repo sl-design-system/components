@@ -646,6 +646,42 @@
   <source>Remove sorting for <x id="0" equiv-text="${columnName}"/></source>
   <target>Rimuovi l'ordinamento per <x id="0" equiv-text="${columnName}"/></target>
 </trans-unit>
+<trans-unit id="sl.grid.moveRowInstructions">
+  <source>Press Enter or Space to start moving the row.</source>
+  <target>Premi Invio o Spazio per iniziare a spostare la riga.</target>
+</trans-unit>
+<trans-unit id="sl.grid.moveCanceled">
+  <source>Move canceled. <x id="0" equiv-text="${location}"/></source>
+  <target>Spostamento annullato. <x id="0" equiv-text="${location}"/></target>
+</trans-unit>
+<trans-unit id="sl.grid.rowDropped">
+  <source>Row dropped. <x id="0" equiv-text="${location}"/></source>
+  <target>Riga rilasciata. <x id="0" equiv-text="${location}"/></target>
+</trans-unit>
+<trans-unit id="sl.grid.groupRowPosition">
+  <source><x id="0" equiv-text="${group}"/>, position <x id="1" equiv-text="${row}"/> of <x id="2" equiv-text="${total}"/></source>
+  <target><x id="0" equiv-text="${group}"/>, posizione <x id="1" equiv-text="${row}"/> di <x id="2" equiv-text="${total}"/></target>
+</trans-unit>
+<trans-unit id="sl.grid.rowPosition">
+  <source>Position <x id="0" equiv-text="${row}"/> of <x id="1" equiv-text="${total}"/></source>
+  <target>Posizione <x id="0" equiv-text="${row}"/> di <x id="1" equiv-text="${total}"/></target>
+</trans-unit>
+<trans-unit id="sl.grid.dropOnGridInstructions">
+  <source>Press Enter or Space to drop the row on the grid. Press Escape to cancel.</source>
+  <target>Premi Invio o Spazio per rilasciare la riga sulla griglia. Premi Esc per annullare.</target>
+</trans-unit>
+<trans-unit id="sl.grid.dropOnTopOf">
+  <source>On top of: <x id="0" equiv-text="${location}"/></source>
+  <target>Sopra: <x id="0" equiv-text="${location}"/></target>
+</trans-unit>
+<trans-unit id="sl.grid.noDropTarget">
+  <source>No row to drop on</source>
+  <target>Nessuna riga su cui rilasciare</target>
+</trans-unit>
+<trans-unit id="sl.grid.movingRow">
+  <source>Moving row. <x id="0" equiv-text="${location}"/>. Use the up and down arrow keys to choose a position, Enter or Space to drop, or Escape to cancel.</source>
+  <target>Spostamento della riga. <x id="0" equiv-text="${location}"/>. Usa i tasti freccia su e giù per scegliere una posizione, Invio o Spazio per rilasciare oppure Esc per annullare.</target>
+</trans-unit>
 </body>
 </file>
 </xliff>

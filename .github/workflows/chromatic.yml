@@ -1,12 +1,6 @@
 name: 'Chromatic'
 
 on:
-  pull_request:
-    branches: ['main']
-    types: [opened, synchronize, reopened, ready_for_review]
-  push:
-    branches: ['main']
-
   workflow_dispatch:
 
 env:
@@ -16,7 +10,6 @@ env:
 jobs:
   chromatic-deployment:
     runs-on: ubuntu-latest
-    if: '! github.event.pull_request.draft'
     steps:
       - uses: actions/checkout@v6
         with:

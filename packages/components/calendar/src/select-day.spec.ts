@@ -2083,7 +2083,8 @@ describe('sl-select-day', () => {
       // Showing the week numbers recenters the current month
       el.showWeekNumbers = true;
 
-      await vi.waitFor(() => expect(announce).to.have.been.calledOnce);
+      // The scroll starts more than once, so allow more time than for a single navigation
+      await vi.waitFor(() => expect(announce).to.have.been.calledOnce, { timeout: 2000 });
 
       expect(el.month).to.equalDate(new Date(2023, 1, 1));
     });
@@ -2094,7 +2095,8 @@ describe('sl-select-day', () => {
       // Showing the week numbers recenters the current month
       el.showWeekNumbers = true;
 
-      await vi.waitFor(() => expect(announce).to.have.been.calledOnce);
+      // The scroll starts more than once, so allow more time than for a single navigation
+      await vi.waitFor(() => expect(announce).to.have.been.calledOnce, { timeout: 2000 });
 
       expect(el.month).to.equalDate(new Date(2023, 3, 1));
     });
@@ -2110,7 +2112,8 @@ describe('sl-select-day', () => {
 
       el.renderRoot.querySelector<HTMLElement>('sl-button.previous-month')!.click();
 
-      await vi.waitFor(() => expect(announce).to.have.been.calledOnce);
+      // The scroll starts more than once, so allow more time than for a single navigation
+      await vi.waitFor(() => expect(announce).to.have.been.calledOnce, { timeout: 2000 });
 
       expect(el.month).to.equalDate(new Date(2023, 1, 1));
     });

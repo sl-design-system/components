@@ -343,6 +343,62 @@ describe('sl-paginator', () => {
       expect(ariaNotify).to.have.been.calledOnce;
       expect(ariaNotify).to.have.been.calledWith('Page 7 of 20');
     });
+
+    it('should only announce the latest page when clicking the next button quickly', async () => {
+      const ariaNotify = spy(document, 'ariaNotify'),
+        next = el.renderRoot.querySelector<Button>(':nth-child(2 of sl-button.nav)');
+
+      next?.click();
+      await el.updateComplete;
+      next?.click();
+      await el.updateComplete;
+      await waitForAnnouncement();
+
+      ariaNotify.restore();
+
+      expect(ariaNotify).to.have.been.calledOnceWithExactly('Page 8 of 20');
+    });
+
+    it('should not announce the page when another page is selected right after', async () => {
+      const ariaNotify = spy(document, 'ariaNotify');
+
+      el.renderRoot.querySelector<Button>(':nth-child(2 of sl-button.nav)')?.click();
+      await el.updateComplete;
+      el.renderRoot.querySelector<Button>('sl-button.page')?.click();
+      await el.updateComplete;
+      await waitForAnnouncement();
+
+      ariaNotify.restore();
+
+      expect(el.page).to.equal(0);
+      expect(ariaNotify).not.to.have.been.called;
+    });
+
+    it('should not announce the page when the page property is changed right after', async () => {
+      const ariaNotify = spy(document, 'ariaNotify');
+
+      el.renderRoot.querySelector<Button>(':nth-child(2 of sl-button.nav)')?.click();
+      await el.updateComplete;
+      el.page = 0;
+      await el.updateComplete;
+      await waitForAnnouncement();
+
+      ariaNotify.restore();
+
+      expect(ariaNotify).not.to.have.been.called;
+    });
+
+    it('should not announce the page after the paginator is removed', async () => {
+      const ariaNotify = spy(document, 'ariaNotify');
+
+      el.renderRoot.querySelector<Button>(':nth-child(2 of sl-button.nav)')?.click();
+      el.remove();
+      await waitForAnnouncement();
+
+      ariaNotify.restore();
+
+      expect(ariaNotify).not.to.have.been.called;
+    });
   });
 
   describe('dataSource', () => {

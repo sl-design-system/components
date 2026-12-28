@@ -76,6 +76,9 @@ export class Paginator<T = any> extends ScopedElementsMixin(LitElement) {
   /** @internal */
   static override styles: CSSResultGroup = styles;
 
+  /** Timeout id of the pending page announcement, to be used with `clearTimeout`. */
+  #announceTimeoutId?: ReturnType<typeof setTimeout>;
+
   /** The data source that the paginator controls. */
   #dataSource?: ListDataSource<T>;
 
@@ -185,6 +188,7 @@ export class Paginator<T = any> extends ScopedElementsMixin(LitElement) {
   }
 
   override disconnectedCallback(): void {
+    clearTimeout(this.#announceTimeoutId);
     this.#observer.disconnect();
     this.dataSource?.removeEventListener('sl-update', this.#onUpdate);
 
@@ -375,6 +379,9 @@ export class Paginator<T = any> extends ScopedElementsMixin(LitElement) {
   }
 
   #onPageClick(page: number, announcePage = false): void {
+    // The pending announcement is about the previous page
+    clearTimeout(this.#announceTimeoutId);
+
     this.page = page;
     this.pageChangeEvent.emit(this.page);
 
@@ -386,10 +393,13 @@ export class Paginator<T = any> extends ScopedElementsMixin(LitElement) {
     this.#updateVisibility();
 
     if (announcePage) {
-      ariaNotify(
-        msg(str`Page ${this.page + 1} of ${this.pageCount}`, {
-          id: 'sl.paginator.pageChangeAnnouncement'
-        })
+      // The page can also be changed via the `page` property or the data source in the meantime
+      this.#announceTimeoutId = ariaNotify(() =>
+        this.page === page
+          ? msg(str`Page ${page + 1} of ${this.pageCount}`, {
+              id: 'sl.paginator.pageChangeAnnouncement'
+            })
+          : undefined
       );
     }
   }

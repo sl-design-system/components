@@ -112,6 +112,11 @@ export class Tab extends LitElement {
       return;
     }
 
+    // Prevent the page from scrolling
+    if (event.key === ' ') {
+      event.preventDefault();
+    }
+
     // Disabled tabs can be focused, but not activated
     if (this.disabled) {
       event.preventDefault();

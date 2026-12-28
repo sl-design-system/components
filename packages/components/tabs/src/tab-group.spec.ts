@@ -247,6 +247,44 @@ describe('sl-tab-group', () => {
     });
   });
 
+  describe('page scrolling', () => {
+    let scroller: HTMLElement;
+
+    beforeEach(async () => {
+      scroller = await fixture(html`
+        <div style="block-size: 200px; overflow: auto">
+          <sl-tab-group>
+            <sl-tab selected>Selected</sl-tab>
+            <sl-tab>Regular</sl-tab>
+            <sl-tab disabled>Disabled</sl-tab>
+            <sl-tab href="javascript:void(0)">Link</sl-tab>
+          </sl-tab-group>
+          <div style="block-size: 2000px"></div>
+        </div>
+      `);
+
+      // We need to wait for the RovingTabindexController to do its thing
+      await new Promise(resolve => setTimeout(resolve, 50));
+    });
+
+    ['Selected', 'Regular', 'Disabled', 'Link'].forEach((name, index) => {
+      it(`should not scroll when pressing Space on a tab: ${name.toLowerCase()}`, async () => {
+        const tab = scroller.querySelectorAll('sl-tab')[index];
+
+        tab.focus();
+        expect(document.activeElement).to.equal(tab);
+
+        await userEvent.keyboard('{Space}');
+
+        // Keyboard scrolling is animated, so give it time to start
+        await new Promise(resolve => setTimeout(resolve, 200));
+
+        expect(scroller.scrollTop).to.equal(0);
+        expect(tab.hasAttribute('selected')).to.equal(name !== 'Disabled');
+      });
+    });
+  });
+
   describe('activation', () => {
     beforeEach(async () => {
       el = await fixture(html`

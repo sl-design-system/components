@@ -172,6 +172,28 @@ describe('sl-tool-bar-group', () => {
       expect(focused()).to.equal('link');
     });
 
+    it('should only fade the dividers next to the group with focus', async () => {
+      const el = await setup(),
+        faded = () =>
+          Array.from(el.querySelectorAll('sl-tool-bar-divider')).map(divider =>
+            divider.matches(':state(faded)')
+          );
+
+      expect(faded()).to.deep.equal([false, false]);
+
+      toggle(el, 'bold').button.focus();
+      await settle();
+      expect(faded()).to.deep.equal([true, false]);
+
+      toggle(el, 'center').button.focus();
+      await settle();
+      expect(faded()).to.deep.equal([true, true]);
+
+      document.querySelector<HTMLElement>('#after')!.focus();
+      await settle();
+      expect(faded()).to.deep.equal([false, false]);
+    });
+
     it('should navigate backwards when the controls have a tooltip', async () => {
       const stops: Array<string | undefined> = [];
 

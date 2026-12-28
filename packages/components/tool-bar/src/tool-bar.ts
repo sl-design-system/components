@@ -322,7 +322,7 @@ export class ToolBar extends ScopedElementsMixin(ElementInternalsMixin(LitElemen
 
   override render(): TemplateResult {
     return html`
-      <div part="wrapper">
+      <div @focusin=${this.#onFocusin} @focusout=${this.#onFocusout} part="wrapper">
         <slot @slotchange=${this.#onSlotChange}></slot>
       </div>
 
@@ -446,6 +446,14 @@ export class ToolBar extends ScopedElementsMixin(ElementInternalsMixin(LitElemen
       this.#needsMeasurement = true;
       this.#onResize();
     }, 200);
+  }
+
+  #onFocusin(event: Event): void {
+    this.#updateDividers(event.target as Element);
+  }
+
+  #onFocusout(): void {
+    this.#updateDividers();
   }
 
   #onResize(): void {
@@ -659,6 +667,19 @@ export class ToolBar extends ScopedElementsMixin(ElementInternalsMixin(LitElemen
 
     // If measurements failed, we need to try again later when the items are visible
     this.#needsMeasurement = !widths;
+  }
+
+  /** Fade the dividers next to the group with focus; the border of the group replaces them. */
+  #updateDividers(focused?: Element): void {
+    const elements =
+        this.renderRoot.querySelector('slot')?.assignedElements({ flatten: true }) ?? [],
+      index = elements.findIndex(el => el instanceof ToolBarGroup && el.contains(focused ?? null));
+
+    elements.forEach((el, i) => {
+      if (el instanceof ToolBarDivider) {
+        el.faded = index !== -1 && Math.abs(i - index) === 1;
+      }
+    });
   }
 
   /**

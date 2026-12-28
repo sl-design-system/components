@@ -6,10 +6,14 @@
 [part='group'] {
   align-items: center;
   border: var(--sl-size-borderWidth-default) solid transparent;
-  border-radius: var(--sl-size-borderRadius-lg);
+
+  /* Follow the corners of the controls, so the space around them is the same everywhere. */
+  border-radius: calc(var(--sl-size-borderRadius-default) + var(--sl-size-075));
   display: flex;
-  gap: var(--sl-size-050);
-  padding: var(--sl-size-050);
+
+  /* Leave enough space for the focus ring to stay clear of the other controls and the border. */
+  gap: var(--sl-size-075);
+  padding: var(--sl-size-075);
 }
 
 :host(:focus-within) [part='group'] {
@@ -23,7 +27,7 @@
 }
 
 ::slotted(*) {
-  /* Keep the focus ring clear of the neighbouring controls and the border of the group. */
+  /* Keep the focus ring close to the control. */
   --sl-size-outlineOffset-default: var(--sl-size-010);
 
   flex-shrink: 0;

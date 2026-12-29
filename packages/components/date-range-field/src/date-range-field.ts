@@ -449,9 +449,7 @@ export class DateRangeField extends LocaleMixin(
       );
     let message = '';
 
-    if (this.customValidity) {
-      message = this.customValidity;
-    } else if (range && min && range[0] < min) {
+    if (range && min && range[0] < min) {
       const date = min.toLocaleDateString(this.locale);
       message = msg(str`Please select a date that is no earlier than ${date}.`, {
         id: 'sl.dateField.rangeUnderflow'
@@ -471,7 +469,7 @@ export class DateRangeField extends LocaleMixin(
       message = msg('Please enter a start and end date.', { id: 'sl.dateRangeField.incomplete' });
     }
 
-    this.setCustomValidity(message);
+    this.setInternalValidity(message);
   }
 
   #renderInput(id: string, label: string, placeholder?: string): TemplateResult {

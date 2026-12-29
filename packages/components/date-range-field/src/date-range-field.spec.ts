@@ -391,6 +391,47 @@ describe('sl-date-range-field', () => {
     expect((await firstSegment(field, 'start')).matches(':focus')).to.be.true;
   });
 
+  it('should keep a custom error until it is cleared and then show the range error', async () => {
+    const field = await fixture<DateRangeField>(html`
+      <sl-date-range-field value="2026-03-14/2026-03-20"></sl-date-range-field>
+    `);
+
+    field.setCustomValidity('Dates are unavailable.');
+    expect(field.valid).to.be.false;
+    expect(field.validationMessage).to.equal('Dates are unavailable.');
+
+    field.required = true;
+    field.value = undefined;
+    await field.updateComplete;
+    expect(field.validationMessage).to.equal('Dates are unavailable.');
+
+    field.setCustomValidity('');
+    expect(field.valid).to.be.false;
+    expect(field.validationMessage).to.equal('Please enter a start and end date.');
+  });
+
+  it('should keep an asynchronous sl-validate error after the promise resolves', async () => {
+    const form = await fixture<HTMLFormElement>(html`
+        <form>
+          <sl-date-range-field value="2026-03-14/2026-03-20"></sl-date-range-field>
+        </form>
+      `),
+      field = form.querySelector('sl-date-range-field')!,
+      validate = vi.fn<() => void>(() => {
+        field.setCustomValidity(Promise.resolve('Dates are unavailable.'));
+      });
+
+    field.addEventListener('sl-validate', validate);
+    field.updateValidity();
+    expect(field.validityState).to.equal('pending');
+    await expect.poll(() => field.validityState).not.to.equal('pending');
+
+    expect(validate).toHaveBeenCalledTimes(1);
+    expect(field.validityState).to.equal('invalid');
+    expect(field.validationMessage).to.equal('Dates are unavailable.');
+    expect(form.checkValidity()).to.be.false;
+  });
+
   it('should keep a validation message set while handling sl-validate', async () => {
     const field = await fixture<DateRangeField>(html`<sl-date-range-field></sl-date-range-field>`);
 

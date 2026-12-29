@@ -125,6 +125,32 @@ describe('sl-menu', () => {
       expect(anchor).to.have.attribute('aria-expanded', 'false');
     });
 
+    describe('boolean-only togglePopover', () => {
+      beforeEach(() => {
+        const toggle = HTMLElement.prototype.togglePopover,
+          legacyToggle = stub(HTMLElement.prototype, 'togglePopover').callsFake(force =>
+            force === undefined ? toggle.call(el) : toggle.call(el, Boolean(force))
+          );
+
+        return () => legacyToggle.restore();
+      });
+
+      it('should keep a closed menu closed when passed false', () => {
+        expect(el.togglePopover(false)).to.equal(false);
+        expect(el).not.to.match(':popover-open');
+      });
+
+      it('should keep a closed menu closed when force is false in the options', () => {
+        expect(el.togglePopover({ force: false })).to.equal(false);
+        expect(el).not.to.match(':popover-open');
+      });
+
+      it('should toggle without a force argument', () => {
+        expect(el.togglePopover()).to.equal(true);
+        expect(el.togglePopover()).to.equal(false);
+      });
+    });
+
     it('should use the anchor as the default popover source when toggling', () => {
       anchor.style.cssText = 'position: fixed; top: 200px; left: 100px';
 

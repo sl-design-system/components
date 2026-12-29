@@ -203,11 +203,15 @@ export class Menu extends LitElement {
   }
 
   override togglePopover(options?: TogglePopoverOptions | boolean): boolean {
-    if (this.matches(':popover-open')) {
-      return super.togglePopover(options);
+    const settings = typeof options === 'boolean' ? { force: options } : options;
+
+    // Boolean-only implementations coerce an options object to true, even for force: false.
+    if (this.matches(':popover-open') || settings?.force === false) {
+      return settings?.force === undefined
+        ? super.togglePopover()
+        : super.togglePopover(settings.force);
     }
 
-    const settings = typeof options === 'boolean' ? { force: options } : options;
     return this.#anchor.withSource(settings?.source, source =>
       super.togglePopover({ ...settings, source })
     );

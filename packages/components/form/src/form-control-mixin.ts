@@ -445,6 +445,16 @@ export function FormControlMixin<T extends Constructor<ReactiveElement>>(
 
     /** @internal Sets the component's own error without replacing an application error. */
     setInternalValidity(message: string): void {
+      // Consumers can also set a custom error directly on a slotted native input.
+      if (
+        isNative(this.formControlElement) &&
+        this.validity.customError &&
+        !this.#customValidityMessage &&
+        !this.#internalValidityMessage
+      ) {
+        return;
+      }
+
       this.#internalValidityMessage = message;
       this.#setNativeCustomValidity();
     }

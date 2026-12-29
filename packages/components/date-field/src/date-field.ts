@@ -289,7 +289,7 @@ export class DateField extends FormControlMixin(ScopedElementsMixin(DateInput)) 
   override updateInternalValidity(): void {
     const message = this.getDateValidationMessage();
 
-    this.setCustomValidity(
+    this.setInternalValidity(
       message ||
         (this.required && !this.value
           ? msg('Please enter a date.', { id: 'sl.dateField.valueMissing' })

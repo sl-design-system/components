@@ -2747,6 +2747,26 @@ describe('sl-date-field', () => {
       el = await fixture(html`<sl-date-field aria-label="Date"></sl-date-field>`);
     });
 
+    it('should preserve pending application validation during date checks', async () => {
+      el.value = new Date(2026, 2, 14);
+      await el.updateComplete;
+
+      const validation = Promise.resolve('Date is unavailable.');
+      el.setCustomValidity(validation);
+      el.updateValidity();
+
+      expect(el.validityState).to.equal('pending');
+
+      await validation;
+
+      expect(el.validityState).to.equal('invalid');
+      expect(el.validationMessage).to.equal('Date is unavailable.');
+
+      el.setCustomValidity('');
+
+      expect(el.valid).to.be.true;
+    });
+
     it('should be invalid when value is before min date', async () => {
       el.min = new Date(2026, 5, 1);
       el.value = new Date(2026, 4, 31);

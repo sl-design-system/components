@@ -357,6 +357,25 @@ describe('<sl-card>', () => {
   });
 
   describe('body slot behavior', () => {
+    it('should clamp the body to the parent grid row when a subgrid card has no media', async () => {
+      const grid = await fixture<HTMLDivElement>(html`
+        <div
+          style="display: grid; grid-auto-rows: max-content 4lh max-content; gap: var(--sl-size-200); line-height: 20px;">
+          <sl-card subgrid>
+            <h2>${title}</h2>
+            <p slot="body">One<br />Two<br />Three<br />Four<br />Five</p>
+            <button slot="actions">Action</button>
+          </sl-card>
+        </div>
+      `);
+      el = grid.querySelector('sl-card')!;
+      await el.updateComplete;
+
+      const slot = el.shadowRoot!.querySelector('slot[name="body"]')!;
+
+      expect(getComputedStyle(slot).webkitLineClamp).to.equal('4');
+    });
+
     it('should add sl-has-article class when body slot has content', async () => {
       el = await fixture(html`
         <sl-card>

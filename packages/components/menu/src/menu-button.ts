@@ -233,7 +233,7 @@ export class MenuButton extends ForwardAriaMixin(ScopedElementsMixin(LitElement)
 
       this.menu.showPopover();
       this.menu.focus();
-    } else {
+    } else if (this.menu.matches(':popover-open')) {
       const side = this.menu.getPositionSide();
 
       if (side === 'top' && event.key === 'ArrowUp') {

@@ -10,72 +10,19 @@ export type AnchorControllerConfig = PositionPopoverOptions;
 
 let nextUniqueId = 0;
 
+// Multiple manual popovers can share a trigger.
+const popovers = new WeakMap<Element, Set<HTMLElement>>();
+
 export class AnchorController implements ReactiveController {
+  #activeAnchor?: Element;
+  #addedDetailsId?: string;
   #cleanup?: () => void;
   #config: AnchorControllerConfig;
   #host: ReactiveControllerHost & HTMLElement;
 
-  #position(anchorElement: Element): void {
-    if (this.#cleanup) {
-      this.#cleanup();
-      this.#cleanup = undefined;
-    }
-
-    this.#cleanup = positionPopover(this.#host, anchorElement, {
-      ...this.#config,
-      arrowElement: this.arrowElement,
-      arrowPadding: this.arrowPadding,
-      maxWidth: this.maxWidth,
-      offset: this.offset,
-      position: this.position
-    });
-  }
-
-  #onBeforeToggle = (event: Event): void => {
-    const anchorElement = this.#getAnchorElement(),
-      { newState, oldState } = event as ToggleEvent;
-
-    this.#linkAnchorWithPopover(newState === 'open');
-
-    if (anchorElement && newState === 'open' && oldState === 'closed') {
-      this.#position(anchorElement);
-    } else if (this.#cleanup) {
-      this.#cleanup();
-      this.#cleanup = undefined;
-    }
-  };
-
-  #onKeydown(event: KeyboardEvent): void {
-    if (event.key === 'Escape') {
-      // Prevents the Escape key event from bubbling up,
-      // so that pressing 'Escape' inside the attached element to the anchor
-      // does not close parent containers (such as dialogs).
-      event.stopPropagation();
-    }
-  }
-
-  #onToggle = (event: Event): void => {
-    const { newState, oldState, target } = event as ToggleEvent & { target: HTMLElement };
-
-    /**
-     * Tooltips are working in a little bit different way than popovers, the workaround was making
-     * problems with showing shared tooltip.
-     */
-    if (this.#host.tagName === 'SL-TOOLTIP') {
-      return;
-    }
-
-    /**
-     * Too Workaround to make it working on clicking again (togglePopover method) on the anchor
-     * element in Chrome and Safari there is the same state for new and old - open, when it's
-     * already opened and we want to close it in FF on click runs toggle event twice.
-     */
-    if ((newState === 'closed' && isPopoverOpen(target)) || newState === oldState) {
-      event.stopPropagation();
-
-      this.#host.hidePopover();
-    }
-  };
+  /** Keep the original source when ToggleEvent retargets it across shadow roots. */
+  #openingSource?: HTMLElement;
+  #triggerPressed = false;
 
   /** The arrow pointing from the popover to the anchor element. */
   arrowElement?: string | HTMLElement;
@@ -92,121 +39,230 @@ export class AnchorController implements ReactiveController {
   /** The main position of the popover relative to the anchor. */
   position?: PopoverPosition;
 
+  /** The anchor for the current opening, including an explicit popover source. */
+  get activeAnchor(): Element | undefined {
+    return this.#activeAnchor;
+  }
+
   constructor(host: ReactiveControllerHost & HTMLElement, config: AnchorControllerConfig = {}) {
     this.#config = config;
     this.#host = host;
-    this.#host.addController(this);
+    host.addController(this);
 
-    this.arrowElement = this.#config.arrowElement;
-    this.arrowPadding = this.#config.arrowPadding;
-    this.offset = this.#config.offset;
-    this.maxWidth = this.#config.maxWidth;
-    this.position = this.#config.position;
+    this.arrowElement = config.arrowElement;
+    this.arrowPadding = config.arrowPadding;
+    this.offset = config.offset;
+    this.maxWidth = config.maxWidth;
+    this.position = config.position;
   }
 
   hostConnected(): void {
-    this.#linkAnchorWithPopover();
-
-    this.#host?.addEventListener('beforetoggle', this.#onBeforeToggle);
-    this.#host?.addEventListener('toggle', this.#onToggle);
-
-    const anchor = this.#getAnchorElement();
-    if (anchor instanceof HTMLElement) {
-      anchor.addEventListener('keydown', this.#onKeydown);
-    }
+    this.#host.id ||= `${this.#host.localName}-${nextUniqueId++}`;
+    this.#link(this.#getAnchorElement());
+    this.#syncState(false);
+    this.#host.addEventListener('beforetoggle', this.#onBeforeToggle);
+    this.#host.addEventListener('toggle', this.#onToggle);
   }
 
   hostDisconnected(): void {
-    this.#host?.removeEventListener('toggle', this.#onToggle);
-    this.#host?.removeEventListener('beforetoggle', this.#onBeforeToggle);
-
-    const anchor = this.#getAnchorElement();
-    if (anchor instanceof HTMLElement) {
-      anchor.removeEventListener('keydown', this.#onKeydown);
-      anchor.removeAttribute('aria-expanded');
-      anchor.removeAttribute('popover-opened');
-    }
-
-    this.#host.removeAttribute('aria-details');
+    this.#host.removeEventListener('toggle', this.#onToggle);
+    this.#host.removeEventListener('beforetoggle', this.#onBeforeToggle);
+    this.#cleanup?.();
+    this.#cleanup = undefined;
+    this.#unlink();
   }
 
   updatePosition(): void {
-    const anchorElement = this.#getAnchorElement();
-
-    if (!anchorElement || !isPopoverOpen(this.#host)) {
-      return;
+    if (isPopoverOpen(this.#host)) {
+      if (!this.#config.nativePosition) {
+        this.#link(this.#getAnchorElement());
+        this.#syncState(true);
+      }
+      this.#position();
     }
-
-    this.#position(anchorElement);
   }
 
-  #getAnchorElement(): Element | null {
-    let anchorElement = this.#host.anchorElement || null;
+  /** Pass the trigger as the implicit CSS anchor for one showPopover or togglePopover call. */
+  withSource<T>(source: HTMLElement | undefined, open: (source?: HTMLElement) => T): T {
+    const anchor = source ?? this.#getAnchorElement();
+    this.#openingSource = anchor instanceof HTMLElement ? anchor : undefined;
+    try {
+      return open(this.#openingSource);
+    } finally {
+      this.#openingSource = undefined;
+    }
+  }
 
-    if (!anchorElement && this.#host.hasAttribute('anchor')) {
-      anchorElement = (this.#host.getRootNode() as HTMLElement)?.querySelector(
-        `#${this.#host.getAttribute('anchor')}`
+  #onBeforeToggle = (event: ToggleEvent): void => {
+    const opening = event.newState === 'open';
+    this.#cleanup?.();
+    this.#cleanup = undefined;
+
+    if (opening) {
+      this.#link(
+        this.#config.nativePosition
+          ? (this.#openingSource ?? event.source ?? this.#getAnchorElement())
+          : this.#getAnchorElement()
       );
+      if (this.#config.nativePosition) {
+        this.#host.removeAttribute('data-position-fallback');
+        // A later listener may cancel the opening, in which case toggle won't fire.
+        queueMicrotask(() => this.#syncState(isPopoverOpen(this.#host)));
+      } else {
+        this.#position();
+      }
     }
 
-    return anchorElement;
-  }
+    this.#syncState(opening);
+  };
 
-  /**
-   * Normally when using the `popovertarget` attribute with popovers, the browser will automatically
-   * set the `aria-details` attribute on the anchor element and `aria-expanded` on the trigger. But
-   * since we cannot use the `popovertarget` attribute in combination with custom elements, we need
-   * to set these ourselves.
-   */
-  #linkAnchorWithPopover(expanded = false): void {
-    const anchorElement = this.#getAnchorElement();
-    this.#host.id ||= `sl-popover-${nextUniqueId++}`;
+  #onKeydown = (event: Event): void => {
+    // Let a parent menu handle Escape for hovered submenus and restore focus.
+    if (
+      (event as KeyboardEvent).key === 'Escape' &&
+      this.#activeAnchor?.tagName !== 'SL-MENU-ITEM' &&
+      (!this.#config.nativePosition || isPopoverOpen(this.#host))
+    ) {
+      event.stopPropagation();
+    }
+  };
 
-    /**
-     * Tooltips should have different ARIAs than popover and the anchor element should not get
-     * active state when the tooltip is visible - should have `hover` or `focus` depending on how it
-     * was triggered.
-     */
+  #onPointerDown = (): void => {
+    this.#triggerPressed = isPopoverOpen(this.#host);
+  };
+
+  #onToggle = (event: ToggleEvent): void => {
     if (this.#host.tagName === 'SL-TOOLTIP') {
       return;
     }
 
-    if (anchorElement && !this.#host.hasAttribute('aria-details')) {
-      anchorElement.id ||= `sl-anchor-${nextUniqueId++}`;
-
-      anchorElement?.setAttribute('aria-details', this.#host.id);
+    // Light dismiss can close a popover immediately before its trigger toggles it back open.
+    const open = isPopoverOpen(this.#host),
+      toggled = !this.#config.nativePosition || this.#triggerPressed;
+    this.#triggerPressed = false;
+    if (open && toggled && (event.newState === 'closed' || event.newState === event.oldState)) {
+      event.stopPropagation();
+      this.#host.hidePopover();
+      return;
     }
 
-    anchorElement?.setAttribute('aria-expanded', expanded.toString());
+    // Native activation can finish after the beforetoggle microtask.
+    this.#syncState(open);
+    if (open && this.#config.nativePosition) {
+      this.#position();
+    }
+  };
 
-    const hasRichContent =
-      Array.from(this.#host.childNodes)
-        .map((n: ChildNode) => n.nodeType)
-        .filter(t => t === 1).length > 0;
+  #position(): void {
+    this.#cleanup?.();
+    if (this.#activeAnchor) {
+      this.#cleanup = positionPopover(this.#host, this.#activeAnchor, {
+        ...this.#config,
+        arrowElement: this.arrowElement,
+        arrowPadding: this.arrowPadding,
+        maxWidth: this.maxWidth,
+        offset: this.offset,
+        position: this.position
+      });
+    }
+  }
 
-    // If the anchor element is a button, we need to set the `popover-opened` attribute
-    // TODO: Figure out whether we want to keep doing this. And if so, perhaps not just
-    // for buttons?
-    if (anchorElement?.tagName === 'SL-BUTTON') {
-      if (expanded) {
-        anchorElement.setAttribute('popover-opened', '');
-        if (
-          !hasRichContent &&
-          !this.#host.hasAttribute('no-describedby') &&
-          !anchorElement?.ariaDescribedByElements?.length
-        ) {
-          anchorElement?.setAttribute('aria-describedby', this.#host.id);
-        }
-      } else {
-        anchorElement.removeAttribute('popover-opened');
+  #getAnchorElement(): Element | null {
+    const id = this.#host.getAttribute('anchor');
+    return (
+      this.#host.anchorElement ??
+      (id ? (this.#host.getRootNode() as Document | ShadowRoot).getElementById(id) : null)
+    );
+  }
 
-        // Only remove aria-describedby if it was set by this controller (so matches the host ID).
-        // Otherwise, we might remove references set by other components
-        // (e.g. menu-button proxying tooltip references to the inner button).
-        if (anchorElement?.getAttribute('aria-describedby') === this.#host.id) {
-          anchorElement?.removeAttribute('aria-describedby');
-        }
+  #link(anchor: Element | null): void {
+    if (this.#activeAnchor === anchor) {
+      return;
+    }
+
+    this.#unlink();
+    if (!anchor) {
+      return;
+    }
+
+    this.#activeAnchor = anchor;
+    anchor.addEventListener('keydown', this.#onKeydown);
+    anchor.addEventListener('pointerdown', this.#onPointerDown);
+    if (this.#host.tagName === 'SL-TOOLTIP') {
+      return;
+    }
+
+    const hosts = popovers.get(anchor) ?? new Set<HTMLElement>();
+    hosts.add(this.#host);
+    popovers.set(anchor, hosts);
+
+    const details: string[] = anchor.getAttribute('aria-details')?.match(/\S+/g) ?? [];
+    if (!this.#host.hasAttribute('aria-details') && !details.includes(this.#host.id)) {
+      if (!this.#config.nativePosition) {
+        anchor.id ||= `sl-anchor-${nextUniqueId++}`;
+      }
+      this.#addedDetailsId = this.#host.id;
+      anchor.setAttribute('aria-details', [...details, this.#host.id].join(' '));
+    }
+  }
+
+  #syncState(open: boolean): void {
+    const anchor = this.#activeAnchor;
+    if (!anchor || this.#host.tagName === 'SL-TOOLTIP') {
+      return;
+    }
+
+    const expanded =
+      open ||
+      [...(popovers.get(anchor) ?? [])].some(host => host !== this.#host && isPopoverOpen(host));
+    anchor.setAttribute('aria-expanded', expanded.toString());
+
+    if (anchor.tagName === 'SL-BUTTON') {
+      anchor.toggleAttribute('popover-opened', expanded);
+      if (
+        open &&
+        !this.#config.nativePosition &&
+        !this.#host.childElementCount &&
+        !this.#host.hasAttribute('no-describedby') &&
+        !anchor.ariaDescribedByElements?.length
+      ) {
+        anchor.setAttribute('aria-describedby', this.#host.id);
+      } else if (!open && anchor.getAttribute('aria-describedby') === this.#host.id) {
+        anchor.removeAttribute('aria-describedby');
       }
     }
+  }
+
+  #unlink(): void {
+    const anchor = this.#activeAnchor;
+    if (!anchor) {
+      return;
+    }
+
+    anchor.removeEventListener('keydown', this.#onKeydown);
+    anchor.removeEventListener('pointerdown', this.#onPointerDown);
+    this.#triggerPressed = false;
+    const hosts = popovers.get(anchor);
+    if (hosts?.delete(this.#host)) {
+      this.#syncState(false);
+      if (!hosts.size) {
+        popovers.delete(anchor);
+        anchor.removeAttribute('aria-expanded');
+        anchor.removeAttribute('popover-opened');
+      }
+    }
+
+    if (this.#addedDetailsId) {
+      const details = (anchor.getAttribute('aria-details')?.match(/\S+/g) ?? []).filter(
+        id => id !== this.#addedDetailsId
+      );
+      if (details.length) {
+        anchor.setAttribute('aria-details', details.join(' '));
+      } else {
+        anchor.removeAttribute('aria-details');
+      }
+      this.#addedDetailsId = undefined;
+    }
+    this.#activeAnchor = undefined;
   }
 }

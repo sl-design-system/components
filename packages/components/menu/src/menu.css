@@ -134,7 +134,7 @@
 }
 
 :host([popover][data-position-fallback]) {
-  inset: var(--menu-y, 0) auto auto var(--menu-x, 0);
+  inset: var(--popover-y, 0) auto auto var(--popover-x, 0);
   margin: 0;
   position-area: none;
   position-try-fallbacks: none;

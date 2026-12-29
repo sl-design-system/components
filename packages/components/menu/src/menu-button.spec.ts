@@ -180,6 +180,18 @@ describe('sl-menu-button', () => {
       menu = el.renderRoot.querySelector('sl-menu') as Menu;
     });
 
+    it('should open below the button in a vertically translated row', async () => {
+      el.style.cssText = 'position: absolute; top: 50px; left: 200px; transform: translateY(148px)';
+
+      await userEvent.click(button);
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+      expect(menu.getBoundingClientRect().top).to.be.closeTo(
+        button.getBoundingClientRect().bottom + 6,
+        1
+      );
+    });
+
     it('should not be disabled', () => {
       expect(el.disabled).not.to.be.true;
     });
@@ -334,6 +346,20 @@ describe('sl-menu-button', () => {
 
           await userEvent.keyboard('{Enter}');
           await new Promise(resolve => setTimeout(resolve, 50));
+
+          expect(document.activeElement).to.equal(el.querySelector('sl-menu-item'));
+        });
+
+        it('should focus the first item on ArrowDown after ArrowUp on a closed top menu', async () => {
+          el.position = 'top';
+          await el.updateComplete;
+          button.focus();
+
+          await userEvent.keyboard('{ArrowUp}');
+
+          expect(menu).not.to.match(':popover-open');
+
+          await userEvent.keyboard('{ArrowDown}');
 
           expect(document.activeElement).to.equal(el.querySelector('sl-menu-item'));
         });

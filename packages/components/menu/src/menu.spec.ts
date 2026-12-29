@@ -88,6 +88,37 @@ describe('sl-menu', () => {
 
     afterEach(() => anchor.remove());
 
+    it('should close a standalone menu when its trigger is clicked again', async () => {
+      anchor.addEventListener('click', () => el.togglePopover());
+
+      await userEvent.click(anchor);
+      await waitForLayout();
+
+      expect(el).to.match(':popover-open');
+
+      await userEvent.click(anchor);
+      await waitForLayout();
+
+      expect(el).not.to.match(':popover-open');
+    });
+
+    it('should reflect the open state after native popovertarget activation', async () => {
+      anchor.setAttribute('popovertarget', el.id);
+      el.anchorElement = undefined;
+
+      await userEvent.click(anchor);
+      await waitForLayout();
+
+      expect(el).to.match(':popover-open');
+      expect(anchor).to.have.attribute('aria-expanded', 'true');
+
+      await userEvent.click(anchor);
+      await waitForLayout();
+
+      expect(el).not.to.match(':popover-open');
+      expect(anchor).to.have.attribute('aria-expanded', 'false');
+    });
+
     it('should use the anchor as the default popover source when toggling', () => {
       anchor.style.cssText = 'position: fixed; top: 200px; left: 100px';
 
@@ -426,7 +457,7 @@ describe('sl-menu', () => {
 
         const { right } = anchor.getBoundingClientRect();
 
-        expect(setProperty).not.to.have.been.calledWith('--menu-x', `${right + 20}px`);
+        expect(setProperty).not.to.have.been.calledWith('--popover-x', `${right + 20}px`);
         expect(el.getBoundingClientRect().left).to.be.closeTo(right + 6, 1);
       } finally {
         setProperty.restore();
@@ -477,6 +508,20 @@ describe('sl-menu', () => {
       } finally {
         supports.restore();
       }
+    });
+
+    it('should fall back when the browser accepts CSS anchoring but misplaces the menu', async () => {
+      anchor.style.cssText = 'position: fixed; top: 200px; left: 100px';
+      el.style.positionAnchor = '--missing-anchor';
+
+      el.showPopover();
+      await waitForLayout();
+
+      expect(el).to.have.attribute('data-position-fallback');
+      expect(el.getBoundingClientRect().left).to.be.closeTo(
+        anchor.getBoundingClientRect().right + 6,
+        1
+      );
     });
 
     it('should support an SVG element as the anchor', async () => {
@@ -1968,14 +2013,12 @@ describe('sl-menu', () => {
           </sl-menu>
         `);
 
+        el.style.cssText = 'inset: 100px auto auto 100px; margin: 0';
         el.showPopover();
         await el.updateComplete;
 
         parentMenuItem = el.querySelector('sl-menu-item')!;
         submenu = parentMenuItem.querySelector('sl-menu')!;
-
-        // Manually set placement for testing
-        submenu.setAttribute('actual-placement', 'right-start');
       });
 
       it('should close submenu and focus parent when ArrowLeft is pressed', async () => {

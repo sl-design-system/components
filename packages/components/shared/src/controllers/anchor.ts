@@ -87,7 +87,13 @@ export class AnchorController implements ReactiveController {
     const anchor = source ?? this.#getAnchorElement();
     this.#openingSource = anchor instanceof HTMLElement ? anchor : undefined;
     try {
-      return open(this.#openingSource);
+      const result = open(this.#openingSource);
+      // Start before the first paint, even if the toggle event is queued for a later frame.
+      if (this.#config.nativePosition && !this.#cleanup && isPopoverOpen(this.#host)) {
+        this.#position();
+      }
+
+      return result;
     } finally {
       this.#openingSource = undefined;
     }
@@ -121,7 +127,7 @@ export class AnchorController implements ReactiveController {
     if (
       (event as KeyboardEvent).key === 'Escape' &&
       this.#activeAnchor?.tagName !== 'SL-MENU-ITEM' &&
-      (!this.#config.nativePosition || isPopoverOpen(this.#host))
+      isPopoverOpen(this.#host)
     ) {
       event.stopPropagation();
     }
@@ -148,7 +154,8 @@ export class AnchorController implements ReactiveController {
 
     // Native activation can finish after the beforetoggle microtask.
     this.#syncState(open);
-    if (open && this.#config.nativePosition) {
+    // Declarative popovertarget activation bypasses withSource.
+    if (open && this.#config.nativePosition && !this.#cleanup) {
       this.#position();
     }
   };

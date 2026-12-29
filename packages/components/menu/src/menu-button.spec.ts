@@ -180,11 +180,11 @@ describe('sl-menu-button', () => {
       menu = el.renderRoot.querySelector('sl-menu') as Menu;
     });
 
-    it('should open below the button in a vertically translated row', async () => {
+    it('should open below the button in a vertically translated row on the first frame', async () => {
       el.style.cssText = 'position: absolute; top: 50px; left: 200px; transform: translateY(148px)';
 
-      await userEvent.click(button);
-      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      button.click();
+      await new Promise(resolve => requestAnimationFrame(resolve));
 
       expect(menu.getBoundingClientRect().top).to.be.closeTo(
         button.getBoundingClientRect().bottom + 6,

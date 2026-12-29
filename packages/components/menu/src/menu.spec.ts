@@ -102,15 +102,21 @@ describe('sl-menu', () => {
       expect(el).not.to.match(':popover-open');
     });
 
-    it('should reflect the open state after native popovertarget activation', async () => {
+    it('should position the menu and reflect the open state after native popovertarget activation', async () => {
       anchor.setAttribute('popovertarget', el.id);
+      anchor.style.cssText = 'position: fixed; top: 200px; left: 100px';
       el.anchorElement = undefined;
+      el.style.positionAnchor = '--missing-anchor';
 
       await userEvent.click(anchor);
       await waitForLayout();
 
       expect(el).to.match(':popover-open');
       expect(anchor).to.have.attribute('aria-expanded', 'true');
+      expect(el.getBoundingClientRect().left).to.be.closeTo(
+        anchor.getBoundingClientRect().right + 6,
+        1
+      );
 
       await userEvent.click(anchor);
       await waitForLayout();
@@ -543,9 +549,11 @@ describe('sl-menu', () => {
       el.style.positionAnchor = '--missing-anchor';
 
       el.showPopover();
-      await waitForLayout();
 
       expect(el).to.have.attribute('data-position-fallback');
+
+      await new Promise(resolve => requestAnimationFrame(resolve));
+
       expect(el.getBoundingClientRect().left).to.be.closeTo(
         anchor.getBoundingClientRect().right + 6,
         1
@@ -895,6 +903,38 @@ describe('sl-menu', () => {
       } finally {
         el.remove();
         container.remove();
+      }
+    });
+
+    it('should keep native positioning when scrolling the anchor container', async () => {
+      const scroller = document.createElement('div');
+
+      scroller.style.cssText =
+        'position: fixed; top: 100px; left: 100px; height: 200px; overflow: auto';
+      anchor.style.cssText = 'display: block; margin: 100px 0 400px';
+      scroller.append(anchor);
+      document.body.append(scroller);
+
+      try {
+        el.position = 'bottom-start';
+        await el.updateComplete;
+
+        el.showPopover();
+        await waitForLayout();
+
+        expect(el).not.to.have.attribute('data-position-fallback');
+
+        scroller.scrollTop = 40;
+        await waitForLayout();
+
+        expect(scroller.scrollTop).to.equal(40);
+        expect(el).not.to.have.attribute('data-position-fallback');
+        expect(el.getBoundingClientRect().top).to.be.closeTo(
+          anchor.getBoundingClientRect().bottom + 6,
+          1
+        );
+      } finally {
+        scroller.remove();
       }
     });
 

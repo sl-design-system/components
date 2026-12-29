@@ -70,6 +70,8 @@ export class Menu extends LitElement {
   /** The menu items. */
   #menuItems: MenuItem[] = [];
 
+  #validatePlacement = false;
+
   /** Manage the keyboard navigation. */
   #rovingTabindexController = new RovingTabindexController<MenuItem>(this, {
     direction: 'vertical',
@@ -214,6 +216,7 @@ export class Menu extends LitElement {
   #onBeforeToggle(event: ToggleEvent): void {
     // Keep the last coordinates for the closing transition.
     if (event.newState === 'open') {
+      this.#validatePlacement = true;
       this.removeAttribute('data-center-cross-axis');
       this.style.removeProperty('--_menu-max-block-size');
       this.style.removeProperty('--_menu-max-inline-size');
@@ -404,13 +407,16 @@ export class Menu extends LitElement {
       rect = this.getBoundingClientRect();
     }
 
-    // Some browsers ignore transforms on ancestors of the implicit anchor.
-    // Accept either placement after a flip, allowing for subpixel rounding.
-    const detached = vertical
-      ? rect.left > right || rect.right < left
-      : rect.top > bottom || rect.bottom < top;
-    if (detached || Math.min(...this.#placementErrors(anchorRect, rect, vertical)) > 1) {
-      return false;
+    // Check for ignored ancestor transforms only on opening. During scroll, the native
+    // position can lag behind the trigger by a frame.
+    if (this.#validatePlacement) {
+      this.#validatePlacement = false;
+      const detached = vertical
+        ? rect.left > right || rect.right < left
+        : rect.top > bottom || rect.bottom < top;
+      if (detached || Math.min(...this.#placementErrors(anchorRect, rect, vertical)) > 1) {
+        return false;
+      }
     }
 
     const start = vertical ? rect.left : rect.top,

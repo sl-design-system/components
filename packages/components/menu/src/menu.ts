@@ -178,14 +178,22 @@ export class Menu extends LitElement {
       return side;
     }
 
-    // Negative offsets overlap the trigger. Compare centers on the placement axis only.
-    const anchor = this.#anchor.activeAnchor.getBoundingClientRect(),
-      menu = this.getBoundingClientRect();
-    if (side === 'top' || side === 'bottom') {
-      return menu.top + menu.height / 2 < anchor.top + anchor.height / 2 ? 'top' : 'bottom';
+    const vertical = side === 'top' || side === 'bottom',
+      [before, after] = this.#placementErrors(
+        this.#anchor.activeAnchor.getBoundingClientRect(),
+        this.getBoundingClientRect(),
+        vertical
+      );
+
+    if (before === after) {
+      return side;
     }
 
-    return menu.left + menu.width / 2 < anchor.left + anchor.width / 2 ? 'left' : 'right';
+    if (vertical) {
+      return before < after ? 'top' : 'bottom';
+    }
+
+    return before < after ? 'left' : 'right';
   }
 
   override showPopover(options?: ShowPopoverOptions): void {
@@ -348,13 +356,24 @@ export class Menu extends LitElement {
     }
   }
 
+  // Compare edge gaps with the configured offset. A negative offset can move the menu
+  // past the anchor's center without changing the side on which it was placed.
+  #placementErrors(anchor: DOMRect, menu: DOMRect, vertical: boolean): [number, number] {
+    const gap = this.offset ?? 6,
+      before = vertical ? anchor.top - menu.bottom : anchor.left - menu.right,
+      after = vertical ? menu.top - anchor.bottom : menu.left - anchor.right;
+
+    return [Math.abs(before - gap), Math.abs(after - gap)];
+  }
+
   #positionMenu(anchor: Element, fallback: boolean): boolean {
     this.#updatePublicMaxSize();
 
     // Limit the main axis to the larger side, so CSS can flip before it has to scroll.
     const { clientWidth: viewportWidth, clientHeight: viewportHeight } =
         this.ownerDocument.documentElement,
-      { top, bottom, left, right } = anchor.getBoundingClientRect(),
+      anchorRect = anchor.getBoundingClientRect(),
+      { top, bottom, left, right } = anchorRect,
       vertical = /^(top|bottom)/.test(this.position ?? ''),
       gap = this.offset ?? 6,
       height = vertical
@@ -387,13 +406,10 @@ export class Menu extends LitElement {
 
     // Some browsers ignore transforms on ancestors of the implicit anchor.
     // Accept either placement after a flip, allowing for subpixel rounding.
-    const gaps = vertical
-      ? [rect.top - bottom, top - rect.bottom]
-      : [rect.left - right, left - rect.right];
     const detached = vertical
       ? rect.left > right || rect.right < left
       : rect.top > bottom || rect.bottom < top;
-    if (detached || !gaps.some(distance => Math.abs(distance - gap) <= 1)) {
+    if (detached || Math.min(...this.#placementErrors(anchorRect, rect, vertical)) > 1) {
       return false;
     }
 

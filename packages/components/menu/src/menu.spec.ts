@@ -374,6 +374,34 @@ describe('sl-menu', () => {
       expect(el.getPositionSide()).to.equal('left');
     });
 
+    it('should resolve right when a negative offset moves the menu center left of the anchor center', async () => {
+      anchor.style.cssText = 'position: fixed; top: 200px; left: 300px; width: 200px';
+      el.style.inlineSize = '60px';
+      el.position = 'right-start';
+      el.offset = -150;
+      await el.updateComplete;
+
+      el.showPopover();
+      await waitForLayout();
+
+      expect(el.getBoundingClientRect().left).to.be.closeTo(350, 1);
+      expect(el.getPositionSide()).to.equal('right');
+    });
+
+    it('should resolve top when a negative offset moves the menu center below the anchor center', async () => {
+      anchor.style.cssText = 'position: fixed; top: 200px; left: 300px; height: 200px';
+      el.style.blockSize = '60px';
+      el.position = 'top-start';
+      el.offset = -150;
+      await el.updateComplete;
+
+      el.showPopover();
+      await waitForLayout();
+
+      expect(el.getBoundingClientRect().bottom).to.be.closeTo(350, 1);
+      expect(el.getPositionSide()).to.equal('top');
+    });
+
     async function checkLabelResize(fallback: boolean) {
       anchor.style.cssText = `position: fixed; top: 100px; left: ${fallback ? 500 : 80}px`;
       el.position = fallback ? 'bottom-end' : 'bottom';
@@ -793,7 +821,7 @@ describe('sl-menu', () => {
 
       expect(el).to.have.attribute('position', 'bottom-end');
       expect(getComputedStyle(el).positionArea.split(' ').sort()).to.deep.equal(
-        ['bottom', 'span-left'].sort()
+        ['bottom', 'span-self-x-start'].sort()
       );
       expect(getComputedStyle(el).positionTryFallbacks).to.contain('flip-block flip-inline');
       expect(el.style.getPropertyValue('--_menu-offset')).to.equal('12px');
@@ -1066,6 +1094,33 @@ describe('sl-menu', () => {
       } finally {
         document.documentElement.dir = previousDirection;
       }
+    });
+
+    it('should align bottom-start to the right when CSS sets the menu direction to RTL', async () => {
+      anchor.style.cssText = 'position: fixed; top: 200px; left: 300px';
+      el.style.cssText = 'direction: rtl; inline-size: 160px';
+      el.position = 'bottom-start';
+      await el.updateComplete;
+
+      el.showPopover();
+      await waitForLayout();
+
+      expect(el.getBoundingClientRect().right).to.be.closeTo(
+        anchor.getBoundingClientRect().right,
+        1
+      );
+    });
+
+    it('should align top-end to the left when CSS sets the menu direction to RTL', async () => {
+      anchor.style.cssText = 'position: fixed; top: 200px; left: 300px';
+      el.style.cssText = 'direction: rtl; inline-size: 160px';
+      el.position = 'top-end';
+      await el.updateComplete;
+
+      el.showPopover();
+      await waitForLayout();
+
+      expect(el.getBoundingClientRect().left).to.be.closeTo(anchor.getBoundingClientRect().left, 1);
     });
 
     async function checkHorizontalOffset(

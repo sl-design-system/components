@@ -50,11 +50,11 @@
 
 /* Physical margins match the physical top/right/bottom/left placement API in both LTR and RTL. */
 :host([position='top-start']) {
-  position-area: top span-right;
+  position-area: top span-self-x-end;
 }
 
 :host([position='top-end']) {
-  position-area: top span-left;
+  position-area: top span-self-x-start;
 }
 
 :host([position^='top']) {
@@ -66,11 +66,11 @@
 }
 
 :host([position='bottom-start']) {
-  position-area: bottom span-right;
+  position-area: bottom span-self-x-end;
 }
 
 :host([position='bottom-end']) {
-  position-area: bottom span-left;
+  position-area: bottom span-self-x-start;
 }
 
 :host([position^='bottom']) {
@@ -87,22 +87,6 @@
 
 :host([position^='left']) {
   margin: 0 var(--_menu-offset) 0 var(--menu-viewport-margin);
-}
-
-:host(:dir(rtl)[position='top-start']) {
-  position-area: top span-left;
-}
-
-:host(:dir(rtl)[position='top-end']) {
-  position-area: top span-right;
-}
-
-:host(:dir(rtl)[position='bottom-start']) {
-  position-area: bottom span-left;
-}
-
-:host(:dir(rtl)[position='bottom-end']) {
-  position-area: bottom span-right;
 }
 
 :host([position='top']),

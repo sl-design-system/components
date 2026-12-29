@@ -428,8 +428,6 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
 
     this.#resizeObserver.observe(this);
     this.#keyboard.refresh();
-    // While moving a row, the arrow keys shouldn't navigate; so this listener has to come first
-    this.addEventListener('keydown', this.#keyboardDrag.onKeyDown, true);
     this.addEventListener('keydown', this.#keyboard.onNavigationKeyDown, true);
     window.addEventListener('scroll', this.#onStickyScroll, true);
     let root = this.getRootNode();
@@ -450,8 +448,6 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
   }
 
   override disconnectedCallback(): void {
-    this.removeEventListener('keydown', this.#keyboardDrag.onKeyDown, true);
-    this.#keyboardDrag.disconnect();
     this.removeEventListener('keydown', this.#keyboard.onNavigationKeyDown, true);
     this.#keyboard.disconnect();
     this.#initialColumnWidthsGeneration++;
@@ -570,8 +566,6 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
     } else if (changes.has('arrowNavigation')) {
       this.#keyboard.disconnect();
     }
-
-    this.#keyboardDrag.refresh();
   }
 
   get #headerRowCount(): number {
@@ -845,7 +839,7 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
 
     return html`
       <tr
-        @click=${(event: MouseEvent) => this.#onClickRow(event, item, index + 1)}
+        @click=${() => this.#onClickRow(item, index + 1)}
         @mousedown=${this.#onDragHandleStart}
         @touchstart=${this.#onDragHandleStart}
         @dragstart=${(event: DragEvent) => this.#onDragStart(event, item)}
@@ -948,6 +942,19 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
   /** @internal Whether the user is moving the row of the given item with the keyboard. */
   isMovingRow(item: ListDataSourceItem<T>): boolean {
     return this.#keyboardDrag.isMoving(item);
+  }
+
+  /** @internal Puts a dragged item back next to the items that were before and after it. */
+  restoreItemPosition(
+    item: ListDataSourceItem<T>,
+    before?: ListDataSourceItem<T>,
+    after?: ListDataSourceItem<T>
+  ): void {
+    if (before) {
+      this.dataSource?.reorder(item, before, 'after');
+    } else if (after) {
+      this.dataSource?.reorder(item, after, 'before');
+    }
   }
 
   /** Updates the `width` of all columns which have `autoWidth` set to `true`. */
@@ -1087,11 +1094,7 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
     this.dataSource?.update();
   }
 
-  #onClickRow(event: MouseEvent, item: ListDataSourceDataItem<T>, index: number): void {
-    if (this.#keyboardDrag.onClick(event)) {
-      return;
-    }
-
+  #onClickRow(item: ListDataSourceDataItem<T>, index: number): void {
     if (this.rowAction === 'activate') {
       this.dataSource?.deselectAll();
       this.dataSource?.update();
@@ -1499,17 +1502,8 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
   }
 
   #restoreDraggedItemPosition(): void {
-    if (!this.#dragItem) {
-      return;
-    }
-
-    if (this.#itemBeforeDragItem) {
-      this.dataSource?.reorder(this.#dragItem, this.#itemBeforeDragItem, 'after');
-      return;
-    }
-
-    if (this.#itemAfterDragItem) {
-      this.dataSource?.reorder(this.#dragItem, this.#itemAfterDragItem, 'before');
+    if (this.#dragItem) {
+      this.restoreItemPosition(this.#dragItem, this.#itemBeforeDragItem, this.#itemAfterDragItem);
     }
   }
 

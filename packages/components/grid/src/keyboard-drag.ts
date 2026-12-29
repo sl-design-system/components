@@ -8,6 +8,7 @@ import {
   isListDataSourceDataItem
 } from '@sl-design-system/data-source';
 import { ariaNotify } from '@sl-design-system/shared/helpers/aria-notify.js';
+import { type ReactiveController } from 'lit';
 import { type Grid } from './grid.js';
 
 /** The place where the row ends up when the user drops it; the row itself hasn't moved there yet. */
@@ -52,8 +53,11 @@ const isSameGroup = (a: ListDataSourceItem, b: ListDataSourceItem): boolean =>
 const isLoadedDataItem = (item?: ListDataSourceItem): item is ListDataSourceDataItem =>
   isListDataSourceDataItem(item) && item.id !== ListDataSourcePlaceholder;
 
-/** Moves rows using the keyboard, starting from the focused drag handle. */
-export class GridKeyboardDrag {
+/**
+ * Moves rows using the keyboard, starting from the focused drag handle. The controller listens for
+ * the events itself; the grid only uses it to render the state of the rows.
+ */
+export class GridKeyboardDrag implements ReactiveController {
   #announcement?: ReturnType<typeof setTimeout>;
   #focusRequest = 0;
   #grid: Grid;
@@ -68,10 +72,21 @@ export class GridKeyboardDrag {
 
   constructor(grid: Grid) {
     this.#grid = grid;
+    this.#grid.addController(this);
   }
 
-  disconnect(): void {
+  hostConnected(): void {
+    // This runs before the grid adds its own listeners, so while moving a row the arrow keys don't
+    // navigate
+    this.#grid.addEventListener('click', this.#onClick, true);
+    this.#grid.addEventListener('keydown', this.#onKeyDown, true);
+  }
+
+  hostDisconnected(): void {
     const session = this.#session;
+
+    this.#grid.removeEventListener('click', this.#onClick, true);
+    this.#grid.removeEventListener('keydown', this.#onKeyDown, true);
 
     this.#focusRequest++;
     clearTimeout(this.#announcement);
@@ -79,7 +94,27 @@ export class GridKeyboardDrag {
     if (session) {
       // The row was never dropped
       this.#end();
-      this.#reorder(session.id, session.start);
+      this.#restore(session.id, session.start);
+      // The grid no longer listens to the data source
+      this.#grid.requestUpdate();
+    }
+  }
+
+  hostUpdated(): void {
+    const session = this.#session;
+
+    if (!session) {
+      return;
+    }
+
+    const item = this.#getItem(session.id);
+
+    // Stop moving when the row is no longer there, or can no longer be dragged
+    if (!item || this.#grid.view.isFixedItem(item.data)) {
+      this.#cancel(false);
+    } else if (session.target && this.#indexOf(session.target.row) === -1) {
+      session.target = undefined;
+      this.#grid.requestUpdate();
     }
   }
 
@@ -104,43 +139,24 @@ export class GridKeyboardDrag {
     return !!this.#session && item.type === 'data' && item.id === this.#session.id;
   }
 
-  /** Stop moving when the row is no longer there, or can no longer be dragged. */
-  refresh(): void {
-    const session = this.#session;
+  /** Assistive technology activates the handle with a click instead of a key press. */
+  #onClick = (event: MouseEvent): void => {
+    const handle = event.composedPath().find(node => this.#isHandle(node));
 
-    if (!session) {
+    // Ignore clicks with a pointer
+    if (!handle || event.detail !== 0) {
       return;
     }
 
-    const item = this.#getItem(session.id);
-
-    if (!item || this.#grid.view.isFixedItem(item.data)) {
-      this.#cancel(false);
-    } else if (session.target && this.#indexOf(session.target.row) === -1) {
-      session.target = undefined;
-      this.#grid.requestUpdate();
-    }
-  }
-
-  /**
-   * Assistive technology activates the handle with a click instead of a key press. Returns whether
-   * the click was handled; clicks with a pointer are not.
-   */
-  onClick = (event: MouseEvent): boolean => {
-    const handle = event.composedPath().find(node => this.#isHandle(node));
-
-    if (!handle || event.detail !== 0) {
-      return false;
-    }
+    // Don't activate or select the row
+    event.stopPropagation();
 
     // The key presses that follow have to end up at the handle
     handle.focus();
     this.#toggle(handle);
-
-    return true;
   };
 
-  onKeyDown = (event: KeyboardEvent): void => {
+  #onKeyDown = (event: KeyboardEvent): void => {
     const { key } = event,
       [target] = event.composedPath(),
       modifier = event.altKey || event.ctrlKey || event.metaKey || event.shiftKey,
@@ -214,7 +230,7 @@ export class GridKeyboardDrag {
     const item = this.#getItem(session.id);
 
     this.#end();
-    this.#reorder(session.id, session.start);
+    this.#restore(session.id, session.start);
     this.#finish(session, item, true, restoreFocus);
   }
 
@@ -260,11 +276,11 @@ export class GridKeyboardDrag {
         });
       } else {
         // The row is back where it started; also undo any change relative to filtered out rows
-        this.#reorder(id, start);
+        this.#restore(id, start);
       }
 
       if (!proceeded) {
-        this.#reorder(id, start);
+        this.#restore(id, start);
       }
     }
 
@@ -560,7 +576,7 @@ export class GridKeyboardDrag {
 
         // A sorted data source keeps showing the rows in the same order
         if (this.#indexOf(item) === index) {
-          this.#reorder(session.id, anchor);
+          this.#restore(session.id, anchor);
         }
       } else {
         session.target = this.#getNextGroupTarget(item, direction, session.target);
@@ -590,14 +606,8 @@ export class GridKeyboardDrag {
     return this.#getLocation(this.#getItem(id)) ?? '';
   }
 
-  #reorder(id: unknown, { before, after }: Anchor): void {
-    const item = { id, type: 'data' } as ListDataSourceDataItem;
-
-    if (before) {
-      this.#grid.dataSource?.reorder(item, before, 'after');
-    } else if (after) {
-      this.#grid.dataSource?.reorder(item, after, 'before');
-    }
+  #restore(id: unknown, { before, after }: Anchor): void {
+    this.#grid.restoreItemPosition({ id, type: 'data' } as ListDataSourceDataItem, before, after);
   }
 
   /** Scrolls to the row after it has moved, and makes sure its handle has the focus. */

@@ -426,6 +426,33 @@ describe('sl-grid keyboard drag and drop', () => {
       expect(onDrop).not.to.have.been.called;
     });
 
+    it('should put the row back when the grid is removed', async () => {
+      await mount(undefined, { arrowNavigation: true });
+      getHandle('A').focus();
+      await press('{Enter}');
+      await press('{ArrowDown}');
+      expect(getOrder()).to.equal('BACD');
+
+      const parent = grid.parentElement!;
+
+      grid.remove();
+      expect(getOrder()).to.equal('ABCD');
+
+      parent.append(grid);
+      await grid.updateComplete;
+      await expect.poll(() => getRenderedOrder()).to.equal('ABCD');
+      expect(grid.tbody.querySelector('[part~="moving"]')).not.to.exist;
+      expect(onDrop).not.to.have.been.called;
+
+      // The keys still move the row, instead of navigating
+      getHandle('A').focus();
+      await press('{Enter}');
+      await press('{ArrowDown}');
+
+      expect(getOrder()).to.equal('BACD');
+      expect(activeElement()).to.equal(getHandle('A'));
+    });
+
     it('should stop when the row is removed', async () => {
       await mount();
       const onDragEnd = spy();

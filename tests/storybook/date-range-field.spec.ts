@@ -59,6 +59,27 @@ test('focuses the clicked date when clicking the space after its segments', asyn
   }
 });
 
+test('focuses the last segment when the date format ends with a separator', async ({ page }) => {
+  await page.goto('/iframe.html?id=form-date-range-field--selected-range&globals=locale:en-GB');
+  const field = page.locator('sl-date-range-field');
+  await field.waitFor();
+  await page.evaluate(() => document.fonts.ready);
+
+  for (const locale of ['ko-KR', 'hu', 'bg', 'hr']) {
+    await field.evaluate((element, locale) => element.setAttribute('locale', locale), locale);
+
+    for (const id of ['start', 'end']) {
+      const input = field.locator(`sl-date-input#${id}`),
+        parts = input.locator('.parts');
+
+      await expect(parts.locator('.separator:last-child')).toBeVisible();
+      const { width, height } = (await parts.boundingBox())!;
+      await parts.click({ position: { x: width - 8, y: height / 2 } });
+      await expect(input.getByRole('spinbutton').last()).toBeFocused();
+    }
+  }
+});
+
 test('announces the range after Next 7 days closes the picker', async ({ page }) => {
   await page.goto('/iframe.html?id=form-date-range-field--hide-picker&globals=locale:en-GB');
 

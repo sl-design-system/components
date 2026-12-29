@@ -3,7 +3,7 @@ import '@sl-design-system/calendar/register.js';
 import { type DateInput } from '@sl-design-system/date-field';
 import '@sl-design-system/form/register.js';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
-import { html } from 'lit';
+import { html, render } from 'lit';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { type DateRange, type DateRangeField } from './date-range-field.js';
@@ -444,6 +444,56 @@ describe('sl-date-range-field', () => {
 
     expect(field.valid).to.be.false;
     expect(field.validationMessage).to.equal('These dates are taken.');
+  });
+
+  it('should preserve drafts when a Lit app renders the emitted value back asynchronously', async () => {
+    const wrapper = await fixture<HTMLDivElement>(html`<div></div>`);
+    let range: DateRange | undefined = [month, new Date(2026, 2, 20)];
+
+    const renderApp = (): void => {
+      render(
+        html`
+          <sl-date-range-field
+            locale="en-GB"
+            .value=${range}
+            @sl-change=${(event: CustomEvent<DateRange | undefined>) => {
+              range = event.detail;
+              queueMicrotask(renderApp);
+            }}></sl-date-range-field>
+          <button>Outside the field</button>
+        `,
+        wrapper
+      );
+    };
+
+    renderApp();
+    const field = wrapper.querySelector('sl-date-range-field')!;
+    await field.updateComplete;
+    const start = editor(field, 'start'),
+      end = editor(field, 'end'),
+      day = await firstSegment(field, 'start');
+
+    day.focus();
+    await userEvent.keyboard('{Backspace}');
+    await field.updateComplete;
+
+    expect(range).to.be.null;
+    expect(start.dateParts).to.deep.equal({ day: undefined, month: 3, year: 2026 });
+    expect(end.value).to.equalDate(new Date(2026, 2, 20));
+    expect(field.valid).to.be.false;
+
+    await userEvent.keyboard('25');
+    await field.updateComplete;
+
+    expect(field.formValue).to.equal('2026-03-20/2026-03-25');
+    expect(start.value).to.equalDate(new Date(2026, 2, 25));
+    expect(end.value).to.equalDate(new Date(2026, 2, 20));
+
+    wrapper.querySelector('button')!.focus();
+    await field.updateComplete;
+
+    expect(start.value).to.equalDate(new Date(2026, 2, 20));
+    expect(end.value).to.equalDate(new Date(2026, 2, 25));
   });
 
   it('should only reorder typed dates when focus leaves the field', async () => {

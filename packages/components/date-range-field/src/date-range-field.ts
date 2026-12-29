@@ -118,8 +118,8 @@ export class DateRangeField extends LocaleMixin(
   });
 
   #announcementTimeout?: ReturnType<typeof setTimeout>;
-  #emittingChange = false;
   #initialValue?: DateRange;
+  #pendingClearWriteBack = false;
 
   /** Watches light DOM changes so action controls can be rendered only when needed. */
   #slotObserver = new MutationObserver(() => this.#updateHasActionSlotContent());
@@ -225,7 +225,14 @@ export class DateRangeField extends LocaleMixin(
   /** The completed range. The value attribute accepts YYYY-MM-DD/YYYY-MM-DD. */
   @property({ converter: parseRange })
   override set value(value: DateRange | undefined) {
-    this.#setValue(value, true);
+    // CustomEvent.detail is null when the emitted range is undefined.
+    const writeBack = !value && this.#pendingClearWriteBack;
+    this.#pendingClearWriteBack = false;
+    if (writeBack) {
+      return;
+    }
+
+    this.#setValue(value, 'external');
     this.requestUpdate();
   }
 
@@ -313,6 +320,8 @@ export class DateRangeField extends LocaleMixin(
 
   /** @internal */
   formResetCallback(): void {
+    this.#pendingClearWriteBack = false;
+    this.#syncInputs = true;
     this.reset(this.#initialValue);
   }
 
@@ -489,7 +498,7 @@ export class DateRangeField extends LocaleMixin(
     `;
   }
 
-  #setValue(value: DateRange | undefined, syncInputs: boolean): boolean {
+  #setValue(value: DateRange | undefined, source: 'external' | 'input' | 'picker'): boolean {
     const [start, end] = value ?? [],
       previous = this.#value,
       range: DateRange | undefined =
@@ -503,30 +512,31 @@ export class DateRangeField extends LocaleMixin(
       (!previous && !range) ||
       (previous && range && isSameDate(previous[0], range[0]) && isSameDate(previous[1], range[1]))
     ) {
-      // A listener can write the emitted value back while the editors still contain a draft.
-      // An explicit clear or reset outside the event must still synchronize both inputs.
-      this.#syncInputs ||= syncInputs && !this.#emittingChange;
+      // The public range is sorted, but the editors keep their order until focus leaves.
+      this.#syncInputs ||= source === 'picker' || (source === 'external' && !range);
       return false;
     }
 
-    this.#syncInputs = syncInputs;
+    this.#syncInputs = source !== 'input';
     this.#value = range;
     this.requestUpdate('value', previous);
     return true;
   }
 
-  #commit(value: DateRange | undefined, syncInputs: boolean): void {
-    const changed = this.#setValue(value, syncInputs);
+  #commit(value: DateRange | undefined, source: 'input' | 'picker'): void {
+    const changed = this.#setValue(value, source);
 
     this.updateState({ dirty: true });
     this.updateValidity();
 
     if (changed) {
-      this.#emittingChange = true;
-      try {
-        this.changeEvent.emit(this.value);
-      } finally {
-        this.#emittingChange = false;
+      this.#pendingClearWriteBack = source === 'input' && !this.value;
+      this.changeEvent.emit(this.value);
+      if (this.#pendingClearWriteBack) {
+        // A Lit parent queues its render during sl-change. Allow that render one write-back.
+        queueMicrotask(() => {
+          this.#pendingClearWriteBack = false;
+        });
       }
     }
   }
@@ -541,7 +551,7 @@ export class DateRangeField extends LocaleMixin(
       return;
     }
 
-    this.#commit(range, true);
+    this.#commit(range, 'picker');
     this.hidePicker();
     this.focus();
 
@@ -643,7 +653,8 @@ export class DateRangeField extends LocaleMixin(
       // Only reorder typed dates once the user is done with the field; doing it while moving
       // between the two editors would swap the dates under the user's hands.
       if (start && end && start > end) {
-        this.value = [start, end];
+        this.#syncInputs = true;
+        this.requestUpdate();
       }
 
       this.updateState({ touched: true });
@@ -657,7 +668,7 @@ export class DateRangeField extends LocaleMixin(
     const start = this.startInput?.value,
       end = this.endInput?.value;
 
-    this.#commit(start && end ? [start, end] : undefined, false);
+    this.#commit(start && end ? [start, end] : undefined, 'input');
   }
 
   #onInputUpdate(event: SlDateInputEvent): void {

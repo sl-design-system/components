@@ -401,7 +401,7 @@ export class DateInput extends LocaleMixin(ElementInternalsMixin(LitElement)) {
 
     // Firefox leaves the editor unfocused when clicking the space after the segments.
     if (this.#hasPartialDate()) {
-      this.renderRoot.querySelector<HTMLElement>('span[role="spinbutton"]:last-child')?.focus();
+      this.#segments.at(-1)?.focus();
     } else {
       this.focus();
     }

@@ -10,6 +10,7 @@
 
   anchor-scope: --date-range-field;
   display: inline-block;
+  inline-size: fit-content;
   max-inline-size: 100%;
   vertical-align: middle;
 }

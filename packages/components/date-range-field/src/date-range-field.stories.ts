@@ -74,7 +74,7 @@ const renderField = ({
         show-validity=${ifDefined(showValidity)}
         size=${ifDefined(size)}
         start-placeholder="Start date"
-        style=${ifDefined(label === null ? 'margin-block-start: 0' : undefined)}>
+        style="inline-size: 100%; ${label === null ? 'margin-block-start: 0' : ''}">
         ${slot?.()}
       </sl-date-range-field>
     </sl-form-field>

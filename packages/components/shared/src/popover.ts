@@ -47,8 +47,8 @@ export const positionPopover = (
   // Reset element to top left to prevent layout interference
   // See https://floating-ui.com/docs/computePosition#initial-layout
   if (!options.nativePosition) {
-    element.style.insetBlockEnd = element.style.insetInlineEnd = 'auto';
-    element.style.insetBlockStart = element.style.insetInlineStart = '0px';
+    element.style.insetInline = element.style.insetBlock = '';
+    element.style.inset = '0 auto auto 0';
   }
 
   let disposed = false,
@@ -147,20 +147,16 @@ export const positionPopover = (
         return;
       }
 
-      const isRtl = getComputedStyle(element).direction === 'rtl',
-        inlineStart = isRtl
-          ? document.documentElement.clientWidth - x - element.getBoundingClientRect().width
-          : x;
-
+      // Floating UI returns physical coordinates relative to the overlay's containing block.
       Object.assign(element.style, {
-        insetInlineStart: `${roundByDPR(inlineStart)}px`,
-        insetBlockStart: `${roundByDPR(y)}px`
+        left: `${roundByDPR(x)}px`,
+        top: `${roundByDPR(y)}px`
       });
       element.setAttribute('actual-placement', actualPlacement);
 
       if (arrow && arrowElement) {
         const arrowInlineStart =
-          typeof arrow.x === 'number' && isRtl
+          typeof arrow.x === 'number' && getComputedStyle(element).direction === 'rtl'
             ? element.clientWidth - arrow.x - arrowElement.offsetWidth
             : arrow.x;
 

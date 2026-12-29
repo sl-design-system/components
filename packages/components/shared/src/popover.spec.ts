@@ -32,7 +32,7 @@ describe('positionPopover', () => {
     expect(popover.style.minBlockSize).to.equal('');
   });
 
-  it('should convert the physical x coordinate to a logical inset in RTL', async () => {
+  it('should align the right edges of the popover and anchor in RTL', async () => {
     anchor.style.cssText = 'position: fixed; top: 100px; right: 8px';
     popover.dir = 'rtl';
 
@@ -49,4 +49,44 @@ describe('positionPopover', () => {
 
     cleanup();
   });
+
+  async function checkTransformedContainer(topLayer: boolean) {
+    const container = document.createElement('div');
+
+    container.dir = 'rtl';
+    container.style.cssText =
+      'position: absolute; inset: 0 auto auto 0; width: 400px; height: 400px; transform: translate(100px, 50px)';
+    anchor.style.cssText = 'position: absolute; left: 200px; top: 80px; width: 50px; height: 30px';
+    popover.style.insetInlineStart = '20px';
+    popover.style.insetBlockEnd = '10px';
+    popover.style.margin = '0';
+    container.append(anchor, popover);
+    document.body.append(container);
+
+    if (topLayer) {
+      popover.popover = 'manual';
+      popover.showPopover();
+    }
+
+    const cleanup = positionPopover(popover, anchor, { position: 'bottom-start' });
+
+    try {
+      await expect.poll(() => popover.getAttribute('actual-placement')).to.equal('bottom-start');
+
+      const anchorRect = anchor.getBoundingClientRect(),
+        popoverRect = popover.getBoundingClientRect();
+
+      expect(popoverRect.right).to.be.closeTo(anchorRect.right, 1);
+      expect(popoverRect.top).to.be.closeTo(anchorRect.bottom, 1);
+    } finally {
+      cleanup();
+      container.remove();
+    }
+  }
+
+  it('should position an RTL overlay relative to its transformed containing block', () =>
+    checkTransformedContainer(false));
+
+  it('should position an RTL top-layer popover above a transformed container', () =>
+    checkTransformedContainer(true));
 });

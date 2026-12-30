@@ -3,7 +3,6 @@ import {
   type ScopedElementsMap,
   ScopedElementsMixin
 } from '@open-wc/scoped-elements/lit-element.js';
-import { announce } from '@sl-design-system/announcer';
 import { Button } from '@sl-design-system/button';
 import { FormatDate, format } from '@sl-design-system/format-date';
 import { Icon } from '@sl-design-system/icon';
@@ -15,6 +14,7 @@ import {
   type SlSelectEvent,
   SlToggleEvent
 } from '@sl-design-system/shared/events.js';
+import { ariaNotify } from '@sl-design-system/shared/helpers/aria-notify.js';
 import { LocaleMixin } from '@sl-design-system/shared/mixins/locale.js';
 import {
   type CSSResultGroup,
@@ -352,6 +352,15 @@ export class SelectDay extends LocaleMixin(ScopedElementsMixin(LitElement)) {
     ) {
       void this.#updateMonthViews();
     }
+  }
+
+  /** @internal Clears the unfinished range preview when focus leaves the calendar. */
+  clearRangePreview(): void {
+    this.rangePreview = undefined;
+    this.renderRoot.querySelectorAll<MonthView>('sl-month-view:not([inert])').forEach(month => {
+      month.focusedDate = undefined;
+      month.hoveredDate = undefined;
+    });
   }
 
   override render(): TemplateResult {
@@ -705,11 +714,15 @@ export class SelectDay extends LocaleMixin(ScopedElementsMixin(LitElement)) {
       return;
     }
 
-    this.rangePreview =
-      date ??
-      Array.from(this.renderRoot.querySelectorAll<MonthView>('sl-month-view:not([inert])')).find(
-        monthView => monthView.focusedDate
-      )?.focusedDate;
+    const months = Array.from(
+        this.renderRoot.querySelectorAll<MonthView>('sl-month-view:not([inert])')
+      ),
+      hoveredDate =
+        this.keyboardRangeSelection || source === 'pointer'
+          ? undefined
+          : months.find(month => month.hoveredDate)?.hoveredDate;
+
+    this.rangePreview = hoveredDate ?? date ?? months.find(month => month.focusedDate)?.focusedDate;
   };
 
   #hasEnabledDates(month?: Date): boolean {
@@ -757,21 +770,22 @@ export class SelectDay extends LocaleMixin(ScopedElementsMixin(LitElement)) {
     // The focused navigation button's accessible name changes after scrolling settles.
     // Give screen readers time to process it before sending the live announcement.
     this.#announceTimeoutId = setTimeout(() => {
-      this.#announceTimeoutId = undefined;
+      // Keep tracking the timer, so the announcement can still be cancelled while it is delayed
+      this.#announceTimeoutId = ariaNotify(() => {
+        this.#announceTimeoutId = undefined;
 
-      // The day view stays connected when month/year selection is open. Its delayed
-      // announcement must also be skipped if navigation has since changed the month.
-      if (
-        this.inert ||
-        this.month.getFullYear() !== month.getFullYear() ||
-        this.month.getMonth() !== month.getMonth()
-      ) {
-        return;
-      }
+        // The day view stays connected when month/year selection is open. Its delayed
+        // announcement must also be skipped if navigation has since changed the month.
+        if (
+          this.inert ||
+          this.month.getFullYear() !== month.getFullYear() ||
+          this.month.getMonth() !== month.getMonth()
+        ) {
+          return undefined;
+        }
 
-      const monthFormatted = format(month, this.locale, { month: 'long', year: 'numeric' });
-
-      announce(`${monthFormatted}`, 'polite');
+        return format(month, this.locale, { month: 'long', year: 'numeric' });
+      });
     }, 250);
   }
 

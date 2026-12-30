@@ -88,6 +88,69 @@ describe('sl-menu', () => {
 
     afterEach(() => anchor.remove());
 
+    it('should close a standalone menu when its trigger is clicked again', async () => {
+      anchor.addEventListener('click', () => el.togglePopover());
+
+      await userEvent.click(anchor);
+      await waitForLayout();
+
+      expect(el).to.match(':popover-open');
+
+      await userEvent.click(anchor);
+      await waitForLayout();
+
+      expect(el).not.to.match(':popover-open');
+    });
+
+    it('should position the menu and reflect the open state after native popovertarget activation', async () => {
+      anchor.setAttribute('popovertarget', el.id);
+      anchor.style.cssText = 'position: fixed; top: 200px; left: 100px';
+      el.anchorElement = undefined;
+      el.style.positionAnchor = '--missing-anchor';
+
+      await userEvent.click(anchor);
+      await waitForLayout();
+
+      expect(el).to.match(':popover-open');
+      expect(anchor).to.have.attribute('aria-expanded', 'true');
+      expect(el.getBoundingClientRect().left).to.be.closeTo(
+        anchor.getBoundingClientRect().right + 6,
+        1
+      );
+
+      await userEvent.click(anchor);
+      await waitForLayout();
+
+      expect(el).not.to.match(':popover-open');
+      expect(anchor).to.have.attribute('aria-expanded', 'false');
+    });
+
+    describe('boolean-only togglePopover', () => {
+      beforeEach(() => {
+        const toggle = HTMLElement.prototype.togglePopover,
+          legacyToggle = stub(HTMLElement.prototype, 'togglePopover').callsFake(force =>
+            force === undefined ? toggle.call(el) : toggle.call(el, Boolean(force))
+          );
+
+        return () => legacyToggle.restore();
+      });
+
+      it('should keep a closed menu closed when passed false', () => {
+        expect(el.togglePopover(false)).to.equal(false);
+        expect(el).not.to.match(':popover-open');
+      });
+
+      it('should keep a closed menu closed when force is false in the options', () => {
+        expect(el.togglePopover({ force: false })).to.equal(false);
+        expect(el).not.to.match(':popover-open');
+      });
+
+      it('should toggle without a force argument', () => {
+        expect(el.togglePopover()).to.equal(true);
+        expect(el.togglePopover()).to.equal(false);
+      });
+    });
+
     it('should use the anchor as the default popover source when toggling', () => {
       anchor.style.cssText = 'position: fixed; top: 200px; left: 100px';
 
@@ -343,6 +406,34 @@ describe('sl-menu', () => {
       expect(el.getPositionSide()).to.equal('left');
     });
 
+    it('should resolve right when a negative offset moves the menu center left of the anchor center', async () => {
+      anchor.style.cssText = 'position: fixed; top: 200px; left: 300px; width: 200px';
+      el.style.inlineSize = '60px';
+      el.position = 'right-start';
+      el.offset = -150;
+      await el.updateComplete;
+
+      el.showPopover();
+      await waitForLayout();
+
+      expect(el.getBoundingClientRect().left).to.be.closeTo(350, 1);
+      expect(el.getPositionSide()).to.equal('right');
+    });
+
+    it('should resolve top when a negative offset moves the menu center below the anchor center', async () => {
+      anchor.style.cssText = 'position: fixed; top: 200px; left: 300px; height: 200px';
+      el.style.blockSize = '60px';
+      el.position = 'top-start';
+      el.offset = -150;
+      await el.updateComplete;
+
+      el.showPopover();
+      await waitForLayout();
+
+      expect(el.getBoundingClientRect().bottom).to.be.closeTo(350, 1);
+      expect(el.getPositionSide()).to.equal('top');
+    });
+
     async function checkLabelResize(fallback: boolean) {
       anchor.style.cssText = `position: fixed; top: 100px; left: ${fallback ? 500 : 80}px`;
       el.position = fallback ? 'bottom-end' : 'bottom';
@@ -426,7 +517,7 @@ describe('sl-menu', () => {
 
         const { right } = anchor.getBoundingClientRect();
 
-        expect(setProperty).not.to.have.been.calledWith('--menu-x', `${right + 20}px`);
+        expect(setProperty).not.to.have.been.calledWith('--popover-x', `${right + 20}px`);
         expect(el.getBoundingClientRect().left).to.be.closeTo(right + 6, 1);
       } finally {
         setProperty.restore();
@@ -477,6 +568,22 @@ describe('sl-menu', () => {
       } finally {
         supports.restore();
       }
+    });
+
+    it('should fall back when the browser accepts CSS anchoring but misplaces the menu', async () => {
+      anchor.style.cssText = 'position: fixed; top: 200px; left: 100px';
+      el.style.positionAnchor = '--missing-anchor';
+
+      el.showPopover();
+
+      expect(el).to.have.attribute('data-position-fallback');
+
+      await new Promise(resolve => requestAnimationFrame(resolve));
+
+      expect(el.getBoundingClientRect().left).to.be.closeTo(
+        anchor.getBoundingClientRect().right + 6,
+        1
+      );
     });
 
     it('should support an SVG element as the anchor', async () => {
@@ -748,7 +855,7 @@ describe('sl-menu', () => {
 
       expect(el).to.have.attribute('position', 'bottom-end');
       expect(getComputedStyle(el).positionArea.split(' ').sort()).to.deep.equal(
-        ['bottom', 'span-left'].sort()
+        ['bottom', 'span-self-x-start'].sort()
       );
       expect(getComputedStyle(el).positionTryFallbacks).to.contain('flip-block flip-inline');
       expect(el.style.getPropertyValue('--_menu-offset')).to.equal('12px');
@@ -822,6 +929,38 @@ describe('sl-menu', () => {
       } finally {
         el.remove();
         container.remove();
+      }
+    });
+
+    it('should keep native positioning when scrolling the anchor container', async () => {
+      const scroller = document.createElement('div');
+
+      scroller.style.cssText =
+        'position: fixed; top: 100px; left: 100px; height: 200px; overflow: auto';
+      anchor.style.cssText = 'display: block; margin: 100px 0 400px';
+      scroller.append(anchor);
+      document.body.append(scroller);
+
+      try {
+        el.position = 'bottom-start';
+        await el.updateComplete;
+
+        el.showPopover();
+        await waitForLayout();
+
+        expect(el).not.to.have.attribute('data-position-fallback');
+
+        scroller.scrollTop = 40;
+        await waitForLayout();
+
+        expect(scroller.scrollTop).to.equal(40);
+        expect(el).not.to.have.attribute('data-position-fallback');
+        expect(el.getBoundingClientRect().top).to.be.closeTo(
+          anchor.getBoundingClientRect().bottom + 6,
+          1
+        );
+      } finally {
+        scroller.remove();
       }
     });
 
@@ -1021,6 +1160,33 @@ describe('sl-menu', () => {
       } finally {
         document.documentElement.dir = previousDirection;
       }
+    });
+
+    it('should align bottom-start to the right when CSS sets the menu direction to RTL', async () => {
+      anchor.style.cssText = 'position: fixed; top: 200px; left: 300px';
+      el.style.cssText = 'direction: rtl; inline-size: 160px';
+      el.position = 'bottom-start';
+      await el.updateComplete;
+
+      el.showPopover();
+      await waitForLayout();
+
+      expect(el.getBoundingClientRect().right).to.be.closeTo(
+        anchor.getBoundingClientRect().right,
+        1
+      );
+    });
+
+    it('should align top-end to the left when CSS sets the menu direction to RTL', async () => {
+      anchor.style.cssText = 'position: fixed; top: 200px; left: 300px';
+      el.style.cssText = 'direction: rtl; inline-size: 160px';
+      el.position = 'top-end';
+      await el.updateComplete;
+
+      el.showPopover();
+      await waitForLayout();
+
+      expect(el.getBoundingClientRect().left).to.be.closeTo(anchor.getBoundingClientRect().left, 1);
     });
 
     async function checkHorizontalOffset(
@@ -1968,14 +2134,12 @@ describe('sl-menu', () => {
           </sl-menu>
         `);
 
+        el.style.cssText = 'inset: 100px auto auto 100px; margin: 0';
         el.showPopover();
         await el.updateComplete;
 
         parentMenuItem = el.querySelector('sl-menu-item')!;
         submenu = parentMenuItem.querySelector('sl-menu')!;
-
-        // Manually set placement for testing
-        submenu.setAttribute('actual-placement', 'right-start');
       });
 
       it('should close submenu and focus parent when ArrowLeft is pressed', async () => {

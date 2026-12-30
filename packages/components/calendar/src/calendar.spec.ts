@@ -1,8 +1,7 @@
-import { type Announcer } from '@sl-design-system/announcer';
-import '@sl-design-system/announcer/register.js';
 import { type SlChangeEvent } from '@sl-design-system/shared/events.js';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { type LitElement, html } from 'lit';
+import { type SinonSpy, spy } from 'sinon';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { Calendar } from './calendar.js';
@@ -11,6 +10,9 @@ import './register.js';
 import { type SelectDay } from './select-day.js';
 import { type SelectMonth } from './select-month.js';
 import { type SelectYear } from './select-year.js';
+
+// `ariaNotify()` in the shared package passes messages on after a delay
+const waitForAnnouncement = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 200));
 
 describe('sl-calendar', () => {
   let el: Calendar;
@@ -30,47 +32,38 @@ describe('sl-calendar', () => {
   afterEach(() => vi.useRealTimers());
 
   describe('standalone announcements', () => {
-    let announcer: Announcer;
+    let ariaNotify: SinonSpy<Parameters<Document['ariaNotify']>>;
 
     beforeEach(async () => {
-      const container = await fixture(html`
-        <div>
-          <sl-announcer></sl-announcer>
-          <sl-calendar locale="en-US"></sl-calendar>
-        </div>
-      `);
-      el = container.querySelector('sl-calendar')!;
-      announcer = container.querySelector('sl-announcer')!;
+      ariaNotify = spy(Document.prototype, 'ariaNotify');
+      el = await fixture(html`<sl-calendar locale="en-US"></sl-calendar>`);
       await el.updateComplete;
-      await announcer.updateComplete;
     });
 
-    it('should announce the previous month and year through the global announcer', async () => {
+    afterEach(() => ariaNotify.restore());
+
+    it('should announce the previous month and year', async () => {
       const selectDay = el.renderRoot.querySelector<SelectDay>('sl-select-day')!;
       await selectDay.updateComplete;
       await new Promise(resolve => setTimeout(resolve, 50));
 
       selectDay.renderRoot.querySelector<HTMLElement>('sl-button.previous-month')!.click();
 
-      await vi.waitFor(() =>
-        expect(announcer.renderRoot.querySelector('[aria-live="polite"]')).to.have.text(
-          'February 2023'
-        )
-      );
+      await vi.waitFor(() => expect(ariaNotify).to.have.been.calledWith('February 2023'), {
+        timeout: 2000
+      });
     });
 
-    it('should announce the next month and year through the global announcer', async () => {
+    it('should announce the next month and year', async () => {
       const selectDay = el.renderRoot.querySelector<SelectDay>('sl-select-day')!;
       await selectDay.updateComplete;
       await new Promise(resolve => setTimeout(resolve, 50));
 
       selectDay.renderRoot.querySelector<HTMLElement>('sl-button.next-month')!.click();
 
-      await vi.waitFor(() =>
-        expect(announcer.renderRoot.querySelector('[aria-live="polite"]')).to.have.text(
-          'April 2023'
-        )
-      );
+      await vi.waitFor(() => expect(ariaNotify).to.have.been.calledWith('April 2023'), {
+        timeout: 2000
+      });
     });
   });
 
@@ -385,6 +378,26 @@ describe('sl-calendar', () => {
   });
 
   describe('header alignment', () => {
+    it('should keep the range calendar height when changing between day, month and year views', async () => {
+      el = await fixture(html` <sl-calendar mode="range" number-of-months="2"></sl-calendar> `);
+
+      for (const view of ['day', 'month', 'year'] as const) {
+        el.view = view;
+        await el.updateComplete;
+
+        const selector = el.renderRoot.querySelector<SelectDay | SelectMonth | SelectYear>(
+          `sl-select-${view}`
+        )!;
+        await selector.updateComplete;
+        const header = selector.renderRoot.querySelector('header')!;
+
+        await vi.waitFor(() => {
+          expect(header.getBoundingClientRect().height).to.equal(44);
+          expect(el.getBoundingClientRect().height).to.equal(282);
+        });
+      }
+    });
+
     it('should keep header controls aligned across views with 1 months', async () => {
       el = await fixture(html` <sl-calendar locale="en-GB" number-of-months="1"></sl-calendar> `);
       await document.fonts.ready;
@@ -770,7 +783,7 @@ describe('sl-calendar', () => {
 
       expect(el.rangeStart).to.equalDate(start);
 
-      await userEvent.hover(hoveredButton);
+      hoveredButton.dispatchEvent(new PointerEvent('pointerenter'));
 
       expect(selectDay.rangePreview).to.equalDate(start);
 
@@ -783,8 +796,7 @@ describe('sl-calendar', () => {
         .to.have.attribute('part')
         .that.contains('range-end');
 
-      await userEvent.unhover(hoveredButton);
-      await userEvent.hover(hoveredButton);
+      hoveredButton.dispatchEvent(new PointerEvent('pointerenter'));
 
       expect(selectDay.rangePreview).to.equalDate(end);
 
@@ -819,7 +831,7 @@ describe('sl-calendar', () => {
 
       expect(el.rangeStart).to.equalDate(start);
 
-      await userEvent.hover(hoveredButton);
+      hoveredButton.dispatchEvent(new PointerEvent('pointerenter'));
 
       expect(selectDay.rangePreview).to.equalDate(start);
 
@@ -832,8 +844,7 @@ describe('sl-calendar', () => {
         .to.have.attribute('part')
         .that.contains('range-start');
 
-      await userEvent.unhover(hoveredButton);
-      await userEvent.hover(hoveredButton);
+      hoveredButton.dispatchEvent(new PointerEvent('pointerenter'));
 
       expect(selectDay.rangePreview).to.equalDate(end);
 
@@ -842,6 +853,50 @@ describe('sl-calendar', () => {
 
       expect(el.range?.[0]).to.equalDate(end);
       expect(el.range?.[1]).to.equalDate(start);
+    });
+
+    it('should give a moving pointer priority over keyboard focus when previewing', async () => {
+      const start = new Date(2023, 2, 17),
+        hovered = new Date(2023, 2, 22);
+
+      monthView.focus(start);
+      await userEvent.keyboard('{Enter}{ArrowRight}');
+
+      expect(selectDay.rangePreview).to.equalDate(new Date(2023, 2, 18));
+
+      await userEvent.hover(getDayButton(hovered)!);
+
+      expect(selectDay.rangePreview).to.equalDate(hovered);
+    });
+
+    it('should clear a keyboard preview when focus leaves the calendar and keep the start date', async () => {
+      const start = new Date(2023, 2, 17),
+        previewed = new Date(2023, 2, 18);
+
+      monthView.focus(start);
+      await userEvent.keyboard('{Enter}{ArrowRight}');
+
+      expect(selectDay.rangePreview).to.equalDate(previewed);
+
+      getDayButton(previewed)!.blur();
+
+      expect(selectDay.rangePreview).to.be.undefined;
+      expect(el.rangeStart).to.equalDate(start);
+    });
+
+    it('should clear a pointer preview when focus leaves the calendar and keep the start date', async () => {
+      const start = new Date(2023, 2, 17),
+        hovered = new Date(2023, 2, 22);
+
+      await userEvent.click(getDayButton(start)!);
+      await userEvent.hover(getDayButton(hovered)!);
+
+      expect(selectDay.rangePreview).to.equalDate(hovered);
+
+      getDayButton(start)!.blur();
+
+      expect(selectDay.rangePreview).to.be.undefined;
+      expect(el.rangeStart).to.equalDate(start);
     });
 
     it('should allow pointer previews for a new range after completing a keyboard range', async () => {
@@ -1129,22 +1184,18 @@ describe('sl-calendar', () => {
     });
 
     it('should announce both steps of the range selection', async () => {
-      const messages: string[] = [],
-        onAnnounce = (event: Event) =>
-          messages.push(
-            (
-              event as CustomEvent<{
-                message: string;
-              }>
-            ).detail.message
-          );
-      document.body.addEventListener('sl-announce', onAnnounce);
+      await waitForAnnouncement();
+
+      const ariaNotify = spy(Document.prototype, 'ariaNotify');
 
       getDayButton(new Date(2023, 2, 17))?.click();
       await el.updateComplete;
       getDayButton(new Date(2023, 2, 22))?.click();
       await el.updateComplete;
-      document.body.removeEventListener('sl-announce', onAnnounce);
+      await waitForAnnouncement();
+      ariaNotify.restore();
+
+      const messages = ariaNotify.getCalls().map(call => call.args[0]);
 
       expect(messages).to.have.lengthOf(2);
       expect(messages[0]).to.contain('selected. Select second date.');

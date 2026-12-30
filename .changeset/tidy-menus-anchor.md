@@ -1,8 +1,8 @@
 ---
-'@sl-design-system/menu': patch
-'@sl-design-system/shared': patch
+'@sl-design-system/menu': minor
+'@sl-design-system/shared': minor
 ---
 
-Position menus with CSS Anchor Positioning instead of the JavaScript-based `AnchorController`. Menus use a JavaScript fallback for SVG triggers and browsers without implicit anchor support.
+Add optional CSS Anchor Positioning to `AnchorController` and use it for menus and submenus. Fall back to Floating UI when native positioning is unavailable or places the menu away from its trigger.
 
-Prevent pending JavaScript popover positioning results from applying after cleanup.
+Keep trigger accessibility attributes in sync and discard pending positioning results when a popover closes.

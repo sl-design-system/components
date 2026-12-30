@@ -186,6 +186,13 @@ export class Popover extends ElementInternalsMixin(LitElement) {
     `;
   }
 
+  /** The focus can stay on the anchor, and then Escape must only close the popover as well. */
+  #onAnchorKeydown = (event: KeyboardEvent): void => {
+    if (event.key === 'Escape') {
+      event.stopPropagation();
+    }
+  };
+
   #onKeydown = (event: KeyboardEvent): void => {
     /**
      * Keys that do something in the popover must not also do something in what it is in. Escape
@@ -245,6 +252,7 @@ export class Popover extends ElementInternalsMixin(LitElement) {
     observer.observe(this);
 
     if (this.#anchorElement) {
+      this.#anchorElement.addEventListener('keydown', this.#onAnchorKeydown, { signal });
       observer.observe(this.#anchorElement);
       this.#observeAnchorPosition(this.#anchorElement, signal);
     }

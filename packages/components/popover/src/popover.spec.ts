@@ -68,6 +68,34 @@ describe('sl-popover', () => {
     });
   });
 
+  it('should let Escape reach the trigger parent after closing the popover', async () => {
+    el = await fixture(html`
+      <div>
+        <button>Toggle popover</button>
+        <sl-popover>Popover content</sl-popover>
+      </div>
+    `);
+
+    const trigger = el.querySelector('button')!,
+      onKeydown = vi.fn<(event: KeyboardEvent) => void>();
+
+    popover = el.querySelector('sl-popover')!;
+    el.addEventListener('keydown', onKeydown);
+
+    trigger.focus();
+    popover.showPopover({ source: trigger });
+    await expect.poll(() => trigger.getAttribute('aria-expanded')).toBe('true');
+    await userEvent.keyboard('{Escape}');
+
+    expect(popover.matches(':popover-open')).to.be.false;
+    expect(onKeydown).not.toHaveBeenCalled();
+
+    await expect.poll(() => trigger.getAttribute('aria-expanded')).toBe('false');
+    await userEvent.keyboard('{Escape}');
+
+    expect(onKeydown).toHaveBeenCalledOnce();
+  });
+
   describe('Closing popover', () => {
     beforeEach(async () => {
       el = await fixture(html`

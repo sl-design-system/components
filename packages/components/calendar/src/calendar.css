@@ -9,6 +9,17 @@ sl-select-day,
 sl-select-month,
 sl-select-year {
   grid-area: 1 / 1;
+
+  &[data-range] {
+    --_calendar-control-font: var(--sl-typography-label-lg-bold-fontWeight)
+      var(--sl-typography-label-lg-bold-fontSize) / var(--sl-typography-label-lg-bold-lineHeight)
+      var(--sl-typography-label-lg-bold-fontFamily);
+    --_calendar-control-letter-spacing: var(--sl-typography-label-lg-bold-letterSpacing);
+    --_calendar-date-color: var(--sl-color-foreground-bold);
+
+    /* One heading row and six day rows, each 34px high. */
+    --_calendar-picker-grid-height: calc(7 * (var(--sl-size-400) + var(--sl-size-025)));
+  }
 }
 
 sl-select-month,

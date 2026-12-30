@@ -85,6 +85,7 @@ export interface FormControl {
   updateValidity(emitValidateEvent?: boolean): void;
 
   updateInternalValidity(): void;
+  setInternalValidity(message: string): void;
 
   getLocalizedValidationMessage(): string;
   setCustomValidity(message: string | Promise<string>): void;
@@ -145,6 +146,9 @@ export function FormControlMixin<T extends Constructor<ReactiveElement>>(
      */
     static readonly extendsFormControlMixin = true;
 
+    /** The application error takes precedence over the component's own error. */
+    #customValidityMessage = '';
+
     /** The promise that resolves into a custom validity message. */
     #customValidityPromise?: Promise<string>;
 
@@ -153,6 +157,8 @@ export function FormControlMixin<T extends Constructor<ReactiveElement>>(
      * `<input>` or a `<textarea>`.
      */
     #formControlElement?: FormControlElement;
+
+    #internalValidityMessage = '';
 
     #onInvalid = (event: Event): void => {
       // Prevent the browser from showing the built-in validation UI
@@ -429,13 +435,29 @@ export function FormControlMixin<T extends Constructor<ReactiveElement>>(
     }
 
     /**
-     * Override this in a component to update internal validity using `setCustomValidity`. This is
+     * Override this in a component to update internal validity using `setInternalValidity`. This is
      * called during the validity check. Use this for custom validation within a component. This
      * way, only a single `sl-update-validity` will be emitted.
      *
      * @internal
      */
     updateInternalValidity(): void {}
+
+    /** @internal Sets the component's own error without replacing an application error. */
+    setInternalValidity(message: string): void {
+      // Consumers can also set a custom error directly on a slotted native input.
+      if (
+        isNative(this.formControlElement) &&
+        this.validity.customError &&
+        !this.#customValidityMessage &&
+        !this.#internalValidityMessage
+      ) {
+        return;
+      }
+
+      this.#internalValidityMessage = message;
+      this.#setNativeCustomValidity();
+    }
 
     /**
      * Updates the validity of the form control. This does not _change_ the `validity` of the form
@@ -510,9 +532,8 @@ export function FormControlMixin<T extends Constructor<ReactiveElement>>(
     }
 
     /**
-     * Sets a custom validation message for the form control. If the message is not an empty string,
-     * that will make the control invalid. By setting it to an empty string again, you can make the
-     * control valid again.
+     * Sets an application error for the form control. An empty string clears that error and
+     * restores any validation message from the control itself.
      *
      * @param message The validation message.
      */
@@ -522,20 +543,29 @@ export function FormControlMixin<T extends Constructor<ReactiveElement>>(
 
         void message
           .then(result => {
-            // Set native validity directly and update without re-emitting sl-validate.
-            // The promise was already created from an sl-validate handler, so re-emitting
-            // would cause an infinite loop.
-            this.#setNativeCustomValidity(result);
+            // A newer validation may have replaced this promise while it was pending.
+            if (this.#customValidityPromise !== message) {
+              return;
+            }
+
+            this.#customValidityPromise = undefined;
+            this.#customValidityMessage = result;
+            this.#setNativeCustomValidity();
+            // Re-emitting sl-validate here could start another validation loop.
             this.updateValidity(false);
           })
           .finally(() => {
-            this.#customValidityPromise = undefined;
+            if (this.#customValidityPromise === message) {
+              this.#customValidityPromise = undefined;
+            }
           });
 
         return;
       }
 
-      this.#setNativeCustomValidity(message);
+      this.#customValidityPromise = undefined;
+      this.#customValidityMessage = message;
+      this.#setNativeCustomValidity();
 
       // If `setCustomValidity` is called during an `updateValidity` call, do not re-enter the method
       if (!this.#updatingValidity) {
@@ -560,7 +590,9 @@ export function FormControlMixin<T extends Constructor<ReactiveElement>>(
       this.#formControlElement.addEventListener('invalid', this.#onInvalid);
     }
 
-    #setNativeCustomValidity(message: string): void {
+    #setNativeCustomValidity(): void {
+      const message = this.#customValidityMessage || this.#internalValidityMessage;
+
       if (isNative(this.formControlElement)) {
         this.formControlElement.setCustomValidity(message);
       } else {

@@ -18,11 +18,14 @@ import { LitElement, type TemplateResult, html, render } from 'lit';
 import { type SinonSpy, spy, stub } from 'sinon';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { type GridColumn } from './column.js';
+import { type GridColumn, type GridColumnDataRenderer } from './column.js';
 import { type Grid, type SlActiveRowChangeEvent } from './grid.js';
 import { type GridGroupHeader } from './group-header.js';
 import './register.js';
 import { waitForGridToRenderData } from './utils.js';
+
+// `ariaNotify()` in the shared package passes messages on after a delay
+const waitForAnnouncement = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 200));
 
 type Person = { firstName: string; lastName: string; email?: string; group?: string };
 type Student = Person & { school: { id: number; name: string } };
@@ -1674,6 +1677,127 @@ describe('sl-grid', () => {
   });
 
   describe('drag and drop', () => {
+    /** Start dragging the first row by its handle, and return the clone used as the drag image. */
+    const startRowDrag = () => {
+      const row = el.renderRoot.querySelector<HTMLTableRowElement>('tbody tr')!,
+        dataTransfer = new DataTransfer(),
+        setDragImage = spy(dataTransfer, 'setDragImage');
+
+      const dispatch = (type: string) =>
+        row.dispatchEvent(
+          new DragEvent(type, { bubbles: true, composed: true, cancelable: true, dataTransfer })
+        );
+
+      row
+        .querySelector('[part~="drag-handle"]')!
+        .dispatchEvent(new MouseEvent('mousedown', { bubbles: true, composed: true }));
+      dispatch('dragstart');
+
+      expect(setDragImage).to.have.been.calledOnce;
+
+      return {
+        row,
+        dragClone: setDragImage.firstCall.args[0],
+        endDrag: () => dispatch('dragend')
+      };
+    };
+
+    it('should remove the drag image clone before the next paint', async () => {
+      el = await fixture(html`
+        <sl-grid
+          .items=${[
+            { firstName: 'John', lastName: 'Doe' },
+            { firstName: 'Jane', lastName: 'Smith' }
+          ]}>
+          <sl-grid-drag-handle-column></sl-grid-drag-handle-column>
+          <sl-grid-column path="firstName"></sl-grid-column>
+        </sl-grid>
+      `);
+      await waitForGridToRenderData(el);
+
+      const { row, dragClone, endDrag } = startRowDrag();
+
+      expect(dragClone.isConnected).to.be.true;
+
+      // Safari needs the clone in its own layer, on screen, to draw all of it
+      expect(getComputedStyle(dragClone).position).to.equal('fixed');
+      expect(dragClone.getBoundingClientRect().top).to.equal(row.getBoundingClientRect().top);
+      expect(dragClone.getBoundingClientRect().left).to.equal(row.getBoundingClientRect().left);
+
+      // The clone draws its own border, so the cells shouldn't add a second bottom border
+      expect(dragClone.querySelectorAll('td')).to.have.length.greaterThan(0);
+      dragClone.querySelectorAll('td').forEach(cell => {
+        expect(getComputedStyle(cell).borderBlockEndStyle).to.equal('none');
+      });
+
+      await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+
+      expect(dragClone.isConnected).to.be.false;
+      expect(el.renderRoot.querySelectorAll('tr[aria-hidden="true"]')).to.have.lengthOf(0);
+
+      endDrag();
+    });
+
+    it('should put the drag image clone on top of the row inside a transformed container', async () => {
+      const container = await fixture(html`
+        <div style="margin: 40px 0 0 60px; transform: translate(30px, 20px)">
+          <sl-grid .items=${[{ firstName: 'John' }, { firstName: 'Jane' }]}>
+            <sl-grid-drag-handle-column></sl-grid-drag-handle-column>
+            <sl-grid-column path="firstName"></sl-grid-column>
+          </sl-grid>
+        </div>
+      `);
+      el = container.querySelector<Grid<Person>>('sl-grid')!;
+      await waitForGridToRenderData(el);
+
+      const { row, dragClone, endDrag } = startRowDrag(),
+        rowRect = row.getBoundingClientRect(),
+        cloneRect = dragClone.getBoundingClientRect();
+
+      expect(cloneRect.top).to.be.closeTo(rowRect.top, 0.5);
+      expect(cloneRect.left).to.be.closeTo(rowRect.left, 0.5);
+
+      endDrag();
+    });
+
+    it('should decode images in the drag image synchronously', async () => {
+      const src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+
+      const avatarRenderer: GridColumnDataRenderer<{ name: string }> = ({ name }) => html`
+        <img alt="" src=${src} />
+        <sl-avatar .displayName=${name} .pictureUrl=${src}></sl-avatar>
+      `;
+
+      el = await fixture(html`
+        <sl-grid .items=${[{ name: 'John Doe' }, { name: 'Jane Smith' }]}>
+          <sl-grid-drag-handle-column></sl-grid-drag-handle-column>
+          <sl-grid-column
+            path="name"
+            .renderer=${avatarRenderer}
+            .scopedElements=${{ 'sl-avatar': Avatar }}></sl-grid-column>
+        </sl-grid>
+      `);
+      await waitForGridToRenderData(el);
+
+      const { row, dragClone, endDrag } = startRowDrag(),
+        avatar = dragClone.querySelector<Avatar>('sl-avatar')!;
+
+      // The browser takes the snapshot after all microtasks have run, but before the next task
+      await new Promise<void>(resolve => {
+        const { port1, port2 } = new MessageChannel();
+        port1.onmessage = () => resolve();
+        port2.postMessage(undefined);
+      });
+
+      expect(dragClone.querySelector('img')).to.have.property('decoding', 'sync');
+      expect(avatar.renderRoot.querySelector('img')).to.have.property('decoding', 'sync');
+
+      // The images in the grid itself are left alone
+      expect(row.querySelector('img')).to.have.property('decoding', 'auto');
+
+      endDrag();
+    });
+
     it('should preserve the dragged row through successive reorder gestures', async () => {
       el = await fixture(html`
         <sl-grid
@@ -3120,51 +3244,41 @@ describe('sl-grid', () => {
       expect(row).to.have.attribute('aria-selected', 'false');
     });
 
-    it('should dispatch sl-announce event when activating a row', async () => {
-      const announceSpy = spy();
-      document.body.addEventListener('sl-announce', announceSpy);
+    it('should announce when activating a row', async () => {
+      await waitForAnnouncement();
+
+      const ariaNotify = spy(document, 'ariaNotify');
 
       el.renderRoot.querySelector<HTMLTableRowElement>('tbody tr:last-of-type')?.click();
       await new Promise(resolve => setTimeout(resolve));
+      await waitForAnnouncement();
 
-      expect(announceSpy).to.have.been.calledOnce;
+      ariaNotify.restore();
 
-      const event = announceSpy.firstCall.args[0] as CustomEvent<{
-        message: string;
-        urgency: string;
-      }>;
+      expect(ariaNotify).to.have.been.calledOnce;
 
-      expect(event.detail.message).to.equal('Row 3 activated');
-
-      expect(event.detail.urgency).to.equal('polite');
-
-      document.body.removeEventListener('sl-announce', announceSpy);
+      expect(ariaNotify.firstCall.args).to.deep.equal(['Row 3 activated']);
     });
 
-    it('should dispatch sl-announce event when deactivating a row', async () => {
+    it('should announce when deactivating a row', async () => {
       el.renderRoot.querySelector<HTMLTableRowElement>('tbody tr:last-of-type')?.click();
       await new Promise(resolve => setTimeout(resolve));
 
-      const announceSpy = spy();
-      document.body.addEventListener('sl-announce', announceSpy);
+      await waitForAnnouncement();
+
+      const ariaNotify = spy(document, 'ariaNotify');
       el.renderRoot.querySelector<HTMLTableRowElement>('tbody tr:last-of-type')?.click();
       await new Promise(resolve => setTimeout(resolve));
+      await waitForAnnouncement();
 
-      expect(announceSpy).to.have.been.calledOnce;
+      ariaNotify.restore();
 
-      const event = announceSpy.firstCall.args[0] as CustomEvent<{
-        message: string;
-        urgency: string;
-      }>;
+      expect(ariaNotify).to.have.been.calledOnce;
 
-      expect(event.detail.message).to.equal('Row 3 deactivated');
-
-      expect(event.detail.urgency).to.equal('polite');
-
-      document.body.removeEventListener('sl-announce', announceSpy);
+      expect(ariaNotify.firstCall.args).to.deep.equal(['Row 3 deactivated']);
     });
 
-    it('should dispatch sl-announce with force=true when focusing into an active row', async () => {
+    it('should announce with high priority when focusing into an active row', async () => {
       el.renderRoot.querySelector<HTMLTableRowElement>('tbody tr:first-of-type')?.click();
       await new Promise(resolve => setTimeout(resolve));
 
@@ -3172,28 +3286,20 @@ describe('sl-grid', () => {
       tbody.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
       await new Promise(resolve => setTimeout(resolve));
 
-      const announceSpy = spy();
-      document.body.addEventListener('sl-announce', announceSpy);
+      await waitForAnnouncement();
+
+      const ariaNotify = spy(document, 'ariaNotify');
 
       const td = el.renderRoot.querySelector<HTMLTableCellElement>('tbody tr:first-of-type td');
       td?.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
       await new Promise(resolve => setTimeout(resolve));
+      await waitForAnnouncement();
 
-      expect(announceSpy).to.have.been.calledOnce;
+      ariaNotify.restore();
 
-      const event = announceSpy.firstCall.args[0] as CustomEvent<{
-        message: string;
-        urgency: string;
-        force: boolean;
-      }>;
+      expect(ariaNotify).to.have.been.calledOnce;
 
-      expect(event.detail.message).to.equal('In activated row 2');
-
-      expect(event.detail.urgency).to.equal('assertive');
-
-      expect(event.detail.force).to.be.true;
-
-      document.body.removeEventListener('sl-announce', announceSpy);
+      expect(ariaNotify.firstCall.args).to.deep.equal(['In activated row 2', { priority: 'high' }]);
     });
 
     it('should keep active row cells highlighted and opaque with zero idle overlay opacity', async () => {
@@ -3382,55 +3488,45 @@ describe('sl-grid', () => {
       expect(toggleSpy.firstCall.args[0]).to.have.property('data', el.items?.at(0));
     });
 
-    it('should dispatch sl-announce event when selecting a row', async () => {
-      const announceSpy = spy();
-      document.body.addEventListener('sl-announce', announceSpy);
+    it('should announce when selecting a row', async () => {
+      await waitForAnnouncement();
+
+      const ariaNotify = spy(document, 'ariaNotify');
 
       el.renderRoot
         .querySelector<HTMLTableCellElement>('tbody tr:first-of-type td:last-of-type')
         ?.click();
       await new Promise(resolve => setTimeout(resolve));
+      await waitForAnnouncement();
 
-      expect(announceSpy).to.have.been.calledOnce;
+      ariaNotify.restore();
 
-      const event = announceSpy.firstCall.args[0] as CustomEvent<{
-        message: string;
-        urgency: string;
-      }>;
+      expect(ariaNotify).to.have.been.calledOnce;
 
-      expect(event.detail.message).to.equal('Row 2 activated');
-
-      expect(event.detail.urgency).to.equal('polite');
-
-      document.body.removeEventListener('sl-announce', announceSpy);
+      expect(ariaNotify.firstCall.args).to.deep.equal(['Row 2 activated']);
     });
 
-    it('should dispatch sl-announce event when deselecting a row', async () => {
+    it('should announce when deselecting a row', async () => {
       el.renderRoot
         .querySelector<HTMLTableCellElement>('tbody tr:first-of-type td:last-of-type')
         ?.click();
       await new Promise(resolve => setTimeout(resolve));
 
-      const announceSpy = spy();
-      document.body.addEventListener('sl-announce', announceSpy);
+      await waitForAnnouncement();
+
+      const ariaNotify = spy(document, 'ariaNotify');
 
       el.renderRoot
         .querySelector<HTMLTableCellElement>('tbody tr:first-of-type td:last-of-type')
         ?.click();
       await new Promise(resolve => setTimeout(resolve));
+      await waitForAnnouncement();
 
-      expect(announceSpy).to.have.been.calledOnce;
+      ariaNotify.restore();
 
-      const event = announceSpy.firstCall.args[0] as CustomEvent<{
-        message: string;
-        urgency: string;
-      }>;
+      expect(ariaNotify).to.have.been.calledOnce;
 
-      expect(event.detail.message).to.equal('Row 2 deactivated');
-
-      expect(event.detail.urgency).to.equal('polite');
-
-      document.body.removeEventListener('sl-announce', announceSpy);
+      expect(ariaNotify.firstCall.args).to.deep.equal(['Row 2 deactivated']);
     });
   });
 

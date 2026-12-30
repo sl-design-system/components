@@ -1,5 +1,13 @@
 # @sl-design-system/toggle-group
 
+## 1.1.1
+
+### Patch Changes
+
+- Updated dependencies [[`8027fb2`](https://github.com/sl-design-system/components/commit/8027fb262aeb53b743b6dc62e6e4b60403b21c45), [`f2b90d3`](https://github.com/sl-design-system/components/commit/f2b90d30c46af27f179591a1f952d57dc38246a3), [`e309176`](https://github.com/sl-design-system/components/commit/e309176b62997514f38a5a2d33ce0c823cc7a95e), [`bffe27f`](https://github.com/sl-design-system/components/commit/bffe27f68ed1ac39d56d6b7abbdbbf95cedf676c), [`d5e7379`](https://github.com/sl-design-system/components/commit/d5e7379451263161ec20fe7adf80564fb95c0b39), [`97102e7`](https://github.com/sl-design-system/components/commit/97102e7a4db8cd627f38697f490d138c03caf82b)]:
+  - @sl-design-system/shared@0.15.0
+  - @sl-design-system/toggle-button@2.0.2
+
 ## 1.1.0
 
 ### Minor Changes

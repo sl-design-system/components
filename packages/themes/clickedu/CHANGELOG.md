@@ -1,5 +1,22 @@
 # @sanomalearning/slds-clickedu
 
+## 2.1.0
+
+### Minor Changes
+
+- [#3995](https://github.com/sl-design-system/components/pull/3995) [`81d69a3`](https://github.com/sl-design-system/components/commit/81d69a3ee7cd3115b70206ce95501b3c7d6bba3d) - The theme's JavaScript and type declarations are now built with tsdown into `dist`. Importing the package and its stylesheets works as before.
+
+### Patch Changes
+
+- [#4012](https://github.com/sl-design-system/components/pull/4012) [`8027fb2`](https://github.com/sl-design-system/components/commit/8027fb262aeb53b743b6dc62e6e4b60403b21c45) - Removed the dialog body animation from `global.css`: the `sl-dialog-enter` and `sl-dialog-leave` keyframes, the `--sl-dialog-scale` and `--sl-dialog-translate` properties, the `<html>` background and the `transform-origin` on `<body>` that were only there for the animation.
+
+- [#3906](https://github.com/sl-design-system/components/pull/3906) [`af3a438`](https://github.com/sl-design-system/components/commit/af3a438763f6a800dac45b4675c031ba48d3f022) - Changed the internal naming of the default user group from `superuser` to `poweruser` this should not impact your theme usage, unless you use very specific tokens, deeper in our token-structure
+
+  Added `.label-bold` to `typography.css` and changed to font-weight of the `.label` class to regular. This change only affects this typography style, not any labels used in components.
+
+- Updated dependencies []:
+  - @sl-design-system/icon@1.4.7
+
 ## 2.0.1
 
 ### Patch Changes

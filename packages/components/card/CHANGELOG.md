@@ -1,5 +1,15 @@
 # @sl-design-system/card
 
+## 2.0.8
+
+### Patch Changes
+
+- [#4061](https://github.com/sl-design-system/components/pull/4061) [`685c0b4`](https://github.com/sl-design-system/components/commit/685c0b48f06ea3af48cffc833c86d88a17af09e2) - Fix inconsistent text truncation in subgrid cards without media
+
+- Updated dependencies [[`3edf0ad`](https://github.com/sl-design-system/components/commit/3edf0ad2f04e964f4bd7a9672e180bddd006bd93), [`0c168b8`](https://github.com/sl-design-system/components/commit/0c168b841e6920d082fed0f89a36b77cbc7c5da0), [`f2b90d3`](https://github.com/sl-design-system/components/commit/f2b90d30c46af27f179591a1f952d57dc38246a3), [`a5aee4b`](https://github.com/sl-design-system/components/commit/a5aee4be8245176df02bf651e7924eeec3289e20), [`0c168b8`](https://github.com/sl-design-system/components/commit/0c168b841e6920d082fed0f89a36b77cbc7c5da0), [`843591b`](https://github.com/sl-design-system/components/commit/843591bf8f0af171d7e6bb0e28182ba847b031de), [`b1a2354`](https://github.com/sl-design-system/components/commit/b1a235437c4208ce23315ffbbce8475888314854), [`d5e7379`](https://github.com/sl-design-system/components/commit/d5e7379451263161ec20fe7adf80564fb95c0b39)]:
+  - @sl-design-system/menu@1.2.0
+  - @sl-design-system/toggle-button@2.0.2
+
 ## 2.0.7
 
 ### Patch Changes

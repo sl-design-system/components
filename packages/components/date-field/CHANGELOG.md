@@ -1,5 +1,35 @@
 # @sl-design-system/date-field
 
+## 0.5.0
+
+### Minor Changes
+
+- [#3945](https://github.com/sl-design-system/components/pull/3945) [`b7d664e`](https://github.com/sl-design-system/components/commit/b7d664e41d2bf9ff2c2dcc415007694572609296) - Declare `@lit/localize` as a peer dependency.
+
+- [#3943](https://github.com/sl-design-system/components/pull/3943) [`e309176`](https://github.com/sl-design-system/components/commit/e309176b62997514f38a5a2d33ce0c823cc7a95e) - Deprecate `@sl-design-system/announcer` in favor of the native [`document.ariaNotify()`](https://developer.mozilla.org/en-US/docs/Web/API/Document/ariaNotify) method. Components now use the new `ariaNotify()` function from `@sl-design-system/shared/helpers/aria-notify.js` instead of `announce()`. It calls `document.ariaNotify()` after a short delay, so that VoiceOver does not replace the message with what it says about the focused element. `<sl-dialog>` and `<sl-date-field>` no longer render an `<sl-announcer>`. You no longer need an `<sl-announcer>` in your application for these announcements. Browsers without `ariaNotify()` support do not announce them; use the [ariaNotify polyfill](https://github.com/github/arianotify-polyfill) if you need them there.
+
+- [#3917](https://github.com/sl-design-system/components/pull/3917) [`96228ce`](https://github.com/sl-design-system/components/commit/96228cea1e0baa4cfaa609ac29ae1c82da488dd0) - Add `DateInput`: the editable date segments of the date field, without the picker and the form integration
+
+  `sl-date-field` is now built on top of it, so other components, such as the date range field, can reuse the segments.
+
+### Patch Changes
+
+- [#3917](https://github.com/sl-design-system/components/pull/3917) [`96228ce`](https://github.com/sl-design-system/components/commit/96228cea1e0baa4cfaa609ac29ae1c82da488dd0) - Localize date segment labels when `Intl.DurationFormat` is unavailable and display validation messages for form controls that are already invalid on first render.
+
+  Keep application errors set with `setCustomValidity()` until they are cleared or replaced. Ignore outdated asynchronous validation results when a newer validation has started or the error has been cleared.
+
+- [#3966](https://github.com/sl-design-system/components/pull/3966) [`6ee071f`](https://github.com/sl-design-system/components/commit/6ee071f6281d91feead6ebbf06d992367897a376) - Use CSS highlighting instead of text selection for focused date parts to avoid competing VoiceOver announcements in Safari. Preserve full-date selection for copying and prevent deferred selection updates from restoring focus after leaving a part.
+
+- [#3917](https://github.com/sl-design-system/components/pull/3917) [`96228ce`](https://github.com/sl-design-system/components/commit/96228cea1e0baa4cfaa609ac29ae1c82da488dd0) - Fix a readonly or select-only date field being cleared by selecting the whole date with Ctrl/Cmd+A and pressing Delete or Backspace.
+
+- Updated dependencies [[`96228ce`](https://github.com/sl-design-system/components/commit/96228cea1e0baa4cfaa609ac29ae1c82da488dd0), [`96228ce`](https://github.com/sl-design-system/components/commit/96228cea1e0baa4cfaa609ac29ae1c82da488dd0), [`8027fb2`](https://github.com/sl-design-system/components/commit/8027fb262aeb53b743b6dc62e6e4b60403b21c45), [`a026637`](https://github.com/sl-design-system/components/commit/a026637100213990b1f321b9503767c4a1cfc3a2), [`16f49f6`](https://github.com/sl-design-system/components/commit/16f49f6888bdc988b3a29748a3c82549dd8dfb58), [`cc49ebe`](https://github.com/sl-design-system/components/commit/cc49ebeb2edc4c3ec5389428369ed020c38906a6), [`e309176`](https://github.com/sl-design-system/components/commit/e309176b62997514f38a5a2d33ce0c823cc7a95e), [`bffe27f`](https://github.com/sl-design-system/components/commit/bffe27f68ed1ac39d56d6b7abbdbbf95cedf676c), [`c253b6a`](https://github.com/sl-design-system/components/commit/c253b6a19117c1a81c7abe7fb7dc19cfed4ece76), [`d5e7379`](https://github.com/sl-design-system/components/commit/d5e7379451263161ec20fe7adf80564fb95c0b39), [`97102e7`](https://github.com/sl-design-system/components/commit/97102e7a4db8cd627f38697f490d138c03caf82b)]:
+  - @sl-design-system/calendar@0.3.0
+  - @sl-design-system/form@1.8.0
+  - @sl-design-system/shared@0.15.0
+  - @sl-design-system/button@2.3.3
+  - @sl-design-system/text-field@1.7.3
+  - @sl-design-system/icon@1.4.7
+
 ## 0.4.1
 
 ### Patch Changes

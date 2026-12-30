@@ -1,5 +1,25 @@
 # @sl-design-system/shared
 
+## 0.15.0
+
+### Minor Changes
+
+- [#4012](https://github.com/sl-design-system/components/pull/4012) [`8027fb2`](https://github.com/sl-design-system/components/commit/8027fb262aeb53b743b6dc62e6e4b60403b21c45) - New `VisualViewportController`, imported from `@sl-design-system/shared/controllers/visual-viewport.js`: while it observes, it sets `--_visual-viewport-block-start` and `--_visual-viewport-block-end` on the host, or on a target you pass, so an element can stay within the visible part of the page, for example above the iOS on-screen keyboard. It ignores pinch zoom.
+
+- [#3943](https://github.com/sl-design-system/components/pull/3943) [`e309176`](https://github.com/sl-design-system/components/commit/e309176b62997514f38a5a2d33ce0c823cc7a95e) - Deprecate `@sl-design-system/announcer` in favor of the native [`document.ariaNotify()`](https://developer.mozilla.org/en-US/docs/Web/API/Document/ariaNotify) method. Components now use the new `ariaNotify()` function from `@sl-design-system/shared/helpers/aria-notify.js` instead of `announce()`. It calls `document.ariaNotify()` after a short delay, so that VoiceOver does not replace the message with what it says about the focused element. `<sl-dialog>` and `<sl-date-field>` no longer render an `<sl-announcer>`. You no longer need an `<sl-announcer>` in your application for these announcements. Browsers without `ariaNotify()` support do not announce them; use the [ariaNotify polyfill](https://github.com/github/arianotify-polyfill) if you need them there.
+
+- [#3980](https://github.com/sl-design-system/components/pull/3980) [`bffe27f`](https://github.com/sl-design-system/components/commit/bffe27f68ed1ac39d56d6b7abbdbbf95cedf676c) - Added `parseISODate()` for parsing ISO 8601 date and date-time strings; date-only strings are parsed as local dates, so their calendar day is preserved in every time zone
+
+- [#3688](https://github.com/sl-design-system/components/pull/3688) [`d5e7379`](https://github.com/sl-design-system/components/commit/d5e7379451263161ec20fe7adf80564fb95c0b39) - Add optional CSS Anchor Positioning to `AnchorController` and use it for menus and submenus. Fall back to Floating UI when native positioning is unavailable or places the menu away from its trigger.
+
+  Keep trigger accessibility attributes in sync and discard pending positioning results when a popover closes.
+
+- [#4014](https://github.com/sl-design-system/components/pull/4014) [`97102e7`](https://github.com/sl-design-system/components/commit/97102e7a4db8cd627f38697f490d138c03caf82b) - Replace `MediaController` with `MediaQueryController`
+
+  Import `MediaQueryController` from `@sl-design-system/shared/controllers/media-query.js`; it is not exported from the barrel file. It has the same `mobile`, `tablet`, `desktop` and `digiboard` breakpoints. When you pass the host's `ElementInternals`, it sets the matching custom state on the host, so its styles can use `:host(:state(mobile))` instead of a media query. When the viewport crosses a breakpoint, it dispatches an `sl-media-query-change` event (`SlMediaQueryChangeEvent`) on the host.
+
+  Breaking: `MediaController` is removed. To migrate, replace `new MediaController(this)` with `new MediaQueryController(this)`. There is no `device` getter or `onChange` callback anymore: read the boolean getters, or listen for `sl-media-query-change`.
+
 ## 0.14.2
 
 ### Patch Changes

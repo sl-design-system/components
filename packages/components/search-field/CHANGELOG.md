@@ -1,5 +1,45 @@
 # @sl-design-system/search-field
 
+## 1.1.0
+
+### Minor Changes
+
+- [#3943](https://github.com/sl-design-system/components/pull/3943) [`e309176`](https://github.com/sl-design-system/components/commit/e309176b62997514f38a5a2d33ce0c823cc7a95e) - Deprecate `@sl-design-system/announcer` in favor of the native [`document.ariaNotify()`](https://developer.mozilla.org/en-US/docs/Web/API/Document/ariaNotify) method. Components now use the new `ariaNotify()` function from `@sl-design-system/shared/helpers/aria-notify.js` instead of `announce()`. It calls `document.ariaNotify()` after a short delay, so that VoiceOver does not replace the message with what it says about the focused element. `<sl-dialog>` and `<sl-date-field>` no longer render an `<sl-announcer>`. You no longer need an `<sl-announcer>` in your application for these announcements. Browsers without `ariaNotify()` support do not announce them; use the [ariaNotify polyfill](https://github.com/github/arianotify-polyfill) if you need them there.
+
+- [#3829](https://github.com/sl-design-system/components/pull/3829) [`817e64e`](https://github.com/sl-design-system/components/commit/817e64ed4d77c1629b0f7126707214ab9d83a118) - Add optional suggested searches to `sl-search-field`.
+
+  Autocomplete
+
+  - New `autocomplete` modes: `off` (default), `inline`, `list` and `both`.
+  - New `matching` property: `starts-with` (default) or `contains`. Matching ignores case, accents and repeated whitespace.
+  - New `suggestion-threshold` (default `3`) and `suggestion-placement` (`overlay` or `flow`) properties.
+  - Suggestions can be supplied as native `<option>` elements or through the `suggestions` property.
+  - New `loading` and `unavailable` properties for asynchronous suggestions.
+
+  Behavior
+
+  - Enter searches the typed words. An inline proposal is only accepted with Right Arrow or End.
+  - Unaccepted inline proposals are not part of `value`, form submission or validation.
+  - Suggestions can be chosen with the keyboard or the pointer. Inline and list suggestions respect `maxlength`.
+  - The suggestion list waits for the bold font (up to 300 ms) before it is first shown, so the emphasised text does not change font.
+
+  Design
+
+  - Suggestions, loading, empty and unavailable messages share one container with a "Suggested searches" heading.
+  - A phrase that matches the query exactly is fully emphasised, without a checkmark or selected background.
+
+  Accessibility
+
+  - Inline proposals are announced to screen readers.
+  - Loading, empty and unavailable states are exposed in a status message.
+
+### Patch Changes
+
+- Updated dependencies [[`8027fb2`](https://github.com/sl-design-system/components/commit/8027fb262aeb53b743b6dc62e6e4b60403b21c45), [`16f49f6`](https://github.com/sl-design-system/components/commit/16f49f6888bdc988b3a29748a3c82549dd8dfb58), [`cc49ebe`](https://github.com/sl-design-system/components/commit/cc49ebeb2edc4c3ec5389428369ed020c38906a6), [`e309176`](https://github.com/sl-design-system/components/commit/e309176b62997514f38a5a2d33ce0c823cc7a95e), [`bffe27f`](https://github.com/sl-design-system/components/commit/bffe27f68ed1ac39d56d6b7abbdbbf95cedf676c), [`d5e7379`](https://github.com/sl-design-system/components/commit/d5e7379451263161ec20fe7adf80564fb95c0b39), [`97102e7`](https://github.com/sl-design-system/components/commit/97102e7a4db8cd627f38697f490d138c03caf82b)]:
+  - @sl-design-system/shared@0.15.0
+  - @sl-design-system/text-field@1.7.3
+  - @sl-design-system/listbox@0.2.4
+
 ## 1.0.2
 
 ### Patch Changes

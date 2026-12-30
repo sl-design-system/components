@@ -3,6 +3,7 @@ import { type VirtualizerHostElement, virtualizerRef } from '@lit-labs/virtualiz
 import { type ListDataSourceItem, ListDataSourcePlaceholder } from '@sl-design-system/data-source';
 import { type Select } from '@sl-design-system/select';
 import { type ForwardAriaMixinInterface } from '@sl-design-system/shared/mixins/forward-aria.js';
+import { type ReactiveController } from 'lit';
 import { type Grid } from './grid.js';
 import { type GridGroupHeader } from './group-header.js';
 
@@ -72,10 +73,12 @@ function visibleText(element: Element): string {
   return ((element as HTMLElement).innerText ?? '').replace(/\s+/g, ' ').trim();
 }
 
-export class GridKeyboardNavigation {
+/** Moves focus between the cells of the grid with the arrow keys, when `arrowNavigation` is set. */
+export class GridKeyboardNavigation implements ReactiveController {
   #cells = new Map<HTMLTableCellElement, Cell>();
   #rows = new Map<number, Cell[]>();
   #active?: Position;
+  #enabled = false;
   #session?: { cell: Cell; draft?: string; control?: HTMLElement };
   #tabIndices = new Map<HTMLElement, string | null>();
   #appliedTabIndices = new WeakMap<HTMLElement, string>();
@@ -93,9 +96,31 @@ export class GridKeyboardNavigation {
   #focusedElement?: HTMLElement;
   #focusListeners?: AbortController;
 
-  constructor(private grid: Grid) {}
+  constructor(private grid: Grid) {
+    this.grid.addController(this);
+  }
 
-  disconnect(): void {
+  hostConnected(): void {
+    this.refresh();
+    this.grid.addEventListener('keydown', this.onNavigationKeyDown, true);
+  }
+
+  hostDisconnected(): void {
+    this.grid.removeEventListener('keydown', this.onNavigationKeyDown, true);
+    this.#reset();
+  }
+
+  hostUpdated(): void {
+    if (this.grid.arrowNavigation) {
+      this.refresh();
+    } else if (this.#enabled) {
+      this.#reset();
+    }
+  }
+
+  /** Stops the navigation, and restores the elements it changed. */
+  #reset(): void {
+    this.#enabled = false;
     this.#move++;
     this.#focusedElement = undefined;
     this.#focusListeners?.abort();
@@ -130,6 +155,7 @@ export class GridKeyboardNavigation {
       return;
     }
 
+    this.#enabled = true;
     this.#observeFocusOwnership();
     const roots = new Set<Node>([table]),
       managed = new Set<HTMLElement>(),

@@ -233,7 +233,15 @@ export class Popover extends ElementInternalsMixin(LitElement) {
   }
 
   override togglePopover(options?: TogglePopoverOptions | boolean): boolean {
-    this.#openingSource = typeof options === 'object' ? options.source : undefined;
+    const { force, source } = typeof options === 'object' ? options : { force: options };
+
+    // Browsers that only support a boolean here take any object for `true`, so those only get one
+    // when the popover has to open.
+    if (force === false || this.matches(':popover-open')) {
+      return super.togglePopover(force);
+    }
+
+    this.#openingSource = source;
 
     try {
       return super.togglePopover(options);

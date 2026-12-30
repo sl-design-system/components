@@ -1095,6 +1095,58 @@ describe('sl-popover', () => {
     });
   });
 
+  describe('togglePopover in browsers that only support a boolean', () => {
+    let source: HTMLElement;
+
+    beforeEach(async () => {
+      el = await fixture(html`
+        <div>
+          <button>Toggle</button>
+          <sl-popover>Popover content</sl-popover>
+        </div>
+      `);
+
+      source = el.querySelector('button')!;
+      popover = el.querySelector('sl-popover')!;
+
+      const toggle = HTMLElement.prototype.togglePopover,
+        legacyToggle = vi
+          .spyOn(HTMLElement.prototype, 'togglePopover')
+          .mockImplementation(function (this: HTMLElement, force) {
+            return force === undefined ? toggle.call(this) : toggle.call(this, Boolean(force));
+          });
+
+      return () => legacyToggle.mockRestore();
+    });
+
+    it('should keep a closed popover closed when force is false', () => {
+      expect(popover.togglePopover({ force: false })).to.be.false;
+      expect(popover.matches(':popover-open')).to.be.false;
+    });
+
+    it('should close an open popover when force is false', () => {
+      popover.showPopover();
+
+      expect(popover.togglePopover({ force: false })).to.be.false;
+      expect(popover.matches(':popover-open')).to.be.false;
+    });
+
+    it('should keep an open popover open when force is true', () => {
+      popover.showPopover();
+
+      expect(popover.togglePopover({ force: true })).to.be.true;
+      expect(popover.matches(':popover-open')).to.be.true;
+    });
+
+    it('should open and close when toggled twice with a source', async () => {
+      expect(popover.togglePopover({ source })).to.be.true;
+      await expect.poll(() => source.getAttribute('aria-expanded')).toBe('true');
+
+      expect(popover.togglePopover({ source })).to.be.false;
+      expect(popover.matches(':popover-open')).to.be.false;
+    });
+  });
+
   describe('source in the shadow DOM of another component', () => {
     const afterToggle = () => new Promise(resolve => setTimeout(resolve));
 

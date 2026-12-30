@@ -1273,13 +1273,42 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
     event.dataTransfer!.setData('text/plain', String(item.id));
 
     // Create a clone of the row for the drag image
-    this.#dragClone = this.#cloneRowForDragging(row, item);
-    this.renderRoot.appendChild(this.#dragClone);
+    const dragClone = this.#cloneRowForDragging(row, item);
+
+    // Put the clone on top of the row, in its own layer. Safari only draws parts of the drag
+    // image (no text, no borders) when the clone is part of the normal flow below the grid.
+    dragClone.style.position = 'fixed';
+    dragClone.style.top = `${rowRect.top}px`;
+    dragClone.style.left = `${rowRect.left}px`;
+    dragClone.style.margin = '0';
+    dragClone.style.pointerEvents = 'none';
+    dragClone.style.zIndex = '1';
+
+    this.#dragClone = dragClone;
+    this.renderRoot.appendChild(dragClone);
+
+    // An ancestor with a transform (or filter, containment, etc.) is the containing block of fixed
+    // elements instead of the viewport, so correct the position if the clone isn't on top of the row
+    const cloneRect = dragClone.getBoundingClientRect();
+    dragClone.style.top = `${rowRect.top * 2 - cloneRect.top}px`;
+    dragClone.style.left = `${rowRect.left * 2 - cloneRect.left}px`;
+
+    void this.#decodeImagesSync(dragClone);
     event.dataTransfer!.setDragImage(
-      this.#dragClone,
+      dragClone,
       event.clientX - rowRect.left,
       event.clientY - rowRect.top
     );
+
+    // The browser takes a snapshot of the drag image synchronously, so the clone can be removed
+    // before the next paint. Otherwise it shows up as an extra row at the end of the grid.
+    requestAnimationFrame(() => {
+      dragClone.remove();
+
+      if (this.#dragClone === dragClone) {
+        this.#dragClone = undefined;
+      }
+    });
 
     this.#dragItem = item;
     const items = this.dataSource?.items ?? [],
@@ -2027,11 +2056,36 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
 
     Array.from(clone.querySelectorAll('td')).forEach((cell: HTMLElement, index: number) => {
       cell.style.background = 'var(--sl-elevation-surface-raised-default)';
+      // The clone has its own border, so the cell border would make the bottom border look doubled
+      cell.style.borderBlockEnd = 'none';
       cell.style.flexGrow = '0';
       cell.style.width = row.children[index].getBoundingClientRect().width + 'px';
     });
 
     return clone;
+  }
+
+  /**
+   * Firefox doesn't wait for images to be decoded when it takes the snapshot of the drag image, so
+   * new images in the clone are often missing. This forces them to be decoded while painting.
+   *
+   * Custom elements (such as `<sl-avatar>`) render their images asynchronously, but only using
+   * microtasks. Those all run before the browser takes the snapshot.
+   *
+   * TODO: Remove this method once Firefox has fixed this, see
+   * https://bugzilla.mozilla.org/show_bug.cgi?id=2112238
+   */
+  async #decodeImagesSync(root: ParentNode): Promise<void> {
+    root.querySelectorAll('img').forEach(img => (img.decoding = 'sync'));
+
+    await Promise.all(
+      Array.from(root.querySelectorAll<HTMLElement & { updateComplete?: Promise<unknown> }>('*'))
+        .filter(el => el.shadowRoot)
+        .map(async el => {
+          await el.updateComplete;
+          await this.#decodeImagesSync(el.shadowRoot!);
+        })
+    );
   }
 
   /**

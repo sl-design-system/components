@@ -65,6 +65,34 @@ describe('sl-tab', () => {
       expect(keydown).not.to.have.been.called;
     });
 
+    it('should prevent the default behavior of the Space key', async () => {
+      const keydown = spy();
+
+      el.parentElement?.addEventListener('keydown', keydown);
+      el.tabIndex = 0;
+
+      el.focus();
+      await userEvent.keyboard('{Space}');
+
+      expect(keydown).to.have.been.calledOnce;
+      expect(keydown.firstCall.firstArg).to.have.property('defaultPrevented', true);
+    });
+
+    it('should not prevent the default behavior of other keys', async () => {
+      const keydown = spy();
+
+      el.parentElement?.addEventListener('keydown', keydown);
+      el.tabIndex = 0;
+
+      el.focus();
+      await userEvent.keyboard('{Enter}');
+      await userEvent.keyboard('{PageDown}');
+
+      expect(keydown).to.have.been.calledTwice;
+      expect(keydown.firstCall.firstArg).to.have.property('defaultPrevented', false);
+      expect(keydown.secondCall.firstArg).to.have.property('defaultPrevented', false);
+    });
+
     it('should propagate other keydown events when disabled', async () => {
       const keydown = spy();
 

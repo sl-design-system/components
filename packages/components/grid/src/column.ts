@@ -428,8 +428,11 @@ export class GridColumn<T = any> extends LocaleMixin(LitElement) {
    * Override this method if you want to customize how a cell is rendered. Do not override this if
    * you only want to change the classes, contents or parts of the cell. See this specific methods
    * for that.
+   *
+   * @param item - The item to render the cell for.
+   * @param _index - The index of the item in the data source.
    */
-  renderData(item: ListDataSourceDataItem<T>): TemplateResult {
+  renderData(item: ListDataSourceDataItem<T>, _index?: number): TemplateResult {
     const classes = this.getClasses(item.data),
       data = this.getDisplayValue(item.data),
       parts = ['data', ...this.getParts(item.data)],

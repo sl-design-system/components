@@ -133,7 +133,7 @@ export class GridKeyboardDrag implements ReactiveController {
     const target = this.#session?.target;
 
     return [
-      ...(this.isMoving(item) ? ['moving'] : []),
+      ...(this.getStartIndex(item) !== undefined ? ['moving'] : []),
       ...(target && isSameItem(target.row, item)
         ? [
             target.position === 'on-top' || item.type === 'group'
@@ -144,9 +144,11 @@ export class GridKeyboardDrag implements ReactiveController {
     ];
   }
 
-  /** Whether the user is moving the row of the given item. */
-  isMoving(item: ListDataSourceItem): boolean {
-    return !!this.#session && item.type === 'data' && item.id === this.#session.item.id;
+  /** Returns where the row of the given item started, or `undefined` if the user isn't moving it. */
+  getStartIndex(item: ListDataSourceItem): number | undefined {
+    return this.#session && isSameItem(item, this.#session.item)
+      ? this.#session.start.index
+      : undefined;
   }
 
   /** Assistive technology activates the handle with a click instead of a key press. */

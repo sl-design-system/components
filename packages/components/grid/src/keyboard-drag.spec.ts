@@ -278,8 +278,27 @@ describe('sl-grid keyboard drag and drop', () => {
         description = grid.shadowRoot!.getElementById(handle.getAttribute('aria-describedby')!);
 
       expect(handle).to.have.attribute('role', 'button');
-      expect(handle).to.have.attribute('aria-label', 'Reorder');
+      expect(handle).to.have.attribute('aria-label', 'Row 1, reorder');
       expect(description).to.have.trimmed.text('Press Enter or Space to start moving the row.');
+    });
+
+    it('should only change its name after dropping the row', async () => {
+      await mount();
+      getHandle('A').focus();
+      await press('{Enter}');
+      await press('{ArrowDown}');
+      // Otherwise screen readers can read the handle again, instead of the new position
+      expect(getHandle('A')).to.have.attribute('aria-label', 'Row 1, reorder');
+
+      await press('{Enter}');
+      expect(getHandle('A')).to.have.attribute('aria-label', 'Row 2, reorder');
+      expect(getHandle('B')).to.have.attribute('aria-label', 'Row 1, reorder');
+    });
+
+    it('should include the page in its name', async () => {
+      await mount(createItems(4), { pagination: true, page: 1, pageSize: 2 });
+
+      expect(getHandle('C')).to.have.attribute('aria-label', 'Row 3, reorder');
     });
 
     it('should not describe how to start moving while moving', async () => {

@@ -90,6 +90,7 @@ export const templates = {
   'sl.grid.removeSort': 'Verwijder sortering',
   'sl.grid.removeSortByColumn': str`Verwijder sortering op ${0}`,
   'sl.grid.reorder': 'Herschikken',
+  'sl.grid.reorderRow': str`Rij ${0}, herschikken`,
   'sl.grid.rowActivated': str`Rij ${0} geactiveerd`,
   'sl.grid.rowDeactivated': str`Rij ${0} gedeactiveerd`,
   'sl.grid.rowDropped': str`Rij neergezet. ${0}`,

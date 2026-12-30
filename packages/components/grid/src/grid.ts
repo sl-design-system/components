@@ -852,7 +852,7 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
         index=${index}
         role="row"
         part=${parts.join(' ')}>
-        ${rows[rows.length - 1].map(col => col.renderData(item))}
+        ${rows[rows.length - 1].map(col => col.renderData(item, index))}
       </tr>
     `;
   }
@@ -939,9 +939,12 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
     return header;
   }
 
-  /** @internal Whether the user is moving the row of the given item with the keyboard. */
-  isMovingRow(item: ListDataSourceItem<T>): boolean {
-    return this.#keyboardDrag.isMoving(item);
+  /**
+   * @internal Returns where the row of the given item was before the user started moving it with the
+   * keyboard, or `undefined` when the user isn't moving it.
+   */
+  getMoveStartIndex(item: ListDataSourceItem<T>): number | undefined {
+    return this.#keyboardDrag.getStartIndex(item);
   }
 
   /** @internal Puts a dragged item back next to the items that were before and after it. */

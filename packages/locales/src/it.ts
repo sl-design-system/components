@@ -90,6 +90,7 @@ export const templates = {
   'sl.grid.removeSort': 'Rimuovi ordinamento',
   'sl.grid.removeSortByColumn': str`Rimuovi l'ordinamento per ${0}`,
   'sl.grid.reorder': 'Riordinare',
+  'sl.grid.reorderRow': str`Riga ${0}, riordinare`,
   'sl.grid.rowActivated': str`Riga ${0} attivata`,
   'sl.grid.rowDeactivated': str`Riga ${0} disattivata`,
   'sl.grid.rowDropped': str`Riga rilasciata. ${0}`,

@@ -706,6 +706,10 @@
   <source>Moving row. <x id="0" equiv-text="${location}"/>. Use the up and down arrow keys to choose a position, Enter or Space to drop, or Escape to cancel.</source>
   <target>Spostamento della riga. <x id="0" equiv-text="${location}"/>. Usa i tasti freccia su e giù per scegliere una posizione, Invio o Spazio per rilasciare oppure Esc per annullare.</target>
 </trans-unit>
+<trans-unit id="sl.grid.reorderRow">
+  <source>Row <x id="0" equiv-text="${row}"/>, reorder</source>
+  <target>Riga <x id="0" equiv-text="${row}"/>, riordinare</target>
+</trans-unit>
 </body>
 </file>
 </xliff>

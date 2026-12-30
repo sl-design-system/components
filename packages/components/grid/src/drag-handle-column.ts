@@ -1,4 +1,4 @@
-import { msg } from '@lit/localize';
+import { msg, str } from '@lit/localize';
 import { type ListDataSourceDataItem } from '@sl-design-system/data-source';
 import { Icon } from '@sl-design-system/icon';
 import { getValueByPath } from '@sl-design-system/shared';
@@ -77,10 +77,11 @@ export class GridDragHandleColumn<T = any> extends GridColumn<T> {
     `;
   }
 
-  override renderData(item: ListDataSourceDataItem<T>): TemplateResult {
+  override renderData(item: ListDataSourceDataItem<T>, index?: number): TemplateResult {
     const classes = this.getClasses(item.data),
       draggable = !this.isFixed(item.data),
-      moving = !!this.grid?.isMovingRow(item);
+      startIndex = this.grid?.getMoveStartIndex(item),
+      moving = startIndex !== undefined;
 
     // FIXME: Once `pointerdown` works properly in WebKit, use that instead
     // of `mousedown` and `touchstart`. See https://bugs.webkit.org/show_bug.cgi?id=267852
@@ -109,7 +110,7 @@ export class GridDragHandleColumn<T = any> extends GridColumn<T> {
             ? html`
                 <div
                   aria-describedby=${ifDefined(moving ? undefined : `${this.headerCellId}-instructions`)}
-                  aria-label=${msg('Reorder', { id: 'sl.grid.reorder' })}
+                  aria-label=${this.#getLabel(startIndex ?? index)}
                   aria-pressed=${moving ? 'true' : 'false'}
                   part="drag-handle-button"
                   role="button"
@@ -126,6 +127,21 @@ export class GridDragHandleColumn<T = any> extends GridColumn<T> {
   /** @internal Whether the row of the given item can't be dragged. */
   isFixed(item: T): boolean {
     return !!this.path && !getValueByPath(item, this.path);
+  }
+
+  /**
+   * Returns the name of the handle. While moving a row, pass the index where it started: when the
+   * name changes, screen readers can read the handle again instead of the new position.
+   */
+  #getLabel(index?: number): string {
+    if (index === undefined) {
+      return msg('Reorder', { id: 'sl.grid.reorder' });
+    }
+
+    const { page = 0, pageSize = 0, pagination } = this.grid?.dataSource ?? {},
+      row = (pagination ? page * pageSize : 0) + index + 1;
+
+    return msg(str`Row ${row}, reorder`, { id: 'sl.grid.reorderRow' });
   }
 
   #onStartDrag(event: Event & { target: HTMLElement }, item: T): void {

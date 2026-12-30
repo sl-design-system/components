@@ -706,6 +706,10 @@
   <source>Moving row. <x id="0" equiv-text="${location}"/>. Use the up and down arrow keys to choose a position, Enter or Space to drop, or Escape to cancel.</source>
   <target>Moviendo la fila. <x id="0" equiv-text="${location}"/>. Usa las flechas arriba y abajo para elegir una posición, Intro o Espacio para soltar, o Escape para cancelar.</target>
 </trans-unit>
+<trans-unit id="sl.grid.reorderRow">
+  <source>Row <x id="0" equiv-text="${row}"/>, reorder</source>
+  <target>Fila <x id="0" equiv-text="${row}"/>, reordenar</target>
+</trans-unit>
 </body>
 </file>
 </xliff>

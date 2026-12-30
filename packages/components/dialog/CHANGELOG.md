@@ -1,5 +1,54 @@
 # @sl-design-system/dialog
 
+## 3.0.0
+
+### Major Changes
+
+- [#4014](https://github.com/sl-design-system/components/pull/4014) [`97102e7`](https://github.com/sl-design-system/components/commit/97102e7a4db8cd627f38697f490d138c03caf82b) - Use `MediaQueryController` instead of `MediaController`, and style the mobile layout with the `mobile` custom state instead of media queries. The dialog looks the same, and the styles keep their specificity, so the styles of a subclass still override them.
+
+  Breaking: `Dialog` now attaches its `ElementInternals` itself, and an element can only call `attachInternals()` once. To migrate, a subclass that calls `this.attachInternals()` should use `this.elementInternals` instead.
+
+### Minor Changes
+
+- [#3943](https://github.com/sl-design-system/components/pull/3943) [`e309176`](https://github.com/sl-design-system/components/commit/e309176b62997514f38a5a2d33ce0c823cc7a95e) - Deprecate `@sl-design-system/announcer` in favor of the native [`document.ariaNotify()`](https://developer.mozilla.org/en-US/docs/Web/API/Document/ariaNotify) method. Components now use the new `ariaNotify()` function from `@sl-design-system/shared/helpers/aria-notify.js` instead of `announce()`. It calls `document.ariaNotify()` after a short delay, so that VoiceOver does not replace the message with what it says about the focused element. `<sl-dialog>` and `<sl-date-field>` no longer render an `<sl-announcer>`. You no longer need an `<sl-announcer>` in your application for these announcements. Browsers without `ariaNotify()` support do not announce them; use the [ariaNotify polyfill](https://github.com/github/arianotify-polyfill) if you need them there.
+
+- [#3990](https://github.com/sl-design-system/components/pull/3990) [`a27f2d7`](https://github.com/sl-design-system/components/commit/a27f2d7140d381e2319df84bb535d3ec1dc02db2) - Add a composed `sl-dialog-toggle` event to `<sl-dialog>`, emitted when the dialog opens or closes, with the native dialog element in `detail.dialog`. Components that need to stay above a modal dialog, such as the notification stack, can follow it into the top layer.
+
+  The native `<dialog>` element has no open event. Its `toggle` and `close` events don't bubble and don't cross shadow roots, so a listener on the document never sees them for a dialog inside a component such as `<sl-dialog>`. Hence this event.
+
+- [#4012](https://github.com/sl-design-system/components/pull/4012) [`8027fb2`](https://github.com/sl-design-system/components/commit/8027fb262aeb53b743b6dc62e6e4b60403b21c45) - New mobile header, cancelling that works the same way everywhere, a header that stays visible above the iOS keyboard, and no more body animation.
+
+  **Mobile header**, matched to the task dialog design:
+
+  - the title is left-aligned next to the first primary action, at 18px, and takes the space between the actions
+  - the first of two primary actions is now a ghost button instead of a link; its label or icon lines up with the body content
+  - the last of two primary actions is now a solid button instead of a link, so the confirming action stands out
+  - the header has a minimum height of 56px and a border below it
+  - a long title wraps before the close button, a long word in it (such as a URL) breaks rather than pushing the primary action off the screen, and primary actions from `renderPrimaryActions()` are laid out like slotted ones
+
+  **Closing and cancelling**:
+
+  - New `closedby` attribute, which sets `closedby` on the `<dialog>`: `any` (default) lets the user cancel the dialog with Escape or by clicking outside it, `closerequest` only with Escape, and `none` only with an action in the dialog. Browsers that do not support `closedby` yet, such as Safari, need the [`dialog-closedby-polyfill`](https://github.com/tak-dcxi/dialog-closedby-polyfill); without it, clicking outside the dialog no longer cancels it there. `disable-cancel` is deprecated; use `closedby="none"` instead.
+  - New `sl-dialog-cancel` attribute: clicking a button with it cancels the dialog. On mobile, a first primary action with `sl-dialog-cancel` is shown as an icon-only ✕ button at the start of the header, named after the button's label; clicking it clicks the button. The ✕ is disabled (or `aria-disabled`) when the button is, is renamed when the button's label changes, and appears or disappears when `sl-dialog-cancel` is added to or removed from the first primary action.
+  - `sl-cancel` can now be prevented with `preventDefault()` to keep the dialog open. When the user presses Escape, the browser may not allow that.
+  - `requestClose()`, the `--request-close` command and the close button now emit `sl-cancel` before closing, and `requestClose()` uses the close transition in Safari and Firefox. The close button did not emit `sl-cancel` before.
+  - The value of `sl-dialog-close` (and `sl-dialog-cancel`) now becomes the return value of the dialog; an empty value gives an empty return value. Opening the dialog clears the return value, so cancelling it does not return the value of an earlier close.
+
+  **On-screen keyboard**: the dialog header stays visible when the keyboard opens on iOS. The dialog stays within the visible part of the page and below the top safe area. Its height never exceeds the space between its top and bottom insets, so a bottom inset set for the keyboard (for example `sl-dialog::part(dialog) { inset-block-end: <keyboard height> }` in a native app) also makes it shorter. The body then scrolls beneath the header.
+
+  **iOS landscape**: text in the dialog, such as the value of a select and the hint of a text field, is no longer enlarged in landscape.
+
+  **Footer border**: the border and shadow above the footer no longer stay visible, or flicker, when the body is scrolled to the bottom on screens with a fractional device pixel ratio, such as many Android phones.
+
+  **Body animation removed**: on mobile, the page behind the dialog no longer scales down and moves when the dialog opens. The dialog itself still slides in from the bottom, and scrolling is still disabled while it is open. The backdrop and body now also have `overscroll-behavior: contain`, which keeps the page from scrolling in Chrome and Firefox; `overflow: hidden` on `<html>` stays as the fallback for Safari. The `disable-body-animation` attribute (`disableBodyAnimation` property) is deprecated: it no longer has any effect and will be removed in the next major version. The `sl-dialog-enter` and `sl-dialog-leave` classes are no longer added to `<html>`.
+
+### Patch Changes
+
+- Updated dependencies [[`8027fb2`](https://github.com/sl-design-system/components/commit/8027fb262aeb53b743b6dc62e6e4b60403b21c45), [`a026637`](https://github.com/sl-design-system/components/commit/a026637100213990b1f321b9503767c4a1cfc3a2), [`e309176`](https://github.com/sl-design-system/components/commit/e309176b62997514f38a5a2d33ce0c823cc7a95e), [`bffe27f`](https://github.com/sl-design-system/components/commit/bffe27f68ed1ac39d56d6b7abbdbbf95cedf676c), [`d5e7379`](https://github.com/sl-design-system/components/commit/d5e7379451263161ec20fe7adf80564fb95c0b39), [`97102e7`](https://github.com/sl-design-system/components/commit/97102e7a4db8cd627f38697f490d138c03caf82b)]:
+  - @sl-design-system/shared@0.15.0
+  - @sl-design-system/button@2.3.3
+  - @sl-design-system/icon@1.4.7
+
 ## 2.2.0
 
 ### Minor Changes

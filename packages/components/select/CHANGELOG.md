@@ -1,5 +1,19 @@
 # @sl-design-system/select
 
+## 2.4.3
+
+### Patch Changes
+
+- [#3918](https://github.com/sl-design-system/components/pull/3918) [`c9c7ed6`](https://github.com/sl-design-system/components/commit/c9c7ed6fe48ef6aa3eda18848787988e16adddb8) - Align clearable select styling with Figma, including the clear button's focus, hover and active states, sizing, spacing and separator.
+
+- [#4008](https://github.com/sl-design-system/components/pull/4008) [`cc49ebe`](https://github.com/sl-design-system/components/commit/cc49ebeb2edc4c3ec5389428369ed020c38906a6) - Make disabled options reachable with the keyboard, so assistive technology users can discover them; they still cannot be selected. Pressing Enter on an option in an open combobox no longer submits the surrounding form, and the text field no longer submits the form when the Enter keydown was default-prevented.
+
+- Updated dependencies [[`96228ce`](https://github.com/sl-design-system/components/commit/96228cea1e0baa4cfaa609ac29ae1c82da488dd0), [`8027fb2`](https://github.com/sl-design-system/components/commit/8027fb262aeb53b743b6dc62e6e4b60403b21c45), [`e309176`](https://github.com/sl-design-system/components/commit/e309176b62997514f38a5a2d33ce0c823cc7a95e), [`bffe27f`](https://github.com/sl-design-system/components/commit/bffe27f68ed1ac39d56d6b7abbdbbf95cedf676c), [`d5e7379`](https://github.com/sl-design-system/components/commit/d5e7379451263161ec20fe7adf80564fb95c0b39), [`97102e7`](https://github.com/sl-design-system/components/commit/97102e7a4db8cd627f38697f490d138c03caf82b)]:
+  - @sl-design-system/form@1.8.0
+  - @sl-design-system/shared@0.15.0
+  - @sl-design-system/icon@1.4.7
+  - @sl-design-system/listbox@0.2.4
+
 ## 2.4.2
 
 ### Patch Changes

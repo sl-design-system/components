@@ -42,6 +42,14 @@ export type TextFieldShape = 'rect' | 'pill';
 
 export type TextFieldSize = 'md' | 'lg';
 
+/**
+ * The `keyCode` of a keydown that is handled by an IME, as defined by the UI Events specification.
+ * There is no DOM constant for it.
+ *
+ * @see https://www.w3.org/TR/uievents/#determine-keydown-keyup-keyCode
+ */
+const IME_KEY_CODE = 229;
+
 let nextUniqueId = 0;
 
 /**
@@ -405,14 +413,27 @@ export class TextField
    * when the Enter key is pressed.
    */
   protected onKeydown(event: KeyboardEvent): void {
-    // Simulate native behavior where pressing Enter in a text field will submit the form, unless
-    // the keydown was default-prevented (just like a native input)
-    if (!event.defaultPrevented && !this.disabled && !this.readonly && event.key === 'Enter') {
-      if (this.form) {
-        this.form.requestSubmit();
-      } else {
-        closestElementComposed(this, 'sl-form')?.requestSubmit();
-      }
+    // Do nothing if the keydown was default-prevented, just like a native input
+    if (event.key !== 'Enter' || event.defaultPrevented || this.disabled || this.readonly) {
+      return;
+    }
+
+    // Ignore the Enter that commits an IME candidate. Safari ends the composition before it
+    // dispatches this keydown, so `isComposing` is false there and only the key code tells it apart
+    // from a regular Enter.
+    if (event.isComposing || event.keyCode === IME_KEY_CODE) {
+      return;
+    }
+
+    if (this.form) {
+      // The browser only submits the form when it has a native submit button or a single text input;
+      // it doesn't know about `<sl-button type="submit">`. So always submit the form here, and
+      // prevent the browser from submitting it a second time.
+      event.preventDefault();
+
+      this.#submitForm(this.form);
+    } else {
+      closestElementComposed(this, 'sl-form')?.requestSubmit();
     }
   }
 
@@ -522,6 +543,25 @@ export class TextField
       input.setAttribute('placeholder', this.placeholder);
     } else {
       input.removeAttribute('placeholder');
+    }
+  }
+
+  /**
+   * Submits the form the way browsers do when pressing Enter: by clicking the first submit button,
+   * so it becomes the submitter. If that button is disabled, the form isn't submitted.
+   */
+  #submitForm(form: HTMLFormElement): void {
+    // Don't use `form.elements`, because it excludes image buttons. Look in the whole tree, since a
+    // button can also be outside the form and refer to it using the `form` attribute.
+    const root = form.getRootNode() as Document | ShadowRoot,
+      button = Array.from(
+        root.querySelectorAll<HTMLButtonElement | HTMLInputElement>('button, input')
+      ).find(el => el.form === form && ['image', 'submit'].includes(el.type));
+
+    if (button) {
+      button.click();
+    } else {
+      form.requestSubmit();
     }
   }
 }

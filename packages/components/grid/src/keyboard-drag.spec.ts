@@ -1,5 +1,7 @@
 import {
   ArrayListDataSource,
+  FetchListDataSource,
+  type FetchListDataSourceOptions,
   type ListDataSourceDataItem,
   type ListDataSourceOptions
 } from '@sl-design-system/data-source';
@@ -73,7 +75,11 @@ describe('sl-grid keyboard drag and drop', () => {
     grid = wrapper.querySelector<Grid<Item>>('sl-grid')!;
     onDrop = spy();
     grid.addEventListener('sl-grid-drop', onDrop);
-    await waitForGridToRenderData(grid);
+
+    if (items.length) {
+      await waitForGridToRenderData(grid);
+    }
+
     await expect.poll(() => getComputedStyle(grid.table).visibility).toBe('visible');
   };
 
@@ -275,6 +281,18 @@ describe('sl-grid keyboard drag and drop', () => {
       getHandle('A').click();
       await expect.poll(() => getPart('A')).not.to.contain('moving');
       expect(dataSource.selected).to.equal(0);
+    });
+
+    it('should not drop on an unconfirmed target when activating another handle', async () => {
+      await mount(undefined, { draggableRows: 'on-top' });
+      getHandle('A').focus();
+      await press('{Enter}{ArrowDown}');
+
+      getHandle('C').click();
+      await expect.poll(() => getPart('C')).to.contain('moving');
+
+      expect(getPart('A')).not.to.contain('moving');
+      expect(onDrop).not.to.have.been.called;
     });
 
     it('should not start moving when clicked with a pointer', async () => {
@@ -500,6 +518,227 @@ describe('sl-grid keyboard drag and drop', () => {
       expect(getOrder()).to.equal('BCD');
       expect(grid.tbody.querySelector('[part~="moving"]')).not.to.exist;
       expect(onDrop).not.to.have.been.called;
+      expect(onDragEnd).to.have.been.calledOnce;
+    });
+
+    it('should emit sl-grid-dragend when the grid is removed', async () => {
+      await mount();
+      const onDragEnd = spy();
+
+      grid.addEventListener('sl-grid-dragend', onDragEnd);
+      getHandle('A').focus();
+      await press('{Enter}');
+      grid.remove();
+
+      expect(onDragEnd).to.have.been.calledOnce;
+    });
+
+    it.each(['on-top', 'on-grid'] as const)(
+      'should announce that the move is canceled when sl-grid-drop is canceled for %s',
+      async draggableRows => {
+        await mount(undefined, { draggableRows });
+        grid.addEventListener('sl-grid-drop', event => event.preventDefault());
+        getHandle('A').focus();
+        await press('{Enter}{ArrowDown}{Enter}');
+
+        expect(onDrop).to.have.been.calledOnce;
+        expect(await lastMessage()).to.contain('Move canceled');
+      }
+    );
+
+    it('should put the row back when the row before it has been removed', async () => {
+      await mount();
+      getHandle('B').focus();
+      await press('{Enter}{ArrowDown}{ArrowDown}');
+      expect(getOrder()).to.equal('ACDB');
+
+      const { items } = dataSource,
+        restored = spy(dataSource, 'reorder');
+
+      // Remove the row from the data itself, instead of filtering it out
+      dataSource.unfilteredItems.splice(
+        dataSource.unfilteredItems.findIndex(({ id }) => id === (items[0].id as number)),
+        1
+      );
+      dataSource.update();
+      await grid.updateComplete;
+      await press('{Escape}');
+
+      expect(getOrder()).to.equal('BCD');
+      // Pass the complete item, because other data sources may need its data
+      expect(restored.lastCall.args[0]).to.have.nested.property('data.name', 'B');
+    });
+
+    it('should not scroll back to the row after the focus has left', async () => {
+      await mount(createItems(150));
+      getHandle('A').focus();
+      await press('{Enter}');
+
+      const scroller = wrapper.querySelector('#scroller')!;
+
+      for (let i = 0; i < 30; i++) {
+        await userEvent.keyboard('{ArrowDown}');
+      }
+
+      wrapper.querySelector<HTMLElement>('#after')!.focus();
+      await expect.poll(() => grid.tbody.querySelector('[part~="moving"]')).toBeNull();
+      scroller.scrollTop = 0;
+      await new Promise(resolve => setTimeout(resolve, 300));
+
+      expect(scroller.scrollTop).to.equal(0);
+    });
+  });
+
+  describe('fixed rows', () => {
+    const mountFixed = async (fixed: string): Promise<void> => {
+      await mount(
+        createItems(4).map(item => ({ ...item, draggable: !fixed.includes(item.name) })),
+        { path: 'draggable' }
+      );
+    };
+
+    it('should not move a row past a fixed row at the start or end', async () => {
+      await mountFixed('AD');
+      getHandle('B').focus();
+      await press('{Enter}{ArrowUp}');
+      expect(getOrder()).to.equal('ABCD');
+
+      await press('{ArrowDown}{ArrowDown}');
+      expect(getOrder()).to.equal('ACBD');
+    });
+
+    it('should move past a fixed row in the middle, and back', async () => {
+      await mountFixed('BC');
+      getHandle('A').focus();
+      await press('{Enter}{ArrowDown}');
+      // Not between B and C, because both are fixed
+      expect(getOrder()).to.equal('BCAD');
+
+      await press('{ArrowDown}');
+      expect(getOrder()).to.equal('BCDA');
+
+      await press('{ArrowUp}{ArrowUp}');
+      expect(getOrder()).to.equal('ABCD');
+    });
+  });
+
+  describe('remote data source', () => {
+    const mountRemote = async (
+      options: Omit<FetchListDataSourceOptions<Item>, 'getId'>,
+      name: string
+    ): Promise<void> => {
+      await mount([]);
+      grid.dataSource = new FetchListDataSource<Item>({ getId: ({ id }) => id, ...options });
+      await expect.poll(() => !!getRow(name)).toBe(true);
+      await grid.recalculateColumnWidths();
+
+      // The handle can only get the focus once the grid is visible and stops rendering
+      await expect
+        .poll(() => {
+          getHandle(name).focus();
+
+          return activeElement() === getHandle(name);
+        })
+        .toBe(true);
+    };
+
+    it('should emit sl-grid-drop without moving the row', async () => {
+      const items = createItems(4);
+
+      await mountRemote(
+        {
+          fetchPage: () => Promise.resolve({ items, totalItems: 4 }),
+          pageSize: 4,
+          size: 4
+        },
+        'A'
+      );
+      await press('{Enter}');
+      await press('{ArrowDown}');
+      await expect.poll(() => getPart('B')).to.contain('drop-after');
+      expect(await lastMessage()).to.equal('Position 2 of 4');
+
+      await press('{ArrowDown}');
+      expect(getPart('C')).to.contain('drop-after');
+
+      await press('{ArrowUp}{ArrowUp}');
+      expect(grid.tbody.querySelector('[part*="drop-"]')).not.to.exist;
+
+      await press('{ArrowDown}{ArrowDown}{Enter}');
+      expect(onDrop).to.have.been.calledOnce;
+      expect(getDrop().item).to.have.nested.property('data.name', 'A');
+      expect(getDrop().relativeItem?.name).to.equal('C');
+      expect(getDrop().position).to.equal('after');
+      expect(await lastMessage()).to.equal('Row dropped. Position 3 of 4');
+    });
+
+    it('should not drop the row when the focus leaves', async () => {
+      await mountRemote(
+        {
+          fetchPage: () => Promise.resolve({ items: createItems(4), totalItems: 4 }),
+          pageSize: 4,
+          size: 4
+        },
+        'A'
+      );
+      await press('{Enter}{ArrowDown}');
+      wrapper.querySelector<HTMLElement>('#after')!.focus();
+
+      await expect.poll(() => getPart('A')).not.to.contain('moving');
+      expect(onDrop).not.to.have.been.called;
+    });
+
+    it('should work when an earlier page of the group has not loaded', async () => {
+      await mountRemote(
+        {
+          fetchPage: ({ page }) =>
+            page === 0
+              ? new Promise(() => {})
+              : Promise.resolve({ items: createItems(4).slice(2), totalItems: 4 }),
+          getGroupId: () => 'One',
+          groups: [{ id: 'One', label: 'One', size: 4, collapsed: false }],
+          pageSize: 2
+        },
+        'C'
+      );
+      await press('{Enter}');
+
+      expect(await lastMessage()).to.contain('One, position 3 of 4');
+    });
+  });
+
+  describe('between or on top', () => {
+    it('should use the drop filter to choose between moving and dropping on top', async () => {
+      await mount(undefined, {
+        draggableRows: 'between-or-on-top',
+        dropFilter: ({ name }: Item) => (name === 'B' ? 'on-top' : name === 'C' ? false : 'between')
+      });
+      getHandle('A').focus();
+      await press('{Enter}{ArrowDown}');
+      expect(getPart('B')).to.contain('drop-target');
+
+      // C doesn't accept rows, but D does
+      await press('{ArrowDown}');
+      expect(getPart('C')).to.contain('drop-after');
+
+      await press('{ArrowUp}{Enter}');
+      expect(onDrop).to.have.been.calledOnce;
+      expect(getDrop().relativeItem?.name).to.equal('B');
+      expect(getDrop().position).to.equal('on-top');
+      expect(getOrder()).to.equal('ABCD');
+    });
+
+    it('should move the row when dropping it between other rows', async () => {
+      await mount(undefined, {
+        draggableRows: 'between-or-on-top',
+        dropFilter: () => 'between'
+      });
+      getHandle('A').focus();
+      await press('{Enter}{ArrowDown}{ArrowDown}{Enter}');
+
+      expect(getOrder()).to.equal('BCAD');
+      expect(getDrop().relativeItem?.name).to.equal('C');
+      expect(getDrop().position).to.equal('after');
     });
   });
 

@@ -1924,6 +1924,54 @@ describe('sl-grid', () => {
       expect(dragStartSpy).not.to.have.been.called;
     });
 
+    it('should show the complete group header in the drag image', async () => {
+      const dataSource = new ArrayListDataSource<Person>(
+        [{ firstName: 'John', lastName: 'Doe', group: 'A' }],
+        { groupBy: 'group' }
+      );
+
+      el = await fixture(html`
+        <sl-grid .dataSource=${dataSource}>
+          <sl-grid-drag-handle-column></sl-grid-drag-handle-column>
+          <sl-grid-selection-column></sl-grid-selection-column>
+          <sl-grid-column path="firstName"></sl-grid-column>
+        </sl-grid>
+      `);
+
+      await waitForGridToRenderData(el);
+
+      const header = el.tbody.querySelector('sl-grid-group-header')!,
+        handle = header.renderRoot.querySelector('[part="drag-handle"]')!,
+        dataTransfer = new DataTransfer(),
+        setDragImage = spy(dataTransfer, 'setDragImage'),
+        options = { bubbles: true, composed: true, dataTransfer };
+
+      handle.dispatchEvent(new MouseEvent('mousedown', options));
+      handle.dispatchEvent(new DragEvent('dragstart', options));
+
+      try {
+        const image = setDragImage.firstCall.args[0],
+          preview = image.querySelector('sl-grid-group-header')!;
+
+        expect(preview).to.exist;
+        const heading = preview.querySelector<HTMLElement>('[slot="group-heading"]')!;
+        expect(heading.textContent?.trim()).to.equal('A (1)');
+        await expect.element(heading).toBeVisible();
+
+        for (const selector of [
+          '[part="drag-handle"]',
+          'sl-checkbox',
+          'sl-icon[name="chevron-down"]'
+        ]) {
+          await expect
+            .element(preview.renderRoot.querySelector<HTMLElement>(selector))
+            .toBeVisible();
+        }
+      } finally {
+        handle.dispatchEvent(new DragEvent('dragend', options));
+      }
+    });
+
     it('should restore the dragged row to its original position when it is dragged outside the grid', async () => {
       el = await fixture(html`
         <sl-grid

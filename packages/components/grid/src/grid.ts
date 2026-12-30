@@ -1244,11 +1244,15 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
     event.dataTransfer!.effectAllowed = 'move';
     event.dataTransfer!.setData('text/plain', String(item.id));
 
-    // Create a clone of the row for the drag image
-    this.#dragClone = this.#cloneRowForDragging(row, item);
-    this.renderRoot.appendChild(this.#dragClone);
+    // Only data rows need a clone because their dragging style covers the original cells.
+    // Group rows can use their rendered header directly, including any custom content.
+    if (item.type === 'data') {
+      this.#dragClone = this.#cloneRowForDragging(row, item);
+      this.renderRoot.appendChild(this.#dragClone);
+    }
+
     event.dataTransfer!.setDragImage(
-      this.#dragClone,
+      this.#dragClone ?? row,
       event.clientX - rowRect.left,
       event.clientY - rowRect.top
     );
@@ -1985,7 +1989,10 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
     this.stateChangeEvent.emit({ grid: this });
   }
 
-  #cloneRowForDragging(row: HTMLTableRowElement, item: ListDataSourceItem<T>): HTMLTableRowElement {
+  #cloneRowForDragging(
+    row: HTMLTableRowElement,
+    item: ListDataSourceDataItem<T>
+  ): HTMLTableRowElement {
     const clone = document.createElement('tr');
     clone.setAttribute('aria-hidden', 'true');
     clone.style.background = 'transparent';
@@ -1995,15 +2002,13 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
     clone.style.overflow = 'clip';
     clone.style.width = row.getBoundingClientRect().width + 'px';
 
-    if (isListDataSourceDataItem(item)) {
-      render(
-        html`${this.#columnDefinitions.filter(col => !col.hidden).map(col => col.renderData(item))}`,
-        clone,
-        {
-          creationScope: this.shadowRoot as unknown as Document
-        }
-      );
-    }
+    render(
+      html`${this.#columnDefinitions.filter(col => !col.hidden).map(col => col.renderData(item))}`,
+      clone,
+      {
+        creationScope: this.shadowRoot as unknown as Document
+      }
+    );
 
     Array.from(clone.querySelectorAll('td')).forEach((cell: HTMLElement, index: number) => {
       cell.style.background = 'var(--sl-elevation-surface-raised-default)';

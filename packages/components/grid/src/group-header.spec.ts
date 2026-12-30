@@ -52,7 +52,7 @@ describe('sl-grid-group-header', () => {
       `);
 
       const checkbox = el.renderRoot.querySelector<Checkbox>('sl-checkbox'),
-        [label, heading] = checkbox?.getProxyTarget()?.ariaLabelledByElements ?? [];
+        [label, heading] = checkbox?.ariaLabelledByElements ?? [];
 
       expect(checkbox).to.exist;
       expect(label?.textContent?.trim()).to.equal('Select group');

@@ -320,6 +320,7 @@
     "@faker-js/faker": "^10.5.0",
     "@github/arianotify-polyfill": "^2.4.0",
     "@lit/localize-tools": "^0.8.2",
+    "@microsoft/focusgroup-polyfill": "^1.6.0",
     "@oddbird/css-anchor-positioning": "0.10.1",
     "@playwright/test": "^1.66.1",
     "@sl-design-system/eslint-plugin-slds": "workspace:^",

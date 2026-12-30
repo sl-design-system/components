@@ -48,6 +48,13 @@ if (!('onscrollend' in window)) {
   await import('@af-utils/scrollend-polyfill' as any);
 }
 
+// Load the polyfill for the focusGroup API if needed
+if (!('focusGroup' in HTMLElement.prototype)) {
+  const { polyfillBodyAndObserve } = await import('@microsoft/focusgroup-polyfill');
+
+  polyfillBodyAndObserve();
+}
+
 // Load the polyfill for ariaNotify() if needed (e.g. Safari < 27)
 if (!('ariaNotify' in document)) {
   await import('@github/arianotify-polyfill');

@@ -378,6 +378,26 @@ describe('sl-calendar', () => {
   });
 
   describe('header alignment', () => {
+    it('should keep the range calendar height when changing between day, month and year views', async () => {
+      el = await fixture(html` <sl-calendar mode="range" number-of-months="2"></sl-calendar> `);
+
+      for (const view of ['day', 'month', 'year'] as const) {
+        el.view = view;
+        await el.updateComplete;
+
+        const selector = el.renderRoot.querySelector<SelectDay | SelectMonth | SelectYear>(
+          `sl-select-${view}`
+        )!;
+        await selector.updateComplete;
+        const header = selector.renderRoot.querySelector('header')!;
+
+        await vi.waitFor(() => {
+          expect(header.getBoundingClientRect().height).to.equal(44);
+          expect(el.getBoundingClientRect().height).to.equal(282);
+        });
+      }
+    });
+
     it('should keep header controls aligned across views with 1 months', async () => {
       el = await fixture(html` <sl-calendar locale="en-GB" number-of-months="1"></sl-calendar> `);
       await document.fonts.ready;
@@ -763,7 +783,7 @@ describe('sl-calendar', () => {
 
       expect(el.rangeStart).to.equalDate(start);
 
-      await userEvent.hover(hoveredButton);
+      hoveredButton.dispatchEvent(new PointerEvent('pointerenter'));
 
       expect(selectDay.rangePreview).to.equalDate(start);
 
@@ -776,8 +796,7 @@ describe('sl-calendar', () => {
         .to.have.attribute('part')
         .that.contains('range-end');
 
-      await userEvent.unhover(hoveredButton);
-      await userEvent.hover(hoveredButton);
+      hoveredButton.dispatchEvent(new PointerEvent('pointerenter'));
 
       expect(selectDay.rangePreview).to.equalDate(end);
 
@@ -812,7 +831,7 @@ describe('sl-calendar', () => {
 
       expect(el.rangeStart).to.equalDate(start);
 
-      await userEvent.hover(hoveredButton);
+      hoveredButton.dispatchEvent(new PointerEvent('pointerenter'));
 
       expect(selectDay.rangePreview).to.equalDate(start);
 
@@ -825,8 +844,7 @@ describe('sl-calendar', () => {
         .to.have.attribute('part')
         .that.contains('range-start');
 
-      await userEvent.unhover(hoveredButton);
-      await userEvent.hover(hoveredButton);
+      hoveredButton.dispatchEvent(new PointerEvent('pointerenter'));
 
       expect(selectDay.rangePreview).to.equalDate(end);
 
@@ -835,6 +853,50 @@ describe('sl-calendar', () => {
 
       expect(el.range?.[0]).to.equalDate(end);
       expect(el.range?.[1]).to.equalDate(start);
+    });
+
+    it('should give a moving pointer priority over keyboard focus when previewing', async () => {
+      const start = new Date(2023, 2, 17),
+        hovered = new Date(2023, 2, 22);
+
+      monthView.focus(start);
+      await userEvent.keyboard('{Enter}{ArrowRight}');
+
+      expect(selectDay.rangePreview).to.equalDate(new Date(2023, 2, 18));
+
+      await userEvent.hover(getDayButton(hovered)!);
+
+      expect(selectDay.rangePreview).to.equalDate(hovered);
+    });
+
+    it('should clear a keyboard preview when focus leaves the calendar and keep the start date', async () => {
+      const start = new Date(2023, 2, 17),
+        previewed = new Date(2023, 2, 18);
+
+      monthView.focus(start);
+      await userEvent.keyboard('{Enter}{ArrowRight}');
+
+      expect(selectDay.rangePreview).to.equalDate(previewed);
+
+      getDayButton(previewed)!.blur();
+
+      expect(selectDay.rangePreview).to.be.undefined;
+      expect(el.rangeStart).to.equalDate(start);
+    });
+
+    it('should clear a pointer preview when focus leaves the calendar and keep the start date', async () => {
+      const start = new Date(2023, 2, 17),
+        hovered = new Date(2023, 2, 22);
+
+      await userEvent.click(getDayButton(start)!);
+      await userEvent.hover(getDayButton(hovered)!);
+
+      expect(selectDay.rangePreview).to.equalDate(hovered);
+
+      getDayButton(start)!.blur();
+
+      expect(selectDay.rangePreview).to.be.undefined;
+      expect(el.rangeStart).to.equalDate(start);
     });
 
     it('should allow pointer previews for a new range after completing a keyboard range', async () => {

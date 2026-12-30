@@ -415,6 +415,17 @@ describe('FormControlMixin', () => {
         expect(el.validityState).to.equal('valid');
       });
 
+      it('should ignore a pending validation replaced by a newer message', async () => {
+        const previous = Promise.resolve('Outdated error');
+
+        el.setCustomValidity(previous);
+        el.setCustomValidity('Current error');
+        await previous;
+
+        expect(el.validityState).to.equal('invalid');
+        expect(el.validationMessage).to.equal('Current error');
+      });
+
       it('should not emit sl-validate when the promise resolves', async () => {
         const onValidate = spy();
         el.addEventListener('sl-validate', onValidate);

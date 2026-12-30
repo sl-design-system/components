@@ -492,6 +492,38 @@ describe('sl-number-field', () => {
       expect(el.validationMessage).to.equal('');
     });
 
+    it('should preserve pending application validation during number checks', async () => {
+      el.valueAsNumber = 5;
+      await el.updateComplete;
+
+      const validation = Promise.resolve('Number is unavailable.');
+      el.setCustomValidity(validation);
+      el.updateValidity();
+
+      expect(el.validityState).to.equal('pending');
+
+      await validation;
+
+      expect(el.validityState).to.equal('invalid');
+      expect(el.validationMessage).to.equal('Number is unavailable.');
+
+      el.min = 10;
+      await el.updateComplete;
+
+      expect(el.validationMessage).to.equal('Number is unavailable.');
+
+      el.setCustomValidity('');
+
+      expect(el.validationMessage).to.equal('The value must be greater than or equal to 10.');
+    });
+
+    it('should preserve a custom error set directly on the native input', () => {
+      el.input.setCustomValidity('Custom input error');
+      el.updateValidity();
+
+      expect(el.validationMessage).to.equal('Custom input error');
+    });
+
     it('should preserve externally set custom validity when reporting validity', async () => {
       el.setCustomValidity('Custom validation message');
       el.reportValidity();

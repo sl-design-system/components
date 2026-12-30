@@ -48,6 +48,15 @@
   }
 }
 
+/*
+ * When a parent menu reopens while this submenu fades out, the parent moves above it in the top
+ * layer. An element cannot be anchored to something above it, so hide the submenu instead of letting
+ * it jump to the top left corner of the viewport.
+ */
+:host([slot='submenu']:not(:popover-open)) {
+  position-visibility: anchor-valid;
+}
+
 /* Physical margins match the physical top/right/bottom/left placement API in both LTR and RTL. */
 :host([position='top-start']) {
   position-area: top span-self-x-end;

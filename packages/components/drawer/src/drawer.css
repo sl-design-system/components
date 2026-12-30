@@ -1,5 +1,5 @@
 :host {
-  --_background: var(--sl-color-elevation-surface-raised);
+  --_background: var(--sl-elevation-surface-raised-default);
   --_border: 0;
   --_border-radius: 3px;
   --_box-shadow: 0 6px 10px -6px rgb(0 0 0 / 70%);

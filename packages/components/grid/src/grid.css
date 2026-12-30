@@ -587,7 +587,7 @@ a[class^='skip-link'] {
   }
 
   &:hover {
-    color: var(--sl-link-focused-hover);
+    color: var(--sl-color-link-focused-hover);
   }
 }
 

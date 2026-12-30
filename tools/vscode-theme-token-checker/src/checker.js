@@ -110,18 +110,19 @@ function createTheme(css, from) {
     return { ok: false };
   }
 
-  function resolveNodes(nodes) {
+  function resolveNodes(nodes, localDefinitions) {
     for (const node of nodes) {
       const ref = variable(node);
       if (ref) {
+        if (localDefinitions?.has(ref.name.value)) continue;
         const result = resolve(ref.name.value);
         if (!result.ok) {
           if (ref.fallback === undefined) return result;
-          const fallback = resolveNodes(ref.fallback);
+          const fallback = resolveNodes(ref.fallback, localDefinitions);
           if (!fallback.ok) return fallback;
         }
       } else if (node.type === 'function') {
-        const result = resolveNodes(node.nodes);
+        const result = resolveNodes(node.nodes, localDefinitions);
         if (!result.ok) return result;
       }
     }
@@ -133,7 +134,12 @@ function createTheme(css, from) {
 
 function checkCss(css, theme, prefix, from) {
   const issues = [],
-    root = postcss.parse(css, { from });
+    root = postcss.parse(css, { from }),
+    localDefinitions = new Set();
+
+  root.walkDecls(declaration => {
+    if (declaration.prop.startsWith('--')) localDefinitions.add(declaration.prop);
+  });
 
   root.walkDecls(declaration => {
     const value = rawValue(declaration),
@@ -144,9 +150,11 @@ function checkCss(css, theme, prefix, from) {
       for (const node of nodes) {
         const ref = variable(node);
         if (ref) {
+          if (localDefinitions.has(ref.name.value)) continue;
           const result = theme.resolve(ref.name.value);
           if (!result.ok) {
-            const fallbackValid = ref.fallback !== undefined && theme.resolveNodes(ref.fallback).ok;
+            const fallbackValid =
+              ref.fallback !== undefined && theme.resolveNodes(ref.fallback, localDefinitions).ok;
             if (!fallbackValid && ref.name.value.startsWith(prefix)) {
               issues.push({
                 token: ref.name.value,

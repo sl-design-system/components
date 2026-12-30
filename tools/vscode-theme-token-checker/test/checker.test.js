@@ -64,6 +64,48 @@ test('does not inspect unused fallbacks and applies the configured prefix', () =
   );
 });
 
+test('excludes locally declared properties regardless of order or theme resolution', () => {
+  const theme = createTheme(':root { --sl-broken: var(--sl-absent); }'),
+    css = `a {
+      color: var(--sl-local);
+      border: var(--sl-broken);
+      padding: var(--sl-missing);
+      margin: var(--sl-Local);
+    }
+    @media screen {
+      b { --sl-local: red; --sl-broken: 1px; }
+    }`;
+
+  assert.deepEqual(
+    checkCss(css, theme, '--sl-').map(issue => [issue.token, issue.reason]),
+    [
+      ['--sl-missing', 'undefined'],
+      ['--sl-Local', 'undefined']
+    ]
+  );
+  assert.deepEqual(
+    checkCss('a { color: var(--sl-local); }', theme, '--sl-').map(issue => issue.token),
+    ['--sl-local']
+  );
+});
+
+test('recognizes local properties in fallbacks while checking their declarations', () => {
+  const theme = createTheme(''),
+    css = `a {
+      --sl-local: var(--sl-missing-value);
+      --other-local: blue;
+      color: var(--sl-missing, var(--sl-local));
+      border: var(--sl-absent, var(--other-local));
+      padding: var(--sl-local, var(--sl-unused));
+      margin: var(--sl-undefined, var(--sl-other-undefined));
+    }`;
+
+  assert.deepEqual(
+    checkCss(css, theme, '--sl-').map(issue => issue.token),
+    ['--sl-missing-value', '--sl-undefined', '--sl-other-undefined']
+  );
+});
+
 test('invalidates self-references in unused fallbacks without evaluating other unused values', () => {
   const theme = createTheme(`:root {
     --sl-base: 1px;

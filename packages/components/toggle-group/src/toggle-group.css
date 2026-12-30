@@ -4,7 +4,7 @@
   --_group-border-width: var(--sl-size-borderWidth-subtle);
   --_border-width: var(--sl-size-borderWidth-subtle);
   --_toggle-group-border: var(--_group-border-width);
-  --_separator-width: var(--sl-border-width-button-outline);
+  --_separator-width: var(--sl-size-borderWidth-action);
   --_pill-compensation: 0px;
 
   border: var(--_group-border-width) solid var(--_border-color);

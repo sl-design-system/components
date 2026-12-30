@@ -159,7 +159,7 @@ kbd {
 
 sl-icon[name='chevron-right'] {
   margin-inline-start: auto;
-  padding-inline-start: var(--sl-size-new-lg);
+  padding-inline-start: var(--sl-size-200);
 }
 
 slot[name='submenu']::slotted(sl-menu) {

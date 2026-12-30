@@ -2,7 +2,8 @@
 
 const path = require('node:path'),
   vscode = require('vscode'),
-  { checkCss, createTheme } = require('./checker.js');
+  { checkCss, createTheme } = require('./checker.js'),
+  { tokenCompletionContext, tokenCompletions } = require('./completion.js');
 
 function activate(context) {
   const decoration = vscode.window.createTextEditorDecorationType({
@@ -211,6 +212,47 @@ function activate(context) {
   }
 
   context.subscriptions.push(
+    vscode.languages.registerCompletionItemProvider(
+      { language: 'css' },
+      {
+        async provideCompletionItems(document, position) {
+          try {
+            const completion = tokenCompletionContext(
+              document.getText(),
+              document.offsetAt(position)
+            );
+            if (!completion) return;
+            const theme = await getTheme(document.uri),
+              tokens = tokenCompletions(
+                completion.query,
+                theme,
+                settings(document.uri).get('tokenPrefix')
+              ),
+              range = new vscode.Range(
+                document.positionAt(completion.start),
+                document.positionAt(completion.end)
+              );
+            return new vscode.CompletionList(
+              tokens.map(token => {
+                const item = new vscode.CompletionItem(token, vscode.CompletionItemKind.Variable);
+                item.range = range;
+                item.filterText = completion.query;
+                return item;
+              }),
+              true
+            );
+          } catch (error) {
+            status.text = '$(warning) SL tokens: completion failed';
+            status.tooltip = String(error);
+            status.command = 'slThemeTokens.showOutput';
+            output.appendLine(String(error));
+            status.show();
+          }
+        }
+      },
+      '(',
+      '-'
+    ),
     vscode.commands.registerCommand('slThemeTokens.createReport', report),
     vscode.commands.registerCommand('slThemeTokens.showOutput', () => output.show()),
     vscode.window.onDidChangeVisibleTextEditors(schedule),

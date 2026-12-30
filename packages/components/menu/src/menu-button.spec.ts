@@ -790,5 +790,37 @@ describe('sl-menu-button', () => {
       expect(level2Menu).to.match(':popover-open');
       expect(level3Menu).to.match(':popover-open');
     });
+
+    it('should keep a closing submenu in place when its parent menu reopens', async () => {
+      // The tests run with reduced motion, so add the closing transition. The parent menu needs it
+      // too, otherwise it hides the submenu inside it right away.
+      level2Menu.style.transition = level3Menu.style.transition =
+        'display 1s allow-discrete, overlay 1s allow-discrete';
+
+      button.click();
+      await new Promise(resolve => setTimeout(resolve, 50));
+
+      level2Menu.showPopover();
+      level3Menu.showPopover();
+      await new Promise(resolve => setTimeout(resolve, 50));
+
+      const { x, y } = level3Menu.getBoundingClientRect();
+
+      level2Menu.hidePopover();
+      await new Promise(resolve => setTimeout(resolve, 50));
+      level2Menu.showPopover();
+      await new Promise(resolve => setTimeout(resolve, 50));
+
+      expect(level3Menu).not.to.match(':popover-open');
+      expect(getComputedStyle(level3Menu).display).to.equal('flex');
+
+      const rect = level3Menu.getBoundingClientRect();
+      expect(rect.x).to.be.closeTo(x, 1);
+      expect(rect.y).to.be.closeTo(y, 1);
+
+      // Opening it again should anchor it to the menu item again
+      level3Menu.showPopover();
+      expect(level3Menu).not.to.have.attribute('data-position-fallback');
+    });
   });
 });

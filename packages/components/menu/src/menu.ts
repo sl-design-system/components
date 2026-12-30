@@ -12,6 +12,7 @@ import {
   LitElement,
   type PropertyValues,
   type TemplateResult,
+  css,
   html
 } from 'lit';
 import { property, state } from 'lit/decorators.js';
@@ -27,6 +28,10 @@ declare global {
 
 export type MenuEmphasis = 'subtle' | 'bold';
 
+type MenuSide = 'top' | 'right' | 'bottom' | 'left';
+
+const viewportMargin = 8;
+
 /**
  * A menu that can be used as a context menu or as a dropdown menu.
  *
@@ -35,32 +40,37 @@ export type MenuEmphasis = 'subtle' | 'bold';
  * @slot default - The menu's content: menu items or menu item groups.
  */
 export class Menu extends LitElement {
-  /** @internal The default offset of the menu to its anchor. */
-  static offset = 6;
-
   /** @internal */
   static override shadowRootOptions = { ...LitElement.shadowRootOptions, delegatesFocus: true };
 
   /** @internal */
-  static override styles: CSSResultGroup = styles;
+  static override styles: CSSResultGroup = [
+    styles,
+    css`
+      :host {
+        --menu-viewport-margin: ${viewportMargin}px;
+      }
+    `
+  ];
 
-  /** @internal The default margin between the menu and the viewport. */
-  static viewportMargin = 8;
-
-  /** Controller for managing anchoring. */
   #anchor = new AnchorController(this, {
-    offset: Menu.offset,
-    viewportMargin: Menu.viewportMargin
+    nativePosition: (anchor, fallback) => this.#positionMenu(anchor, fallback),
+    viewportMargin,
+    offset: 6,
+    position: 'right-start'
   });
 
   // oxlint-disable-next-line no-unused-private-class-members
   #events = new EventsController(this, {
+    beforetoggle: this.#onBeforeToggle,
     keydown: this.#onKeydown,
     focusout: this.#onFocusout
   });
 
   /** The menu items. */
   #menuItems: MenuItem[] = [];
+
+  #validatePlacement = false;
 
   /** Manage the keyboard navigation. */
   #rovingTabindexController = new RovingTabindexController<MenuItem>(this, {
@@ -95,7 +105,7 @@ export class Menu extends LitElement {
   @property({ type: Number }) offset?: number;
 
   /** The position of the menu relative to its anchor. */
-  @property() position?: PopoverPosition = 'right-start';
+  @property({ reflect: true }) position?: PopoverPosition = 'right-start';
 
   /** @internal Whether this menu has any children that can be selected. */
   @state() selectableChildren?: boolean;
@@ -120,11 +130,17 @@ export class Menu extends LitElement {
     super.updated(changes);
 
     if (changes.has('offset')) {
-      this.#anchor.offset = this.offset;
+      if (this.offset === undefined) {
+        this.style.removeProperty('--_menu-offset');
+      } else {
+        this.style.setProperty('--_menu-offset', `${this.offset}px`);
+      }
     }
 
-    if (changes.has('position')) {
-      this.#anchor.position = this.position;
+    if (changes.has('offset') || changes.has('position')) {
+      this.#anchor.offset = this.offset ?? 6;
+      this.#anchor.position = this.position ?? 'right-start';
+      this.#anchor.updatePosition();
     }
 
     if (changes.has('emphasis')) {
@@ -155,6 +171,61 @@ export class Menu extends LitElement {
   /** @internal */
   focusLastItem(): void {
     this.#rovingTabindexController.focusToElement(this.#menuItems.length - 1);
+  }
+
+  /** @internal The side on which the menu was placed after CSS position fallbacks. */
+  getPositionSide(): MenuSide {
+    const side = (this.position ?? 'right-start').split('-')[0] as MenuSide;
+    if (!this.#anchor.activeAnchor || !this.matches(':popover-open')) {
+      return side;
+    }
+
+    const vertical = side === 'top' || side === 'bottom',
+      [before, after] = this.#placementErrors(
+        this.#anchor.activeAnchor.getBoundingClientRect(),
+        this.getBoundingClientRect(),
+        vertical
+      );
+
+    if (before === after) {
+      return side;
+    }
+
+    if (vertical) {
+      return before < after ? 'top' : 'bottom';
+    }
+
+    return before < after ? 'left' : 'right';
+  }
+
+  override showPopover(options?: ShowPopoverOptions): void {
+    this.#anchor.withSource(options?.source, source => super.showPopover({ source }));
+  }
+
+  override togglePopover(options?: TogglePopoverOptions | boolean): boolean {
+    const settings = typeof options === 'boolean' ? { force: options } : options;
+
+    // Boolean-only implementations coerce an options object to true, even for force: false.
+    if (this.matches(':popover-open') || settings?.force === false) {
+      return settings?.force === undefined
+        ? super.togglePopover()
+        : super.togglePopover(settings.force);
+    }
+
+    return this.#anchor.withSource(settings?.source, source =>
+      super.togglePopover({ ...settings, source })
+    );
+  }
+
+  #onBeforeToggle(event: ToggleEvent): void {
+    // Keep the last coordinates for the closing transition.
+    if (event.newState === 'open') {
+      this.#validatePlacement = true;
+      this.removeAttribute('data-center-cross-axis');
+      this.style.removeProperty('--_menu-max-block-size');
+      this.style.removeProperty('--_menu-max-inline-size');
+      this.style.removeProperty('--menu-shift');
+    }
   }
 
   #onFocusout(event: FocusEvent): void {
@@ -224,6 +295,8 @@ export class Menu extends LitElement {
     if (focusedIndex !== -1) {
       this.#rovingTabindexController.currentIndex = focusedIndex;
     }
+
+    this.#anchor.updatePosition();
   }
 
   #onKeydown(event: KeyboardEvent): void {
@@ -258,11 +331,11 @@ export class Menu extends LitElement {
       return;
     }
 
-    const placement = this.getAttribute('actual-placement');
+    const side = this.getPositionSide();
 
     if (
-      (placement?.startsWith('right') && event.key === 'ArrowLeft') ||
-      (placement?.startsWith('left') && event.key === 'ArrowRight')
+      (side === 'right' && event.key === 'ArrowLeft') ||
+      (side === 'left' && event.key === 'ArrowRight')
     ) {
       this.hidePopover();
       this.anchorElement.focus();
@@ -287,6 +360,91 @@ export class Menu extends LitElement {
       await this.updateComplete;
 
       this.selectEvent.emit();
+    }
+  }
+
+  // Compare edge gaps with the configured offset. A negative offset can move the menu
+  // past the anchor's center without changing the side on which it was placed.
+  #placementErrors(anchor: DOMRect, menu: DOMRect, vertical: boolean): [number, number] {
+    const gap = this.offset ?? 6,
+      before = vertical ? anchor.top - menu.bottom : anchor.left - menu.right,
+      after = vertical ? menu.top - anchor.bottom : menu.left - anchor.right;
+
+    return [Math.abs(before - gap), Math.abs(after - gap)];
+  }
+
+  #positionMenu(anchor: Element, fallback: boolean): boolean {
+    this.#updatePublicMaxSize();
+
+    // Limit the main axis to the larger side, so CSS can flip before it has to scroll.
+    const { clientWidth: viewportWidth, clientHeight: viewportHeight } =
+        this.ownerDocument.documentElement,
+      anchorRect = anchor.getBoundingClientRect(),
+      { top, bottom, left, right } = anchorRect,
+      vertical = /^(top|bottom)/.test(this.position ?? ''),
+      gap = this.offset ?? 6,
+      height = vertical
+        ? Math.max(top, viewportHeight - bottom) - gap
+        : viewportHeight - viewportMargin,
+      width = vertical
+        ? viewportWidth - viewportMargin
+        : Math.max(left, viewportWidth - right) - gap;
+
+    this.style.setProperty('--_menu-max-block-size', `${Math.max(25, height - viewportMargin)}px`);
+    this.style.setProperty('--_menu-max-inline-size', `${Math.max(25, width - viewportMargin)}px`);
+
+    if (fallback) {
+      return false;
+    }
+
+    // Flipping alone cannot keep an aligned menu away from the viewport edge.
+    this.style.removeProperty('--menu-shift');
+    let rect = this.getBoundingClientRect();
+
+    // When neither start nor end fits, give CSS the full cross axis so it can still flip.
+    const center = vertical
+      ? rect.width > Math.max(right, viewportWidth - left)
+      : rect.height > Math.max(bottom, viewportHeight - top);
+
+    if (center !== this.hasAttribute('data-center-cross-axis')) {
+      this.toggleAttribute('data-center-cross-axis', center);
+      rect = this.getBoundingClientRect();
+    }
+
+    // Check for ignored ancestor transforms only on opening. During scroll, the native
+    // position can lag behind the trigger by a frame.
+    if (this.#validatePlacement) {
+      this.#validatePlacement = false;
+      const detached = vertical
+        ? rect.left > right || rect.right < left
+        : rect.top > bottom || rect.bottom < top;
+      if (detached || Math.min(...this.#placementErrors(anchorRect, rect, vertical)) > 1) {
+        return false;
+      }
+    }
+
+    const start = vertical ? rect.left : rect.top,
+      end = vertical ? rect.right : rect.bottom,
+      limit = vertical ? viewportWidth : viewportHeight,
+      correction = Math.max(0, viewportMargin - start) - Math.max(0, end + viewportMargin - limit);
+    if (correction) {
+      this.style.setProperty('--menu-shift', vertical ? `${correction}px 0` : `0 ${correction}px`);
+    }
+
+    return true;
+  }
+
+  #updatePublicMaxSize(): void {
+    const style = getComputedStyle(this);
+
+    for (const [publicName, normalizedName, sizeProperty, viewportLimit] of [
+      ['--sl-popover-max-block-size', '--_menu-public-max-block-size', 'max-block-size', '100vh'],
+      ['--sl-popover-max-inline-size', '--_menu-public-max-inline-size', 'max-inline-size', '100vw']
+    ] as const) {
+      const value = style.getPropertyValue(publicName).trim(),
+        usable = value && CSS.supports(sizeProperty, `min(${value}, ${viewportLimit})`);
+
+      this.style.setProperty(normalizedName, usable ? value : viewportLimit);
     }
   }
 

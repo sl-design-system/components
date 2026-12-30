@@ -2,7 +2,7 @@ import { type Button } from '@sl-design-system/button';
 import '@sl-design-system/button/register.js';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { Popover } from './popover.js';
 import './register.js';
@@ -60,6 +60,33 @@ describe('sl-popover', () => {
 
       expect(popover?.matches(':popover-open')).to.be.true;
     });
+  });
+
+  it('should let Escape reach the trigger parent after closing a popover linked by anchorElement', async () => {
+    el = await fixture(html`
+      <div>
+        <button>Toggle popover</button>
+        <sl-popover>Popover content</sl-popover>
+      </div>
+    `);
+
+    const trigger = el.querySelector('button')!,
+      onKeydown = vi.fn<(event: KeyboardEvent) => void>();
+
+    popover = el.querySelector('sl-popover')!;
+    popover.anchorElement = trigger;
+    el.addEventListener('keydown', onKeydown);
+
+    popover.showPopover();
+    trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+
+    expect(onKeydown).not.toHaveBeenCalled();
+
+    popover.hidePopover();
+    trigger.focus();
+    await userEvent.keyboard('{Escape}');
+
+    expect(onKeydown).toHaveBeenCalledOnce();
   });
 
   describe('Closing popover', () => {

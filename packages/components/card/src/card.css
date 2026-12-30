@@ -54,7 +54,7 @@
       'media article' 1fr / var(--_media-size) 1fr;
   }
 
-  :host(:where([subgrid])) {
+  :host([subgrid]) {
     gap: 0;
     grid-column: span var(--_horizontal-elements, 1);
     grid-row: span var(--_vertical-elements, 3);

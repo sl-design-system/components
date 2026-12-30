@@ -1,6 +1,9 @@
 import { Avatar } from '@sl-design-system/avatar';
 import { ArrayListDataSource, isListDataSourceDataItem } from '@sl-design-system/data-source';
-import { type Person, getPeople, getStudents } from '@sl-design-system/example-data';
+import { type Person, type Student, getPeople, getStudents } from '@sl-design-system/example-data';
+import { Icon } from '@sl-design-system/icon';
+import { MenuButton, MenuItem } from '@sl-design-system/menu';
+import { ariaNotify } from '@sl-design-system/shared/helpers/aria-notify.js';
 import { type Meta, type StoryObj } from '@storybook/web-components-vite';
 import { html } from 'lit';
 import '.././register.js';
@@ -60,6 +63,85 @@ export const Basic: Story = {
           .renderer=${avatarRenderer}
           .scopedElements=${{ 'sl-avatar': Avatar }}></sl-grid-column>
         <sl-grid-column path="email"></sl-grid-column>
+      </sl-grid>
+    `;
+  }
+};
+
+export const ArrowNavigation: Story = {
+  render: (_, { loaded: { students } }) => {
+    const dataSource = new ArrayListDataSource(students as Student[]);
+
+    const move = async (event: Event, student: Student, offset: -1 | 1): Promise<void> => {
+      const menuButton = (event.currentTarget as HTMLElement).closest('sl-menu-button')!,
+        items = dataSource.items,
+        index = items.findIndex(item => isListDataSourceDataItem(item) && item.data === student),
+        target = items[index + offset];
+
+      if (index === -1 || !target) {
+        return;
+      }
+
+      dataSource.reorder(items[index], target, offset === 1 ? 'after' : 'before');
+      dataSource.update();
+
+      ariaNotify(`${student.fullName} moved to row ${index + offset + 1} of ${items.length}`);
+
+      // Moving the row in the DOM makes it lose focus, so restore it once the grid has rendered
+      await new Promise(resolve => requestAnimationFrame(resolve));
+      menuButton.button.focus();
+    };
+
+    const actionsRenderer = (student: Student) => {
+      const { items } = dataSource,
+        index = items.findIndex(item => isListDataSourceDataItem(item) && item.data === student);
+
+      return html`
+        <sl-menu-button aria-label="Move ${student.fullName}" fill="ghost" size="sm">
+          <sl-icon slot="button" name="ellipsis"></sl-icon>
+          <sl-menu-item
+            @click=${(event: Event) => move(event, student, -1)}
+            ?disabled=${index === 0}>
+            Move up
+          </sl-menu-item>
+          <sl-menu-item
+            @click=${(event: Event) => move(event, student, 1)}
+            ?disabled=${index === items.length - 1}>
+            Move down
+          </sl-menu-item>
+        </sl-menu-button>
+      `;
+    };
+
+    return html`
+      <p>
+        The drag handle only works with a mouse or touch: <code>arrow-navigation</code> moves focus
+        between cells, but does not reorder rows. Always offer another way to reorder rows as well,
+        such as the "Move up" and "Move down" actions in this example.
+      </p>
+      <p>
+        Tab into the grid, use the arrow keys to go to the last column and press Enter to open the
+        menu. After moving a row, the focus stays on that row.
+      </p>
+      <sl-grid aria-label="Students" arrow-navigation .dataSource=${dataSource}>
+        <sl-grid-drag-handle-column></sl-grid-drag-handle-column>
+        <sl-grid-column grow="0" header="Nr." path="studentNumber"></sl-grid-column>
+        <sl-grid-column
+          grow="3"
+          header="Student"
+          path="fullName"
+          .renderer=${avatarRenderer}
+          .scopedElements=${{ 'sl-avatar': Avatar }}></sl-grid-column>
+        <sl-grid-column path="email"></sl-grid-column>
+        <sl-grid-column
+          grow="0"
+          header="Actions"
+          .renderer=${actionsRenderer}
+          .scopedElements=${{
+            'sl-icon': Icon,
+            'sl-menu-button': MenuButton,
+            'sl-menu-item': MenuItem
+          }}></sl-grid-column>
       </sl-grid>
     `;
   }

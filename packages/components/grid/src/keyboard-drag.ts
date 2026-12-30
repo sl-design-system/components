@@ -645,6 +645,13 @@ export class GridKeyboardDrag implements ReactiveController {
 
     getRow()?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     this.#focusHandle(id);
+
+    // Scrolling can render rows with a different height than estimated, which moves this row again
+    await layout();
+
+    if (isCurrent()) {
+      getRow()?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
   }
 
   #start(item: ListDataSourceDataItem): void {

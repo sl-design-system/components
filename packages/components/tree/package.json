@@ -53,7 +53,7 @@
     "@sl-design-system/data-source": "^0.4.4",
     "@sl-design-system/icon": "^1.4.5",
     "@sl-design-system/menu": "^1.0.1",
-    "@sl-design-system/shared": "^0.14.1",
+    "@sl-design-system/shared": "^0.14.2",
     "@sl-design-system/skeleton": "^1.1.2",
     "@sl-design-system/spinner": "^2.0.3",
     "@sl-design-system/virtual-list": "^0.2.3"

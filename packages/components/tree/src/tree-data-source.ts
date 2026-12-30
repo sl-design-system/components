@@ -478,9 +478,9 @@ export abstract class TreeDataSource<T = any> extends DataSource<T, TreeDataSour
           // Update the parent's children array with sorted nodes so level guides are calculated correctly
           treeNode.children = sortedChildren;
 
-          const array = sortedChildren.map(childNode => {
+          const array = sortedChildren.map((childNode, index) => {
             if (childNode instanceof Promise) {
-              return this.#createPlaceholderTreeNode(treeNode);
+              return this.#createPlaceholderTreeNode(treeNode, index);
             } else {
               return traverse(childNode);
             }
@@ -491,8 +491,8 @@ export abstract class TreeDataSource<T = any> extends DataSource<T, TreeDataSour
           if (typeof treeNode.childrenCount === 'number') {
             return [
               treeNode,
-              ...Array.from({ length: treeNode.childrenCount }).map(() =>
-                this.#createSkeletonTreeNode(treeNode)
+              ...Array.from({ length: treeNode.childrenCount }).map((_, index) =>
+                this.#createSkeletonTreeNode(treeNode, index)
               )
             ];
           } else {
@@ -523,7 +523,7 @@ export abstract class TreeDataSource<T = any> extends DataSource<T, TreeDataSour
     return result;
   }
 
-  #createPlaceholderTreeNode(parent: TreeDataSourceNode<T>): TreeDataSourceNode<T> {
+  #createPlaceholderTreeNode(parent: TreeDataSourceNode<T>, index = 0): TreeDataSourceNode<T> {
     let levelGuides: number[] = [];
 
     const siblings = parent.parent?.children ?? this.nodes;
@@ -538,7 +538,8 @@ export abstract class TreeDataSource<T = any> extends DataSource<T, TreeDataSour
       dataNode: null as unknown as T,
       expandable: false,
       expanded: false,
-      id: 'placeholder',
+      // Unique per row, so the virtualizer and the keyed repeat can tell the rows apart
+      id: `${String(parent.id)}-placeholder-${index}`,
       label: '',
       level: parent.level + 1,
       levelGuides,
@@ -547,7 +548,7 @@ export abstract class TreeDataSource<T = any> extends DataSource<T, TreeDataSour
     };
   }
 
-  #createSkeletonTreeNode(parent: TreeDataSourceNode<T>): TreeDataSourceNode<T> {
+  #createSkeletonTreeNode(parent: TreeDataSourceNode<T>, index: number): TreeDataSourceNode<T> {
     let levelGuides: number[] = [];
 
     const siblings = parent.parent?.children ?? this.nodes;
@@ -562,7 +563,7 @@ export abstract class TreeDataSource<T = any> extends DataSource<T, TreeDataSour
       dataNode: null as unknown as T,
       expandable: false,
       expanded: false,
-      id: 'skeleton',
+      id: `${String(parent.id)}-skeleton-${index}`,
       label: '',
       level: parent.level + 1,
       levelGuides,

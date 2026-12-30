@@ -172,7 +172,7 @@ export class TreeNode<T = any> extends ScopedElementsMixin(LitElement) {
       this.setAttribute('aria-selected', Boolean(this.selected).toString());
     }
 
-    if (!this.hasAttribute('tabindex')) {
+    if (!this.hasAttribute('tabindex') && !this.#isLoadingRow()) {
       this.tabIndex = 0;
     }
   }
@@ -190,6 +190,12 @@ export class TreeNode<T = any> extends ScopedElementsMixin(LitElement) {
 
     if (changes.has('disabled')) {
       this.#syncAriaDisabled();
+    }
+
+    if (changes.has('type')) {
+      // Rows that stand in for children that are still loading can't be focused or clicked, and
+      // are hidden from assistive technology; the tree announces the loading state instead.
+      this.inert = this.#isLoadingRow();
     }
 
     if (changes.has('indeterminate') || changes.has('selectable') || changes.has('selected')) {
@@ -282,6 +288,10 @@ export class TreeNode<T = any> extends ScopedElementsMixin(LitElement) {
   toggle(expanded = !this.expanded): void {
     this.expanded = expanded;
     this.toggleEvent.emit(this.expanded);
+  }
+
+  #isLoadingRow(): boolean {
+    return this.type === 'placeholder' || this.type === 'skeleton';
   }
 
   #syncAriaDisabled(): void {

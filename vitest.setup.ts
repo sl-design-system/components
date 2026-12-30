@@ -9,6 +9,13 @@ chai.use(chaiDatetime);
 chai.use(chaiDom);
 chai.use(sinonChai);
 
+// Load the polyfill for the focusgroup attribute if needed
+if (!('focusGroup' in HTMLElement.prototype)) {
+  const { polyfillBodyAndObserve } = await import('@microsoft/focusgroup-polyfill');
+
+  polyfillBodyAndObserve();
+}
+
 // Set the body font
 let style = document.createElement('style');
 style.innerText = `body {

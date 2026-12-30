@@ -1,4 +1,7 @@
 import {
+  faAlignCenter,
+  faAlignLeft,
+  faAlignRight,
   faArrowDownToLine,
   faArrowDownWideShort,
   faArrowTurnLeftDown,
@@ -10,17 +13,28 @@ import {
   faFont,
   faGear,
   faItalic,
+  faListOl,
+  faListUl,
   faPaperPlane,
   faPaste,
   faPen,
   faScissors,
+  faStrikethrough,
   faTrash,
   faUnderline,
   faUniversalAccess
 } from '@fortawesome/pro-regular-svg-icons';
 import {
+  faAlignCenter as fasAlignCenter,
+  faAlignLeft as fasAlignLeft,
+  faAlignRight as fasAlignRight,
   faBold as fasBold,
   faItalic as fasItalic,
+  faListOl as fasListOl,
+  faListUl as fasListUl,
+  faRotateLeft as fasRotateLeft,
+  faRotateRight as fasRotateRight,
+  faStrikethrough as fasStrikethrough,
   faUnderline as fasUnderline,
   faUniversalAccess as fasUniversalAccess
 } from '@fortawesome/pro-solid-svg-icons';
@@ -53,10 +67,13 @@ interface Props extends Pick<ToolBar, 'align' | 'contained' | 'disabled' | 'inve
 type Story = StoryObj<Props>;
 
 Icon.register(
+  faAlignCenter,
+  faAlignLeft,
+  faAlignRight,
   faArrowDownToLine,
   faArrowDownWideShort,
-  faArrowUpFromBracket,
   faArrowTurnLeftDown,
+  faArrowUpFromBracket,
   faBarsFilter,
   faBold,
   faBoxArchive,
@@ -64,17 +81,28 @@ Icon.register(
   faFont,
   faGear,
   faItalic,
+  faListOl,
+  faListUl,
   faPaperPlane,
   faPaste,
   faPen,
   faScissors,
+  faStrikethrough,
   faTrash,
   faUnderline,
+  faUniversalAccess,
+  fasAlignCenter,
+  fasAlignLeft,
+  fasAlignRight,
   fasBold,
   fasItalic,
+  fasListOl,
+  fasListUl,
+  fasRotateLeft,
+  fasRotateRight,
+  fasStrikethrough,
   fasUnderline,
-  fasUniversalAccess,
-  faUniversalAccess
+  fasUniversalAccess
 );
 
 export default {
@@ -270,6 +298,87 @@ export const Empty: Story = {
     description:
       'This example shows an empty (contained) tool bar. It should not take up any space.',
     contained: true
+  }
+};
+
+export const Groups: Story = {
+  args: {
+    description:
+      'This example shows a tool bar with groups. Every group is a tab stop: use Tab to move between the groups and the left and right arrow keys to move within a group. Resize the tool bar to see that groups move to the overflow menu as a whole.',
+    fill: 'ghost',
+    items: () => html`
+      <sl-tool-bar-group label="History">
+        <sl-button tooltip="Undo">
+          <sl-icon name="fas-rotate-left"></sl-icon>
+        </sl-button>
+        <sl-button tooltip="Redo">
+          <sl-icon name="fas-rotate-right"></sl-icon>
+        </sl-button>
+      </sl-tool-bar-group>
+      <sl-tool-bar-divider></sl-tool-bar-divider>
+      <sl-tool-bar-group label="Text style">
+        <sl-menu-button>
+          <span slot="button">Paragraph</span>
+          <sl-menu-item>Paragraph</sl-menu-item>
+          <sl-menu-item>Heading</sl-menu-item>
+          <sl-menu-item>Subheading</sl-menu-item>
+        </sl-menu-button>
+      </sl-tool-bar-group>
+      <sl-tool-bar-divider></sl-tool-bar-divider>
+      <sl-tool-bar-group label="Formatting" selects="multiple">
+        <sl-toggle-button pressed tooltip="Bold">
+          <sl-icon name="far-bold" slot="default"></sl-icon>
+          <sl-icon name="fas-bold" slot="pressed"></sl-icon>
+        </sl-toggle-button>
+        <sl-toggle-button tooltip="Italic">
+          <sl-icon name="far-italic" slot="default"></sl-icon>
+          <sl-icon name="fas-italic" slot="pressed"></sl-icon>
+        </sl-toggle-button>
+        <sl-toggle-button tooltip="Underline">
+          <sl-icon name="far-underline" slot="default"></sl-icon>
+          <sl-icon name="fas-underline" slot="pressed"></sl-icon>
+        </sl-toggle-button>
+        <sl-toggle-button tooltip="Strikethrough">
+          <sl-icon name="far-strikethrough" slot="default"></sl-icon>
+          <sl-icon name="fas-strikethrough" slot="pressed"></sl-icon>
+        </sl-toggle-button>
+      </sl-tool-bar-group>
+      <sl-tool-bar-divider></sl-tool-bar-divider>
+      <sl-tool-bar-group label="Alignment" selects="single">
+        <sl-toggle-button pressed tooltip="Align left">
+          <sl-icon name="far-align-left" slot="default"></sl-icon>
+          <sl-icon name="fas-align-left" slot="pressed"></sl-icon>
+        </sl-toggle-button>
+        <sl-toggle-button tooltip="Align center">
+          <sl-icon name="far-align-center" slot="default"></sl-icon>
+          <sl-icon name="fas-align-center" slot="pressed"></sl-icon>
+        </sl-toggle-button>
+        <sl-toggle-button tooltip="Align right">
+          <sl-icon name="far-align-right" slot="default"></sl-icon>
+          <sl-icon name="fas-align-right" slot="pressed"></sl-icon>
+        </sl-toggle-button>
+      </sl-tool-bar-group>
+      <sl-tool-bar-divider></sl-tool-bar-divider>
+      <sl-tool-bar-group label="Lists" selects="single">
+        <sl-toggle-button tooltip="Bulleted list">
+          <sl-icon name="far-list-ul" slot="default"></sl-icon>
+          <sl-icon name="fas-list-ul" slot="pressed"></sl-icon>
+        </sl-toggle-button>
+        <sl-toggle-button tooltip="Numbered list">
+          <sl-icon name="far-list-ol" slot="default"></sl-icon>
+          <sl-icon name="fas-list-ol" slot="pressed"></sl-icon>
+        </sl-toggle-button>
+      </sl-tool-bar-group>
+    `
+  }
+};
+
+export const GroupsInverted: Story = {
+  args: {
+    ...Groups.args,
+    contained: true,
+    description: 'This example shows an inverted tool bar with groups and toggle buttons.',
+    inverted: true
   }
 };
 

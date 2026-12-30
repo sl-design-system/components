@@ -23,6 +23,18 @@
   }
 }
 
+:host([fill='ghost']) {
+  --_border-width: var(--sl-size-borderWidth-action);
+
+  button {
+    --_bg-color: transparent;
+    --_bg-mix-color: var(--sl-color-background-neutral-interactive-plain);
+
+    /* The border is only visible when the button is pressed. */
+    border-color: transparent;
+  }
+}
+
 :host(:focus-visible) {
   outline-color: var(--sl-color-border-focused);
 }
@@ -80,6 +92,22 @@
   --_bg-color: var(--sl-color-background-selected-bold);
   --_bg-mix-color: var(--sl-color-background-selected-interactive-bold);
   --_check-compensation: 0px;
+}
+
+:host([fill='ghost'][pressed]:not([inverted])) button {
+  --_bg-color: var(--sl-color-background-selected-subtle);
+  --_bg-mix-color: var(--sl-color-background-selected-interactive-plain);
+
+  border-color: var(--sl-color-border-selected);
+  color: var(--sl-color-foreground-selected-bold);
+
+  &:is(:disabled, [aria-disabled='true']) {
+    --_bg-color: var(--sl-color-background-neutral-bold);
+    --_bg-mix-color: transparent;
+
+    border-color: var(--sl-color-border-disabled);
+    color: var(--sl-color-foreground-disabled);
+  }
 }
 
 :host(:state(icon-only)) button {
@@ -192,8 +220,44 @@ button {
   }
 }
 
-:host(:not([fill='outline'])) button:is(:disabled, [aria-disabled='true']) {
+:host(:not([fill='ghost'], [fill='outline'])) button:is(:disabled, [aria-disabled='true']) {
   --_bg-color: var(--sl-color-background-disabled);
+}
+
+:host([inverted]) {
+  --_border-width: var(--sl-size-borderWidth-action);
+
+  button {
+    --_bg-color: transparent;
+    --_bg-mix-color: var(--sl-color-background-inverted-interactive-plain);
+
+    border-color: var(--sl-color-border-inverted);
+    color: var(--sl-color-foreground-inverted-bold);
+
+    &:focus-visible {
+      outline-color: var(--sl-color-border-inverted);
+    }
+
+    &:is(:disabled, [aria-disabled='true']) {
+      --_bg-color: transparent;
+      --_bg-opacity: 0;
+
+      opacity: var(--sl-opacity-disabled);
+    }
+  }
+}
+
+:host([inverted][fill='ghost']) button {
+  border-color: transparent;
+}
+
+/* A subtle background would not leave enough contrast for the text on every inverted surface. */
+:host([inverted][pressed]) button {
+  --_bg-color: var(--sl-color-background-inverted-bold);
+  --_bg-mix-color: var(--sl-color-background-inverted-interactive-bold);
+
+  border-color: var(--sl-color-border-inverted);
+  color: var(--sl-color-foreground-inverted-onBold);
 }
 
 @media (prefers-reduced-motion: no-preference) {

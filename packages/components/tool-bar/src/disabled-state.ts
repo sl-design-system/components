@@ -1,20 +1,23 @@
 import { type Button } from '@sl-design-system/button';
 import { type MenuButton } from '@sl-design-system/menu';
+import { type ToggleButton } from '@sl-design-system/toggle-button';
 
-type InteractiveElement = Button | MenuButton;
+type InteractiveElement = Button | MenuButton | ToggleButton;
 
 /**
- * Find all direct child buttons and menu-buttons of the given host element, filtering to only those
- * whose closest `sl-tool-bar` ancestor is the host itself.
+ * Find all buttons, menu-buttons and toggle-buttons in the given host element, filtering to only
+ * those whose closest `sl-tool-bar` ancestor is the host itself. The buttons in a toggle-group are
+ * left out, since the group manages their disabled state.
  */
 export function queryToolBarButtons(host: HTMLElement): InteractiveElement[] {
-  return Array.from(host.querySelectorAll('sl-button, sl-menu-button')).filter(
-    btn => btn.closest('sl-tool-bar') === host
+  return Array.from(host.querySelectorAll('sl-button, sl-menu-button, sl-toggle-button')).filter(
+    btn => btn.closest('sl-tool-bar') === host && !btn.closest('sl-toggle-group')
   ) as InteractiveElement[];
 }
 
 /**
- * Synchronize the disabled state of the toolbar host to its child buttons and menu-buttons.
+ * Synchronize the disabled state of the toolbar host to its child buttons, menu-buttons and
+ * toggle-buttons.
  *
  * When `disabled` is `true`, every child is converted to `aria-disabled="true"` so it remains
  * focusable (required for roving tabindex). The original disabled state of each element is tracked

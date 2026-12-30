@@ -6,7 +6,9 @@ import {
   getForwardedDescription,
   isForwardedDisabled
 } from '@sl-design-system/shared/helpers/forward-aria.js';
+import { ToggleButton } from '@sl-design-system/toggle-button';
 import { ToolBarDivider } from './tool-bar-divider.js';
+import { ToolBarGroup } from './tool-bar-group.js';
 
 export interface ToolBarItemBase {
   element: HTMLElement;
@@ -19,6 +21,7 @@ export interface ToolBarItemButton extends ToolBarItemBase {
   disabled?: boolean;
   icon?: string | null;
   label?: string | null;
+  pressed?: boolean;
   selectable?: boolean;
 
   click?(): void;
@@ -30,7 +33,7 @@ export interface ToolBarItemDivider extends ToolBarItemBase {
 
 export interface ToolBarItemGroup extends ToolBarItemBase {
   type: 'group';
-  buttons: ToolBarItemButton[];
+  buttons: Array<ToolBarItemButton | ToolBarItemDivider | ToolBarItemMenu>;
   label?: string | null;
   selects?: 'single' | 'multiple';
 }
@@ -118,6 +121,54 @@ export function mapButtonToItem(button: Button): ToolBarItemButton {
   };
 }
 
+export function mapToggleButtonToItem(button: ToggleButton): ToolBarItemButton {
+  const disabled = isForwardedDisabled(button),
+    text = Array.from(button.childNodes)
+      .filter(node => node.nodeType !== Node.COMMENT_NODE)
+      .filter(node => !(node instanceof Element && node.slot))
+      .map(node => node.textContent?.trim())
+      .filter(Boolean)
+      .join(' ');
+
+  return {
+    element: button,
+    type: 'button',
+    ariaDisabled: disabled === 'aria',
+    disabled: disabled === true,
+    icon: button.querySelector('sl-icon:not([slot="pressed"])')?.getAttribute('name'),
+    label: getForwardedAccessibleName(button) || text || button.tooltip,
+    pressed: !!button.pressed,
+    selectable: true,
+    visible: true,
+    // The toggle button only responds to clicks on the button in its shadow DOM.
+    click: () => button.button.click()
+  };
+}
+
+export function mapGroupToItem(group: ToolBarGroup): ToolBarItemGroup {
+  const buttons = mapElementsToItems(group.controls).filter(item => item.type !== 'group');
+
+  if (group.selects === 'single') {
+    // Selecting the current choice in the overflow menu should not release it.
+    buttons.forEach(item => {
+      const { element } = item;
+
+      if (item.type === 'button' && element instanceof ToggleButton) {
+        item.click = () => !element.pressed && element.button.click();
+      }
+    });
+  }
+
+  return {
+    element: group,
+    type: 'group',
+    buttons,
+    label: group.label,
+    selects: group.selects,
+    visible: true
+  };
+}
+
 export function mapMenuButtonToItem(menuButton: MenuButton): ToolBarItemMenu {
   const label = getMenuButtonLabel(menuButton),
     // Only look at direct children so items nested inside a submenu aren't flattened into this menu.
@@ -188,6 +239,10 @@ export function mapElementsToItems(elements: Element[]): ToolBarItem[] {
     .map(element => {
       if (element instanceof Button) {
         return mapButtonToItem(element);
+      } else if (element instanceof ToggleButton) {
+        return mapToggleButtonToItem(element);
+      } else if (element instanceof ToolBarGroup) {
+        return mapGroupToItem(element);
       } else if (element instanceof MenuButton) {
         return mapMenuButtonToItem(element);
       } else if (element instanceof ToolBarDivider) {

@@ -524,4 +524,30 @@ describe('sl-toggle-button', () => {
       expect(innerButton?.ariaDescribedByElements).to.include(tooltip);
     });
   });
+
+  describe('tabindex', () => {
+    it('should not have an explicit tabindex by default', async () => {
+      el = await fixture(html`<sl-toggle-button>Settings</sl-toggle-button>`);
+
+      expect(el.tabIndex).to.equal(0);
+      expect(el.renderRoot.querySelector('button')).not.to.have.attribute('tabindex');
+    });
+
+    it('should forward the tabindex attribute to the inner button', async () => {
+      el = await fixture(html`<sl-toggle-button tabindex="-1">Settings</sl-toggle-button>`);
+
+      expect(el.renderRoot.querySelector('button')).to.have.attribute('tabindex', '-1');
+    });
+
+    it('should forward the tabIndex property to the inner button', async () => {
+      el = await fixture(html`<sl-toggle-button .tabIndex=${-1}>Settings</sl-toggle-button>`);
+
+      expect(el.renderRoot.querySelector('button')).to.have.attribute('tabindex', '-1');
+
+      // Safari only moves the focus to a button when its tabindex is explicitly set to 0
+      el.tabIndex = 0;
+
+      expect(el.renderRoot.querySelector('button')).to.have.attribute('tabindex', '0');
+    });
+  });
 });

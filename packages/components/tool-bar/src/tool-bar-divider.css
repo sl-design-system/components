@@ -20,3 +20,14 @@
     transparent calc(var(--sl-size-100) + var(--sl-size-010)) 100%
   );
 }
+
+/* The border of the group with focus already separates it from the other groups. */
+:host(:state(faded)) {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :host {
+    transition: opacity var(--sl-animation-duration-normal) var(--sl-animation-easing-ease-in-out);
+  }
+}

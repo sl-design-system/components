@@ -1,0 +1,52 @@
+:host {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+[part='group'] {
+  align-items: center;
+  border: var(--sl-size-borderWidth-default) solid transparent;
+
+  /* Follow the corners of the controls, so the space around them is the same everywhere. */
+  border-radius: calc(var(--sl-size-borderRadius-default) + var(--sl-size-075));
+  display: flex;
+
+  /* Leave enough space for the focus ring to stay clear of the other controls and the border. */
+  gap: var(--sl-size-075);
+  padding: var(--sl-size-075);
+}
+
+:host(:focus-within) [part='group'] {
+  background: var(--sl-elevation-surface-raised-alternative);
+  border-color: var(--sl-color-border-neutral-bold);
+}
+
+:host([inverted]:focus-within) [part='group'] {
+  background: transparent;
+  border-color: var(--sl-color-border-inverted);
+}
+
+::slotted(*) {
+  /* Keep the focus ring close to the control. */
+  --sl-size-outlineOffset-default: var(--sl-size-010);
+
+  flex-shrink: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [part='group'] {
+    transition: var(--sl-animation-duration-normal) var(--sl-animation-easing-ease-in-out);
+    transition-property: background, border-color;
+  }
+}
+
+@media (forced-colors: active) {
+  /* Transparent borders are always visible in forced colors mode. */
+  [part='group'] {
+    border-color: Canvas;
+  }
+
+  :host(:focus-within) [part='group'] {
+    border-color: Highlight;
+  }
+}

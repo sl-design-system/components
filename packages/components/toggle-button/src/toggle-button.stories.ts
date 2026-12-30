@@ -8,7 +8,10 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import './register.js';
 import { type ToggleButton, ToggleButtonFill, ToggleButtonSize } from './toggle-button.js';
 
-type Props = Pick<ToggleButton, 'disabled' | 'fill' | 'pressed' | 'shape' | 'size' | 'tooltip'> & {
+type Props = Pick<
+  ToggleButton,
+  'disabled' | 'fill' | 'inverted' | 'pressed' | 'shape' | 'size' | 'tooltip'
+> & {
   icons(): TemplateResult;
 };
 type Story = StoryObj<Props>;
@@ -25,7 +28,7 @@ export default {
   argTypes: {
     fill: {
       control: 'inline-radio',
-      options: ['outline', 'solid']
+      options: ['ghost', 'outline', 'solid']
     },
     icons: {
       table: { disable: true }
@@ -39,10 +42,11 @@ export default {
       options: ['sm', 'md', 'lg']
     }
   },
-  render: ({ disabled, fill, icons, pressed, shape, size, tooltip }) => {
+  render: ({ disabled, fill, icons, inverted, pressed, shape, size, tooltip }) => {
     return html`
       <sl-toggle-button
         ?disabled=${disabled}
+        ?inverted=${inverted}
         ?pressed=${pressed}
         fill=${ifDefined(fill)}
         shape=${ifDefined(shape)}
@@ -107,6 +111,57 @@ export const Errors: Story = {
       </sl-toggle-button>
     `;
   }
+};
+
+export const Inverted: Story = {
+  render: () => html`
+    <style>
+      .inverted {
+        align-items: center;
+        background: var(--sl-elevation-surface-raised-primary);
+        color: var(--sl-color-foreground-inverted-bold);
+        display: inline-grid;
+        gap: 1rem 2rem;
+        grid-template-columns: repeat(5, auto);
+        padding: 1rem;
+      }
+    </style>
+    <div class="inverted">
+      <span></span>
+      <span>Idle</span>
+      <span>Pressed</span>
+      <span>Disabled</span>
+      <span>Disabled + pressed</span>
+      ${(['solid', 'outline', 'ghost'] as const).map(
+        fill => html`
+          <span>${fill}</span>
+          ${[
+            { disabled: false, pressed: false },
+            { disabled: false, pressed: true },
+            { disabled: true, pressed: false },
+            { disabled: true, pressed: true }
+          ].map(
+            ({ disabled, pressed }) => html`
+              <div>
+                <sl-toggle-button
+                  ?disabled=${disabled}
+                  ?pressed=${pressed}
+                  aria-label="Settings"
+                  fill=${fill}
+                  inverted>
+                  <sl-icon name="far-gear" slot="default"></sl-icon>
+                  <sl-icon name="fas-gear" slot="pressed"></sl-icon>
+                </sl-toggle-button>
+                <sl-toggle-button ?disabled=${disabled} ?pressed=${pressed} fill=${fill} inverted
+                  >Label</sl-toggle-button
+                >
+              </div>
+            `
+          )}
+        `
+      )}
+    </div>
+  `
 };
 
 export const All: Story = {
@@ -217,7 +272,7 @@ export const All: Story = {
         <span>Disabled</span>
         <span>Disabled + pressed</span>
 
-        <span style="grid-row: span 2">sm</span>
+        <span style="grid-row: span 3">sm</span>
         <span>Solid</span>
         ${renderRow({
           fill: 'solid',
@@ -228,8 +283,13 @@ export const All: Story = {
           fill: 'outline',
           size: 'sm'
         })}
+        <span>Ghost</span>
+        ${renderRow({
+          fill: 'ghost',
+          size: 'sm'
+        })}
         <hr />
-        <span style="grid-row: span 2;">md</span>
+        <span style="grid-row: span 3;">md</span>
         <span>Solid</span>
         ${renderRow({
           fill: 'solid',
@@ -238,11 +298,16 @@ export const All: Story = {
         <span>Outline</span>
         ${renderRow({
           fill: 'outline',
+          size: 'md'
+        })}
+        <span>Ghost</span>
+        ${renderRow({
+          fill: 'ghost',
           size: 'md'
         })}
         <hr />
 
-        <span style="grid-row: span 2">lg</span>
+        <span style="grid-row: span 3">lg</span>
         <span>Solid</span>
         ${renderRow({
           fill: 'solid',
@@ -251,6 +316,11 @@ export const All: Story = {
         <span>Outline</span>
         ${renderRow({
           fill: 'outline',
+          size: 'lg'
+        })}
+        <span>Ghost</span>
+        ${renderRow({
+          fill: 'ghost',
           size: 'lg'
         })}
       </section>

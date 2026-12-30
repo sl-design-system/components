@@ -219,7 +219,18 @@ export class Button extends ForwardAriaMixin(
       ariaType = this.iconOnly ? 'label' : 'description';
     }
 
+    // Render the tooltip before the button. When it is the last element, the focusgroup polyfill
+    // skips the button when navigating backwards.
     return html`
+      ${
+        this.tooltip
+          ? html`
+              <sl-tooltip for="button" part="tooltip" type=${ifDefined(ariaType)}>
+                ${this.tooltip}
+              </sl-tooltip>
+            `
+          : nothing
+      }
       <button
         @click=${this.#onClick}
         command=${ifDefined(this.command)}
@@ -230,15 +241,6 @@ export class Button extends ForwardAriaMixin(
         type="button">
         <slot></slot>
       </button>
-      ${
-        this.tooltip
-          ? html`
-              <sl-tooltip for="button" part="tooltip" type=${ifDefined(ariaType)}>
-                ${this.tooltip}
-              </sl-tooltip>
-            `
-          : nothing
-      }
     `;
   }
 

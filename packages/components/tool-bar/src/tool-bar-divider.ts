@@ -1,5 +1,7 @@
+import { cssState } from '@sl-design-system/shared/decorators/css-state.js';
+import { ElementInternalsMixin } from '@sl-design-system/shared/mixins/element-internals.js';
 import { type CSSResultGroup, LitElement } from 'lit';
-import { property } from 'lit/decorators.js';
+import { property, state } from 'lit/decorators.js';
 import styles from './tool-bar-divider.css' with { type: 'css' };
 
 declare global {
@@ -8,9 +10,12 @@ declare global {
   }
 }
 
-export class ToolBarDivider extends LitElement {
+export class ToolBarDivider extends ElementInternalsMixin(LitElement) {
   /** @internal */
   static override styles: CSSResultGroup = styles;
+
+  /** @internal Set by the tool bar when the divider is next to the group with focus. */
+  @state() @cssState() faded?: boolean;
 
   /**
    * Set this to true to invert the color of the divider. This should be used when the tool-bar is

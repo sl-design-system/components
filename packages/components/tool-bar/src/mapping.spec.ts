@@ -2,6 +2,8 @@ import { type Button } from '@sl-design-system/button';
 import '@sl-design-system/button/register.js';
 import { type MenuButton, type MenuItem } from '@sl-design-system/menu';
 import '@sl-design-system/menu/register.js';
+import { type ToggleButton } from '@sl-design-system/toggle-button';
+import '@sl-design-system/toggle-button/register.js';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
@@ -11,10 +13,60 @@ import {
   mapButtonToItem,
   mapElementsToItems,
   mapMenuButtonToItem,
-  mapMenuItemToItem
+  mapMenuItemToItem,
+  mapToggleButtonToItem
 } from './mapping.js';
 import './register.js';
 import { type ToolBar } from './tool-bar.js';
+
+describe('mapToggleButtonToItem', () => {
+  it('should map a toggle button with text and icons', async () => {
+    const button = await fixture<ToggleButton>(html`
+        <sl-toggle-button pressed>
+          <sl-icon name="far-bold" slot="default"></sl-icon>
+          <sl-icon name="fas-bold" slot="pressed"></sl-icon>
+          Bold
+        </sl-toggle-button>
+      `),
+      item = mapToggleButtonToItem(button);
+
+    expect(item.type).to.equal('button');
+    expect(item.icon).to.equal('far-bold');
+    expect(item.label).to.equal('Bold');
+    expect(item.pressed).to.be.true;
+    expect(item.selectable).to.be.true;
+  });
+
+  it('should use the tooltip as the label of an icon only toggle button', async () => {
+    const button = await fixture<ToggleButton>(html`
+      <sl-toggle-button tooltip="Bold">
+        <sl-icon name="far-bold" slot="default"></sl-icon>
+        <sl-icon name="fas-bold" slot="pressed"></sl-icon>
+      </sl-toggle-button>
+    `);
+
+    expect(mapToggleButtonToItem(button).label).to.equal('Bold');
+  });
+
+  it('should use the aria-label', async () => {
+    const button = await fixture<ToggleButton>(html`
+      <sl-toggle-button aria-label="Bold">
+        <sl-icon name="far-bold" slot="default"></sl-icon>
+        <sl-icon name="fas-bold" slot="pressed"></sl-icon>
+      </sl-toggle-button>
+    `);
+
+    expect(mapToggleButtonToItem(button).label).to.equal('Bold');
+  });
+
+  it('should toggle the button when clicked', async () => {
+    const button = await fixture<ToggleButton>(html`<sl-toggle-button>Bold</sl-toggle-button>`);
+
+    mapToggleButtonToItem(button).click?.();
+
+    expect(button.pressed).to.be.true;
+  });
+});
 
 describe('mapButtonToItem', () => {
   it('should map a button with text content', async () => {

@@ -1,3 +1,5 @@
+import { showNative } from './native.js';
+
 export type NotificationVariant = 'info' | 'success' | 'warning' | 'error';
 
 /** Why a notification was closed. */
@@ -75,6 +77,15 @@ export class NotificationStore extends EventTarget {
   #items: Notification[] = [];
   #limit = 50;
 
+  /**
+   * Whether to show notifications as native local notifications when the app runs in Capacitor on a
+   * device, with the `@capacitor/local-notifications` plugin installed. They are still added to the
+   * history, unread, so they can be found in the manager. Elsewhere this has no effect.
+   *
+   * @default true
+   */
+  native = true;
+
   /** All notifications in the history, newest first. */
   get all(): Notification[] {
     return [...this.#items];
@@ -91,8 +102,8 @@ export class NotificationStore extends EventTarget {
   }
 
   /**
-   * The maximum number of notifications kept in the history. Notifications that are still on screen
-   * are never dropped.
+   * The maximum number of notifications kept in the history. Notifications that are still on
+   * screen, or about to be shown natively, are never dropped.
    *
    * @default 50
    */
@@ -114,6 +125,11 @@ export class NotificationStore extends EventTarget {
 
     this.#items.unshift(notification);
     this.#trim();
+
+    // Shown natively instead of on screen; it stays in the history, unread
+    if (this.native && showNative(notification)) {
+      notification.native = true;
+    }
 
     this.dispatchEvent(new CustomEvent('add', { detail: notification }));
     this.notify();
@@ -192,7 +208,7 @@ export class NotificationStore extends EventTarget {
     }
 
     const keep = new Set(this.#items.slice(0, this.#limit));
-    this.#items = this.#items.filter(n => keep.has(n) || n.active);
+    this.#items = this.#items.filter(n => keep.has(n) || n.active || n.pending);
 
     return true;
   }
@@ -284,6 +300,7 @@ export class Notification {
   }
 
   #active = true;
+  #native = false;
   #read = false;
   #resolveClosed!: (reason: NotificationCloseReason) => void;
   #store: NotificationStore;
@@ -317,7 +334,30 @@ export class Notification {
 
   /** Whether the notification is still on screen. */
   get active(): boolean {
-    return this.#active;
+    return this.#active && !this.#native;
+  }
+
+  /**
+   * @internal Whether the notification is being shown as a native notification, instead of on
+   * screen. Set it back to `false` to show it on screen after all.
+   */
+  get native(): boolean {
+    return this.#native;
+  }
+
+  set native(native: boolean) {
+    if (native !== this.#native) {
+      this.#native = native;
+      this.#store.notify();
+    }
+  }
+
+  /**
+   * @internal Whether the native notification is still being scheduled. If that fails, the
+   * notification is shown on screen after all.
+   */
+  get pending(): boolean {
+    return this.#active && this.#native;
   }
 
   /**

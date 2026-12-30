@@ -6,15 +6,12 @@ import {
 import { Button } from '@sl-design-system/button';
 import { ButtonBar } from '@sl-design-system/button-bar';
 import { Icon } from '@sl-design-system/icon';
-import {
-  type EventEmitter,
-  EventsController,
-  MediaController,
-  event
-} from '@sl-design-system/shared';
+import { type EventEmitter, EventsController, event } from '@sl-design-system/shared';
+import { MediaQueryController } from '@sl-design-system/shared/controllers/media-query.js';
 import { VisualViewportController } from '@sl-design-system/shared/controllers/visual-viewport.js';
 import { type SlCancelEvent } from '@sl-design-system/shared/events.js';
 import { getForwardedAccessibleName } from '@sl-design-system/shared/helpers/forward-aria.js';
+import { ElementInternalsMixin } from '@sl-design-system/shared/mixins/element-internals.js';
 import {
   type CSSResultGroup,
   LitElement,
@@ -80,7 +77,7 @@ export type DialogClosedBy = 'any' | 'closerequest' | 'none';
  * @slot secondary-actions - Area where secondary action buttons are placed
  */
 @localized()
-export class Dialog extends ScopedElementsMixin(LitElement) {
+export class Dialog extends ScopedElementsMixin(ElementInternalsMixin(LitElement)) {
   /** @internal */
   static override get scopedElements(): ScopedElementsMap {
     return {
@@ -99,8 +96,8 @@ export class Dialog extends ScopedElementsMixin(LitElement) {
     command: this.#onCommand
   });
 
-  /** Responsive behavior utility. */
-  #media = new MediaController(this);
+  /** Responsive behavior utility; sets the `mobile`, `tablet`, `desktop` or `digiboard` state. */
+  #media = new MediaQueryController(this, this.elementInternals);
 
   /** Observe size changes to the dialog. */
   #observer = new ResizeObserver(() => this.#onScroll());

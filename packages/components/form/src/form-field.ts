@@ -293,25 +293,41 @@ export class FormField extends ScopedElementsMixin(LitElement) {
 
   #onSlotchange(event: Event & { target: HTMLSlotElement }): void {
     const assignedElements = event.target.assignedElements({ flatten: true }),
-      formControls = assignedElements.filter(el => 'extendsFormControlMixin' in el.constructor);
+      formControls = assignedElements.filter(
+        (el): el is HTMLElement & FormControl => 'extendsFormControlMixin' in el.constructor
+      );
 
     formControls.forEach(control => {
       control.id ||= `sl-form-field-control-${nextUniqueId++}`;
     });
 
+    if (!this.#customError) {
+      // Nested controls report their validity through the slot, but aren't directly assigned to it.
+      const errors = Object.fromEntries(
+        Object.entries(this.errors).filter(([id]) => this.querySelector(`#${CSS.escape(id)}`))
+      );
+
+      // A directly slotted control can report its initial validity before it has an ID.
+      for (const control of formControls) {
+        if (control.showValidity === 'invalid') {
+          errors[control.id] = control.getLocalizedValidationMessage();
+        } else {
+          delete errors[control.id];
+        }
+      }
+
+      this.errors = errors;
+    }
+
     if (formControls.length) {
       // The first form control is considered the "primary" control
-      this.control = formControls[0] as HTMLElement & FormControl;
+      this.control = formControls[0];
 
       // Set the form control name as attribute for styling purposes
       if (this.control.name) {
         this.setAttribute('name', this.control.name);
       } else {
         this.removeAttribute('name');
-      }
-
-      if (this.control.showValidity) {
-        this.error = this.control.getLocalizedValidationMessage();
       }
 
       // Always add hint to aria-describedby so it's read when focusing the field

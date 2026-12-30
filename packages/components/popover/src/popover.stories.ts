@@ -4,30 +4,28 @@ import '@sl-design-system/button/register.js';
 import '@sl-design-system/button-bar/register.js';
 import { Icon } from '@sl-design-system/icon';
 import '@sl-design-system/icon/register.js';
-import { type Meta, type StoryObj } from '@storybook/web-components-vite';
 import { type TemplateResult, html } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
-import { type Popover } from './popover.js';
 import './register.js';
+import preview from '#storybook/preview.js';
 
 Icon.register(faGear, faPen);
 
-type Props = Pick<Popover, 'position'> & {
+type Props = {
   alignSelf: string;
   body: string | (() => TemplateResult);
-  maxWidth: number;
-  noDescribedby: boolean;
+  maxWidth?: number;
+  noDescribedby?: boolean;
   justifySelf: string;
+  positionArea?: string;
 };
-type Story = StoryObj<Props>;
 
-export default {
+const meta = preview.type<{ args: Props }>().meta({
   title: 'Overlay/Popover',
   args: {
     alignSelf: 'center',
     body: "I'm a popover example",
-    justifySelf: 'center',
-    position: 'bottom'
+    justifySelf: 'center'
   },
   argTypes: {
     alignSelf: {
@@ -44,30 +42,12 @@ export default {
       control: 'inline-radio',
       options: ['start', 'center', 'end']
     },
-    position: {
-      control: 'select',
-      options: [
-        'top',
-        'top-start',
-        'top-end',
-        'right',
-        'right-start',
-        'right-end',
-        'bottom',
-        'bottom-start',
-        'bottom-end',
-        'left',
-        'left-start',
-        'left-end'
-      ]
+    positionArea: {
+      control: 'inline-radio',
+      options: ['top', 'right', 'bottom', 'left']
     }
   },
-  render: ({ alignSelf, justifySelf, body, maxWidth, position, noDescribedby }) => {
-    const onClick = (): void => {
-      const popover = document.querySelector('sl-popover') as HTMLElement;
-      popover.togglePopover();
-    };
-
+  render: ({ alignSelf, justifySelf, body, maxWidth, positionArea, noDescribedby }) => {
     return html`
       <style>
         #root-inner {
@@ -76,77 +56,84 @@ export default {
           place-items: center;
         }
         sl-popover {
-          --sl-popover-max-inline-size: ${maxWidth ? `${maxWidth}px` : 'none'};
+          max-inline-size: ${maxWidth ? `${maxWidth}px` : 'auto'};
         }
       </style>
       <sl-button
-        @click=${onClick}
-        id="button"
-        variant="primary"
-        style=${styleMap({ 'align-self': alignSelf, 'justify-self': justifySelf })}>
+        command="toggle-popover"
+        commandfor="popover"
+        style=${styleMap({ alignSelf, justifySelf })}>
         Toggle
       </sl-button>
-      <sl-popover anchor="button" ?no-describedby=${noDescribedby} .position=${position}>
+      <sl-popover id="popover" ?no-describedby=${noDescribedby} style=${styleMap({ positionArea })}>
         ${typeof body === 'string' ? body : body()}
       </sl-popover>
     `;
   }
-} satisfies Meta<Props>;
+});
 
-export const Basic: Story = {
+export const Basic = meta.story({
   args: {
     maxWidth: 400,
-    body: () => {
-      const onClick = (): void => {
-        return;
-      };
-      return html`
-        <header style="font:var(--sl-text-new-heading-sm);">Hello! I am a popover!</header>
-        <section>
-          <p>
-            I'm a lightweight and flexible UI element that appears on top of other content. I am
-            often used to display additional information, actions, or contextual content without
-            disrupting the main flow of the interface.
-          </p>
-        </section>
-        <sl-button @click=${onClick} variant="primary">Button</sl-button>
-      `;
-    }
+    body: () => html`
+      <header style="font:var(--sl-text-new-heading-sm);">Hello! I am a popover!</header>
+      <section>
+        <p>
+          I'm a lightweight and flexible UI element that appears on top of other content. I am often
+          used to display additional information, actions, or contextual content without disrupting
+          the main flow of the interface.
+        </p>
+      </section>
+      <sl-button command="hide-popover" commandfor="popover" variant="primary">Close</sl-button>
+    `
   }
-};
+});
 
-export const NoDescribedBy: Story = {
+export const NoDescribedBy = meta.story({
   args: {
+    maxWidth: 400,
     noDescribedby: true,
     body: () => {
       return html`
-        Lorem ipsum dolor sit amet, qui deserunt esse minim cillum nostrud exercitation veniam
-        consequat pariatur exercitation laborum nostrud culpa sunt exercitation pariatur. Nisi ipsum
-        est ullamco nostrud sit pariatur. Ex nisi ipsum et est nulla ex ex.
+        A popover with plain text content describes the button that opens it: the popover sets
+        aria-describedby on that button, and a screen reader reads this whole text out as its
+        description. That works for a sentence or two, but a description is announced in one go,
+        with no way to pause it, skim it, or move through it. For a body this long that gets in the
+        way rather than helping. Setting no-describedby leaves the description off and keeps only
+        aria-details, which tells assistive technology that there is more to read here and lets the
+        user navigate to it when they are ready.
       `;
     }
   }
-};
+});
 
-export const VerticalOverflow: Story = {
+/**
+ * More content than fits above or below the button: the popover takes the larger of the two spaces
+ * and its content scrolls, so the button stays visible and the arrow stays attached to it.
+ */
+export const ScrollingContent = meta.story({
   args: {
-    body: () => {
-      return html`
-        <style>
-          .wrapper {
-            background: var(--sl-color-background-accent-green-subtlest);
-            block-size: 50dvh;
-            padding-inline: var(--sl-size-200);
-            place-content: center;
-          }
-        </style>
-        <div class="wrapper">Block</div>
-      `;
-    }
+    maxWidth: 400,
+    body: () => html`
+      <h2 style="font: var(--sl-text-new-heading-sm); margin: 0">House rules for the library</h2>
+      ${Array.from(
+        { length: 6 },
+        () => html`
+          <p>
+            You can borrow up to ten books at a time, for a period of three weeks. If nobody else
+            has reserved the book, you can extend that period twice from your own account.
+          </p>
+          <p>
+            The study area is a quiet zone. Please make phone calls in the hallway, and use the
+            group rooms on the first floor when you want to work on an assignment together.
+          </p>
+        `
+      )}
+    `
   }
-};
+});
 
-export const RichContent: Story = {
+export const RichContent = meta.story({
   args: {
     body: () => {
       const onClick = (): void => {
@@ -186,9 +173,9 @@ export const RichContent: Story = {
       `;
     }
   }
-};
+});
 
-export const WithTooltips: Story = {
+export const WithTooltips = meta.story({
   parameters: {
     a11y: {
       config: {
@@ -208,18 +195,6 @@ export const WithTooltips: Story = {
     }
   },
   render: () => {
-    const onClick = (event: Event): void => {
-      const button = event.currentTarget as HTMLElement,
-        popover =
-          button.nextElementSibling?.tagName === 'SL-POPOVER'
-            ? (button.nextElementSibling as HTMLElement)
-            : (button.parentElement?.querySelector(
-                `sl-popover[anchor="${button.id}"]`
-              ) as HTMLElement);
-
-      popover?.togglePopover();
-    };
-
     return html`
       <style>
         .container {
@@ -234,25 +209,25 @@ export const WithTooltips: Story = {
       </p>
       <div class="container">
         <sl-button
-          @click=${onClick}
           aria-labelledby="tooltip-settings"
+          command="toggle-popover"
+          commandfor="popover-settings"
           tooltip="Settings"
-          variant="primary"
-          id="btn-settings">
+          variant="primary">
           <sl-icon name="far-gear"></sl-icon>
         </sl-button>
-        <sl-popover anchor="btn-settings">Popover content for Settings</sl-popover>
+        <sl-popover id="popover-settings">Popover content for Settings</sl-popover>
 
         <sl-button
-          @click=${onClick}
           aria-labelledby="tooltip-edit"
-          variant="primary"
+          command="toggle-popover"
+          commandfor="popover-edit"
           size="lg"
           tooltip="Edit"
-          id="btn-edit">
+          variant="primary">
           <sl-icon name="far-pen"></sl-icon>
         </sl-button>
-        <sl-popover anchor="btn-edit">Popover content for Edit</sl-popover>
+        <sl-popover id="popover-edit">Popover content for Edit</sl-popover>
       </div>
 
       <p>
@@ -261,82 +236,57 @@ export const WithTooltips: Story = {
       </p>
       <div class="container">
         <sl-button
-          @click=${onClick}
+          command="toggle-popover"
+          commandfor="popover-settings-1"
           tooltip="Open settings popover"
-          variant="primary"
-          id="btn-settings-1">
+          variant="primary">
           <sl-icon name="far-gear"></sl-icon>
           Settings
         </sl-button>
-        <sl-popover anchor="btn-settings-1">Popover content for Settings</sl-popover>
+        <sl-popover id="popover-settings-1">Popover content for Settings</sl-popover>
 
         <sl-button
-          @click=${onClick}
-          variant="primary"
+          command="toggle-popover"
+          commandfor="popover-edit-1"
           size="lg"
           tooltip="Open edit popover"
-          id="btn-edit-1">
+          variant="primary">
           <sl-icon name="far-pen"></sl-icon>
           Edit
         </sl-button>
-        <sl-popover anchor="btn-edit-1">Popover content for Edit</sl-popover>
+        <sl-popover id="popover-edit-1">Popover content for Edit</sl-popover>
       </div>
     `;
   }
-};
+});
 
-export const All: Story = {
+export const All = meta.story({
   render: () => {
+    // There is no invoker here, so every popover is opened against the button programmatically.
     setTimeout(() => {
-      document.querySelectorAll('sl-popover').forEach(popover => {
-        popover.showPopover();
-      });
+      const anchor = document.querySelector('sl-button') as HTMLElement;
+
+      document
+        .querySelectorAll('sl-popover')
+        .forEach(popover => popover.showPopover({ source: anchor }));
     });
 
     return html`
       <style>
-        div {
-          margin: 52px;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
+        /* Chromatic only reuses this render function, so the room for each side is made here. */
+        .all {
+          display: grid;
+          margin: 100px;
+          place-items: center;
         }
       </style>
-      <div>
-        <sl-button id="anchor" variant="primary">
-          This is a popover anchor element (sl-button component) with all top and bottom popover
-          allowed positions shown all examples at once.
-        </sl-button>
-        <sl-popover anchor="anchor" popover="manual" position="top">Top</sl-popover>
-        <sl-popover anchor="anchor" popover="manual" position="top-start">Top start</sl-popover>
-        <sl-popover anchor="anchor" popover="manual" position="top-end">Top end</sl-popover>
-        <sl-popover anchor="anchor" popover="manual" position="bottom">Bottom</sl-popover>
-        <sl-popover anchor="anchor" popover="manual" position="bottom-start">
-          Bottom start
-        </sl-popover>
-        <sl-popover anchor="anchor" popover="manual" position="bottom-end">Bottom end</sl-popover>
+      <div class="all">
+        <sl-button>Anchor</sl-button>
       </div>
-
-      <div>
-        <sl-button id="anchor2" variant="primary" style="width: 120px">
-          This is a popover anchor element (sl-button component) with all right and left popover
-          allowed positions shown all examples at once
-        </sl-button>
-        <sl-popover anchor="anchor2" popover="manual" position="right">Right example</sl-popover>
-        <sl-popover anchor="anchor2" popover="manual" position="right-start">
-          Right start example
-        </sl-popover>
-        <sl-popover anchor="anchor2" popover="manual" position="right-end">
-          Right end example
-        </sl-popover>
-        <sl-popover anchor="anchor2" popover="manual" position="left">Left example</sl-popover>
-        <sl-popover anchor="anchor2" popover="manual" position="left-start">
-          Left start example
-        </sl-popover>
-        <sl-popover anchor="anchor2" popover="manual" position="left-end">
-          Left end example
-        </sl-popover>
-      </div>
+      <sl-popover popover="manual" style="position-area: top">Top</sl-popover>
+      <sl-popover popover="manual" style="position-area: right">Right</sl-popover>
+      <sl-popover popover="manual" style="position-area: bottom">Bottom</sl-popover>
+      <sl-popover popover="manual" style="position-area: left">Left</sl-popover>
     `;
   }
-};
+});

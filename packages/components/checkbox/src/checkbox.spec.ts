@@ -40,7 +40,6 @@ describe('sl-checkbox', () => {
 
     await el.updateComplete;
 
-    expect(el.infotip?.size).to.equal('sm');
     expect(el.infotip?.describes).to.equal('Label');
   });
 
@@ -97,6 +96,25 @@ describe('sl-checkbox', () => {
     await el.updateComplete;
 
     expect(el.checked).not.to.be.true;
+  });
+
+  ['{Enter}', ' '].forEach(key => {
+    it(`should open the infotip instead of checking the checkbox when pressing "${key}"`, async () => {
+      el = await fixture(html`
+        <sl-checkbox>
+          Label
+          <sl-infotip slot="infotip">More info</sl-infotip>
+        </sl-checkbox>
+      `);
+
+      const infotip = el.querySelector('sl-infotip')!;
+
+      infotip.focus();
+      await userEvent.keyboard(key);
+
+      expect(infotip.renderRoot.querySelector('sl-popover')).to.match(':popover-open');
+      expect(el.checked).not.to.be.true;
+    });
   });
 
   describe('description', () => {

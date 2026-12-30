@@ -1,37 +1,37 @@
-import { type Button } from '@sl-design-system/button';
 import '@sl-design-system/form/register.js';
 import { type Popover } from '@sl-design-system/popover';
-import { getForwardedAccessibleName } from '@sl-design-system/shared/helpers/forward-aria.js';
 import { type TextField } from '@sl-design-system/text-field';
 import '@sl-design-system/text-field/register.js';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
+import { spy } from 'sinon';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { Infotip } from './infotip.js';
 import './register.js';
 
 describe('sl-infotip', () => {
-  let el: Infotip, button: Button, popover: Popover;
+  let el: Infotip, button: HTMLButtonElement, popover: Popover;
 
   describe('defaults', () => {
     beforeEach(async () => {
       el = await fixture(html`<sl-infotip>More info about this field.</sl-infotip>`);
 
-      button = el.renderRoot.querySelector('sl-button')!;
+      button = el.renderRoot.querySelector('button')!;
       popover = el.renderRoot.querySelector('sl-popover')!;
     });
 
     it('should render a trigger button', () => {
-      expect(el.renderRoot.querySelector('sl-button')).to.exist;
+      expect(button).to.exist;
     });
 
     it('should have an accessible label on the button', () => {
-      expect(getForwardedAccessibleName(button)).to.have.equal('More information');
+      expect(button).to.have.attribute('aria-label', 'More information');
     });
 
-    it('should have a ghost fill on the button', () => {
-      expect(button).to.have.attribute('fill', 'ghost');
+    it('should toggle the popover using an invoker command', () => {
+      expect(button).to.have.attribute('command', 'toggle-popover');
+      expect(button.commandForElement).to.equal(popover);
     });
 
     it('should have a default icon of info', () => {
@@ -67,6 +67,16 @@ describe('sl-infotip', () => {
       expect(popover).to.match(':popover-open');
     });
 
+    it('should not propagate clicks on the trigger button', async () => {
+      const onClick = spy();
+
+      el.addEventListener('click', onClick);
+      await userEvent.click(button);
+
+      expect(popover).to.match(':popover-open');
+      expect(onClick).not.to.have.been.called;
+    });
+
     it('should open the popover when pressing Enter after focusing the host', async () => {
       el.focus();
       await new Promise(resolve => setTimeout(resolve));
@@ -75,11 +85,48 @@ describe('sl-infotip', () => {
       expect(popover).to.match(':popover-open');
     });
 
+    ['Enter', ' '].forEach(key => {
+      it(`should open the popover when a parent handles the "${key}" key itself`, async () => {
+        // This is what sl-tree-node does, for example.
+        const onKeydown = spy((event: Event) => event.preventDefault());
+
+        el.parentElement!.addEventListener('keydown', onKeydown);
+        el.focus();
+        await userEvent.keyboard(key === ' ' ? ' ' : `{${key}}`);
+        el.parentElement!.removeEventListener('keydown', onKeydown);
+
+        expect(popover).to.match(':popover-open');
+        expect(onKeydown).not.to.have.been.called;
+      });
+    });
+
     it('should close the popover when clicking the trigger button again', async () => {
       await userEvent.click(button);
       await userEvent.click(button);
 
       expect(popover).not.to.match(':popover-open');
+    });
+
+    it('should anchor the popover to the trigger button when open', async () => {
+      await userEvent.click(button);
+      await new Promise(resolve => setTimeout(resolve));
+
+      expect(getComputedStyle(button).anchorName).to.not.equal('none');
+      expect(popover).to.match(':state(anchored-bottom)');
+    });
+
+    it('should reflect whether the popover is open in aria-expanded', async () => {
+      expect(button).to.have.attribute('aria-expanded', 'false');
+
+      await userEvent.click(button);
+      await new Promise(resolve => setTimeout(resolve));
+
+      expect(button).to.have.attribute('aria-expanded', 'true');
+
+      await userEvent.click(button);
+      await new Promise(resolve => setTimeout(resolve));
+
+      expect(button).to.have.attribute('aria-expanded', 'false');
     });
 
     it('should close the popover when pressing Escape', async () => {

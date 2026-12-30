@@ -51,7 +51,8 @@ export default {
  * changes per style; so when multiple variants or scenarios use the exact same styling or, more
  * specifically, tokens, there is no need to include all those scenarios.
  *
- * The All story always needs its own `render` function, otherwise this doesn't work.
+ * The All story always needs its own `render` function, otherwise this doesn't work. For a story in
+ * the CSF 4 format (`meta.story()`) that function is on `input`.
  */
 export const Accordion = { render: AllAccordion.render };
 export const AvatarColors = { render: Colors.render };
@@ -71,7 +72,7 @@ export const Link = { render: AllLink.render };
 export const Menu = { render: AllMenu.render };
 export const MenuButton = { render: AllMenuButton.render };
 export const MonthView = { render: AllMonthView.render };
-export const Popover = { render: AllPopover.render };
+export const Popover = { render: AllPopover.input.render };
 export const RadioGroup = { render: AllRadioGroup.render };
 export const SearchField = { render: AllSearchField.render };
 export const Select = { render: AllSelect.render };

@@ -1,6 +1,5 @@
 import { LOCALE_STATUS_EVENT, localized, msg } from '@lit/localize';
 import { FormControlMixin, type SlFormControlEvent } from '@sl-design-system/form';
-import { type Infotip } from '@sl-design-system/infotip';
 import {
   type EventEmitter,
   EventsController,
@@ -22,7 +21,7 @@ import {
 } from 'lit';
 import { property, queryAssignedElements } from 'lit/decorators.js';
 import styles from './checkbox-group.css' with { type: 'css' };
-import { Checkbox, type CheckboxSize } from './checkbox.js';
+import { type Checkbox, type CheckboxSize } from './checkbox.js';
 
 declare global {
   interface HTMLElementTagNameMap {
@@ -65,16 +64,15 @@ export class CheckboxGroup<T = any> extends FormControlMixin(ElementInternalsMix
     this.#updateValidity();
   });
 
-  /** Manage the keyboard navigation. */
-  #rovingTabindexController = new RovingTabindexController<Checkbox | Infotip>(this, {
+  /**
+   * Manage the keyboard navigation. Only the checkboxes take part in it; an infotip inside a
+   * checkbox is reached by pressing Tab while that checkbox has focus.
+   */
+  #rovingTabindexController = new RovingTabindexController<Checkbox>(this, {
     direction: 'vertical',
-    focusInIndex: (elements: Array<Checkbox | Infotip>) =>
-      elements.findIndex(el => el instanceof Checkbox && !el.disabled),
-    elements: () => this.#focusableBoxes(),
-    isFocusableElement: (el: Checkbox | Infotip) =>
-      el instanceof Checkbox
-        ? !el.disabled
-        : el.parentElement instanceof Checkbox && !el.parentElement.disabled
+    focusInIndex: (elements: Checkbox[]) => elements.findIndex(el => !el.disabled),
+    elements: () => this.boxes ?? [],
+    isFocusableElement: (el: Checkbox) => !el.disabled
   });
 
   /** @internal The slotted checkboxes. */
@@ -229,20 +227,6 @@ export class CheckboxGroup<T = any> extends FormControlMixin(ElementInternalsMix
     // sl-form, only this control should be considered, not the slotted sl-checkbox.
     event.preventDefault();
     event.stopPropagation();
-  }
-
-  #focusableBoxes(): Array<Checkbox | Infotip> {
-    const focusableBoxes: Array<Checkbox | Infotip> = [];
-
-    this.boxes?.forEach(box => {
-      focusableBoxes.push(box);
-
-      if (box.infotip) {
-        focusableBoxes.push(box.infotip);
-      }
-    });
-
-    return focusableBoxes;
   }
 
   async #onSlotChange(): Promise<void> {

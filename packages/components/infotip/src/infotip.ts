@@ -104,6 +104,7 @@ export class Infotip extends ScopedElementsMixin(LitElement) {
     return html`
       <button
         @click=${this.#onClick}
+        @keydown=${this.#onKeydown}
         aria-expanded="false"
         aria-label=${this.#buttonLabel()}
         command="toggle-popover"
@@ -126,6 +127,13 @@ export class Infotip extends ScopedElementsMixin(LitElement) {
    */
   #onClick(event: Event): void {
     event.stopPropagation();
+  }
+
+  /** Same as for the click; a tree node, for example, would otherwise prevent the keys from working. */
+  #onKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.stopPropagation();
+    }
   }
 
   #buttonLabel(): string {

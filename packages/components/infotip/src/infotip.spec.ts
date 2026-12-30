@@ -85,6 +85,21 @@ describe('sl-infotip', () => {
       expect(popover).to.match(':popover-open');
     });
 
+    ['Enter', ' '].forEach(key => {
+      it(`should open the popover when a parent handles the "${key}" key itself`, async () => {
+        // This is what sl-tree-node does, for example.
+        const onKeydown = spy((event: Event) => event.preventDefault());
+
+        el.parentElement!.addEventListener('keydown', onKeydown);
+        el.focus();
+        await userEvent.keyboard(key === ' ' ? ' ' : `{${key}}`);
+        el.parentElement!.removeEventListener('keydown', onKeydown);
+
+        expect(popover).to.match(':popover-open');
+        expect(onKeydown).not.to.have.been.called;
+      });
+    });
+
     it('should close the popover when clicking the trigger button again', async () => {
       await userEvent.click(button);
       await userEvent.click(button);

@@ -21,11 +21,12 @@ export class GridRowAction<T = any> {
 
   /** Performs the row action for the given item; the index starts at 1. */
   onClick(item: ListDataSourceDataItem<T>, index: number): void {
-    const { dataSource, rowAction } = this.#grid;
+    const { rowAction } = this.#grid;
 
+    // Selection listeners may synchronously replace the data source, so don't keep a reference to it
     if (rowAction === 'activate') {
-      dataSource?.deselectAll();
-      dataSource?.update();
+      this.#grid.dataSource?.deselectAll();
+      this.#grid.dataSource?.update();
 
       // Deactivate the row if it is clicked again
       const active = this.#grid.activeRow !== item.data;
@@ -36,10 +37,10 @@ export class GridRowAction<T = any> {
       // Listeners may synchronously change `activeRow`; always announce the row that was clicked
       this.#announce(index, active);
     } else if (rowAction === 'select') {
-      dataSource?.toggle(item);
-      dataSource?.update();
+      this.#grid.dataSource?.toggle(item);
+      this.#grid.dataSource?.update();
 
-      this.#announce(index, !!dataSource?.isSelected(item));
+      this.#announce(index, !!this.#grid.dataSource?.isSelected(item));
     } else {
       return;
     }

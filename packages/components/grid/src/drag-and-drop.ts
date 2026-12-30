@@ -21,12 +21,12 @@ import {
 export interface GridDragAndDropMixinInterface {
   /** @internal */
   readonly dragAndDrop: GridDragAndDrop;
+  /** @internal */
+  dragEndEvent: EventEmitter<SlDragEndEvent>;
   /** Whether you can drag rows in the grid; the drag-handle column sets this to 'between'. */
   draggableRows?: GridDraggableRows;
   /** @internal */
   dragStartEvent: EventEmitter<SlDragStartEvent>;
-  /** @internal */
-  dragEndEvent: EventEmitter<SlDragEndEvent>;
   /** @internal */
   dropEvent: EventEmitter<SlDropEvent>;
   /** Determines if or what kind of drop target the given item is. */
@@ -43,6 +43,9 @@ export function GridDragAndDropMixin<T extends Constructor<LitElement>>(
     /** @internal Handles the drag events of the rows. */
     readonly dragAndDrop = new GridDragAndDrop(this as unknown as Grid);
 
+    /** @internal Emits when a drag operation has finished. */
+    @event({ name: 'sl-grid-dragend' }) dragEndEvent!: EventEmitter<SlDragEndEvent>;
+
     /**
      * Whether you can drag rows in the grid. If you use the drag-handle column, then this property
      * is automatically set by the column to 'between'.
@@ -51,9 +54,6 @@ export function GridDragAndDropMixin<T extends Constructor<LitElement>>(
 
     /** @internal Emits when a drag operation is starting. */
     @event({ name: 'sl-grid-dragstart' }) dragStartEvent!: EventEmitter<SlDragStartEvent>;
-
-    /** @internal Emits when a drag operation has finished. */
-    @event({ name: 'sl-grid-dragend' }) dragEndEvent!: EventEmitter<SlDragEndEvent>;
 
     /** @internal Emits when an item has been dropped. */
     @event({ name: 'sl-grid-drop', cancelable: true }) dropEvent!: EventEmitter<SlDropEvent>;
@@ -178,8 +178,7 @@ export class GridDragAndDrop implements ReactiveController {
 
     window.addEventListener('dragover', this.#onWindowDragOver);
 
-    const { dataSource, renderRoot } = this.#grid,
-      { left, top } = row.getBoundingClientRect();
+    const { left, top } = row.getBoundingClientRect();
 
     if (isSafari) {
       // Safari doesn't position drag images from transformed elements properly so we need to
@@ -197,10 +196,10 @@ export class GridDragAndDrop implements ReactiveController {
     event.dataTransfer!.setData('text/plain', String(item.id));
 
     this.#clone = this.#cloneRow(row, item, columns);
-    renderRoot.appendChild(this.#clone);
+    this.#grid.renderRoot.appendChild(this.#clone);
     event.dataTransfer!.setDragImage(this.#clone, event.clientX - left, event.clientY - top);
 
-    const items = dataSource?.items ?? [],
+    const items = this.#grid.dataSource?.items ?? [],
       index = items.indexOf(item);
 
     this.#item = item;

@@ -74,11 +74,11 @@ export class GridGroups<T = any> implements ReactiveController {
 
   #resizeObserver = new ResizeObserver(() => this.scheduleUpdate());
 
-  /** Listeners for scroll containers outside of the grid. */
-  #scrollListeners?: AbortController;
-
   /** The rendered sticky group, which is observed for size changes. */
   #scroller?: HTMLElement;
+
+  /** Listeners for scroll containers outside of the grid. */
+  #scrollListeners?: AbortController;
 
   #scrollSync: GridScrollSync;
 
@@ -208,15 +208,14 @@ export class GridGroups<T = any> implements ReactiveController {
   }
 
   #onSelect(event: SlSelectEvent<boolean>, group: ListDataSourceGroupItem<T>): void {
-    const { dataSource } = this.#grid;
-
     if (event.detail) {
-      dataSource?.select(group);
+      this.#grid.dataSource?.select(group);
     } else {
-      dataSource?.deselect(group);
+      this.#grid.dataSource?.deselect(group);
     }
 
-    dataSource?.update();
+    // Selection listeners may have replaced the data source
+    this.#grid.dataSource?.update();
   }
 
   async #onToggle(group: ListDataSourceGroupItem<T>): Promise<void> {

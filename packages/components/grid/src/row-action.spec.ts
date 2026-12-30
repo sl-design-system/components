@@ -97,6 +97,45 @@ describe('sl-grid row action', () => {
     expect(el.activeRow).to.deep.equal({ firstName: 'John' });
   });
 
+  it('should update the current data source when a listener replaces it while activating', () => {
+    const previous = el.dataSource!,
+      replacement = new ArrayListDataSource([{ firstName: 'Jack' }], { selects: 'multiple' }),
+      previousUpdate = spy(previous, 'update'),
+      update = spy(replacement, 'update');
+
+    previous.select(previous.items[1]);
+    previous.addEventListener('sl-selection-change', () => (el.dataSource = replacement), {
+      once: true
+    });
+    row(0).click();
+
+    expect(el.dataSource).to.equal(replacement);
+    expect(previousUpdate).not.to.have.been.called;
+    expect(update).to.have.been.calledOnce;
+  });
+
+  it('should use the current data source when a listener replaces it while selecting', async () => {
+    const previous = el.dataSource!,
+      replacement = new ArrayListDataSource([{ firstName: 'Jack' }], { selects: 'multiple' }),
+      previousUpdate = spy(previous, 'update'),
+      update = spy(replacement, 'update');
+
+    el.rowAction = 'select';
+    previous.addEventListener('sl-selection-change', () => (el.dataSource = replacement), {
+      once: true
+    });
+    row(0).click();
+
+    expect(el.dataSource).to.equal(replacement);
+    expect(previousUpdate).not.to.have.been.called;
+    expect(update).to.have.been.calledOnce;
+
+    await waitForAnnouncement();
+
+    // The row is selected in the previous data source, but not in the current one
+    expect(messages).to.deep.equal([['Row 2 deactivated']]);
+  });
+
   it('should not do anything without a row action', async () => {
     el.rowAction = undefined;
     row(0).click();

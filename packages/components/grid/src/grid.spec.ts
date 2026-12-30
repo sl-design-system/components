@@ -2173,6 +2173,30 @@ describe('sl-grid', () => {
       expect(el.dataSource?.isSelected(selectedItem)).to.be.false;
     });
 
+    [true, false].forEach(selected => {
+      it(`should update the current data source when a listener replaces it while ${selected ? 'selecting' : 'deselecting'} a group`, () => {
+        const previous = el.dataSource!,
+          replacement = new ArrayListDataSource<Person>([], { selects: 'multiple' }),
+          previousUpdate = spy(previous, 'update'),
+          update = spy(replacement, 'update');
+
+        previous.selects = 'multiple';
+        previous.addEventListener('sl-selection-change', () => (el.dataSource = replacement), {
+          once: true
+        });
+
+        el.renderRoot
+          .querySelector('sl-grid-group-header')
+          ?.dispatchEvent(
+            new CustomEvent('sl-select', { detail: selected, bubbles: true, composed: true })
+          );
+
+        expect(el.dataSource).to.equal(replacement);
+        expect(previousUpdate).not.to.have.been.called;
+        expect(update).to.have.been.calledOnce;
+      });
+    });
+
     it('should keep only the selected filtered row selected after clearing the filter', async () => {
       const students = [
         { firstName: 'Taylor', lastName: 'Brown', school: { id: 1, name: 'School A' } },

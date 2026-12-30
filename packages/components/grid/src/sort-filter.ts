@@ -12,19 +12,19 @@ import { type GridSorter, type SlSorterRegisterEvent } from './sorter.js';
  */
 // oxlint-disable-next-line typescript/no-explicit-any
 export class GridSortFilter<T = any> implements ReactiveController {
-  /** Timer for debouncing the registration of filters. */
-  #filterTimer?: ReturnType<typeof setTimeout>;
-
   /** The filters for this grid. */
   #filters: Array<GridFilter<T>> = [];
 
-  #grid: Grid<T>;
+  /** Timer for debouncing the registration of filters. */
+  #filterTimer?: ReturnType<typeof setTimeout>;
 
-  /** Timer for debouncing the registration of sorters. */
-  #sorterTimer?: ReturnType<typeof setTimeout>;
+  #grid: Grid<T>;
 
   /** The sorters for this grid. */
   #sorters: Array<GridSorter<T>> = [];
+
+  /** Timer for debouncing the registration of sorters. */
+  #sorterTimer?: ReturnType<typeof setTimeout>;
 
   /** Timer for debouncing data source updates. */
   #updateTimer?: ReturnType<typeof setTimeout>;

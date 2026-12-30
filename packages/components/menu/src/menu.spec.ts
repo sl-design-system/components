@@ -3,7 +3,7 @@ import { fixture, oneEvent } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
 import { type SinonSpy, spy, stub } from 'sinon';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { type MenuItem } from './menu-item.js';
 import { type Menu } from './menu.js';
 import './register.js';
@@ -2397,6 +2397,90 @@ describe('sl-menu', () => {
       await new Promise(resolve => setTimeout(resolve, 120));
 
       expect(submenu).not.to.match(':popover-open');
+    });
+  });
+
+  describe('closing transition', () => {
+    const color = 'rgb(255, 0, 255)';
+
+    /** Whether the menu is painted; `position-visibility` hides it without affecting the CSSOM. */
+    async function isPainted(): Promise<boolean> {
+      const base64 = await page.screenshot({ save: false }),
+        response = await fetch(`data:image/png;base64,${base64}`),
+        bitmap = await createImageBitmap(await response.blob()),
+        context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d')!;
+
+      context.drawImage(bitmap, 0, 0);
+
+      const { data } = context.getImageData(0, 0, bitmap.width, bitmap.height);
+
+      return data.some((red, i) => i % 4 === 0 && red - data[i + 1] > 100 && data[i + 2] > 200);
+    }
+
+    // The tests run with reduced motion, so add the closing transition. The delay keeps the menu
+    // fully opaque while taking the screenshot.
+    function slowDown(...menus: Menu[]): void {
+      menus.forEach(menu => {
+        menu.style.transition = 'display 1s 5s, opacity 1s 5s, overlay 1s 5s';
+        menu.style.transitionBehavior = 'allow-discrete';
+      });
+    }
+
+    it('should hide a closing submenu when its parent menu reopens', async () => {
+      el = await fixture(html`
+        <sl-menu style="inset: 100px auto auto 100px">
+          <sl-menu-item>
+            Tree
+            <sl-menu slot="submenu">
+              <sl-menu-item>
+                Deciduous
+                <sl-menu slot="submenu">
+                  <sl-menu-item>Oak</sl-menu-item>
+                </sl-menu>
+              </sl-menu-item>
+            </sl-menu>
+          </sl-menu-item>
+        </sl-menu>
+      `);
+
+      const [parent, submenu] = Array.from(el.querySelectorAll('sl-menu'));
+
+      el.showPopover();
+      parent.showPopover();
+      submenu.showPopover();
+      submenu.style.background = color;
+      slowDown(parent, submenu);
+      await new Promise(resolve => setTimeout(resolve, 50));
+
+      submenu.hidePopover();
+      await new Promise(resolve => setTimeout(resolve, 50));
+
+      // A regular close fades out in place
+      expect(await isPainted()).to.be.true;
+
+      parent.hidePopover();
+      parent.showPopover();
+      await new Promise(resolve => setTimeout(resolve, 50));
+
+      expect(getComputedStyle(submenu).display).to.equal('flex');
+      expect(await isPainted()).to.be.false;
+    });
+
+    it('should fade out a menu without an anchor', async () => {
+      el = await fixture(html`
+        <sl-menu style="inset: 100px auto auto 100px">
+          <sl-menu-item>Item</sl-menu-item>
+        </sl-menu>
+      `);
+      el.showPopover();
+      el.style.background = color;
+      slowDown(el);
+      await new Promise(resolve => setTimeout(resolve, 50));
+
+      el.hidePopover();
+      await new Promise(resolve => setTimeout(resolve, 50));
+
+      expect(await isPainted()).to.be.true;
     });
   });
 });

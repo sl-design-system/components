@@ -507,18 +507,24 @@ describe('sl-menu-item', () => {
       expect(el).to.have.attribute('aria-expanded', 'true');
     });
 
-    it('should have an aria-haspopup attribute on the wrapper', () => {
-      const wrapper = el.renderRoot.querySelector<HTMLElement>('[part="wrapper"]');
-
-      expect(wrapper).to.exist;
-      expect(wrapper).to.have.attribute('aria-haspopup', 'true');
+    it('should have an aria-haspopup attribute', () => {
+      expect(el).to.have.attribute('aria-haspopup', 'menu');
     });
 
-    it('should have an aria-controls attribute on the wrapper', () => {
-      const wrapper = el.renderRoot.querySelector<HTMLElement>('[part="wrapper"]');
+    it('should have an aria-controls attribute referring to the submenu', () => {
+      expect(menu.id).not.to.be.empty;
+      expect(el).to.have.attribute('aria-controls', menu.id);
+      expect(document.getElementById(menu.id)).to.equal(menu);
+    });
 
-      expect(wrapper).to.exist;
-      expect(wrapper).to.have.attribute('aria-controls', menu.id);
+    it('should remove the submenu attributes when the submenu is removed', async () => {
+      menu.remove();
+      await expect.poll(() => el.submenu).toBeUndefined();
+      await el.updateComplete;
+
+      expect(el).not.to.have.attribute('aria-expanded');
+      expect(el).not.to.have.attribute('aria-haspopup');
+      expect(el).not.to.have.attribute('aria-controls');
     });
 
     it('should render an icon indicating the submenu', () => {

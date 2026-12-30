@@ -25,6 +25,10 @@ import styles from './menu-item.css' with { type: 'css' };
 import { Menu } from './menu.js';
 
 declare global {
+  interface GlobalEventHandlersEventMap {
+    'sl-submenu-change': SlSubmenuChangeEvent;
+  }
+
   interface HTMLElementTagNameMap {
     'sl-menu-item': MenuItem;
   }
@@ -32,6 +36,7 @@ declare global {
 
 export type MenuItemVariant = 'default' | 'danger';
 export type MenuItemEmphasis = 'subtle' | 'bold';
+export type SlSubmenuChangeEvent = CustomEvent<void>;
 
 /**
  * Menu item component for use inside a menu.
@@ -94,14 +99,18 @@ export class MenuItem extends ScopedElementsMixin(LitElement) {
   /** @internal The sub menu, if present. */
   @state() submenu?: Menu;
 
+  /**
+   * @internal Notifies the containing menu or group when the submenu changes, so it can own the
+   * submenu (see `ownSubmenus`).
+   */
+  @event({ name: 'sl-submenu-change', composed: false })
+  submenuChangeEvent!: EventEmitter<SlSubmenuChangeEvent>;
+
   /** Whether this menu-item should be rendered as a switch. */
   @property({ type: Boolean, reflect: true }) switch?: boolean;
 
   /** @internal The emphasis, inherited from the menu. */
   @property({ reflect: true }) emphasis?: MenuItemEmphasis;
-
-  /** @internal The sub menu, if present. */
-  @query('[part="wrapper"]') wrapper?: HTMLElement;
 
   /** @internal The switch, if this menu-item is rendered as one. */
   @query('sl-switch') switchElement?: Switch;
@@ -151,12 +160,12 @@ export class MenuItem extends ScopedElementsMixin(LitElement) {
     if (changes.has('submenu')) {
       if (this.submenu) {
         this.setAttribute('aria-expanded', this.submenu?.matches(':popover-open').toString());
-        this.wrapper?.setAttribute('aria-haspopup', 'true');
-        this.wrapper?.setAttribute('aria-controls', this.submenu.id);
+        this.setAttribute('aria-haspopup', 'menu');
+        this.setAttribute('aria-controls', this.submenu.id);
       } else {
         this.removeAttribute('aria-expanded');
-        this.wrapper?.removeAttribute('aria-haspopup');
-        this.wrapper?.removeAttribute('aria-controls');
+        this.removeAttribute('aria-haspopup');
+        this.removeAttribute('aria-controls');
       }
     }
   }
@@ -323,6 +332,8 @@ export class MenuItem extends ScopedElementsMixin(LitElement) {
         this.setAttribute('aria-expanded', (!this.submenu?.matches(':popover-open')).toString());
       });
     }
+
+    this.submenuChangeEvent.emit();
   }
 
   #showSubMenu(focus?: boolean): void {

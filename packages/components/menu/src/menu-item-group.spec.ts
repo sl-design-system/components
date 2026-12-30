@@ -184,4 +184,28 @@ describe('sl-menu-item-group', () => {
 
     expect(el).to.have.attribute('role', 'group');
   });
+
+  describe('submenu ownership', () => {
+    it('should not own anything without submenus', () => {
+      expect(el.ariaOwnsElements).not.to.exist;
+    });
+
+    it('should own each submenu right after its menu item', async () => {
+      el = await fixture(html`
+        <sl-menu-item-group heading="Group">
+          <sl-menu-item>
+            Item 1
+            <sl-menu slot="submenu">
+              <sl-menu-item>Subitem 1</sl-menu-item>
+            </sl-menu>
+          </sl-menu-item>
+          <sl-menu-item>Item 2</sl-menu-item>
+        </sl-menu-item-group>
+      `);
+
+      const items = Array.from(el.querySelectorAll<MenuItem>(':scope > sl-menu-item'));
+
+      expect(el.ariaOwnsElements).to.deep.equal([items[0], items[0].submenu, items[1]]);
+    });
+  });
 });

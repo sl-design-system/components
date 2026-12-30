@@ -18,8 +18,9 @@ import {
 } from 'lit';
 import { property, state } from 'lit/decorators.js';
 import { MenuItemGroup } from './menu-item-group.js';
-import { MenuItem } from './menu-item.js';
+import { MenuItem, type SlSubmenuChangeEvent } from './menu-item.js';
 import styles from './menu.css' with { type: 'css' };
+import { ownSubmenus } from './own-submenus.js';
 
 declare global {
   interface HTMLElementTagNameMap {
@@ -156,6 +157,7 @@ export class Menu extends LitElement {
         @slotchange=${this.#onItemsChange}
         @sl-menu-items-change=${this.#onItemsChange}
         @sl-select=${this.#onSelect}
+        @sl-submenu-change=${this.#onSubmenuChange}
         style="--sl-menu-item-indent: ${
           this.selects || this.selectableChildren ? '1' : '0'
         }"></slot>
@@ -247,6 +249,8 @@ export class Menu extends LitElement {
     }
 
     const elements = event.currentTarget.assignedElements({ flatten: true });
+
+    ownSubmenus(this, elements);
 
     // Separators are decorative and should not be announced by screen readers.
     elements.forEach(element => {
@@ -390,6 +394,12 @@ export class Menu extends LitElement {
 
       this.selectEvent.emit();
     }
+  }
+
+  #onSubmenuChange(event: SlSubmenuChangeEvent & { currentTarget: HTMLSlotElement }): void {
+    event.stopPropagation();
+
+    ownSubmenus(this, event.currentTarget.assignedElements({ flatten: true }));
   }
 
   // Compare edge gaps with the configured offset. A negative offset can move the menu

@@ -2051,6 +2051,9 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
    *
    * Custom elements (such as `<sl-avatar>`) render their images asynchronously, but only using
    * microtasks. Those all run before the browser takes the snapshot.
+   *
+   * TODO: Remove this method once Firefox has fixed this, see
+   * https://bugzilla.mozilla.org/show_bug.cgi?id=2112238
    */
   async #decodeImagesSync(root: ParentNode): Promise<void> {
     root.querySelectorAll('img').forEach(img => (img.decoding = 'sync'));

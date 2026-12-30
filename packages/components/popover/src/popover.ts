@@ -65,6 +65,26 @@ const ariaTarget = (element: AriaForwarder): HTMLElement | undefined => {
 };
 
 /**
+ * The element itself when it is visible from the given node, and otherwise the component it is
+ * inside the shadow DOM of. The same as what the browser does with the `source` of an event.
+ */
+const retarget = (element: HTMLElement, node: Node): HTMLElement => {
+  const root = element.getRootNode();
+
+  if (!(root instanceof ShadowRoot)) {
+    return element;
+  }
+
+  for (let scope = node.getRootNode(); ; scope = scope.host.getRootNode()) {
+    if (scope === root) {
+      return element;
+    } else if (!(scope instanceof ShadowRoot)) {
+      return retarget(root.host as HTMLElement, node);
+    }
+  }
+};
+
+/**
  * A floating overlay that appears on top of other elements.
  *
  * @element sl-popover
@@ -115,6 +135,18 @@ export class Popover extends ElementInternalsMixin(LitElement) {
   /** Whether this popover described its anchor, so only its own reference is removed. */
   #describedAnchor = false;
 
+  /**
+   * Whether the anchor is inside the shadow DOM of another component. Its `anchor-name` and id
+   * references cannot be used from here then.
+   */
+  #anchorHidden = false;
+
+  /** The source passed to `showPopover()` or `togglePopover()`, during that call. */
+  #openingSource?: HTMLElement;
+
+  /** The element that last opened the popover. */
+  #source?: Element;
+
   /** The inline `position-anchor` the author set, which is overridden while the popover is open. */
   #authorPositionAnchor = '';
 
@@ -163,6 +195,7 @@ export class Popover extends ElementInternalsMixin(LitElement) {
 
     const { signal } = this.#eventController;
 
+    this.addEventListener('beforetoggle', this.#onBeforeToggle, { signal });
     this.addEventListener('keydown', this.#onKeydown, { signal });
     this.addEventListener('toggle', this.#onToggle, { signal });
   }
@@ -188,6 +221,36 @@ export class Popover extends ElementInternalsMixin(LitElement) {
       </div>
     `;
   }
+
+  override showPopover(options?: ShowPopoverOptions): void {
+    this.#openingSource = options?.source;
+
+    try {
+      super.showPopover(options);
+    } finally {
+      this.#openingSource = undefined;
+    }
+  }
+
+  override togglePopover(options?: TogglePopoverOptions | boolean): boolean {
+    this.#openingSource = typeof options === 'object' ? options.source : undefined;
+
+    try {
+      return super.togglePopover(options);
+    } finally {
+      this.#openingSource = undefined;
+    }
+  }
+
+  /**
+   * The event has the component as its source when the actual one is in the shadow DOM of that
+   * component, so the one that was passed is preferred.
+   */
+  #onBeforeToggle = (event: ToggleEvent): void => {
+    if (event.newState === 'open') {
+      this.#source = this.#openingSource ?? event.source ?? undefined;
+    }
+  };
 
   /** The focus can stay on the anchor, and then Escape must only close the popover as well. */
   #onAnchorKeydown = (event: KeyboardEvent): void => {
@@ -222,9 +285,9 @@ export class Popover extends ElementInternalsMixin(LitElement) {
      * The popover anchors itself to the element that invoked it; opened without one it stays
      * unanchored.
      */
-    if (event.source instanceof HTMLElement) {
-      this.#anchorElement = event.source;
-      this.#linkAnchor(event.source);
+    if (this.#source instanceof HTMLElement) {
+      this.#anchorElement = this.#source;
+      this.#linkAnchor(this.#source);
     }
 
     this.#openController = new AbortController();
@@ -321,16 +384,23 @@ export class Popover extends ElementInternalsMixin(LitElement) {
    * popover on the same anchor — is kept and this popover's name is appended to it.
    */
   #linkAnchor(anchor: HTMLElement): void {
-    const names = anchorNames(getComputedStyle(anchor).anchorName);
-
-    if (!anchor.style.anchorName) {
-      copiedNames.set(anchor, names);
-    }
-
-    anchor.style.anchorName = [...names, this.#anchorName].join(', ');
+    this.#anchorHidden = retarget(anchor, this) !== anchor;
     this.#authorPositionAnchor = this.style.positionAnchor;
-    this.style.positionAnchor = this.#anchorName;
-    this.#anchorStyle.textContent = `#${CSS.escape(this.id)}::part(arrow) { position-anchor: ${this.#anchorName}; }`;
+
+    if (this.#anchorHidden) {
+      // The source is also the implicit anchor, which does work across shadow DOM.
+      this.style.positionAnchor = 'auto';
+    } else {
+      const names = anchorNames(getComputedStyle(anchor).anchorName);
+
+      if (!anchor.style.anchorName) {
+        copiedNames.set(anchor, names);
+      }
+
+      anchor.style.anchorName = [...names, this.#anchorName].join(', ');
+      this.style.positionAnchor = this.#anchorName;
+      this.#anchorStyle.textContent = `#${CSS.escape(this.id)}::part(arrow) { position-anchor: ${this.#anchorName}; }`;
+    }
 
     /**
      * Content that is more than a bit of text is not read out as a description; the user navigates
@@ -354,7 +424,7 @@ export class Popover extends ElementInternalsMixin(LitElement) {
       !anchor.ariaDescribedByElements?.length;
 
     if (this.#describedAnchor) {
-      const target = ariaTarget(anchor);
+      const target = ariaTarget(anchor) ?? (this.#anchorHidden ? anchor : undefined);
 
       if (target) {
         target.ariaDescribedByElements = [...(target.ariaDescribedByElements ?? []), this];
@@ -375,7 +445,9 @@ export class Popover extends ElementInternalsMixin(LitElement) {
     this.#contentObserver.disconnect();
 
     if (this.#anchorElement) {
-      this.#removeAnchorName(this.#anchorElement);
+      if (!this.#anchorHidden) {
+        this.#removeAnchorName(this.#anchorElement);
+      }
 
       if (this.#describedAnchor) {
         this.#undescribe(this.#anchorElement);
@@ -390,14 +462,16 @@ export class Popover extends ElementInternalsMixin(LitElement) {
     }
 
     // Only what this popover set is undone; a `position-anchor` the author wrote inline comes back.
-    if (this.style.positionAnchor === this.#anchorName) {
+    if (this.style.positionAnchor === (this.#anchorHidden ? 'auto' : this.#anchorName)) {
       this.style.positionAnchor = this.#authorPositionAnchor;
     }
 
     this.#authorPositionAnchor = '';
 
     this.#anchorElement = undefined;
+    this.#anchorHidden = false;
     this.#describedAnchor = false;
+    this.renderRoot?.querySelector('[part="arrow"]')?.removeAttribute('style');
 
     this.#setPlacement(undefined);
   }
@@ -433,7 +507,7 @@ export class Popover extends ElementInternalsMixin(LitElement) {
 
   /** Removes this popover from the description of its anchor, and leaves any other in place. */
   #undescribe(anchor: HTMLElement): void {
-    const target = ariaTarget(anchor);
+    const target = ariaTarget(anchor) ?? (this.#anchorHidden ? anchor : undefined);
 
     if (target) {
       const others = (target.ariaDescribedByElements ?? []).filter(element => element !== this);
@@ -492,7 +566,38 @@ export class Popover extends ElementInternalsMixin(LitElement) {
 
       this.#setPlacement(placement);
     }
+
+    if (this.#anchorHidden) {
+      this.#positionArrow(this.#anchorElement);
+    }
   };
+
+  /**
+   * CSS positions the arrow, except when the name of the anchor cannot be seen from here. Then it
+   * is placed on the edge of the popover, so it stays attached when the browser moves that.
+   */
+  #positionArrow(anchorElement: HTMLElement): void {
+    const anchor = anchorElement.getBoundingClientRect(),
+      popover = this.getBoundingClientRect(),
+      edge = 'calc(100% - var(--sl-size-borderWidth-default))',
+      center = (px: number) => `calc(${px}px - var(--_arrow-size) / 2)`,
+      x = center(anchor.left + anchor.width / 2 - popover.left),
+      y = center(anchor.top + anchor.height / 2 - popover.top);
+
+    const insets: Record<string, string> = {
+      top: `${edge} auto auto ${x}`,
+      right: `${y} ${edge} auto auto`,
+      bottom: `auto auto ${edge} ${x}`,
+      left: `${y} auto auto ${edge}`
+    };
+
+    const arrow = this.renderRoot.querySelector<HTMLElement>('[part="arrow"]');
+
+    if (arrow && this.placement) {
+      arrow.style.position = 'absolute';
+      arrow.style.inset = insets[this.placement];
+    }
+  }
 
   #onSlotchange = (): void => {
     this.#attachAnchorStyle();
@@ -551,7 +656,9 @@ export class Popover extends ElementInternalsMixin(LitElement) {
     if (scrollable) {
       container.tabIndex = 0;
       container.role = 'group';
-      container.ariaLabelledByElements = this.#anchorElement ? [this.#anchorElement] : null;
+      container.ariaLabelledByElements = this.#anchorElement
+        ? [retarget(this.#anchorElement, this)]
+        : null;
     } else if (!container.matches(':focus')) {
       // Taking the tab stop away from under the user would make them lose their place.
       container.removeAttribute('tabindex');

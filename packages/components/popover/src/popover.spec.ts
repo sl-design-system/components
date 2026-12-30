@@ -1095,6 +1095,106 @@ describe('sl-popover', () => {
     });
   });
 
+  describe('source in the shadow DOM of another component', () => {
+    const afterToggle = () => new Promise(resolve => setTimeout(resolve));
+
+    let host: HTMLElement, source: HTMLElement;
+
+    beforeEach(async () => {
+      el = await fixture(html`
+        <div>
+          <div
+            style="block-size: 200px; inline-size: 400px; inset: 200px auto auto 200px; position: fixed"></div>
+          <sl-popover>Popover content</sl-popover>
+        </div>
+      `);
+
+      host = el.querySelector('div')!;
+      host.attachShadow({ mode: 'open' }).innerHTML =
+        '<button style="block-size: 20px; inline-size: 60px; inset: 90px auto auto 300px; position: absolute">Open</button>';
+      source = host.shadowRoot!.querySelector('button')!;
+      popover = el.querySelector('sl-popover')!;
+    });
+
+    (['top', 'right', 'bottom', 'left'] as const).forEach(placement => {
+      it(`should anchor the popover and its arrow to the source at the ${placement}`, async () => {
+        popover.style.setProperty('position-area', `${placement} span-all`);
+        popover.showPopover({ source });
+        await afterToggle();
+
+        const anchorRect = source.getBoundingClientRect(),
+          arrowRect = popover.renderRoot.querySelector('[part="arrow"]')!.getBoundingClientRect(),
+          popoverRect = popover.getBoundingClientRect(),
+          style = getComputedStyle(popover),
+          offset = parseFloat(style.getPropertyValue('--_offset')),
+          border = parseFloat(style.getPropertyValue('--sl-size-borderWidth-default'));
+
+        const sides = {
+          top: [anchorRect.top - popoverRect.bottom, popoverRect.bottom - arrowRect.top],
+          right: [popoverRect.left - anchorRect.right, arrowRect.right - popoverRect.left],
+          bottom: [popoverRect.top - anchorRect.bottom, arrowRect.bottom - popoverRect.top],
+          left: [anchorRect.left - popoverRect.right, popoverRect.right - arrowRect.left]
+        };
+
+        expect(popover.placement).to.equal(placement);
+        expect(sides[placement][0]).to.be.closeTo(offset, 0.5);
+        expect(sides[placement][1]).to.be.closeTo(border, 0.5);
+
+        if (placement === 'top' || placement === 'bottom') {
+          expect(arrowRect.left + arrowRect.width / 2).to.be.closeTo(
+            anchorRect.left + anchorRect.width / 2,
+            0.5
+          );
+        } else {
+          expect(arrowRect.top + arrowRect.height / 2).to.be.closeTo(
+            anchorRect.top + anchorRect.height / 2,
+            0.5
+          );
+        }
+      });
+    });
+
+    it('should set the ARIA attributes on the source while the popover is open', async () => {
+      popover.togglePopover({ source });
+      await afterToggle();
+
+      expect(source).to.have.attribute('aria-expanded', 'true');
+      expect(source.ariaDescribedByElements).to.deep.equal([popover]);
+      expect(host).not.to.have.attribute('aria-expanded');
+      expect(host).not.to.have.attribute('aria-describedby');
+
+      popover.togglePopover();
+      await afterToggle();
+
+      expect(source).to.have.attribute('aria-expanded', 'false');
+      expect(source.ariaDescribedByElements ?? []).to.deep.equal([]);
+    });
+
+    it('should anchor to an element in its own tree when it is reopened from there', async () => {
+      const other = document.createElement('button');
+      other.textContent = 'Other';
+      other.style.cssText = 'inset: 20px auto auto 20px; position: fixed';
+      el.append(other);
+
+      popover.showPopover({ source });
+      await afterToggle();
+      popover.hidePopover();
+      await afterToggle();
+
+      expect(popover.style.positionAnchor).to.equal('');
+
+      other.setAttribute('command', 'toggle-popover');
+      other.setAttribute('commandfor', popover.id);
+      other.click();
+      await afterToggle();
+
+      expect(popover.matches(':popover-open')).to.be.true;
+      expect(getComputedStyle(other).anchorName).to.equal(popover.style.positionAnchor);
+      expect(popover.renderRoot.querySelector('[part="arrow"]')).not.to.have.attribute('style');
+      expect(source).to.have.attribute('aria-expanded', 'false');
+    });
+  });
+
   describe('Showing popover', () => {
     const hideOnClick = (event: Event & { target: HTMLElement }): void => {
       (event.target.nextElementSibling as HTMLElement).showPopover();

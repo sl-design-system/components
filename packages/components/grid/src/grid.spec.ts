@@ -1677,6 +1677,31 @@ describe('sl-grid', () => {
   });
 
   describe('drag and drop', () => {
+    /** Start dragging the first row by its handle, and return the clone used as the drag image. */
+    const startRowDrag = () => {
+      const row = el.renderRoot.querySelector<HTMLTableRowElement>('tbody tr')!,
+        dataTransfer = new DataTransfer(),
+        setDragImage = spy(dataTransfer, 'setDragImage');
+
+      const dispatch = (type: string) =>
+        row.dispatchEvent(
+          new DragEvent(type, { bubbles: true, composed: true, cancelable: true, dataTransfer })
+        );
+
+      row
+        .querySelector('[part~="drag-handle"]')!
+        .dispatchEvent(new MouseEvent('mousedown', { bubbles: true, composed: true }));
+      dispatch('dragstart');
+
+      expect(setDragImage).to.have.been.calledOnce;
+
+      return {
+        row,
+        dragClone: setDragImage.firstCall.args[0],
+        endDrag: () => dispatch('dragend')
+      };
+    };
+
     it('should remove the drag image clone before the next paint', async () => {
       el = await fixture(html`
         <sl-grid
@@ -1690,25 +1715,7 @@ describe('sl-grid', () => {
       `);
       await waitForGridToRenderData(el);
 
-      const row = el.renderRoot.querySelector<HTMLTableRowElement>('tbody tr')!,
-        dataTransfer = new DataTransfer(),
-        setDragImage = spy(dataTransfer, 'setDragImage');
-
-      row
-        .querySelector('[part~="drag-handle"]')!
-        .dispatchEvent(new MouseEvent('mousedown', { bubbles: true, composed: true }));
-      row.dispatchEvent(
-        new DragEvent('dragstart', {
-          bubbles: true,
-          composed: true,
-          cancelable: true,
-          dataTransfer
-        })
-      );
-
-      expect(setDragImage).to.have.been.calledOnce;
-
-      const dragClone = setDragImage.firstCall.args[0];
+      const { row, dragClone, endDrag } = startRowDrag();
 
       expect(dragClone.isConnected).to.be.true;
 
@@ -1728,9 +1735,29 @@ describe('sl-grid', () => {
       expect(dragClone.isConnected).to.be.false;
       expect(el.renderRoot.querySelectorAll('tr[aria-hidden="true"]')).to.have.lengthOf(0);
 
-      row.dispatchEvent(
-        new DragEvent('dragend', { bubbles: true, composed: true, cancelable: true, dataTransfer })
-      );
+      endDrag();
+    });
+
+    it('should put the drag image clone on top of the row inside a transformed container', async () => {
+      const container = await fixture(html`
+        <div style="margin: 40px 0 0 60px; transform: translate(30px, 20px)">
+          <sl-grid .items=${[{ firstName: 'John' }, { firstName: 'Jane' }]}>
+            <sl-grid-drag-handle-column></sl-grid-drag-handle-column>
+            <sl-grid-column path="firstName"></sl-grid-column>
+          </sl-grid>
+        </div>
+      `);
+      el = container.querySelector<Grid<Person>>('sl-grid')!;
+      await waitForGridToRenderData(el);
+
+      const { row, dragClone, endDrag } = startRowDrag(),
+        rowRect = row.getBoundingClientRect(),
+        cloneRect = dragClone.getBoundingClientRect();
+
+      expect(cloneRect.top).to.be.closeTo(rowRect.top, 0.5);
+      expect(cloneRect.left).to.be.closeTo(rowRect.left, 0.5);
+
+      endDrag();
     });
 
     it('should decode images in the drag image synchronously', async () => {
@@ -1752,23 +1779,7 @@ describe('sl-grid', () => {
       `);
       await waitForGridToRenderData(el);
 
-      const row = el.renderRoot.querySelector<HTMLTableRowElement>('tbody tr')!,
-        dataTransfer = new DataTransfer(),
-        setDragImage = spy(dataTransfer, 'setDragImage');
-
-      row
-        .querySelector('[part~="drag-handle"]')!
-        .dispatchEvent(new MouseEvent('mousedown', { bubbles: true, composed: true }));
-      row.dispatchEvent(
-        new DragEvent('dragstart', {
-          bubbles: true,
-          composed: true,
-          cancelable: true,
-          dataTransfer
-        })
-      );
-
-      const dragClone = setDragImage.firstCall.args[0],
+      const { row, dragClone, endDrag } = startRowDrag(),
         avatar = dragClone.querySelector<Avatar>('sl-avatar')!;
 
       // The browser takes the snapshot after all microtasks have run, but before the next task
@@ -1784,9 +1795,7 @@ describe('sl-grid', () => {
       // The images in the grid itself are left alone
       expect(row.querySelector('img')).to.have.property('decoding', 'auto');
 
-      row.dispatchEvent(
-        new DragEvent('dragend', { bubbles: true, composed: true, cancelable: true, dataTransfer })
-      );
+      endDrag();
     });
 
     it('should preserve the dragged row through successive reorder gestures', async () => {

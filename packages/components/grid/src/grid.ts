@@ -1258,6 +1258,13 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
 
     this.#dragClone = dragClone;
     this.renderRoot.appendChild(dragClone);
+
+    // An ancestor with a transform (or filter, containment, etc.) is the containing block of fixed
+    // elements instead of the viewport, so correct the position if the clone isn't on top of the row
+    const cloneRect = dragClone.getBoundingClientRect();
+    dragClone.style.top = `${rowRect.top * 2 - cloneRect.top}px`;
+    dragClone.style.left = `${rowRect.left * 2 - cloneRect.left}px`;
+
     void this.#decodeImagesSync(dragClone);
     event.dataTransfer!.setDragImage(
       dragClone,

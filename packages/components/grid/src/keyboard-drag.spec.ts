@@ -172,6 +172,41 @@ describe('sl-grid keyboard drag and drop', () => {
         await expect.poll(activeElement).to.equal(getHandle('B'));
       });
 
+      it('should never lose the focus, so that screen readers do not read the handle again', async () => {
+        await mount(createItems(150), { arrowNavigation });
+
+        const onFocusChange = spy(),
+          scroller = wrapper.querySelector('#scroller')!;
+
+        getHandle('B').focus();
+        // WebKit doesn't emit focusout when the focused element is removed
+        grid.shadowRoot!.addEventListener('focusin', onFocusChange);
+        grid.shadowRoot!.addEventListener('focusout', onFocusChange);
+        await press('{Enter}');
+
+        for (let i = 0; i < 12; i++) {
+          await press('{ArrowDown}');
+        }
+
+        await expect.poll(() => scroller.scrollTop).toBeGreaterThan(0);
+
+        for (let i = 0; i < 3; i++) {
+          await press('{ArrowUp}');
+        }
+
+        await press('{Escape}');
+        // Only one row is still out of view
+        await expect.poll(() => scroller.scrollTop).toBeLessThan(50);
+
+        expect(getRenderedOrder()).to.match(/^ABCDEFG/);
+        // The order in the DOM is what screen readers use
+        expect(
+          Array.from(grid.tbody.rows, row => row.cells[1].textContent.trim()).join('')
+        ).to.match(/^ABCDEFG/);
+        expect(activeElement()).to.equal(getHandle('B'));
+        expect(onFocusChange).not.to.have.been.called;
+      });
+
       it('should put the row back with Escape, without dropping it', async () => {
         const onKeydown = spy();
 
@@ -245,6 +280,16 @@ describe('sl-grid keyboard drag and drop', () => {
       expect(handle).to.have.attribute('role', 'button');
       expect(handle).to.have.attribute('aria-label', 'Reorder');
       expect(description).to.have.trimmed.text('Press Enter or Space to start moving the row.');
+    });
+
+    it('should not describe how to start moving while moving', async () => {
+      await mount();
+      getHandle('A').focus();
+      await press('{Enter}');
+      expect(getHandle('A')).not.to.have.attribute('aria-describedby');
+
+      await press('{Enter}');
+      expect(getHandle('A')).to.have.attribute('aria-describedby');
     });
 
     it('should not be there for rows which are not draggable', async () => {

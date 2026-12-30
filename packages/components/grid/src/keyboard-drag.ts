@@ -582,7 +582,42 @@ export class GridKeyboardDrag implements ReactiveController {
     );
   }
 
-  /** Moving a row in the DOM removes the focus; put it back before the next key press. */
+  /**
+   * To move a row, Lit takes it out of the DOM and inserts it somewhere else. The focused row then
+   * loses the focus, and screen readers read the handle again when it comes back, instead of the
+   * new position. Move the rows around it instead, which gives the same result.
+   */
+  #keepFocusedRowInDOM(): void {
+    const { tbody } = this.#grid,
+      insert = (node: Node, reference: Node | null) =>
+        Node.prototype.insertBefore.call(tbody, node, reference);
+
+    tbody.insertBefore = <T extends Node>(node: T, reference: Node | null): T => {
+      const active = this.#activeElement;
+
+      if (node.parentNode !== tbody || !active || !node.contains(active)) {
+        insert(node, reference);
+      } else if (
+        !reference ||
+        node.compareDocumentPosition(reference) & Node.DOCUMENT_POSITION_FOLLOWING
+      ) {
+        while (node.nextSibling !== reference) {
+          insert(node.nextSibling!, node);
+        }
+      } else if (reference !== node) {
+        let previous: Node;
+
+        do {
+          previous = node.previousSibling!;
+          insert(previous, node.nextSibling);
+        } while (previous !== reference);
+      }
+
+      return node;
+    };
+  }
+
+  /** The virtualizer can remove the focused row; put the focus back before the next key press. */
   #keepFocus(): void {
     if (this.#session) {
       this.#focusHandle(this.#session.item.id);
@@ -741,6 +776,7 @@ export class GridKeyboardDrag implements ReactiveController {
     grid.renderRoot.addEventListener('focusout', this.#onFocusOut, options);
     grid.ownerDocument.addEventListener('pointerdown', () => this.#leave(), options);
     this.#observer.observe(grid.tbody, { childList: true });
+    this.#keepFocusedRowInDOM();
 
     if (mode === 'on-grid') {
       grid.tbody.classList.add('drop-target');

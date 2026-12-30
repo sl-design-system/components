@@ -79,7 +79,8 @@ export class GridDragHandleColumn<T = any> extends GridColumn<T> {
 
   override renderData(item: ListDataSourceDataItem<T>): TemplateResult {
     const classes = this.getClasses(item.data),
-      draggable = !this.isFixed(item.data);
+      draggable = !this.isFixed(item.data),
+      moving = !!this.grid?.isMovingRow(item);
 
     // FIXME: Once `pointerdown` works properly in WebKit, use that instead
     // of `mousedown` and `touchstart`. See https://bugs.webkit.org/show_bug.cgi?id=267852
@@ -107,9 +108,9 @@ export class GridDragHandleColumn<T = any> extends GridColumn<T> {
           draggable
             ? html`
                 <div
-                  aria-describedby=${`${this.headerCellId}-instructions`}
+                  aria-describedby=${ifDefined(moving ? undefined : `${this.headerCellId}-instructions`)}
                   aria-label=${msg('Reorder', { id: 'sl.grid.reorder' })}
-                  aria-pressed=${this.grid?.isMovingRow(item) ? 'true' : 'false'}
+                  aria-pressed=${moving ? 'true' : 'false'}
                   part="drag-handle-button"
                   role="button"
                   tabindex="0">

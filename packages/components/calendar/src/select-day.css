@@ -18,6 +18,7 @@
   --_week-number-column-padding-inline: var(--sl-size-025);
   --_weekday-padding-block: var(--sl-size-050);
 
+  box-sizing: border-box;
   display: inline-flex;
   flex-direction: column;
   inline-size: var(--_month-inline-size);

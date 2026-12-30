@@ -25,6 +25,10 @@ import styles from './menu-item.css' with { type: 'css' };
 import { Menu } from './menu.js';
 
 declare global {
+  interface GlobalEventHandlersEventMap {
+    'sl-submenu-change': SlSubmenuChangeEvent;
+  }
+
   interface HTMLElementTagNameMap {
     'sl-menu-item': MenuItem;
   }
@@ -32,6 +36,7 @@ declare global {
 
 export type MenuItemVariant = 'default' | 'danger';
 export type MenuItemEmphasis = 'subtle' | 'bold';
+export type SlSubmenuChangeEvent = CustomEvent<void>;
 
 /**
  * Menu item component for use inside a menu.
@@ -93,6 +98,13 @@ export class MenuItem extends ScopedElementsMixin(LitElement) {
 
   /** @internal The sub menu, if present. */
   @state() submenu?: Menu;
+
+  /**
+   * @internal Notifies the containing menu or group when the submenu changes, so it can own the
+   * submenu (see `ownSubmenus`).
+   */
+  @event({ name: 'sl-submenu-change', composed: false })
+  submenuChangeEvent!: EventEmitter<SlSubmenuChangeEvent>;
 
   /** Whether this menu-item should be rendered as a switch. */
   @property({ type: Boolean, reflect: true }) switch?: boolean;
@@ -321,11 +333,7 @@ export class MenuItem extends ScopedElementsMixin(LitElement) {
       });
     }
 
-    /**
-     * @internal Lets the menu or group containing this item own the submenu (see
-     * `ownSubmenus`). Not part of the public API.
-     */
-    this.dispatchEvent(new Event('sl-submenu-change', { bubbles: true }));
+    this.submenuChangeEvent.emit();
   }
 
   #showSubMenu(focus?: boolean): void {

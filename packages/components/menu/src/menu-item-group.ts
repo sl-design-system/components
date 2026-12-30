@@ -9,7 +9,7 @@ import {
 } from 'lit';
 import { property } from 'lit/decorators.js';
 import styles from './menu-item-group.css' with { type: 'css' };
-import { MenuItem } from './menu-item.js';
+import { MenuItem, type SlSubmenuChangeEvent } from './menu-item.js';
 import { ownSubmenus } from './own-submenus.js';
 
 declare global {
@@ -127,7 +127,7 @@ export class MenuItemGroup extends LitElement {
     this.menuItemsChangeEvent.emit();
   }
 
-  #onSubmenuChange(event: Event & { currentTarget: HTMLSlotElement }): void {
+  #onSubmenuChange(event: SlSubmenuChangeEvent & { currentTarget: HTMLSlotElement }): void {
     event.stopPropagation();
 
     ownSubmenus(this, event.currentTarget.assignedElements({ flatten: true }));

@@ -18,7 +18,7 @@ import {
 } from 'lit';
 import { property, state } from 'lit/decorators.js';
 import { MenuItemGroup } from './menu-item-group.js';
-import { MenuItem } from './menu-item.js';
+import { MenuItem, type SlSubmenuChangeEvent } from './menu-item.js';
 import styles from './menu.css' with { type: 'css' };
 import { ownSubmenus } from './own-submenus.js';
 
@@ -396,7 +396,7 @@ export class Menu extends LitElement {
     }
   }
 
-  #onSubmenuChange(event: Event & { currentTarget: HTMLSlotElement }): void {
+  #onSubmenuChange(event: SlSubmenuChangeEvent & { currentTarget: HTMLSlotElement }): void {
     event.stopPropagation();
 
     ownSubmenus(this, event.currentTarget.assignedElements({ flatten: true }));

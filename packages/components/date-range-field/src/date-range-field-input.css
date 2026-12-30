@@ -1,0 +1,10 @@
+:host([disabled]) {
+  .parts,
+  .placeholder {
+    color: inherit;
+  }
+}
+
+.wrapper {
+  white-space: nowrap;
+}

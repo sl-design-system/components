@@ -15,7 +15,7 @@ Here's an overview of the common keyboard interactions associated with a popover
 
 |Command|Description|
 |-|-|
-|`Tab`|When the popover is opened, focus moves into the popover container to the first focusable element to navigate elements inside. When the content scrolls and has nothing to focus, focus moves to the content itself.|
+|`Tab`|When the popover is opened, focus moves into the popover container to the first focusable element to navigate elements inside. When the content scrolls and has no button or link to focus, focus can also move to the content itself, so the arrow keys can scroll it.|
 |`Arrow Up` `Arrow Down` `Page Up` `Page Down`|Scrolls the content when it is too long to fit and focus is inside the popover.|
 |`Esc`|Closes the popover.|
 

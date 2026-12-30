@@ -554,6 +554,40 @@ describe('sl-popover', () => {
       await vi.waitFor(() => expect(container).not.to.have.attribute('tabindex'));
     });
 
+    it('should make the content focusable when the only thing to focus is inert', async () => {
+      await open(40, '200dvh');
+
+      const content = popover.querySelector('div')!,
+        action = document.createElement('sl-button');
+      action.textContent = 'Action';
+      content.append(action);
+
+      await vi.waitFor(() => expect(container).not.to.have.attribute('tabindex'));
+
+      content.inert = true;
+      await vi.waitFor(() => expect(container).to.have.attribute('tabindex', '0'));
+    });
+
+    it('should keep the content focusable when the only thing to focus uses the scroll keys itself', async () => {
+      await open(40, '200dvh');
+
+      popover.querySelector('div')!.append(document.createElement('textarea'));
+      await new Promise(resolve => setTimeout(resolve, 100));
+
+      expect(container).to.have.attribute('tabindex', '0');
+    });
+
+    it('should make the content focusable when it only scrolls horizontally', async () => {
+      await open(40, '20px', 'max-inline-size: 200px');
+
+      expect(container).not.to.have.attribute('tabindex');
+
+      popover.querySelector('div')!.style.inlineSize = '600px';
+
+      await vi.waitFor(() => expect(container).to.have.attribute('tabindex', '0'));
+      expect(container.scrollHeight).to.equal(container.clientHeight);
+    });
+
     it('should keep the keys that scroll the content inside the popover', async () => {
       await open(40, '200dvh');
 
@@ -736,6 +770,53 @@ describe('sl-popover', () => {
       // theme change can update it.
       expect(anchor.style.anchorName).to.equal('');
       expect(getComputedStyle(anchor).anchorName).to.equal('--css-anchor');
+    });
+
+    it('should use the new name when the stylesheet changes while the popover is open', async () => {
+      const other = document.createElement('sl-popover');
+      other.setAttribute('popover', 'manual');
+      other.textContent = 'Other popover';
+      el.append(other);
+
+      popover.setAttribute('popover', 'manual');
+
+      popover.showPopover({ source: anchor });
+      await afterToggle();
+      other.showPopover({ source: anchor });
+      await afterToggle();
+
+      const style = document.createElement('style');
+      style.textContent = 'button:not(#a#b) { anchor-name: --new-anchor; }';
+      el.append(style);
+
+      popover.hidePopover();
+      await afterToggle();
+
+      expect(getComputedStyle(anchor).anchorName).to.equal(
+        `--new-anchor, ${other.style.positionAnchor}`
+      );
+
+      other.hidePopover();
+      await afterToggle();
+
+      expect(anchor.style.anchorName).to.equal('');
+      expect(getComputedStyle(anchor).anchorName).to.equal('--new-anchor');
+    });
+
+    it('should keep a name the consumer set inline', async () => {
+      anchor.style.anchorName = '--inline-anchor';
+
+      popover.showPopover({ source: anchor });
+      await afterToggle();
+
+      expect(getComputedStyle(anchor).anchorName).to.equal(
+        `--inline-anchor, ${popover.style.positionAnchor}`
+      );
+
+      popover.hidePopover();
+      await afterToggle();
+
+      expect(anchor.style.anchorName).to.equal('--inline-anchor');
     });
   });
 

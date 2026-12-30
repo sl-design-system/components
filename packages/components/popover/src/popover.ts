@@ -20,19 +20,11 @@ const anchorNames = (value?: string): string[] =>
         .filter(Boolean)
     : [];
 
-const FOCUSABLE = [
-  'a[href]',
-  'audio[controls]',
-  'button',
-  'iframe',
-  'input',
-  'select',
-  'summary',
-  'textarea',
-  'video[controls]',
-  '[contenteditable]',
-  '[tabindex]'
-].join(',');
+/**
+ * What leaves the keys that scroll to the browser when it has the focus. Text fields, radio buttons
+ * and the like use those keys themselves, so the user cannot scroll the content from there.
+ */
+const SCROLLABLE_FROM = 'a[href], button, summary';
 
 /**
  * The open popovers of each anchor. Popovers can share one, and then the last to close is the one
@@ -40,16 +32,27 @@ const FOCUSABLE = [
  */
 const openPopovers = new WeakMap<HTMLElement, Set<Popover>>();
 
+/**
+ * The names from the stylesheet that were copied to the inline `anchor-name` of an anchor, because
+ * that overrides them. An anchor that already had inline names is not in here.
+ */
+const copiedNames = new WeakMap<HTMLElement, string[]>();
+
 /** The keys that scroll the content and that also move the focus in a group of controls. */
 const SCROLL_KEYS = ['ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'End', 'Home'];
 
-/** Whether the user can tab to the element or to anything in it, including in its shadow DOM. */
-const hasTabStop = (element: Element): boolean =>
-  (element.matches(FOCUSABLE) &&
+/**
+ * Whether the user can tab to the element, or to anything in it including its shadow DOM, and
+ * scroll the content from there.
+ */
+const canScrollFrom = (element: Element): boolean =>
+  // Inert also applies to the shadow DOM, where a selector cannot see it.
+  !element.matches('[inert]') &&
+  ((element.matches(SCROLLABLE_FROM) &&
     (element as HTMLElement).tabIndex >= 0 &&
-    !element.matches(':disabled, [inert], [inert] *') &&
+    !element.matches(':disabled') &&
     element.checkVisibility({ visibilityProperty: true })) ||
-  [...element.children, ...(element.shadowRoot?.children ?? [])].some(hasTabStop);
+    [...element.children, ...(element.shadowRoot?.children ?? [])].some(canScrollFrom));
 
 /** An element that forwards the ARIA attributes set on it, such as `sl-button`. */
 type AriaForwarder = HTMLElement & { getProxyTarget?(): HTMLElement | undefined };
@@ -320,6 +323,10 @@ export class Popover extends ElementInternalsMixin(LitElement) {
   #linkAnchor(anchor: HTMLElement): void {
     const names = anchorNames(getComputedStyle(anchor).anchorName);
 
+    if (!anchor.style.anchorName) {
+      copiedNames.set(anchor, names);
+    }
+
     anchor.style.anchorName = [...names, this.#anchorName].join(', ');
     this.#authorPositionAnchor = this.style.positionAnchor;
     this.style.positionAnchor = this.#anchorName;
@@ -368,26 +375,7 @@ export class Popover extends ElementInternalsMixin(LitElement) {
     this.#contentObserver.disconnect();
 
     if (this.#anchorElement) {
-      /**
-       * Take this popover's name back off its anchor, or reopening it from an earlier element would
-       * leave it anchored to the previous one. `anchor-name` is a list that may also hold a name
-       * from a stylesheet or from another popover, so the inline declaration is dropped first to
-       * see which names come back from CSS. It is only needed again when that is not all of them,
-       * and then it holds the ones from CSS as well, because it overrides those.
-       */
-      if (this.#anchorElement.style.anchorName.includes(this.#anchorName)) {
-        const names = anchorNames(this.#anchorElement.style.anchorName).filter(
-          name => name !== this.#anchorName
-        );
-
-        this.#anchorElement.style.removeProperty('anchor-name');
-
-        const stylesheet = anchorNames(getComputedStyle(this.#anchorElement).anchorName);
-
-        if (names.some(name => !stylesheet.includes(name))) {
-          this.#anchorElement.style.anchorName = names.join(', ');
-        }
-      }
+      this.#removeAnchorName(this.#anchorElement);
 
       if (this.#describedAnchor) {
         this.#undescribe(this.#anchorElement);
@@ -412,6 +400,35 @@ export class Popover extends ElementInternalsMixin(LitElement) {
     this.#describedAnchor = false;
 
     this.#setPlacement(undefined);
+  }
+
+  /**
+   * Takes this popover's name back off its anchor, or reopening it from an earlier element would
+   * leave it anchored to the previous one. Names the consumer or another popover set inline stay.
+   * The ones that were copied from the stylesheet are read from it again, as they may have changed,
+   * and are only needed inline as long as there are other names.
+   */
+  #removeAnchorName(anchor: HTMLElement): void {
+    const copied = copiedNames.get(anchor),
+      names = anchorNames(anchor.style.anchorName).filter(
+        name => name !== this.#anchorName && !copied?.includes(name)
+      );
+
+    anchor.style.removeProperty('anchor-name');
+
+    if (!names.length) {
+      copiedNames.delete(anchor);
+      return;
+    }
+
+    if (copied) {
+      const current = anchorNames(getComputedStyle(anchor).anchorName);
+
+      copiedNames.set(anchor, current);
+      names.unshift(...current.filter(name => !names.includes(name)));
+    }
+
+    anchor.style.anchorName = names.join(', ');
   }
 
   /** Removes this popover from the description of its anchor, and leaves any other in place. */
@@ -516,8 +533,8 @@ export class Popover extends ElementInternalsMixin(LitElement) {
   /**
    * Content that scrolls has to be reachable with the keyboard. Safari, unlike the other browsers,
    * does not let the user tab to a scroll container, so it is made focusable here. That is not
-   * needed when there is something else in the popover to tab to, because the arrow keys scroll the
-   * content from there.
+   * needed when there is a button or link in the popover to tab to, because the arrow keys scroll
+   * the content from there.
    */
   #updateScrollable = (): void => {
     const container = this.renderRoot.querySelector<HTMLElement>('[part="container"]');
@@ -527,7 +544,9 @@ export class Popover extends ElementInternalsMixin(LitElement) {
     }
 
     const scrollable =
-      container.scrollHeight > container.clientHeight && !this.#slottedElements().some(hasTabStop);
+      (container.scrollHeight > container.clientHeight ||
+        container.scrollWidth > container.clientWidth) &&
+      !this.#slottedElements().some(canScrollFrom);
 
     if (scrollable) {
       container.tabIndex = 0;

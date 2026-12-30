@@ -220,14 +220,13 @@ export class Menu extends LitElement {
   }
 
   #onBeforeToggle(event: ToggleEvent): void {
+    // Keep the last coordinates for the closing transition.
     if (event.newState === 'open') {
       this.#validatePlacement = true;
       this.removeAttribute('data-center-cross-axis');
       this.style.removeProperty('--_menu-max-block-size');
       this.style.removeProperty('--_menu-max-inline-size');
       this.style.removeProperty('--menu-shift');
-    } else {
-      this.#pinPosition();
     }
   }
 
@@ -401,24 +400,6 @@ export class Menu extends LitElement {
       after = vertical ? menu.top - anchor.bottom : menu.left - anchor.right;
 
     return [Math.abs(before - gap), Math.abs(after - gap)];
-  }
-
-  /**
-   * Keep the last coordinates for the closing transition. The CSS anchor can become unusable while
-   * the menu fades out: when a parent menu reopens in the meantime, it moves above this menu in the
-   * top layer, and an element cannot be anchored to something above it. The menu would then jump to
-   * the top left corner of the viewport. The anchor controller undoes this on the next opening.
-   */
-  #pinPosition(): void {
-    const { x, y } = this.getBoundingClientRect();
-
-    this.setAttribute('data-position-fallback', '');
-
-    // The coordinates already include the shift and the margin a menu item sets on its submenu
-    const { marginLeft, marginTop } = getComputedStyle(this);
-    this.style.removeProperty('--menu-shift');
-    this.style.setProperty('--popover-x', `${x - parseFloat(marginLeft)}px`);
-    this.style.setProperty('--popover-y', `${y - parseFloat(marginTop)}px`);
   }
 
   #positionMenu(anchor: Element, fallback: boolean): boolean {

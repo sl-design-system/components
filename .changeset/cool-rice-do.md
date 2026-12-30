@@ -2,4 +2,4 @@
 '@sl-design-system/grid': patch
 ---
 
-Split the grid's internals into separate mixins and reactive controllers. The API and behavior of the grid stay the same.
+Split the grid's internals into separate mixins and reactive controllers. The behavior of the grid stays the same.

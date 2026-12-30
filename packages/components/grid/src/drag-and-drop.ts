@@ -128,7 +128,7 @@ export class GridDragAndDrop implements ReactiveController {
     this.#neighbors = {};
 
     // Force rerender immediately so drag-and-drop reordering becomes visible right away.
-    this.#grid.view.refresh();
+    this.#grid.requestUpdate();
 
     this.#grid.dragEndEvent.emit({ grid: this.#grid, item });
   }

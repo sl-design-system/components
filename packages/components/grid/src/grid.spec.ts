@@ -2675,11 +2675,17 @@ describe('sl-grid', () => {
       targetRow.dispatchEvent(dragOverEvent);
       targetRow.dispatchEvent(dropEvent);
 
-      const refreshSpy = spy(el.view, 'refresh');
+      await expect.poll(() => sourceRow.part.contains('dragging')).to.equal(true);
 
       sourceRow.dispatchEvent(dragEndEvent);
+      await el.updateComplete;
 
-      expect(refreshSpy).to.have.been.calledOnce;
+      expect(sourceRow.part.contains('dragging')).to.be.false;
+      expect(
+        Array.from(el.renderRoot.querySelectorAll("tbody tr:not([part~='group'])"), row =>
+          row.querySelector('td:last-of-type')?.textContent?.trim()
+        )
+      ).to.deep.equal(['Jane', 'John', 'Alice']);
     });
 
     it('should restore row order when a between drop is canceled', async () => {

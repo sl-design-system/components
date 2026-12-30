@@ -51,7 +51,6 @@ import { GridRowAction } from './row-action.js';
 import { GridScrollSync } from './scroll-sync.js';
 import { GridSkipLinksMixin } from './skip-links.js';
 import { GridSortFilter } from './sort-filter.js';
-import { GridViewModel } from './view-model.js';
 
 declare global {
   interface GlobalEventHandlersEventMap {
@@ -296,9 +295,6 @@ export class Grid<T = any> extends GridDragAndDropMixin(
 
   /** The table foot element. */
   @query('tfoot') tfoot!: HTMLTableSectionElement;
-
-  /** The model used for rendering the grid. */
-  @property({ attribute: false }) view = new GridViewModel<T>(this);
 
   override connectedCallback(): void {
     super.connectedCallback();

@@ -49,48 +49,32 @@
 }
 
 /* Physical margins match the physical top/right/bottom/left placement API in both LTR and RTL. */
-:host([position='top']) {
-  position-area: top;
-}
-
 :host([position='top-start']) {
-  position-area: top span-right;
+  position-area: top span-self-x-end;
 }
 
 :host([position='top-end']) {
-  position-area: top span-left;
+  position-area: top span-self-x-start;
 }
 
 :host([position^='top']) {
   margin: var(--menu-viewport-margin) 0 var(--_menu-offset);
 }
 
-:host([position='right']) {
-  position-area: right;
-}
-
 :host([position='right-end']) {
   position-area: right span-top;
 }
 
-:host([position='bottom']) {
-  position-area: bottom;
-}
-
 :host([position='bottom-start']) {
-  position-area: bottom span-right;
+  position-area: bottom span-self-x-end;
 }
 
 :host([position='bottom-end']) {
-  position-area: bottom span-left;
+  position-area: bottom span-self-x-start;
 }
 
 :host([position^='bottom']) {
   margin: var(--_menu-offset) 0 var(--menu-viewport-margin);
-}
-
-:host([position='left']) {
-  position-area: left;
 }
 
 :host([position='left-start']) {
@@ -105,20 +89,24 @@
   margin: 0 var(--_menu-offset) 0 var(--menu-viewport-margin);
 }
 
-:host(:dir(rtl)[position='top-start']) {
-  position-area: top span-left;
+:host([position='top']),
+:host([data-center-cross-axis][position^='top']) {
+  position-area: top;
 }
 
-:host(:dir(rtl)[position='top-end']) {
-  position-area: top span-right;
+:host([position='right']),
+:host([data-center-cross-axis][position^='right']) {
+  position-area: right;
 }
 
-:host(:dir(rtl)[position='bottom-start']) {
-  position-area: bottom span-left;
+:host([position='bottom']),
+:host([data-center-cross-axis][position^='bottom']) {
+  position-area: bottom;
 }
 
-:host(:dir(rtl)[position='bottom-end']) {
-  position-area: bottom span-right;
+:host([position='left']),
+:host([data-center-cross-axis][position^='left']) {
+  position-area: left;
 }
 
 :host([position^='top']),
@@ -130,7 +118,7 @@
 }
 
 :host([popover][data-position-fallback]) {
-  inset: var(--menu-y, 0) auto auto var(--menu-x, 0);
+  inset: var(--popover-y, 0) auto auto var(--popover-x, 0);
   margin: 0;
   position-area: none;
   position-try-fallbacks: none;

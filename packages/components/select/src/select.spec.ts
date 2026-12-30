@@ -133,7 +133,7 @@ describe('sl-select', () => {
 
     it('should proxy the aria-describedby attribute to the button element', async () => {
       el.setAttribute('aria-describedby', 'id');
-      await new Promise(resolve => setTimeout(resolve, 50));
+      await new Promise(resolve => requestAnimationFrame(resolve));
 
       expect(el).to.not.have.attribute('aria-describedby');
       expect(el.button).to.have.attribute('aria-describedby', 'id');
@@ -141,7 +141,7 @@ describe('sl-select', () => {
 
     it('should proxy the aria-label attribute to the button element', async () => {
       el.setAttribute('aria-label', 'Label');
-      await new Promise(resolve => setTimeout(resolve, 50));
+      await new Promise(resolve => requestAnimationFrame(resolve));
 
       expect(el).to.not.have.attribute('aria-label');
       expect(el.button).to.have.attribute('aria-label', 'Label');
@@ -149,7 +149,7 @@ describe('sl-select', () => {
 
     it('should proxy the aria-labelledby attribute to the button element', async () => {
       el.setAttribute('aria-labelledby', 'id');
-      await new Promise(resolve => setTimeout(resolve, 50));
+      await new Promise(resolve => requestAnimationFrame(resolve));
 
       expect(el).to.not.have.attribute('aria-labelledby');
       expect(el.button).to.have.attribute('aria-labelledby', 'id');
@@ -972,6 +972,90 @@ describe('sl-select', () => {
       expect(escapeEvents).to.have.length(0);
 
       el.parentElement!.removeEventListener('keydown', onKeydown);
+    });
+  });
+
+  describe('disabled options', () => {
+    let listbox: Listbox;
+
+    beforeEach(async () => {
+      el = await fixture(html`
+        <sl-select aria-label="Select an option">
+          <sl-option disabled value="1">Option 1</sl-option>
+          <sl-option value="2">Option 2</sl-option>
+          <sl-option disabled value="3">Option 3</sl-option>
+        </sl-select>
+      `);
+
+      button = el.querySelector('sl-select-button')!;
+      listbox = el.renderRoot.querySelector('sl-listbox')!;
+    });
+
+    it('should mark disabled options with aria-disabled', () => {
+      const options = el.querySelectorAll('sl-option');
+
+      expect(options[0]).to.have.attribute('aria-disabled', 'true');
+      expect(options[1]).not.to.have.attribute('aria-disabled');
+      expect(options[2]).to.have.attribute('aria-disabled', 'true');
+    });
+
+    it('should focus a disabled first option when opening the popover', async () => {
+      button.focus();
+      await userEvent.keyboard('{ArrowDown}');
+      await el.updateComplete;
+
+      expect(document.activeElement).to.equal(el.querySelectorAll('sl-option')[0]);
+    });
+
+    it('should navigate to disabled options with the arrow keys', async () => {
+      const options = el.querySelectorAll('sl-option');
+
+      button.focus();
+      await userEvent.keyboard('{ArrowDown}');
+      await userEvent.keyboard('{ArrowDown}');
+      await userEvent.keyboard('{ArrowDown}');
+
+      expect(document.activeElement).to.equal(options[2]);
+    });
+
+    it('should not select a disabled option with Enter', async () => {
+      const option = el.querySelectorAll('sl-option')[0];
+
+      button.focus();
+      await userEvent.keyboard('{ArrowDown}');
+      await userEvent.keyboard('{Enter}');
+      await el.updateComplete;
+
+      expect(option).not.to.have.attribute('selected');
+      expect(el.value).to.be.undefined;
+      expect(listbox).to.match(':popover-open');
+    });
+
+    it('should not select a disabled option with Space', async () => {
+      const option = el.querySelectorAll('sl-option')[0];
+
+      button.focus();
+      await userEvent.keyboard('{ArrowDown}');
+      await userEvent.keyboard(' ');
+      await el.updateComplete;
+
+      expect(option).not.to.have.attribute('selected');
+      expect(el.value).to.be.undefined;
+      expect(listbox).to.match(':popover-open');
+    });
+
+    it('should not select a disabled option on click', async () => {
+      const option = el.querySelectorAll('sl-option')[0];
+
+      button.focus();
+      await userEvent.keyboard('{ArrowDown}');
+
+      option.click();
+      await el.updateComplete;
+
+      expect(option).not.to.have.attribute('selected');
+      expect(el.value).to.be.undefined;
+      expect(listbox).to.match(':popover-open');
     });
   });
 

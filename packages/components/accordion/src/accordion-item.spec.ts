@@ -1,3 +1,4 @@
+import { Icon } from '@sl-design-system/icon';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -53,7 +54,7 @@ describe('sl-accordion-item', () => {
       await el.updateComplete;
 
       const icon = el.renderRoot.querySelector('sl-icon');
-      expect(icon).to.exist;
+      expect(icon).to.be.instanceOf(Icon);
       expect(icon).to.have.attribute('name', 'chevron-down');
       expect(icon).to.have.attribute('part', 'icon');
     });

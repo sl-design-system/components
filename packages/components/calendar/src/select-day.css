@@ -2,14 +2,21 @@
   --_days-in-week: 7;
   --_cell-size: calc(var(--sl-size-300) + 2 * var(--sl-size-050) + 2 * var(--sl-size-010));
   --_focus-offset: var(--sl-size-outlineOffset-default);
+  --_header-gap: var(--sl-size-300);
   --_month-gap: 0px;
+  --_month-header-inline-size: var(--_header-inline-size, 0px);
+  --_month-padding-inline: var(--sl-size-025);
   --_month-inline-size: calc(
-    2 * var(--sl-size-025) +
-      max(calc(var(--_days-in-week) * var(--_cell-size)), var(--_header-inline-size, 0px))
+    2 * var(--_month-padding-inline) +
+      max(
+        var(--_days-in-week) * var(--_cell-size) + var(--_month-week-number-width, 0px),
+        var(--_month-header-inline-size)
+      )
   );
   --_rendered-month-inline-size: min(var(--_month-inline-size), 100%);
   --_week-number-column-size: calc(var(--sl-size-450) + var(--sl-size-200));
   --_week-number-column-padding-inline: var(--sl-size-025);
+  --_weekday-padding-block: var(--sl-size-050);
 
   display: inline-flex;
   flex-direction: column;
@@ -23,14 +30,56 @@
   inline-size: calc(2 * var(--_month-inline-size) + var(--_month-gap));
 }
 
+:host([data-range]) {
+  /* The header uses its full gap only when the localized labels leave room for it. */
+  --_month-header-inline-size: calc(var(--_header-inline-size, 0px) - var(--_header-gap));
+  --_weekday-padding-block: var(--sl-size-075);
+  --_week-number-column-size: var(--sl-size-450);
+
+  header sl-button::part(button) {
+    /* The 2px ring and 1px gap fit the picker's 3px clearance. */
+    outline-offset: var(--sl-size-010);
+  }
+
+  .arrows sl-button::part(button) {
+    block-size: var(--sl-size-500);
+  }
+
+  .month-year-controls {
+    align-self: start;
+  }
+
+  .current-month,
+  .current-year {
+    font: var(--_calendar-control-font);
+    letter-spacing: var(--_calendar-control-letter-spacing);
+
+    &::part(button) {
+      letter-spacing: inherit;
+    }
+  }
+
+  .following-month-label {
+    align-self: start;
+    margin-block-start: var(--sl-size-100);
+  }
+
+  .days-of-week {
+    line-height: var(--sl-size-lineHeight-250);
+  }
+}
+
+:host([data-range][number-of-months='2']) {
+  /* Both month headers share a row with one set of navigation arrows. */
+  --_month-header-inline-size: 0px;
+}
+
+:host([data-range][number-of-months='2']:not([show-week-numbers])) {
+  --_month-padding-inline: 0px;
+}
+
 :host([show-week-numbers]) {
-  --_month-inline-size: calc(
-    2 * var(--sl-size-025) + var(--_week-number-column-size) +
-      max(
-        var(--_days-in-week) * var(--_cell-size),
-        var(--_header-inline-size, 0px) - var(--_week-number-column-size)
-      )
-  );
+  --_month-week-number-width: var(--_week-number-column-size);
 
   .days-of-week {
     grid-template-columns: var(--_week-number-column-size) repeat(
@@ -47,8 +96,6 @@
 }
 
 header {
-  --_header-gap: var(--sl-size-300);
-
   align-items: center;
   box-sizing: border-box;
   display: grid;
@@ -185,6 +232,17 @@ header.single-month,
   inline-size: var(--_rendered-month-inline-size);
 }
 
+:host([data-range]) header.single-month {
+  inline-size: 100%;
+}
+
+:host([data-range][number-of-months='2']) {
+  .weekdays.single-month,
+  .scroller.single-month {
+    margin-inline: auto;
+  }
+}
+
 .days-of-week {
   box-sizing: border-box;
   color: var(--sl-color-foreground-subtlest);
@@ -194,8 +252,8 @@ header.single-month,
   grid-template-columns: repeat(var(--_days-in-week), minmax(0, 1fr));
   line-height: calc((24 / 14) * 1em);
   margin-block-end: var(--sl-size-025);
-  padding-block: var(--sl-size-050);
-  padding-inline: var(--sl-size-025);
+  padding-block: var(--_weekday-padding-block);
+  padding-inline: var(--_month-padding-inline);
 }
 
 .day-of-week,
@@ -215,7 +273,8 @@ header.single-month,
     background: var(--sl-color-border-neutral-plain);
     content: '';
     inline-size: var(--sl-size-borderWidth-subtle);
-    inset: calc(var(--sl-size-050) * -1) 0 calc(var(--sl-size-100) * -1) auto;
+    inset-block: calc(-1 * var(--_weekday-padding-block)) calc(-1 * var(--sl-size-100));
+    inset-inline-end: 0;
     position: absolute;
   }
 }
@@ -240,7 +299,7 @@ sl-month-view {
   box-sizing: border-box;
   flex: 0 0 var(--_rendered-month-inline-size);
   min-inline-size: 0;
-  padding-inline: var(--sl-size-025);
+  padding-inline: var(--_month-padding-inline);
   scroll-snap-align: start;
   scroll-snap-stop: always;
 

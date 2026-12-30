@@ -1,3 +1,5 @@
+import { msg, str } from '@lit/localize';
+import { format } from '@sl-design-system/format-date';
 import { dateConverter } from '@sl-design-system/shared/converters.js';
 import { isDateInList, isSameDate, normalizeDateTime } from '@sl-design-system/shared/date.js';
 
@@ -11,6 +13,16 @@ export function isPeriodInRange(start: Date, end: Date, range?: Date[]): boolean
     last = (range[1] ?? range[0]).getTime();
 
   return Math.min(first, last) < end.getTime() && Math.max(first, last) >= start.getTime();
+}
+
+/** Returns the localized announcement for a completed range. */
+export function getRangeSelectionMessage(range: readonly [Date, Date], locale?: string): string {
+  const options = { day: 'numeric', month: 'long', year: 'numeric' } as const;
+
+  return msg(
+    str`You selected range from ${format(range[0], locale, options)} to ${format(range[1], locale, options)}.`,
+    { id: 'sl.calendar.rangeSelected' }
+  );
 }
 
 export type IndicatorColor = 'blue' | 'red' | 'yellow' | 'green' | 'grey';

@@ -1,5 +1,5 @@
-import { autoUpdate, computePosition, flip, offset, shift } from '@floating-ui/dom';
 import {
+  AnchorController,
   type EventEmitter,
   EventsController,
   type PopoverPosition,
@@ -34,11 +34,6 @@ type MenuSide = 'top' | 'right' | 'bottom' | 'left';
 
 const viewportMargin = 8;
 
-// A trigger can control multiple manual popovers.
-const menusByAnchor = new WeakMap<Element, Set<Menu>>();
-
-let nextUniqueId = 0;
-
 /**
  * A menu that can be used as a context menu or as a dropdown menu.
  *
@@ -60,14 +55,16 @@ export class Menu extends LitElement {
     `
   ];
 
-  /** The anchor currently linked to this menu. */
-  #activeAnchor?: Element;
-
-  /** The aria-details token added by this menu, if it was not already present. */
-  #addedDetailsId?: string;
+  #anchor = new AnchorController(this, {
+    nativePosition: (anchor, fallback) => this.#positionMenu(anchor, fallback),
+    viewportMargin,
+    offset: 6,
+    position: 'right-start'
+  });
 
   // oxlint-disable-next-line no-unused-private-class-members
   #events = new EventsController(this, {
+    beforetoggle: this.#onBeforeToggle,
     keydown: this.#onKeydown,
     focusout: this.#onFocusout,
     pointerover: this.#onPointerover
@@ -76,11 +73,7 @@ export class Menu extends LitElement {
   /** The menu items. */
   #menuItems: MenuItem[] = [];
 
-  /** Keep the original source because ToggleEvent retargets it across shadow roots. */
-  #openingSource?: HTMLElement;
-
-  /** Ignore stale asynchronous fallback coordinates. */
-  #positionUpdate = 0;
+  #validatePlacement = false;
 
   /** Manage the keyboard navigation. */
   #rovingTabindexController = new RovingTabindexController<MenuItem>(this, {
@@ -89,8 +82,16 @@ export class Menu extends LitElement {
     isFocusableElement: () => true
   });
 
-  /** Stops tracking anchor movement and size changes while the menu is closed. */
-  #sizingCleanup?: () => void;
+  /** @internal Hover can open a submenu while focus stays in a parent menu. */
+  get deepestOpenMenu(): Menu | undefined {
+    if (!this.matches(':popover-open')) {
+      return undefined;
+    }
+
+    const item = this.#menuItems.find(item => item.submenu?.matches(':popover-open'));
+
+    return item?.submenu?.deepestOpenMenu ?? this;
+  }
 
   /**
    * The emphasis of the menu.
@@ -122,26 +123,10 @@ export class Menu extends LitElement {
     super.connectedCallback();
 
     this.role = 'menu';
-    this.id ||= `sl-menu-${nextUniqueId++}`;
 
     if (!this.hasAttribute('popover')) {
       this.setAttribute('popover', '');
     }
-
-    this.addEventListener('beforetoggle', this.#onBeforeToggle);
-    this.addEventListener('toggle', this.#onToggle);
-    this.#linkAnchor();
-    this.#updateAnchorState(false);
-  }
-
-  override disconnectedCallback(): void {
-    this.removeEventListener('beforetoggle', this.#onBeforeToggle);
-    this.removeEventListener('toggle', this.#onToggle);
-    this.#sizingCleanup?.();
-    this.#sizingCleanup = undefined;
-    this.#unlinkAnchor();
-
-    super.disconnectedCallback();
   }
 
   override updated(changes: PropertyValues<this>): void {
@@ -156,7 +141,9 @@ export class Menu extends LitElement {
     }
 
     if (changes.has('offset') || changes.has('position')) {
-      this.#updatePosition();
+      this.#anchor.offset = this.offset ?? 6;
+      this.#anchor.position = this.position ?? 'right-start';
+      this.#anchor.updatePosition();
     }
 
     if (changes.has('emphasis')) {
@@ -167,7 +154,8 @@ export class Menu extends LitElement {
   override render(): TemplateResult {
     return html`
       <slot
-        @slotchange=${this.#onSlotchange}
+        @slotchange=${this.#onItemsChange}
+        @sl-menu-items-change=${this.#onItemsChange}
         @sl-select=${this.#onSelect}
         @sl-submenu-change=${this.#onSubmenuChange}
         style="--sl-menu-item-indent: ${
@@ -191,79 +179,58 @@ export class Menu extends LitElement {
 
   /** @internal The side on which the menu was placed after CSS position fallbacks. */
   getPositionSide(): MenuSide {
-    // Honor the legacy attribute when explicitly supplied.
-    const legacyPlacement = this.getAttribute('actual-placement')?.split('-')[0];
-    if (this.#isMenuSide(legacyPlacement)) {
-      return legacyPlacement;
-    }
-
     const side = (this.position ?? 'right-start').split('-')[0] as MenuSide;
-    if (!this.#activeAnchor || !this.matches(':popover-open')) {
+    if (!this.#anchor.activeAnchor || !this.matches(':popover-open')) {
       return side;
     }
 
-    // Negative offsets overlap the trigger. Compare centers on the placement axis only.
-    const anchor = this.#activeAnchor.getBoundingClientRect(),
-      menu = this.getBoundingClientRect();
-    if (side === 'top' || side === 'bottom') {
-      return menu.top + menu.height / 2 < anchor.top + anchor.height / 2 ? 'top' : 'bottom';
+    const vertical = side === 'top' || side === 'bottom',
+      [before, after] = this.#placementErrors(
+        this.#anchor.activeAnchor.getBoundingClientRect(),
+        this.getBoundingClientRect(),
+        vertical
+      );
+
+    if (before === after) {
+      return side;
     }
 
-    return menu.left + menu.width / 2 < anchor.left + anchor.width / 2 ? 'left' : 'right';
+    if (vertical) {
+      return before < after ? 'top' : 'bottom';
+    }
+
+    return before < after ? 'left' : 'right';
   }
 
   override showPopover(options?: ShowPopoverOptions): void {
-    this.#openingSource = options?.source ?? this.#getSource();
-    try {
-      super.showPopover({ source: this.#openingSource });
-    } finally {
-      this.#openingSource = undefined;
-    }
+    this.#anchor.withSource(options?.source, source => super.showPopover({ source }));
   }
 
   override togglePopover(options?: TogglePopoverOptions | boolean): boolean {
     const settings = typeof options === 'boolean' ? { force: options } : options;
-    if (this.matches(':popover-open')) {
-      return super.togglePopover(options);
+
+    // Boolean-only implementations coerce an options object to true, even for force: false.
+    if (this.matches(':popover-open') || settings?.force === false) {
+      return settings?.force === undefined
+        ? super.togglePopover()
+        : super.togglePopover(settings.force);
     }
 
-    this.#openingSource = settings?.source ?? this.#getSource();
-    try {
-      return super.togglePopover({ ...settings, source: this.#openingSource });
-    } finally {
-      this.#openingSource = undefined;
-    }
+    return this.#anchor.withSource(settings?.source, source =>
+      super.togglePopover({ ...settings, source })
+    );
   }
 
-  #onAnchorKeydown: EventListener = event => {
-    // A closed submenu must let Escape reach its parent menu.
-    if ((event as KeyboardEvent).key === 'Escape' && this.matches(':popover-open')) {
-      event.stopPropagation();
+  #onBeforeToggle(event: ToggleEvent): void {
+    // Keep the last coordinates for the closing transition.
+    if (event.newState === 'open') {
+      this.#validatePlacement = true;
+      this.removeAttribute('data-center-cross-axis');
+      this.style.removeProperty('--_menu-max-block-size');
+      this.style.removeProperty('--_menu-max-inline-size');
+      this.style.removeProperty('--menu-shift');
     }
-  };
-
-  #onBeforeToggle = (event: ToggleEvent): void => {
-    const isOpening = event.newState === 'open';
-
-    // A close and reopen on the same anchor can share a single queued toggle event.
-    this.#positionUpdate++;
-
-    if (isOpening) {
-      this.#linkAnchor(this.#openingSource ?? event.source ?? this.#getAnchorElement());
-      this.toggleAttribute(
-        'data-position-fallback',
-        !!this.#activeAnchor &&
-          (!(this.#activeAnchor instanceof HTMLElement) ||
-            !CSS.supports('position-area: bottom') ||
-            !('source' in ToggleEvent.prototype) ||
-            !CSS.supports('position-try-fallbacks: flip-block'))
-      );
-      // A later listener can still cancel the opening.
-      queueMicrotask(() => this.#updateAnchorState(this.matches(':popover-open')));
-    }
-
-    this.#updateAnchorState(isOpening);
-  };
+  }
 
   #onFocusout(event: FocusEvent): void {
     if (
@@ -274,6 +241,68 @@ export class Menu extends LitElement {
     }
 
     this.hidePopover();
+  }
+
+  #onItemsChange(event: Event & { currentTarget: HTMLSlotElement }): void {
+    if (event.type === 'sl-menu-items-change') {
+      event.stopPropagation();
+    }
+
+    const elements = event.currentTarget.assignedElements({ flatten: true });
+
+    ownSubmenus(this, elements);
+
+    // Separators are decorative and should not be announced by screen readers.
+    elements.forEach(element => {
+      if (element instanceof HTMLHRElement) {
+        element.setAttribute('aria-hidden', 'true');
+      }
+    });
+
+    let menuItems: MenuItem[];
+
+    if (this.querySelector('slot:not([name])')) {
+      menuItems = elements.flatMap(element => {
+        if (element instanceof MenuItem) {
+          return [element];
+        }
+
+        // Items inside a nested menu belong to that menu, even when the group is forwarded.
+        return Array.from(element.querySelectorAll('sl-menu-item')).filter(
+          item => !element.contains(item.closest('sl-menu'))
+        );
+      });
+    } else {
+      // Find all nested menu items in the light DOM
+      menuItems = Array.from(this.querySelectorAll('sl-menu-item')).filter(
+        element => element.closest('sl-menu') === this
+      );
+    }
+
+    this.#menuItems = menuItems;
+
+    menuItems.forEach(item => {
+      item.menu = this;
+    });
+
+    this.selectableChildren = menuItems.some(element => {
+      return (
+        (element instanceof MenuItem && element.selectable) ||
+        (element instanceof MenuItemGroup && element.selects)
+      );
+    });
+
+    this.#propagateEmphasis();
+
+    this.#rovingTabindexController.clearElementCache();
+
+    const focusedIndex = menuItems.findIndex(item => item.matches(':focus-within'));
+
+    if (focusedIndex !== -1) {
+      this.#rovingTabindexController.currentIndex = focusedIndex;
+    }
+
+    this.#anchor.updatePosition();
   }
 
   #onKeydown(event: KeyboardEvent): void {
@@ -288,13 +317,18 @@ export class Menu extends LitElement {
       // does not close parent containers (such as dialogs).
       event.stopPropagation();
 
-      // If this is a submenu, close it and focus the parent menu item
-      if (this.anchorElement instanceof MenuItem) {
+      if (event.defaultPrevented) {
+        return;
+      }
+
+      const menu = this.deepestOpenMenu;
+
+      if (menu?.anchorElement instanceof MenuItem) {
         // Prevents closing all popovers at once
         event.preventDefault();
 
-        this.hidePopover();
-        this.anchorElement.focus();
+        menu.hidePopover();
+        menu.anchorElement.focus();
       }
     }
 
@@ -362,205 +396,30 @@ export class Menu extends LitElement {
     }
   }
 
-  #onSlotchange(event: Event & { target: HTMLSlotElement }): void {
-    const elements = event.target.assignedElements({ flatten: true });
-
-    ownSubmenus(this, elements);
-
-    // Separators are decorative and should not be announced by screen readers.
-    elements.forEach(element => {
-      if (element instanceof HTMLHRElement) {
-        element.setAttribute('aria-hidden', 'true');
-      }
-    });
-
-    let menuItems: MenuItem[];
-
-    if (this.querySelector('slot:not([name])')) {
-      // Find all slotted nested menu items
-      menuItems = event.target
-        .assignedElements({ flatten: true })
-        .map(element => {
-          if (element instanceof MenuItem) {
-            return [element];
-          } else {
-            // Skip the menu items of submenus nested in the element (e.g. a group)
-            return Array.from(element.querySelectorAll('sl-menu-item')).filter(
-              item => !element.contains(item.closest('sl-menu'))
-            );
-          }
-        })
-        .flat(2);
-    } else {
-      // Find all nested menu items in the light DOM
-      menuItems = Array.from(this.querySelectorAll('sl-menu-item')).filter(
-        element => element.closest('sl-menu') === this
-      );
-    }
-
-    this.#menuItems = menuItems;
-
-    menuItems.forEach(item => {
-      item.menu = this;
-    });
-
-    this.selectableChildren = menuItems.some(element => {
-      return (
-        (element instanceof MenuItem && element.selectable) ||
-        (element instanceof MenuItemGroup && element.selects)
-      );
-    });
-
-    this.#propagateEmphasis();
-
-    this.#rovingTabindexController.clearElementCache();
-    this.#updatePosition();
-  }
-
   #onSubmenuChange(event: Event & { currentTarget: HTMLSlotElement }): void {
     event.stopPropagation();
 
     ownSubmenus(this, event.currentTarget.assignedElements({ flatten: true }));
   }
 
-  #onToggle = (): void => {
-    this.#sizingCleanup?.();
-    this.#sizingCleanup = undefined;
+  // Compare edge gaps with the configured offset. A negative offset can move the menu
+  // past the anchor's center without changing the side on which it was placed.
+  #placementErrors(anchor: DOMRect, menu: DOMRect, vertical: boolean): [number, number] {
+    const gap = this.offset ?? 6,
+      before = vertical ? anchor.top - menu.bottom : anchor.left - menu.right,
+      after = vertical ? menu.top - anchor.bottom : menu.left - anchor.right;
 
-    if (this.#activeAnchor && this.matches(':popover-open')) {
-      // autoUpdate runs once synchronously. Defer subsequent writes past ResizeObserver delivery.
-      let initial = true,
-        frame = 0;
-      const cleanup = autoUpdate(this.#activeAnchor, this, () => {
-        if (initial) {
-          initial = false;
-          this.#updatePosition();
-        } else if (!frame) {
-          frame = requestAnimationFrame(() => {
-            frame = 0;
-            this.#updatePosition();
-          });
-        }
-      });
-
-      this.#sizingCleanup = () => {
-        cleanup();
-        cancelAnimationFrame(frame);
-      };
-    }
-  };
-
-  #getSource(): HTMLElement | undefined {
-    const anchor = this.#getAnchorElement();
-    return anchor instanceof HTMLElement ? anchor : undefined;
+    return [Math.abs(before - gap), Math.abs(after - gap)];
   }
 
-  #getAnchorElement(): Element | null {
-    const id = this.getAttribute('anchor');
-    return (
-      this.anchorElement ??
-      (id ? (this.getRootNode() as Document | ShadowRoot).getElementById(id) : null)
-    );
-  }
-
-  #isMenuSide(value?: string): value is MenuSide {
-    return value === 'top' || value === 'right' || value === 'bottom' || value === 'left';
-  }
-
-  #linkAnchor(anchor = this.#getAnchorElement()): void {
-    if (this.#activeAnchor === anchor) {
-      return;
-    }
-
-    this.#unlinkAnchor();
-
-    if (!anchor) {
-      return;
-    }
-
-    this.#activeAnchor = anchor;
-    anchor.addEventListener('keydown', this.#onAnchorKeydown);
-
-    const menus = menusByAnchor.get(anchor) ?? new Set<Menu>();
-    menus.add(this);
-    menusByAnchor.set(anchor, menus);
-
-    const details: string[] = anchor.getAttribute('aria-details')?.match(/\S+/g) ?? [];
-    if (!details.includes(this.id)) {
-      this.#addedDetailsId = this.id;
-      anchor.setAttribute('aria-details', [...details, this.id].join(' '));
-    }
-  }
-
-  #updateAnchorState(expanded: boolean): void {
-    const anchor = this.#activeAnchor;
-    if (!anchor) {
-      return;
-    }
-
-    const anyOpen =
-      expanded ||
-      [...(menusByAnchor.get(anchor) ?? [])].some(
-        menu => menu !== this && menu.matches(':popover-open')
-      );
-    anchor.setAttribute('aria-expanded', anyOpen.toString());
-
-    if (anchor.tagName === 'SL-BUTTON') {
-      anchor.toggleAttribute('popover-opened', anyOpen);
-    }
-  }
-
-  #unlinkAnchor(): void {
-    this.style.removeProperty('--_menu-max-block-size');
-    this.style.removeProperty('--_menu-max-inline-size');
-    this.style.removeProperty('--menu-shift');
-
-    if (!this.#activeAnchor) {
-      return;
-    }
-
-    this.#positionUpdate++;
-    this.removeAttribute('data-position-fallback');
-    this.style.removeProperty('--menu-x');
-    this.style.removeProperty('--menu-y');
-    const menus = menusByAnchor.get(this.#activeAnchor);
-    menus?.delete(this);
-    if (menus?.size) {
-      this.#updateAnchorState(false);
-    } else {
-      this.#activeAnchor.removeAttribute('aria-expanded');
-      this.#activeAnchor.removeAttribute('popover-opened');
-    }
-
-    this.#activeAnchor.removeEventListener('keydown', this.#onAnchorKeydown);
-
-    if (this.#addedDetailsId) {
-      const details = (this.#activeAnchor.getAttribute('aria-details')?.match(/\S+/g) ?? []).filter(
-        id => id !== this.#addedDetailsId
-      );
-      if (details.length) {
-        this.#activeAnchor.setAttribute('aria-details', details.join(' '));
-      } else {
-        this.#activeAnchor.removeAttribute('aria-details');
-      }
-      this.#addedDetailsId = undefined;
-    }
-
-    this.#activeAnchor = undefined;
-  }
-
-  #updatePosition(): void {
-    const anchor = this.#activeAnchor;
-    if (!anchor || !this.matches(':popover-open')) {
-      return;
-    }
-
+  #positionMenu(anchor: Element, fallback: boolean): boolean {
     this.#updatePublicMaxSize();
 
     // Limit the main axis to the larger side, so CSS can flip before it has to scroll.
     const { clientWidth: viewportWidth, clientHeight: viewportHeight } =
         this.ownerDocument.documentElement,
-      { top, bottom, left, right } = anchor.getBoundingClientRect(),
+      anchorRect = anchor.getBoundingClientRect(),
+      { top, bottom, left, right } = anchorRect,
       vertical = /^(top|bottom)/.test(this.position ?? ''),
       gap = this.offset ?? 6,
       height = vertical
@@ -573,35 +432,45 @@ export class Menu extends LitElement {
     this.style.setProperty('--_menu-max-block-size', `${Math.max(25, height - viewportMargin)}px`);
     this.style.setProperty('--_menu-max-inline-size', `${Math.max(25, width - viewportMargin)}px`);
 
-    if (this.hasAttribute('data-position-fallback')) {
-      const update = ++this.#positionUpdate;
-      void computePosition(anchor, this, {
-        strategy: 'fixed',
-        placement: this.position ?? 'right-start',
-        middleware: [
-          offset(gap),
-          flip({ padding: viewportMargin }),
-          shift({ padding: viewportMargin })
-        ]
-      }).then(({ x, y }) => {
-        if (update === this.#positionUpdate && this.matches(':popover-open')) {
-          this.style.setProperty('--menu-x', `${x}px`);
-          this.style.setProperty('--menu-y', `${y}px`);
-        }
-      });
-      return;
+    if (fallback) {
+      return false;
     }
 
     // Flipping alone cannot keep an aligned menu away from the viewport edge.
     this.style.removeProperty('--menu-shift');
-    const rect = this.getBoundingClientRect(),
-      start = vertical ? rect.left : rect.top,
+    let rect = this.getBoundingClientRect();
+
+    // When neither start nor end fits, give CSS the full cross axis so it can still flip.
+    const center = vertical
+      ? rect.width > Math.max(right, viewportWidth - left)
+      : rect.height > Math.max(bottom, viewportHeight - top);
+
+    if (center !== this.hasAttribute('data-center-cross-axis')) {
+      this.toggleAttribute('data-center-cross-axis', center);
+      rect = this.getBoundingClientRect();
+    }
+
+    // Check for ignored ancestor transforms only on opening. During scroll, the native
+    // position can lag behind the trigger by a frame.
+    if (this.#validatePlacement) {
+      this.#validatePlacement = false;
+      const detached = vertical
+        ? rect.left > right || rect.right < left
+        : rect.top > bottom || rect.bottom < top;
+      if (detached || Math.min(...this.#placementErrors(anchorRect, rect, vertical)) > 1) {
+        return false;
+      }
+    }
+
+    const start = vertical ? rect.left : rect.top,
       end = vertical ? rect.right : rect.bottom,
       limit = vertical ? viewportWidth : viewportHeight,
       correction = Math.max(0, viewportMargin - start) - Math.max(0, end + viewportMargin - limit);
     if (correction) {
       this.style.setProperty('--menu-shift', vertical ? `${correction}px 0` : `0 ${correction}px`);
     }
+
+    return true;
   }
 
   #updatePublicMaxSize(): void {

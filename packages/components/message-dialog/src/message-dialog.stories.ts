@@ -99,6 +99,43 @@ export const CustomMessage: Story = {
   }
 };
 
+export const TypeToConfirm: Story = {
+  args: {
+    onClick: async ({ message, title }) => {
+      const result = await MessageDialog.confirm(message() as string, title, {
+        typeToConfirm: 'jane.doe'
+      });
+
+      void MessageDialog.alert(`The result was: ${result}`);
+    },
+    title: 'Delete account',
+    message: () =>
+      'This permanently deletes the account "jane.doe", including all of its files and settings. This cannot be undone.'
+  }
+};
+
+export const TypeToConfirmCustom: Story = {
+  args: {
+    buttons: [
+      { text: 'Keep account', fill: 'outline', value: false, variant: 'primary' },
+      { text: 'Delete account', value: true, variant: 'danger', requiresConfirmation: true }
+    ],
+    onClick: async ({ buttons, message, title }) => {
+      const result = await MessageDialog.show<boolean>({
+        buttons,
+        message: message(),
+        title,
+        typeToConfirm: { text: 'delete my account', label: 'To confirm, type "delete my account"' }
+      });
+
+      void MessageDialog.alert(`The result was: ${result}`);
+    },
+    title: 'Delete account',
+    message: () =>
+      'Your account, files and settings will be deleted permanently. You will lose access to all your classes.'
+  }
+};
+
 export const All: Story = {
   parameters: { chromatic: { delay: 300 } },
   render: () => {

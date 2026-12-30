@@ -9,7 +9,7 @@ import {
 } from '@sl-design-system/shared/helpers/forward-aria.js';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { type MenuButton } from './menu-button.js';
 import { type MenuItem } from './menu-item.js';
@@ -34,6 +34,138 @@ describe('sl-menu-button', () => {
     await expect.poll(() => el.querySelector('hr')?.getAttribute('aria-hidden')).toBe('true');
   });
 
+  it('should toggle a switch before closing the menu when its track is clicked', async () => {
+    el = await fixture(html`
+      <sl-menu-button>
+        <span slot="button">Button</span>
+        <sl-menu-item switch>Settings</sl-menu-item>
+      </sl-menu-button>
+    `);
+
+    const item = el.querySelector('sl-menu-item')!,
+      track = item.switchElement!.renderRoot.querySelector<HTMLElement>('[part="track"]')!;
+
+    await userEvent.click(el.button);
+    await userEvent.click(track);
+
+    expect(el.menu).not.to.match(':popover-open');
+
+    await userEvent.click(el.button);
+    expect(el.menu).to.match(':popover-open');
+    expect(item.selected).to.be.true;
+    expect(item.switchElement!.checked).to.be.true;
+  });
+
+  it('should turn off a selected switch in a submenu', async () => {
+    el = await fixture(html`
+      <sl-menu-button>
+        <span slot="button">Button</span>
+        <sl-menu-item>
+          Profile
+          <sl-menu slot="submenu">
+            <sl-menu-item switch selected>Avatar</sl-menu-item>
+          </sl-menu>
+        </sl-menu-item>
+      </sl-menu-button>
+    `);
+
+    await userEvent.click(el.button);
+    await userEvent.hover(el.querySelector('sl-menu-item')!);
+
+    const item = el.querySelector('sl-menu')!.querySelector('sl-menu-item')!,
+      track = item.switchElement!.renderRoot.querySelector<HTMLElement>('[part="track"]')!;
+
+    await userEvent.click(track);
+
+    expect(item.selected).to.be.false;
+    expect(el.menu).not.to.match(':popover-open');
+  });
+
+  it('should handle clicks on items added to an existing group after render', async () => {
+    el = await fixture(html`
+      <sl-menu-button>
+        <span slot="button">Button</span>
+        <sl-menu-item-group>
+          <sl-menu-item>Item 1</sl-menu-item>
+        </sl-menu-item-group>
+      </sl-menu-button>
+    `);
+
+    const item = document.createElement('sl-menu-item'),
+      onClick = vi.fn<() => void>();
+
+    item.textContent = 'Item 2';
+    item.addEventListener('click', onClick);
+    el.querySelector('sl-menu-item-group')!.append(item);
+
+    await userEvent.click(el.renderRoot.querySelector('sl-button')!);
+    await userEvent.click(item);
+
+    expect(onClick).toHaveBeenCalledOnce();
+    expect(item.menu).to.equal(el.renderRoot.querySelector('sl-menu'));
+  });
+
+  it('should keep submenu items out of root navigation when a group changes', async () => {
+    el = await fixture(html`
+      <sl-menu-button>
+        <span slot="button">Button</span>
+        <sl-menu-item-group>
+          <sl-menu-item>
+            Parent
+            <sl-menu slot="submenu">
+              <sl-menu-item>Child</sl-menu-item>
+            </sl-menu>
+          </sl-menu-item>
+        </sl-menu-item-group>
+      </sl-menu-button>
+    `);
+
+    const group = el.querySelector('sl-menu-item-group')!,
+      submenu = group.querySelector('sl-menu')!,
+      child = submenu.querySelector('sl-menu-item')!,
+      sibling = document.createElement('sl-menu-item');
+
+    sibling.textContent = 'Sibling';
+    group.append(sibling);
+    await sibling.updateComplete;
+
+    el.button.click();
+    await userEvent.keyboard('{ArrowDown}');
+
+    expect(document.activeElement).to.equal(sibling);
+    expect(child.menu).to.equal(submenu);
+  });
+
+  it('should navigate from the focused item after prepending an item to its group', async () => {
+    el = await fixture(html`
+      <sl-menu-button>
+        <span slot="button">Button</span>
+        <sl-menu-item-group>
+          <sl-menu-item>A</sl-menu-item>
+          <sl-menu-item>B</sl-menu-item>
+          <sl-menu-item>C</sl-menu-item>
+        </sl-menu-item-group>
+      </sl-menu-button>
+    `);
+
+    const group = el.querySelector('sl-menu-item-group')!,
+      items = group.querySelectorAll('sl-menu-item'),
+      item = document.createElement('sl-menu-item');
+
+    el.button.click();
+    await userEvent.keyboard('{ArrowDown}');
+
+    expect(document.activeElement).to.equal(items[1]);
+
+    item.textContent = 'X';
+    group.prepend(item);
+    await item.updateComplete;
+
+    await userEvent.keyboard('{ArrowDown}');
+
+    expect(document.activeElement).to.equal(items[2]);
+  });
+
   describe('defaults', () => {
     beforeEach(async () => {
       el = await fixture(html`
@@ -47,6 +179,18 @@ describe('sl-menu-button', () => {
 
       button = el.renderRoot.querySelector('sl-button') as Button;
       menu = el.renderRoot.querySelector('sl-menu') as Menu;
+    });
+
+    it('should open below the button in a vertically translated row on the first frame', async () => {
+      el.style.cssText = 'position: absolute; top: 50px; left: 200px; transform: translateY(148px)';
+
+      button.click();
+      await new Promise(resolve => requestAnimationFrame(resolve));
+
+      expect(menu.getBoundingClientRect().top).to.be.closeTo(
+        button.getBoundingClientRect().bottom + 6,
+        1
+      );
     });
 
     it('should not be disabled', () => {
@@ -111,17 +255,31 @@ describe('sl-menu-button', () => {
         expect(icon).to.have.attribute('name', 'angle-down');
       });
 
-      it('should focus the button after the menu is hidden', async () => {
+      it('should restore focus to the button when Escape closes the menu', async () => {
         button.click();
 
-        el.querySelector('sl-menu-item')?.focus();
-
-        // The 50msec timeout fixes the flakiness of this test on headless browsers
-        await new Promise(resolve => setTimeout(resolve, 50));
+        await expect.poll(() => document.activeElement).to.equal(el.querySelector('sl-menu-item'));
 
         await userEvent.keyboard('{Escape}');
 
+        expect(menu).not.to.match(':popover-open');
         expect(el.shadowRoot?.activeElement).to.equal(button);
+      });
+
+      it('should keep focus on an outside input when clicked', async () => {
+        const outside = document.createElement('input');
+        el.before(outside);
+
+        button.click();
+        await expect
+          .poll(() => getForwardedAriaAttribute(button, 'aria-expanded'))
+          .to.equal('true');
+        await userEvent.click(outside);
+
+        await expect
+          .poll(() => getForwardedAriaAttribute(button, 'aria-expanded'))
+          .to.equal('false');
+        expect(document.activeElement).to.equal(outside);
       });
     });
 
@@ -189,6 +347,20 @@ describe('sl-menu-button', () => {
 
           await userEvent.keyboard('{Enter}');
           await new Promise(resolve => setTimeout(resolve, 50));
+
+          expect(document.activeElement).to.equal(el.querySelector('sl-menu-item'));
+        });
+
+        it('should focus the first item on ArrowDown after ArrowUp on a closed top menu', async () => {
+          el.position = 'top';
+          await el.updateComplete;
+          button.focus();
+
+          await userEvent.keyboard('{ArrowUp}');
+
+          expect(menu).not.to.match(':popover-open');
+
+          await userEvent.keyboard('{ArrowDown}');
 
           expect(document.activeElement).to.equal(el.querySelector('sl-menu-item'));
         });
@@ -516,6 +688,36 @@ describe('sl-menu-button', () => {
       expect(first).not.to.match(':popover-open');
       expect(menu).to.match(':popover-open');
       expect(document.activeElement).to.equal(tree);
+    });
+
+    it('should close only the hovered submenu on Escape and focus its trigger', async () => {
+      const trigger = el.querySelector('sl-menu-item')!,
+        submenu = trigger.querySelector('sl-menu')!;
+
+      button.click();
+      await userEvent.hover(trigger);
+      expect(submenu).to.match(':popover-open');
+
+      const nestedTrigger = submenu.querySelector('sl-menu-item')!,
+        nestedMenu = nestedTrigger.querySelector('sl-menu')!;
+
+      await userEvent.hover(nestedTrigger);
+      expect(nestedMenu).to.match(':popover-open');
+      expect(document.activeElement).to.equal(trigger);
+
+      await userEvent.keyboard('{Escape}');
+      expect(nestedMenu).not.to.match(':popover-open');
+      expect(submenu).to.match(':popover-open');
+      expect(document.activeElement).to.equal(nestedTrigger);
+
+      await userEvent.keyboard('{Escape}');
+      expect(submenu).not.to.match(':popover-open');
+      expect(menu).to.match(':popover-open');
+      expect(document.activeElement).to.equal(trigger);
+
+      await userEvent.keyboard('{Escape}');
+      expect(menu).not.to.match(':popover-open');
+      expect(el.shadowRoot?.activeElement).to.equal(button);
     });
 
     it('should focus the deepest submenu item and keep every level open when navigating in with ArrowRight', async () => {

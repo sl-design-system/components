@@ -1,10 +1,9 @@
-import { type Announcer, announce } from '@sl-design-system/announcer';
 import { type Button } from '@sl-design-system/button';
 import '@sl-design-system/button/register.js';
 import '@sl-design-system/icon/register.js';
 import { getForwardedAccessibleName } from '@sl-design-system/shared/helpers/forward-aria.js';
 import { fixture, oneEvent } from '@sl-design-system/vitest-browser-lit';
-import { type LitElement, type TemplateResult, html } from 'lit';
+import { type LitElement, type TemplateResult, css, html } from 'lit';
 import { type SinonStub, spy, stub } from 'sinon';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
@@ -89,20 +88,6 @@ describe('sl-dialog', () => {
     it('should not be inert', () => {
       expect(el.inert).to.be.false;
     });
-
-    for (const urgency of ['polite', 'assertive'] as const) {
-      it(`should receive ${urgency} announcements inside the modal`, async () => {
-        const announcer = dialog.querySelector<Announcer>('sl-announcer')!;
-        await announcer.updateComplete;
-
-        announce('A validation error', urgency);
-
-        expect(dialog.matches(':modal')).to.be.true;
-        expect(announcer.renderRoot.querySelector(`[aria-live="${urgency}"]`)).to.have.text(
-          'A validation error'
-        );
-      });
-    }
 
     it('should have an open dialog', () => {
       expect(dialog).to.have.attribute('open');
@@ -836,6 +821,55 @@ describe('sl-dialog', () => {
       expect(button).to.exist;
       expect(button).to.have.text('Custom action');
       expect(button?.parentElement).to.match('slot[name="primary-actions"]');
+    });
+
+    describe('with custom styles', () => {
+      beforeEach(() => {
+        try {
+          customElements.define(
+            'inherited-dialog-with-custom-styles',
+            class extends Dialog {
+              static override styles = [
+                Dialog.styles,
+                css`
+                  dialog {
+                    max-inline-size: 480px;
+                  }
+                `
+              ];
+            }
+          );
+        } catch {
+          // empty
+        }
+      });
+
+      afterEach(async () => {
+        await page.viewport(1024, 768);
+      });
+
+      it('should let a subclass override the desktop styles', async () => {
+        await page.viewport(1024, 768);
+
+        const el: LitElement = await fixture(
+          html`<inherited-dialog-with-custom-styles></inherited-dialog-with-custom-styles>`
+        );
+
+        const dialog = el.renderRoot.querySelector('dialog')!;
+        expect(getComputedStyle(dialog).maxInlineSize).to.equal('480px');
+      });
+
+      it('should let a subclass override the mobile styles', async () => {
+        await page.viewport(393, 852);
+
+        const el: LitElement = await fixture(
+          html`<inherited-dialog-with-custom-styles></inherited-dialog-with-custom-styles>`
+        );
+
+        const dialog = el.renderRoot.querySelector('dialog')!;
+        expect(el).to.match(':state(mobile)');
+        expect(getComputedStyle(dialog).maxInlineSize).to.equal('480px');
+      });
     });
   });
 

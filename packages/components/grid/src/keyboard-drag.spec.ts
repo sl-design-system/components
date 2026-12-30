@@ -453,6 +453,38 @@ describe('sl-grid keyboard drag and drop', () => {
       expect(activeElement()).to.equal(getHandle('A'));
     });
 
+    it.each([false, true])(
+      'should put the row back when it can no longer be dragged, in a column group: %s',
+      async grouped => {
+        const items = createItems(4).map(item => ({ ...item, draggable: true }));
+
+        await mount(items, { path: 'draggable' });
+
+        if (grouped) {
+          const group = document.createElement('sl-grid-column-group');
+
+          group.append(...grid.children);
+          grid.append(group);
+          await expect.poll(() => grid.thead.rows.length).toBe(2);
+          await expect.poll(() => !!getRow('A')).toBe(true);
+        }
+
+        getHandle('A').focus();
+        await press('{Enter}');
+        await press('{ArrowDown}');
+        expect(getOrder()).to.equal('BACD');
+
+        items[0].draggable = false;
+        grid.requestUpdate();
+        await grid.updateComplete;
+
+        expect(getOrder()).to.equal('ABCD');
+        await expect.poll(() => grid.tbody.querySelector('[part~="moving"]')).toBeNull();
+        expect(onDrop).not.to.have.been.called;
+        expect(await lastMessage()).to.contain('Move canceled');
+      }
+    );
+
     it('should stop when the row is removed', async () => {
       await mount();
       const onDragEnd = spy();

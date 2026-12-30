@@ -9,6 +9,8 @@ import {
 } from '@sl-design-system/data-source';
 import { ariaNotify } from '@sl-design-system/shared/helpers/aria-notify.js';
 import { type ReactiveController } from 'lit';
+import { GridColumnGroup } from './column-group.js';
+import { GridDragHandleColumn } from './drag-handle-column.js';
 import { type Grid } from './grid.js';
 
 /** The place where the row ends up when the user drops it; the row itself hasn't moved there yet. */
@@ -110,7 +112,7 @@ export class GridKeyboardDrag implements ReactiveController {
     const item = this.#getItem(session.id);
 
     // Stop moving when the row is no longer there, or can no longer be dragged
-    if (!item || this.#grid.view.isFixedItem(item.data)) {
+    if (!item || this.#isFixed(item)) {
       this.#cancel(false);
     } else if (session.target && this.#indexOf(session.target.row) === -1) {
       session.target = undefined;
@@ -518,6 +520,15 @@ export class GridKeyboardDrag implements ReactiveController {
     );
   }
 
+  /** Whether the drag handle column doesn't allow the row of the given item to be dragged. */
+  #isFixed(item: ListDataSourceDataItem): boolean {
+    return this.#grid.renderRoot
+      .querySelector<HTMLSlotElement>('slot:not([name])')!
+      .assignedElements({ flatten: true })
+      .flatMap(element => (element instanceof GridColumnGroup ? element.columns : [element]))
+      .some(column => column instanceof GridDragHandleColumn && column.isFixed(item.data));
+  }
+
   #isHandle(node?: EventTarget | null): node is HTMLElement {
     return (
       node instanceof HTMLElement &&
@@ -658,7 +669,7 @@ export class GridKeyboardDrag implements ReactiveController {
     const mode = this.#getMode(),
       grid = this.#grid;
 
-    if (!mode || grid.view.isFixedItem(item.data)) {
+    if (!mode || this.#isFixed(item)) {
       return;
     }
 

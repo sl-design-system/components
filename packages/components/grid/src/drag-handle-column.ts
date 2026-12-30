@@ -78,13 +78,8 @@ export class GridDragHandleColumn<T = any> extends GridColumn<T> {
   }
 
   override renderData(item: ListDataSourceDataItem<T>): TemplateResult {
-    let draggable = true;
-
-    if (this.path) {
-      draggable = !!getValueByPath(item.data, this.path);
-    }
-
-    const classes = this.getClasses(item.data);
+    const classes = this.getClasses(item.data),
+      draggable = !this.isFixed(item.data);
 
     // FIXME: Once `pointerdown` works properly in WebKit, use that instead
     // of `mousedown` and `touchstart`. See https://bugs.webkit.org/show_bug.cgi?id=267852
@@ -127,8 +122,13 @@ export class GridDragHandleColumn<T = any> extends GridColumn<T> {
     `;
   }
 
+  /** @internal Whether the row of the given item can't be dragged. */
+  isFixed(item: T): boolean {
+    return !!this.path && !getValueByPath(item, this.path);
+  }
+
   #onStartDrag(event: Event & { target: HTMLElement }, item: T): void {
-    if (!this.path || getValueByPath(item, this.path)) {
+    if (!this.isFixed(item)) {
       // In order for native drag and drop to work, the row must have the `draggable` attribute.
       event.target.closest('tr')?.setAttribute('draggable', 'true');
     }

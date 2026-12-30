@@ -1,4 +1,3 @@
-import { getNativeCapacitor } from '@sl-design-system/shared/capacitor.js';
 import { type ReactiveController, type ReactiveControllerHost } from 'lit';
 import { type EditorView } from 'prosemirror-view';
 
@@ -46,14 +45,7 @@ export class DockedToolbarController implements ReactiveController {
 
   /** Whether iOS shows its own bar with a Done button above the keyboard. */
   get hasSystemKeyboardBar(): boolean {
-    const capacitor = getNativeCapacitor();
-
-    if (capacitor) {
-      // The Keyboard plugin removes the bar.
-      return capacitor.getPlatform() === 'ios' && !capacitor.isPluginAvailable('Keyboard');
-    }
-
-    // There is no API for this in a browser. iPadOS Safari reports itself as a Mac, so tell it
+    // There is no API for this. iPadOS Safari reports itself as a Mac, so tell it
     // apart by its touch points.
     const ua = navigator.userAgent;
 

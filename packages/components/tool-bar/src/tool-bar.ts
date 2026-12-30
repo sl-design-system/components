@@ -7,6 +7,10 @@ import { Button, type ButtonFill } from '@sl-design-system/button';
 import { Icon } from '@sl-design-system/icon';
 import { Menu, MenuButton, MenuItem, MenuItemGroup } from '@sl-design-system/menu';
 import { RovingTabindexController } from '@sl-design-system/shared';
+import {
+  OverflowController,
+  type OverflowState
+} from '@sl-design-system/shared/controllers/overflow.js';
 import { cssState } from '@sl-design-system/shared/decorators/css-state.js';
 import { ElementInternalsMixin } from '@sl-design-system/shared/mixins/element-internals.js';
 import {
@@ -24,12 +28,10 @@ import { syncDisabledState } from './disabled-state.js';
 import { type ToolBarItem, mapElementsToItems } from './mapping.js';
 import {
   applyVisibility,
-  calculateVisibility,
   getContentBoxWidth,
-  hasWrapperOverflow,
+  hideOrphanedDividers,
   isFitContent,
   measureConstrainedWidth,
-  measureItemWidths,
   measureMenuButtonWidth,
   revealAllItems
 } from './overflow.js';
@@ -81,64 +83,22 @@ export class ToolBar extends ScopedElementsMixin(ElementInternalsMixin(LitElemen
   /** Timeout for debouncing forceRecalculation calls. */
   #forceRecalculationTimeout?: ReturnType<typeof setTimeout>;
 
-  /** Animation frame for batching item resize recalculations. */
-  #itemResizeFrame?: ReturnType<typeof requestAnimationFrame>;
-
   /** Observe changes to the child elements. */
   #mutationObserver = new MutationObserver(() => this.refresh());
 
-  /** Observe size changes of slotted items, such as font or theme changes. */
-  #itemResizeObserver = new ResizeObserver(() => {
-    if (this.#itemResizeFrame) {
-      return;
-    }
+  /** Determines which items fit, and moves the others into the overflow menu. */
+  #overflowController = new OverflowController(this, {
+    apply: state => this.#applyOverflow(state),
+    availableSize: () => this.#getAvailableWidth(),
+    gapElement: () => this.wrapper,
+    items: () => this.items.map(item => item.element),
+    overflowSize: gap => measureMenuButtonWidth(this.wrapper!, this.menuButton, gap),
+    reveal: () => {
+      revealAllItems(this.items);
 
-    this.#itemResizeFrame = requestAnimationFrame(() => {
-      this.#itemResizeFrame = undefined;
-
-      if (!this.wrapper || !this.isConnected) {
-        return;
-      }
-
-      this.#needsMeasurement = true;
-      this.#onResize();
-    });
-  });
-
-  /**
-   * Whether the toolbar is wider than its parent and needs CSS containment to measure available
-   * space.
-   */
-  #fitContent = false;
-
-  /**
-   * The host's content-box width at the last overflow calculation, used to detect width changes in
-   * the ResizeObserver callback and avoid unnecessary recalculations.
-   */
-  #lastHostWidth = 0;
-
-  /** Flag indicating whether item width measurements are required before recalculating layout. */
-  #needsMeasurement = true;
-
-  /** Whether the current resize pass is retrying with fresh item measurements. */
-  #remeasuringAfterOverflow = false;
-
-  /** Observe changes to the size of the host element. */
-  #resizeObserver = new ResizeObserver(entries => {
-    if (!this.wrapper) {
-      return;
-    }
-
-    const hostEntry = entries.find(e => e.target === this),
-      parentEntry = entries.find(e => e.target !== this);
-
-    // Only recalculate when there is real overflow, a pending measurement,
-    // the parent changed size, or the toolbar's own width changed.
-    const widthChanged =
-      hostEntry !== undefined && Math.ceil(getContentBoxWidth(this)) !== this.#lastHostWidth;
-
-    if (parentEntry || hasWrapperOverflow(this.wrapper) || this.#needsMeasurement || widthChanged) {
-      this.#onResize();
+      // Remove `all-items-hidden` so the margin of the menu button can be measured, but keep `hidden`
+      // to avoid layout changes during measurement.
+      this.menuButton?.removeAttribute('all-items-hidden');
     }
   });
 
@@ -150,9 +110,6 @@ export class ToolBar extends ScopedElementsMixin(ElementInternalsMixin(LitElemen
     isFocusableElement: (el: HTMLElement) =>
       !(el instanceof ToolBarDivider) && !this.#isDisabled(el)
   });
-
-  /** Cached widths (in pixels) for each tool-bar item, used to determine item visibility. */
-  #widths: number[] = [];
 
   /**
    * The horizontal alignment within the tool-bar.
@@ -218,29 +175,15 @@ export class ToolBar extends ScopedElementsMixin(ElementInternalsMixin(LitElemen
       attributes: true,
       attributeFilter: ['aria-disabled', 'disabled']
     });
-
-    this.#observeItems();
   }
 
   override disconnectedCallback(): void {
     this.#mutationObserver.disconnect();
-    this.#itemResizeObserver.disconnect();
-    this.#resizeObserver.disconnect();
 
     if (this.#forceRecalculationTimeout) {
       clearTimeout(this.#forceRecalculationTimeout);
       this.#forceRecalculationTimeout = undefined;
     }
-
-    if (this.#itemResizeFrame) {
-      cancelAnimationFrame(this.#itemResizeFrame);
-      this.#itemResizeFrame = undefined;
-    }
-
-    // Reset measurements to ensure clean state on reconnect
-    this.#needsMeasurement = true;
-    this.#fitContent = false;
-    this.#lastHostWidth = 0;
 
     super.disconnectedCallback();
   }
@@ -279,16 +222,6 @@ export class ToolBar extends ScopedElementsMixin(ElementInternalsMixin(LitElemen
     const slot = this.renderRoot.querySelector('slot')!;
 
     this.empty = slot.assignedElements({ flatten: true }).length === 0;
-
-    requestAnimationFrame(() => {
-      this.#measureItems();
-
-      // Calculate overflow immediately so items are hidden before the first paint, preventing a flash of all items visible.
-      this.#onResize();
-
-      this.#resizeObserver.observe(this);
-      this.#rovingTabindexController.clearElementCache();
-    });
   }
 
   override render(): TemplateResult {
@@ -369,18 +302,7 @@ export class ToolBar extends ScopedElementsMixin(ElementInternalsMixin(LitElemen
     }
 
     this.items = mapElementsToItems(elements);
-    this.#observeItems();
-    this.#needsMeasurement = true;
-    this.#fitContent = false;
-    this.#lastHostWidth = 0;
-
-    if (this.parentElement) {
-      this.#resizeObserver.unobserve(this.parentElement);
-    }
-
-    // The menu-button may have appeared or disappeared, so we need to re-measure
-    this.#measureItems();
-    this.#onResize();
+    this.#overflowController.update();
   }
 
   /**
@@ -392,9 +314,8 @@ export class ToolBar extends ScopedElementsMixin(ElementInternalsMixin(LitElemen
    * tool-bar (e.g. complex nested slots or container size changes that are not observed).
    *
    * When invoked, any pending recalculation is canceled and a new one is scheduled with a 200ms
-   * delay. Once the timeout elapses, the tool-bar temporarily reveals the first hidden item,
-   * measures the wrapper and items, and internally triggers a resize/measurement pass to recompute
-   * which items should be visible or moved into the overflow menu.
+   * delay. Once the timeout elapses, the tool-bar measures all items again to recompute which items
+   * should be visible or moved into the overflow menu.
    */
   forceRecalculation(): void {
     if (this.#forceRecalculationTimeout) {
@@ -402,94 +323,10 @@ export class ToolBar extends ScopedElementsMixin(ElementInternalsMixin(LitElemen
     }
 
     this.#forceRecalculationTimeout = setTimeout(() => {
-      const firstHidden = this.items.find(item => !item.visible);
-      if (!firstHidden) {
-        return;
+      if (this.items.some(item => !item.visible)) {
+        this.#overflowController.update();
       }
-
-      this.#needsMeasurement = true;
-      this.#onResize();
     }, 200);
-  }
-
-  #onResize(): void {
-    if (!this.wrapper) {
-      return;
-    }
-
-    const gap = parseFloat(getComputedStyle(this.wrapper).getPropertyValue('gap')) || 0;
-
-    // Show all items once, so we can measure both items and available width.
-    revealAllItems(this.items);
-
-    // If we need measurements, measure the items now that they are visible.
-    if (this.#needsMeasurement || this.#widths.length === 0) {
-      this.#measureItems();
-    }
-
-    // If measurements failed, are still pending, or items changed, don't proceed.
-    if (
-      this.#needsMeasurement ||
-      this.#widths.length === 0 ||
-      this.#widths.length !== this.items.length
-    ) {
-      return;
-    }
-
-    // Detect fit-content: if the toolbar overflows its parent,
-    // switch to CSS containment and watch the parent for changes.
-    if (!this.#fitContent && this.parentElement && isFitContent(this, this.parentElement)) {
-      this.#fitContent = true;
-      this.#resizeObserver.observe(this.parentElement);
-    }
-
-    let availableWidth: number;
-
-    if (this.#fitContent) {
-      // Fit-content: use CSS containment to measure the external constraint
-      availableWidth = measureConstrainedWidth(this, this.elementInternals);
-    } else {
-      availableWidth = getContentBoxWidth(this);
-    }
-
-    // Remove `all-items-hidden` so the margin resolves correctly, but keep `hidden` to avoid layout changes during measurement.
-    this.menuButton?.removeAttribute('all-items-hidden');
-
-    const menuButtonWidth = measureMenuButtonWidth(this.wrapper, this.menuButton ?? undefined, gap);
-
-    // Round up to avoid sub-pixel rounding issues that can cause false overflow when all items actually fit.
-    availableWidth = Math.ceil(availableWidth);
-
-    this.#lastHostWidth = Math.ceil(getContentBoxWidth(this));
-
-    calculateVisibility(this.items, this.#widths, availableWidth, gap, menuButtonWidth);
-
-    const hiddenItems = this.items.filter(item => !item.visible),
-      allItemsHidden = hiddenItems.length === this.items.length;
-
-    this.menuButton?.toggleAttribute('hidden', hiddenItems.length === 0);
-    this.menuButton?.toggleAttribute('all-items-hidden', allItemsHidden);
-
-    applyVisibility(this.items);
-    this.menuItems = hiddenItems;
-
-    if (hasWrapperOverflow(this.wrapper) && !this.#remeasuringAfterOverflow) {
-      this.#remeasuringAfterOverflow = true;
-      this.#needsMeasurement = true;
-      this.#onResize();
-      return;
-    }
-
-    this.#remeasuringAfterOverflow = false;
-
-    if (this.menuItems.length > 0 && this.parentElement) {
-      this.#resizeObserver.observe(this.parentElement);
-    } else if (this.menuItems.length === 0 && !this.#fitContent && this.parentElement) {
-      this.#resizeObserver.unobserve(this.parentElement);
-    }
-
-    this.requestUpdate();
-    this.#rovingTabindexController.clearElementCache();
   }
 
   #onSlotChange(event: Event & { target: HTMLSlotElement }) {
@@ -584,31 +421,33 @@ export class ToolBar extends ScopedElementsMixin(ElementInternalsMixin(LitElemen
     });
   }
 
-  #measureItems(): void {
-    // Skip measurement when the element has no layout boxes, as widths cannot be measured yet
-    if (this.getClientRects().length === 0) {
-      this.#needsMeasurement = true;
-      return;
-    }
+  #applyOverflow({ visible }: OverflowState): void {
+    this.items.forEach((item, index) => (item.visible = visible[index]));
+    hideOrphanedDividers(this.items);
+    applyVisibility(this.items);
 
-    // Ensure all items are visible for accurate measurements
-    revealAllItems(this.items);
+    this.menuItems = this.items.filter(item => !item.visible);
 
-    // Force layout before measuring
-    void this.offsetHeight;
+    // Update the menu button right away, instead of waiting for the next render
+    this.menuButton?.toggleAttribute('hidden', this.menuItems.length === 0);
+    this.menuButton?.toggleAttribute(
+      'all-items-hidden',
+      this.menuItems.length === this.items.length
+    );
 
-    const widths = measureItemWidths(this.items);
-    if (widths) {
-      this.#widths = widths;
-    }
-
-    // If measurements failed, we need to try again later when the items are visible
-    this.#needsMeasurement = !widths;
+    this.requestUpdate();
+    this.#rovingTabindexController.clearElementCache();
   }
 
-  #observeItems(): void {
-    this.#itemResizeObserver.disconnect();
+  #getAvailableWidth(): number {
+    // If the toolbar is sized by its items instead of its parent, use CSS containment to measure how
+    // much space there really is.
+    const availableWidth =
+      this.parentElement && isFitContent(this, this.parentElement)
+        ? measureConstrainedWidth(this, this.elementInternals)
+        : getContentBoxWidth(this);
 
-    this.items.forEach(item => this.#itemResizeObserver.observe(item.element));
+    // Round up to avoid sub-pixel rounding issues that can cause false overflow when all items actually fit.
+    return Math.ceil(availableWidth);
   }
 }

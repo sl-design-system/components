@@ -4,6 +4,10 @@ import {
   ScopedElementsMixin
 } from '@open-wc/scoped-elements/lit-element.js';
 import { RovingTabindexController } from '@sl-design-system/shared';
+import {
+  OverflowController,
+  type OverflowState
+} from '@sl-design-system/shared/controllers/overflow.js';
 import { Tooltip } from '@sl-design-system/tooltip';
 import {
   type CSSResultGroup,
@@ -60,17 +64,8 @@ export class TagList extends ScopedElementsMixin(LitElement) {
   /** @internal */
   static override styles: CSSResultGroup = styles;
 
-  /** Timer used for breaking a possible resize observer loop. */
-  #breakResizeObserverLoop?: ReturnType<typeof setTimeout>;
-
   /** Tracks whether the first visibility resolution already happened. */
   #hasResolvedInitialVisibility = false;
-
-  /** Animation frame used to batch slot-change visibility updates. */
-  #scheduleVisibilityUpdate?: number;
-
-  /** Animation frame used to run an additional initial stabilization pass. */
-  #initialVisibilityPassFrame?: number;
 
   /** Whether the roving tabindex controller is currently listening for keyboard navigation. */
   #rovingTabindexManaged = true;
@@ -84,16 +79,9 @@ export class TagList extends ScopedElementsMixin(LitElement) {
   /** Number of completed passes before the initial visibility is considered stable. */
   #initialVisibilityPasses = 0;
 
-  /** Currently observed stack element, if stacked mode is active. */
-  #observedStack?: HTMLElement;
-
-  /** Currently observed parent element, if connected. */
-  #observedParent?: HTMLElement;
-
   /**
    * Stacked lists stay hidden until the first visibility calculation settles. These helpers keep
-   * that initial render stable and ensure the resize observer follows only the currently rendered
-   * stack element.
+   * that initial render stable.
    */
   #isStackedActive(): boolean {
     return this.stacked || this.hasAttribute('stacked');
@@ -112,56 +100,35 @@ export class TagList extends ScopedElementsMixin(LitElement) {
     this.#hasResolvedInitialVisibility = false;
     this.#initialVisibilityPasses = 0;
     this.#syncInitialVisibilityState();
-
-    if (this.#initialVisibilityPassFrame !== undefined) {
-      cancelAnimationFrame(this.#initialVisibilityPassFrame);
-      this.#initialVisibilityPassFrame = undefined;
-    }
   }
 
-  /** Keep the ResizeObserver subscribed to the current stack element only. */
-  #syncStackObservation(): void {
-    const nextObservedStack = this.stacked ? this.stack : undefined;
+  /** Determines which tags fit, and replaces the others with a counter. */
+  #overflowController = new OverflowController(this, {
+    apply: state => this.#applyOverflow(state),
+    // If CSS caps the list with a max-inline-size (for example in comboboxes), use that cap so a
+    // previously collapsed list can reveal more tags after its container grows again without visually
+    // stretching the list.
+    availableSize: () => Math.max(this.getBoundingClientRect().width, this.#getMaxInlineSize()),
+    collapseFrom: 'start',
+    // The list may be sized by its tags, for example in comboboxes
+    defer: true,
+    enabled: () => !!this.stacked,
+    items: () => this.tags,
+    // Keep at least one actual tag visible next to the stack counter. Otherwise users only see
+    // the number of hidden tags without any selected value context.
+    minVisible: 1,
+    overflowElement: () => this.stack,
+    overflowSize: gap => {
+      // The size is 0 while the stack is hidden; use the last known size in that case
+      this.stackInlineSize = this.stack?.getBoundingClientRect().width || this.stackInlineSize;
 
-    if (this.#observedStack === nextObservedStack) {
-      return;
-    }
-
-    if (this.#observedStack) {
-      this.#resizeObserver.unobserve(this.#observedStack);
-    }
-
-    if (nextObservedStack) {
-      this.#resizeObserver.observe(nextObservedStack);
-    }
-
-    this.#observedStack = nextObservedStack;
-  }
-
-  /** Recalculate tag visibility when the available space from the parent changes. */
-  #syncParentObservation(): void {
-    const nextObservedParent = this.parentElement ?? undefined;
-
-    if (this.#observedParent === nextObservedParent) {
-      return;
-    }
-
-    if (this.#observedParent) {
-      this.#resizeObserver.unobserve(this.#observedParent);
-    }
-
-    if (nextObservedParent) {
-      this.#resizeObserver.observe(nextObservedParent);
-    }
-
-    this.#observedParent = nextObservedParent;
-  }
-
-  /**
-   * Observe size changes so we can determine when to display a counter with the amount of hidden
-   * tags.
-   */
-  #resizeObserver = new ResizeObserver(entries => this.#onResize(entries));
+      return this.stackInlineSize + gap;
+    },
+    reveal: () => this.#revealTags(),
+    // Use a small buffer to account for sub-pixel rounding errors that can cause layout oscillation
+    // at certain zoom levels.
+    tolerance: SUBPIXEL_BUFFER_PX
+  });
 
   /** Manage keyboard navigation between tags. */
   #rovingTabindexController = new RovingTabindexController<Tag>(this, {
@@ -240,33 +207,6 @@ export class TagList extends ScopedElementsMixin(LitElement) {
 
     this.setAttribute('role', 'list');
     this.#resetInitialVisibilityState();
-    this.#syncStackObservation();
-    this.#syncParentObservation();
-
-    this.#resizeObserver.observe(this);
-  }
-
-  override disconnectedCallback(): void {
-    this.#resizeObserver.disconnect();
-    this.#observedStack = undefined;
-    this.#observedParent = undefined;
-
-    if (this.#breakResizeObserverLoop) {
-      clearTimeout(this.#breakResizeObserverLoop);
-      this.#breakResizeObserverLoop = undefined;
-    }
-
-    if (this.#scheduleVisibilityUpdate !== undefined) {
-      cancelAnimationFrame(this.#scheduleVisibilityUpdate);
-      this.#scheduleVisibilityUpdate = undefined;
-    }
-
-    if (this.#initialVisibilityPassFrame !== undefined) {
-      cancelAnimationFrame(this.#initialVisibilityPassFrame);
-      this.#initialVisibilityPassFrame = undefined;
-    }
-
-    super.disconnectedCallback();
   }
 
   override updated(changes: PropertyValues<this>): void {
@@ -285,20 +225,14 @@ export class TagList extends ScopedElementsMixin(LitElement) {
     this.#syncRovingTabindexController();
 
     if (changes.has('stacked')) {
-      if (this.stacked && this.stack) {
-        this.#resetInitialVisibilityState();
-      } else {
-        this.#resetInitialVisibilityState();
+      this.#resetInitialVisibilityState();
+
+      if (!this.stacked) {
         this.stackSize = 0;
         this.removeAttribute('data-stacked-active');
-        this.tags.forEach(tag => {
-          tag.style.display = '';
-          this.#restoreTagMaxInlineSize(tag);
-        });
+        this.#revealTags();
       }
     }
-
-    this.#syncStackObservation();
   }
 
   override render(): TemplateResult {
@@ -348,69 +282,8 @@ export class TagList extends ScopedElementsMixin(LitElement) {
     this.#rovingTabindexController.focusToElement(nextFocusableTag);
   }
 
-  #isUnknownArray(value: unknown): value is unknown[] {
-    return Array.isArray(value);
-  }
-
-  #isResizeObserverSize(value: unknown): value is { inlineSize: number } {
-    if (typeof value !== 'object' || value === null || !('inlineSize' in value)) {
-      return false;
-    }
-
-    const inlineSize = value.inlineSize;
-
-    return typeof inlineSize === 'number';
-  }
-
   #isFocusableElement(el: Tag): boolean {
     return el === this.stackTag || !el.disabled || !!el.removable;
-  }
-
-  #getBorderBoxInlineSize(entry: ResizeObserverEntry): number | undefined {
-    const borderBoxSize = (entry as { borderBoxSize?: unknown }).borderBoxSize;
-
-    if (this.#isUnknownArray(borderBoxSize)) {
-      const firstSize = borderBoxSize[0];
-
-      return this.#isResizeObserverSize(firstSize) ? firstSize.inlineSize : undefined;
-    }
-
-    return this.#isResizeObserverSize(borderBoxSize) ? borderBoxSize.inlineSize : undefined;
-  }
-
-  #onResize(entries: ResizeObserverEntry[]): void {
-    const stackEntry = entries.find(entry => entry.target === this.stack),
-      // Use border-box width, not content-box width, so layout-affecting box size
-      // is accounted for when computing available space for visible tags.
-      stackInlineSize = stackEntry
-        ? (this.#getBorderBoxInlineSize(stackEntry) ?? stackEntry.contentRect.width)
-        : undefined;
-
-    if (stackInlineSize && stackInlineSize !== this.stackInlineSize) {
-      this.stackInlineSize = stackInlineSize;
-
-      // Reset the timeout, so it always ends with visible stack
-      if (this.#breakResizeObserverLoop) {
-        clearTimeout(this.#breakResizeObserverLoop);
-        this.#breakResizeObserverLoop = undefined;
-      }
-    } else if (this.#breakResizeObserverLoop) {
-      return;
-    }
-
-    // Resolve the first visual state synchronously so screenshot tooling captures
-    // the final stacked state instead of the transient pre-stack state.
-    if (!this.#hasResolvedInitialVisibility) {
-      this.#runVisibilityUpdate();
-      return;
-    }
-
-    // Break the loop if it keeps switching between stack visibility; workaround
-    // is to just wait a little bit before updating the visibility again.
-    this.#breakResizeObserverLoop = setTimeout(() => {
-      this.#runVisibilityUpdate();
-      this.#breakResizeObserverLoop = undefined;
-    }, 50);
   }
 
   #onSlotChange(event: Event & { target: HTMLSlotElement }): void {
@@ -429,20 +302,12 @@ export class TagList extends ScopedElementsMixin(LitElement) {
 
     this.#clearRovingTabindexCache();
 
-    // Resolve the first layout immediately, without timers.
-    if (!this.#hasResolvedInitialVisibility) {
-      this.#runVisibilityUpdate();
-      return;
+    // Resolve the first layout immediately, without waiting for the next frame.
+    if (this.#hasResolvedInitialVisibility) {
+      this.#overflowController.schedule();
+    } else {
+      this.#overflowController.update();
     }
-
-    if (this.#scheduleVisibilityUpdate !== undefined) {
-      cancelAnimationFrame(this.#scheduleVisibilityUpdate);
-    }
-
-    this.#scheduleVisibilityUpdate = requestAnimationFrame(() => {
-      this.#runVisibilityUpdate();
-      this.#scheduleVisibilityUpdate = undefined;
-    });
   }
 
   #syncTags(): void {
@@ -498,104 +363,38 @@ export class TagList extends ScopedElementsMixin(LitElement) {
     this.#tagMaxInlineSizeState.delete(tag);
   }
 
-  #runVisibilityUpdate(): void {
-    if (this.stack) {
-      const measuredStackInlineSize = this.stack.getBoundingClientRect().width;
-
-      if (measuredStackInlineSize > 0) {
-        this.stackInlineSize = measuredStackInlineSize;
-      }
-    }
-
-    this.#updateVisibility();
-
-    if (!this.#hasResolvedInitialVisibility && this.stacked && this.tags.length > 0) {
-      this.#initialVisibilityPasses += 1;
-
-      if (this.#initialVisibilityPasses >= 2) {
-        this.#hasResolvedInitialVisibility = true;
-      } else {
-        this.#initialVisibilityPassFrame = requestAnimationFrame(() => {
-          this.#initialVisibilityPassFrame = undefined;
-          this.#runVisibilityUpdate();
-        });
-      }
-    }
-
-    this.#syncInitialVisibilityState();
+  /** Show all tags at their natural size. */
+  #revealTags(): void {
+    this.tags.forEach(tag => {
+      tag.style.display = '';
+      this.#restoreTagMaxInlineSize(tag);
+    });
   }
 
-  #updateVisibility(): void {
-    if (!this.stacked || !this.stack || !this.tags) {
+  #applyOverflow({
+    availableSize,
+    gap,
+    overflowing,
+    overflowSize,
+    sizes,
+    visible
+  }: OverflowState): void {
+    if (!this.stack) {
       return;
     }
 
-    const styles = getComputedStyle(this),
-      // Use inline-axis gap for width calculations.
-      // When `gap` has two values (row column), parsing `gap` directly can pick the wrong one.
-      gapValue = styles.columnGap && styles.columnGap !== 'normal' ? styles.columnGap : styles.gap;
-    let gap = Number.parseFloat(gapValue);
-
-    if (!Number.isFinite(gap)) {
-      gap = 0;
-    }
-
-    // Lock current width while measuring with all tags visible.
-    // Without this, the element can expand during measurement and cause oscillation/flicker.
-    const originalInlineSize = this.style.inlineSize;
-
-    let sizes: number[] = [],
-      totalTagsWidth = 0,
-      availableWidth = 0;
-
-    try {
-      // Reset visibility of all tags
-      this.tags.forEach(tag => {
-        tag.style.display = '';
-        this.#restoreTagMaxInlineSize(tag);
-      });
-
-      // Measure available width after restoring tag visibility. If CSS caps the list with a
-      // max-inline-size (for example in comboboxes), use that cap so a previously collapsed list can
-      // reveal more tags after its container grows again without visually stretching the list.
-      availableWidth = Math.max(this.getBoundingClientRect().width, this.#getMaxInlineSize(styles));
-      this.style.inlineSize = `${availableWidth}px`;
-
-      sizes = this.tags.map(t => t.getBoundingClientRect().width);
-
-      // Calculate the total width of all tags
-      totalTagsWidth = sizes.reduce((acc, size) => acc + size, 0);
-      totalTagsWidth += gap * (this.tags.length - 1);
-    } finally {
-      this.style.inlineSize = originalInlineSize;
-    }
-
-    // We only need to determine visibility if there isn't enough space.
-    // We use a small buffer to account for sub-pixel rounding
-    // errors that can cause layout oscillation at certain zoom levels.
-    if (totalTagsWidth > availableWidth + SUBPIXEL_BUFFER_PX) {
-      // Take the stack into account if there isn't enough space
-      availableWidth -= this.stackInlineSize + gap;
-
-      for (let i = 0; i < this.tags.length; i++) {
-        const isLastTag = i === this.tags.length - 1;
-
-        // Keep at least one actual tag visible next to the stack counter. Otherwise users only see
-        // the number of hidden tags without any selected value context.
-        if (isLastTag) {
-          break;
-        }
-
-        totalTagsWidth -= sizes[i] + (isLastTag ? 0 : gap);
-        this.tags[i].style.display = 'none';
-
-        if (totalTagsWidth <= availableWidth + SUBPIXEL_BUFFER_PX) {
-          break;
-        }
+    this.tags.forEach((tag, index) => {
+      if (!visible[index]) {
+        tag.style.display = 'none';
       }
-    }
+    });
 
-    this.#constrainLastVisibleTag(availableWidth, sizes, gap);
+    // Take the stack into account if there isn't enough space
+    this.#constrainLastVisibleTag(
+      overflowing ? availableSize - overflowSize : availableSize,
+      sizes,
+      gap
+    );
 
     // Excluded tags are not taken into account for rovingTabindex, so there is a tabindex 0 left,
     // when we exclude them, we need to set tabindex -1 explicitly.
@@ -615,18 +414,30 @@ export class TagList extends ScopedElementsMixin(LitElement) {
     // Ensure legacy decoration classes are not kept on existing elements (e.g. after HMR).
     this.stack.classList.remove('double', 'triple');
 
-    const stackTag = this.stack.querySelector('sl-tag');
-
-    if (stackTag) {
-      stackTag.style.display = this.stackSize === 0 ? 'none' : '';
-    }
-
     // Now that we updated the visibility of the tags, we need to clear the element cache
     this.#clearRovingTabindexCache();
+
+    this.#resolveInitialVisibility();
   }
 
-  #getMaxInlineSize(styles: CSSStyleDeclaration): number {
-    const maxInlineSize = Number.parseFloat(styles.maxInlineSize);
+  /** Show the list after 2 passes; the first one runs before the stack has its final size. */
+  #resolveInitialVisibility(): void {
+    if (this.#hasResolvedInitialVisibility || !this.tags.length) {
+      return;
+    }
+
+    this.#initialVisibilityPasses += 1;
+
+    if (this.#initialVisibilityPasses >= 2) {
+      this.#hasResolvedInitialVisibility = true;
+      this.#syncInitialVisibilityState();
+    } else {
+      this.#overflowController.schedule();
+    }
+  }
+
+  #getMaxInlineSize(): number {
+    const maxInlineSize = Number.parseFloat(getComputedStyle(this).maxInlineSize);
 
     return Number.isFinite(maxInlineSize) ? maxInlineSize : 0;
   }

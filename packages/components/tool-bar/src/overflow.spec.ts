@@ -9,7 +9,7 @@ import { html } from 'lit';
 import { spy } from 'sinon';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { type ToolBarItem } from './mapping.js';
-import { calculateVisibility } from './overflow.js';
+import { hideOrphanedDividers } from './overflow.js';
 import './register.js';
 import { type ToolBar } from './tool-bar.js';
 
@@ -20,124 +20,31 @@ function mockItem(type: ToolBarItem['type'], visible = true): ToolBarItem {
   return { type, visible, element: document.createElement('div') } as ToolBarItem;
 }
 
-describe('calculateVisibility', () => {
-  it('should mark all items visible when they all fit', () => {
-    const items = [mockItem('button'), mockItem('button'), mockItem('button')],
-      widths = [50, 50, 50];
+describe('hideOrphanedDividers', () => {
+  const visibilityOf = (...items: ToolBarItem[]): boolean[] => {
+    hideOrphanedDividers(items);
 
-    calculateVisibility(items, widths, 200, 10, 40);
+    return items.map(item => item.visible);
+  };
 
-    expect(items.every(i => i.visible)).to.be.true;
+  it('should hide a leading divider', () => {
+    expect(visibilityOf(mockItem('divider'), mockItem('button'))).to.deep.equal([false, true]);
   });
 
-  it('should hide items that do not fit', () => {
-    const items = [mockItem('button'), mockItem('button'), mockItem('button')],
-      widths = [50, 50, 50];
-
-    // available = 100, gap = 10, menuButton = 40
-    // needsMenu check: 50 + 10+50 = 110 > 100 → needs menu
-    // effective = 100 - (40+10) = 50
-    // item 0: 50 <= 50 → visible
-    // item 1: 50+10+50 = 110 > 50 → hidden
-    calculateVisibility(items, widths, 100, 10, 40);
-
-    expect(items[0].visible).to.be.true;
-    expect(items[1].visible).to.be.false;
-    expect(items[2].visible).to.be.false;
+  it('should hide a trailing divider', () => {
+    expect(visibilityOf(mockItem('button'), mockItem('divider'))).to.deep.equal([true, false]);
   });
 
-  it('should hide all items when available width is zero', () => {
-    const items = [mockItem('button'), mockItem('button')],
-      widths = [50, 50];
-
-    calculateVisibility(items, widths, 0, 10, 40);
-
-    expect(items.every(i => !i.visible)).to.be.true;
+  it('should hide a divider when all items after it are hidden', () => {
+    expect(
+      visibilityOf(mockItem('button'), mockItem('divider'), mockItem('button', false))
+    ).to.deep.equal([true, false, false]);
   });
 
-  it('should handle a single item that fits', () => {
-    const items = [mockItem('button')],
-      widths = [50];
-
-    calculateVisibility(items, widths, 100, 10, 40);
-
-    expect(items[0].visible).to.be.true;
-  });
-
-  it('should handle a single item that does not fit', () => {
-    const items = [mockItem('button')],
-      widths = [150];
-
-    calculateVisibility(items, widths, 100, 10, 40);
-
-    expect(items[0].visible).to.be.false;
-  });
-
-  it('should handle empty items array', () => {
-    const items: ToolBarItem[] = [],
-      widths: number[] = [];
-
-    calculateVisibility(items, widths, 100, 10, 40);
-
-    expect(items).to.have.length(0);
-  });
-
-  describe('orphan divider handling', () => {
-    it('should hide a leading divider', () => {
-      const items = [mockItem('divider'), mockItem('button'), mockItem('button')],
-        widths = [10, 50, 50];
-
-      calculateVisibility(items, widths, 200, 10, 40);
-
-      expect(items[0].visible).to.be.false;
-      expect(items[1].visible).to.be.true;
-      expect(items[2].visible).to.be.true;
-    });
-
-    it('should hide a trailing divider', () => {
-      const items = [mockItem('button'), mockItem('button'), mockItem('divider')],
-        widths = [50, 50, 10];
-
-      calculateVisibility(items, widths, 200, 10, 40);
-
-      expect(items[0].visible).to.be.true;
-      expect(items[1].visible).to.be.true;
-      expect(items[2].visible).to.be.false;
-    });
-
-    it('should hide a divider when all items after it are hidden', () => {
-      const items = [mockItem('button'), mockItem('divider'), mockItem('button')],
-        widths = [50, 10, 50];
-
-      // effective should only fit the first button + divider, but the button after is hidden
-      // available=80, gap=10, menuButton=40
-      // needsMenu: 50+10+10=70 ok, 70+10+50=130>80 → needs menu
-      // effective = 80 - 50 = 30
-      // item0: 50 > 30 → hidden… that hides everything
-      // Let's use 100 instead:
-      // needsMenu: 50+10+10+10+50=130>100 → needs menu
-      // effective = 100 - 50 = 50
-      // item0: 50 <= 50 → visible (cum=50)
-      // item1: 50+10+10=70 > 50 → hidden
-      // item2: hidden
-      // divider at 1 has visible before (item0) but no visible after → hidden
-      calculateVisibility(items, widths, 100, 10, 40);
-
-      expect(items[0].visible).to.be.true;
-      expect(items[1].visible).to.be.false;
-      expect(items[2].visible).to.be.false;
-    });
-
-    it('should keep a divider between two visible non-divider items', () => {
-      const items = [mockItem('button'), mockItem('divider'), mockItem('button')],
-        widths = [50, 10, 50];
-
-      calculateVisibility(items, widths, 300, 10, 40);
-
-      expect(items[0].visible).to.be.true;
-      expect(items[1].visible).to.be.true;
-      expect(items[2].visible).to.be.true;
-    });
+  it('should keep a divider between two visible non-divider items', () => {
+    expect(visibilityOf(mockItem('button'), mockItem('divider'), mockItem('button'))).to.deep.equal(
+      [true, true, true]
+    );
   });
 });
 
@@ -175,6 +82,43 @@ describe('overflow (integration)', () => {
       const menuButton = el.shadowRoot?.querySelector('sl-menu-button');
 
       expect(menuButton).to.exist;
+    });
+  });
+
+  describe('responding to changes', () => {
+    it('should keep responding to its own width after it moved in the DOM', async () => {
+      const el = await fixture<ToolBar>(html`
+        <sl-tool-bar style="inline-size: 400px">
+          <sl-button>Button 1</sl-button>
+          <sl-button>Button 2</sl-button>
+        </sl-tool-bar>
+      `);
+      await new Promise(resolve => setTimeout(resolve, 50));
+
+      const parent = el.parentElement!;
+      el.remove();
+      parent.append(el);
+      await new Promise(resolve => setTimeout(resolve, 50));
+
+      expect(el.menuItems).to.have.length(0);
+
+      el.style.inlineSize = '48px';
+      await new Promise(resolve => setTimeout(resolve, 50));
+
+      expect(el.menuItems).to.have.length(2);
+    });
+
+    it('should still move items into the menu when one of the items is not displayed', async () => {
+      const el = await fixture<ToolBar>(html`
+        <sl-tool-bar style="inline-size: 48px">
+          <sl-button style="display: none">Button 1</sl-button>
+          <sl-button>Button 2</sl-button>
+        </sl-tool-bar>
+      `);
+      await new Promise(resolve => setTimeout(resolve, 50));
+
+      expect(el.items[1].visible).to.be.false;
+      expect(el.menuButton).not.to.have.attribute('hidden');
     });
   });
 

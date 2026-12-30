@@ -1,66 +1,11 @@
 import { type ToolBarItem } from './mapping.js';
 
 /**
- * Calculate which items should be visible based on available width.
- *
- * Runs a two-pass algorithm:
- *
- * 1. Determine whether an overflow menu is needed at all.
- * 2. Set each item's `visible` flag based on the effective width (accounting for the overflow menu
- *    button when present).
- *
- * After the two passes, orphaned dividers (dividers with no visible non-divider neighbours on
- * either side) are also hidden.
+ * Hide dividers that don't have a visible non-divider item on both sides.
  *
  * This function **mutates** the `visible` property of each item in place.
  */
-export function calculateVisibility(
-  items: ToolBarItem[],
-  widths: number[],
-  availableWidth: number,
-  gap: number,
-  menuButtonWidth: number
-): void {
-  // First pass: determine if we need overflow menu
-  let cumulativeWidth = 0,
-    needsMenu = false;
-
-  for (let i = 0; i < items.length; i++) {
-    const itemWidth = widths[i],
-      gapWidth = i > 0 ? gap : 0,
-      requiredWidth = cumulativeWidth + gapWidth + itemWidth;
-
-    if (requiredWidth > availableWidth) {
-      needsMenu = true;
-      break;
-    }
-
-    cumulativeWidth = requiredWidth;
-  }
-
-  // Reserve space for the menu button when present
-  const effectiveWidth = availableWidth - (needsMenu ? menuButtonWidth : 0);
-
-  // Second pass: hide items that don't fit in the remaining space.
-  setItemVisibility(items, widths, effectiveWidth, gap);
-
-  // When all items are hidden, the menu button has no margin, so there is extra space.
-  // Try to show one more item, but revert if the restored margin makes it overflow again.
-  if (needsMenu && items.every(item => !item.visible || item.type === 'divider')) {
-    setItemVisibility(items, widths, effectiveWidth + gap, gap);
-
-    // Check that the visible items plus the menu button still fit.
-    const visibleWidth = items.reduce(
-      (sum, item, i) => (item.visible ? sum + (sum > 0 ? gap : 0) + widths[i] : sum),
-      0
-    );
-
-    if (visibleWidth > 0 && visibleWidth + menuButtonWidth > availableWidth) {
-      items.forEach(item => (item.visible = false));
-    }
-  }
-
-  // Third pass: hide orphaned dividers
+export function hideOrphanedDividers(items: ToolBarItem[]): void {
   for (let i = 0; i < items.length; i++) {
     if (items[i].type !== 'divider' || !items[i].visible) {
       continue;
@@ -74,31 +19,6 @@ export function calculateVisibility(
 
     if (!hasVisibleBefore || !hasVisibleAfter) {
       items[i].visible = false;
-    }
-  }
-}
-
-/** Set item visibility based on effective width, hiding items that don't fit. */
-function setItemVisibility(
-  items: ToolBarItem[],
-  widths: number[],
-  effectiveWidth: number,
-  gap: number
-): void {
-  let cumulativeWidth = 0,
-    overflowing = false;
-
-  for (let i = 0; i < items.length; i++) {
-    const itemWidth = widths[i],
-      gapWidth = cumulativeWidth > 0 ? gap : 0,
-      requiredWidth = cumulativeWidth + gapWidth + itemWidth;
-
-    if (overflowing || requiredWidth > effectiveWidth) {
-      items[i].visible = false;
-      overflowing = true;
-    } else {
-      items[i].visible = true;
-      cumulativeWidth = requiredWidth;
     }
   }
 }
@@ -118,17 +38,6 @@ export function revealAllItems(items: ToolBarItem[]): void {
     item.element.style.position = '';
     item.visible = true;
   });
-}
-
-/**
- * Measure the widths of all items. Returns `undefined` if measurements are invalid (e.g.
- * non-divider items have zero width).
- */
-export function measureItemWidths(items: ToolBarItem[]): number[] | undefined {
-  const widths = items.map(item => item.element.getBoundingClientRect().width),
-    hasInvalidMeasurements = items.some((item, i) => item.type !== 'divider' && widths[i] === 0);
-
-  return hasInvalidMeasurements ? undefined : widths;
 }
 
 /**
@@ -209,9 +118,4 @@ export function getContentBoxWidth(host: HTMLElement): number {
  */
 export function isFitContent(host: HTMLElement, parent: HTMLElement): boolean {
   return host.getBoundingClientRect().width > parent.clientWidth + 1;
-}
-
-/** Check if the wrapper's content is overflowing its visible bounds. */
-export function hasWrapperOverflow(wrapper: HTMLElement): boolean {
-  return wrapper.clientWidth < wrapper.scrollWidth || wrapper.clientHeight < wrapper.scrollHeight;
 }

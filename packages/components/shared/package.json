@@ -9,6 +9,7 @@
       ".": "./dist/index.js",
       "./controllers/media-query.js": "./dist/controllers/media-query.js",
       "./controllers/new-focus-group.js": "./dist/controllers/new-focus-group.js",
+      "./controllers/overflow.js": "./dist/controllers/overflow.js",
       "./controllers/visual-viewport.js": "./dist/controllers/visual-viewport.js",
       "./converters.js": "./dist/converters.js",
       "./date.js": "./dist/date.js",
@@ -16,6 +17,7 @@
       "./dev-mode.js": "./dist/dev-mode.js",
       "./events.js": "./dist/events.js",
       "./helpers/aria-notify.js": "./dist/helpers/aria-notify.js",
+      "./helpers/calculate-overflow.js": "./dist/helpers/calculate-overflow.js",
       "./helpers/forward-aria.js": "./dist/helpers/forward-aria.js",
       "./mixins/element-internals.js": "./dist/mixins/element-internals.js",
       "./mixins/forward-aria.js": "./dist/mixins/forward-aria.js",
@@ -44,6 +46,10 @@
       "@sl-design-system/source": "./src/controllers/new-focus-group.ts",
       "default": "./dist/controllers/new-focus-group.js"
     },
+    "./controllers/overflow.js": {
+      "@sl-design-system/source": "./src/controllers/overflow.ts",
+      "default": "./dist/controllers/overflow.js"
+    },
     "./controllers/visual-viewport.js": {
       "@sl-design-system/source": "./src/controllers/visual-viewport.ts",
       "default": "./dist/controllers/visual-viewport.js"
@@ -71,6 +77,10 @@
     "./helpers/aria-notify.js": {
       "@sl-design-system/source": "./src/helpers/aria-notify.ts",
       "default": "./dist/helpers/aria-notify.js"
+    },
+    "./helpers/calculate-overflow.js": {
+      "@sl-design-system/source": "./src/helpers/calculate-overflow.ts",
+      "default": "./dist/helpers/calculate-overflow.js"
     },
     "./helpers/forward-aria.js": {
       "@sl-design-system/source": "./src/helpers/forward-aria.ts",
@@ -111,6 +121,7 @@
       "src/index.ts",
       "src/controllers/media-query.ts",
       "src/controllers/new-focus-group.ts",
+      "src/controllers/overflow.ts",
       "src/controllers/visual-viewport.ts",
       "src/converters.ts",
       "src/date.ts",
@@ -118,6 +129,7 @@
       "src/dev-mode.ts",
       "src/events.ts",
       "src/helpers/aria-notify.ts",
+      "src/helpers/calculate-overflow.ts",
       "src/helpers/forward-aria.ts",
       "src/mixins/element-internals.ts",
       "src/mixins/forward-aria.ts",

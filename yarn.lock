@@ -8695,6 +8695,7 @@ __metadata:
     "@sl-design-system/button": "npm:^2.3.2"
     "@sl-design-system/icon": "npm:^1.4.6"
     "@sl-design-system/menu": "npm:^1.1.1"
+    "@sl-design-system/shared": "npm:^0.14.2"
     "@sl-design-system/toggle-button": "npm:^2.0.1"
     "@sl-design-system/toggle-group": "npm:^1.1.0"
     lit: "npm:^3.3.3"

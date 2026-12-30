@@ -363,13 +363,10 @@ export class NotificationButton extends ScopedElementsMixin(ElementInternalsMixi
 
     const dialog = this.dialog;
     if (dialog) {
-      [
-        'inset-block-start',
-        'inset-inline-start',
-        'max-block-size',
-        'max-inline-size',
-        'min-block-size'
-      ].forEach(property => dialog.style.removeProperty(property));
+      // `positionPopover` sets `inset` to the top left, then `left` and `top`
+      ['inset', 'left', 'top', 'max-block-size', 'max-inline-size', 'min-block-size'].forEach(
+        property => dialog.style.removeProperty(property)
+      );
       dialog.removeAttribute('actual-placement');
     }
   }

@@ -99,23 +99,23 @@ describe('sl-notification-button', () => {
       await el.show();
       await new Promise(resolve => setTimeout(resolve, 100));
 
-      const { insetBlockStart, insetInlineStart } = el.dialog!.style;
-      expect(insetInlineStart).not.to.equal('');
+      const { left, top } = el.dialog!.style;
+      expect(left).not.to.equal('');
 
       el.hide();
       await new Promise(resolve => setTimeout(resolve, 50));
 
       // It fades out where it was, instead of jumping to the top left corner
       expect(el.open).to.be.false;
-      expect(el.dialog?.style.insetInlineStart).to.equal(insetInlineStart);
-      expect(el.dialog?.style.insetBlockStart).to.equal(insetBlockStart);
+      expect(el.dialog?.style.left).to.equal(left);
+      expect(el.dialog?.style.top).to.equal(top);
     });
 
     it('should fit the screen in drawer and full screen mode after being a popover', async () => {
       await el.show();
       await new Promise(resolve => requestAnimationFrame(resolve));
 
-      expect(el.dialog?.style.insetInlineStart).not.to.equal('');
+      expect(el.dialog?.style.left).not.to.equal('');
 
       el.hide();
       await new Promise(resolve => setTimeout(resolve, 300));
@@ -130,8 +130,9 @@ describe('sl-notification-button', () => {
 
         expect(el.mode).to.equal(mode);
         expect(el.dialog).not.to.have.attribute('actual-placement');
-        expect(el.dialog?.style.insetInlineStart).to.equal('');
-        expect(el.dialog?.style.insetBlockStart).to.equal('');
+        expect(el.dialog?.style.inset).to.equal('');
+        expect(el.dialog?.style.left).to.equal('');
+        expect(el.dialog?.style.top).to.equal('');
         expect(rect.left).to.be.at.least(0);
         expect(rect.right).to.be.at.most(innerWidth + 1);
         expect(rect.top).to.equal(0);

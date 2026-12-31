@@ -38,7 +38,8 @@ export function parseISODate(value: string): Date | undefined {
 
   if (dateOnly) {
     const [year, month, day] = dateOnly.slice(1).map(Number),
-      date = new Date(year, month - 1, day);
+      // An explicit local time avoids the numeric constructor's 1900 offset for years 0–99.
+      date = new Date(`${value}T00:00:00`);
 
     return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day
       ? date

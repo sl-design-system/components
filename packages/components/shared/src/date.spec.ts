@@ -11,6 +11,11 @@ describe('parseISODate', () => {
     expect(date?.getHours()).to.equal(0);
   });
 
+  it('should preserve years below 100, including leap days', () => {
+    expect(parseISODate('0000-02-29')?.getFullYear()).to.equal(0);
+    expect(parseISODate('0099-12-31')?.getFullYear()).to.equal(99);
+  });
+
   it('should parse a date-time string with an offset', () => {
     expect(parseISODate('2024-01-02T00:00:00+02:00')?.toISOString()).to.equal(
       '2024-01-01T22:00:00.000Z'

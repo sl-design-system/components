@@ -128,7 +128,7 @@ A screen reader announces how many people are found once the user stops typing, 
 
 ## Headings
 
-The text style select offers three levels, which become `<h2>`, `<h3>` and `<h4>`. There is no `<h1>`, because that is for the title of the page. Check that these levels fit the headings around the place where you show the text.
+The text style select offers three levels, which become `<h2>`, `<h3>` and `<h4>`. There is no `<h1>`, because that is for the title of the page. Other levels in the `value` or in pasted text become the nearest of these three. Check that these levels fit the headings around the place where you show the text.
 
 </section>
 

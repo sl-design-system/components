@@ -8,6 +8,7 @@ import {
   Schema
 } from 'prosemirror-model';
 import { type EditorFeature } from './features/index.js';
+import { isSafeHref } from './utils.js';
 
 export declare type EditorMarks =
   | 'link'
@@ -69,7 +70,7 @@ export const commonAttributes = (): Attrs => {
 export const marks: Record<EditorMarks, MarkSpec> = {
   /**
    * A link. Has `href` and `title` attributes. `title` defaults to an empty string. Rendered and
-   * parsed as an `<a>` element.
+   * parsed as an `<a>` element. An address that isn't safe, such as `javascript:`, is left out.
    */
   link: {
     attrs: {
@@ -80,13 +81,15 @@ export const marks: Record<EditorMarks, MarkSpec> = {
     inclusive: false,
     parseDOM: [
       {
-        getAttrs: (node: string | HTMLElement): Attrs | null => {
+        getAttrs: (node: string | HTMLElement): Attrs | false | null => {
           if (typeof node !== 'string') {
-            return {
-              href: node.getAttribute('href'),
-              target: node.getAttribute('target'),
-              title: node.getAttribute('title')
-            };
+            return (
+              isSafeHref(node.getAttribute('href') ?? '') && {
+                href: node.getAttribute('href'),
+                target: node.getAttribute('target'),
+                title: node.getAttribute('title')
+              }
+            );
           }
 
           return null;
@@ -94,12 +97,18 @@ export const marks: Record<EditorMarks, MarkSpec> = {
         tag: 'a[href]'
       }
     ],
-    toDOM: (mark: Mark): DOMOutputSpec => [
-      'a',
-      // Add default value for href. Otherwise the link is not rendered properly
-      Object.assign({}, { href: '' }, removeEmptyEntries(mark.attrs)),
-      SLOT
-    ]
+    toDOM: (mark: Mark): DOMOutputSpec => {
+      const attrs = removeEmptyEntries(mark.attrs);
+
+      return [
+        'a',
+        isSafeHref(attrs.href ?? '')
+          ? // Add default value for href. Otherwise the link is not rendered properly
+            { href: '', ...attrs }
+          : removeEntries(attrs, key => key !== 'href'),
+        SLOT
+      ];
+    }
   },
   /**
    * An emphasis mark. Rendered as an `<em>` element. Has parse rules that also match `<i>` and
@@ -250,58 +259,21 @@ export const nodes: Record<Exclude<EditorNodes, 'taskList' | 'taskItem'>, NodeSp
     toDOM: (): DOMOutputSpec => ['hr']
   },
   /**
-   * A heading textblock with a `level` attribute that has to hold a number from 1 to 6. Parsed and
-   * serialized as an `<h1>` to an `<h6>` element.
+   * A heading textblock with a `level` attribute from 2 to 4, the levels of the text style select.
+   * Serialized as an `<h2>` to an `<h4>` element; other levels become the nearest one when parsed.
    */
   heading: {
-    attrs: Object.assign({ level: { default: 1 } }, commonAttributes()),
+    attrs: Object.assign({ level: { default: 2 } }, commonAttributes()),
     content: 'inline*',
     defining: true,
     group: 'block',
-    parseDOM: [
-      {
-        tag: 'h1',
-        getAttrs: (node: string | HTMLElement) => ({
-          ...getAttributes(node),
-          level: 1
-        })
-      },
-      {
-        tag: 'h2',
-        getAttrs: (node: string | HTMLElement) => ({
-          ...getAttributes(node),
-          level: 2
-        })
-      },
-      {
-        tag: 'h3',
-        getAttrs: (node: string | HTMLElement) => ({
-          ...getAttributes(node),
-          level: 3
-        })
-      },
-      {
-        tag: 'h4',
-        getAttrs: (node: string | HTMLElement) => ({
-          ...getAttributes(node),
-          level: 4
-        })
-      },
-      {
-        tag: 'h5',
-        getAttrs: (node: string | HTMLElement) => ({
-          ...getAttributes(node),
-          level: 5
-        })
-      },
-      {
-        tag: 'h6',
-        getAttrs: (node: string | HTMLElement) => ({
-          ...getAttributes(node),
-          level: 6
-        })
-      }
-    ],
+    parseDOM: [1, 2, 3, 4, 5, 6].map(level => ({
+      tag: `h${level}`,
+      getAttrs: (node: string | HTMLElement) => ({
+        ...getAttributes(node),
+        level: Math.min(Math.max(level, 2), 4)
+      })
+    })),
     toDOM: (node: PMNode): DOMOutputSpec => {
       const attrs = removeEntries(node.attrs, key => key !== 'level'),
         { level } = node.attrs as Attrs & { level: number };

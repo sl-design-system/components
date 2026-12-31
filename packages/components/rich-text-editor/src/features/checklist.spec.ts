@@ -253,6 +253,24 @@ describe('checklist', () => {
     expect(el.value).to.match(/data-task="[^"]+"/);
   });
 
+  [false, true].forEach(readonly => {
+    it(`should keep items without an id${readonly ? ' when read-only' : ''}`, async () => {
+      el = await fixture(html`
+        <sl-rich-text-editor
+          .features=${['default', checklist]}
+          .value=${'<ul data-type="task-list"><li data-checked="true"><p>One</p></li><li><p>Two</p></li></ul>'}
+          ?readonly=${readonly}></sl-rich-text-editor>
+      `);
+
+      expect(checklistItems(el).map(({ checked, text }) => ({ checked, text }))).to.deep.equal([
+        { checked: true, text: 'One' },
+        { checked: false, text: 'Two' }
+      ]);
+      expect(content(el).querySelector('ol')).not.to.exist;
+      expect(checked(el)).to.deep.equal([true, false]);
+    });
+  });
+
   it('should have a checklist button', () => {
     expect(toolbarLabels(el)).to.include('Checklist');
   });

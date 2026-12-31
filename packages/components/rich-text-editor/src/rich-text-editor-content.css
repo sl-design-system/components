@@ -25,13 +25,13 @@
     margin-block: 0 var(--sl-size-150);
   }
 
-  :where(h1, h2, h3, h4) {
+  :where(h2, h3, h4) {
     font-family: var(--sl-text-new-typeset-fontFamily-heading);
     font-weight: var(--sl-text-new-typeset-fontWeight-semiBold);
     margin-block: var(--sl-size-200) var(--sl-size-100);
   }
 
-  :where(h1, h2) {
+  :where(h2) {
     font-size: var(--sl-text-new-heading-lg-fontSize);
     line-height: var(--sl-text-new-heading-lg-lineHeight);
   }

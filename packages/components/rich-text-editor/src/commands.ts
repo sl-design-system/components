@@ -14,6 +14,8 @@ export const setHTML =
         .setSelection(new AllSelection(state.doc))
         .replaceSelectionWith(createContentNode(state.schema, content))
         .setMeta(SET_HTML_META, true)
+        // Undo is for what the user did.
+        .setMeta('addToHistory', false)
     );
 
     return true;

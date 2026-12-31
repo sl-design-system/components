@@ -1,5 +1,5 @@
 import { type ReactiveControllerHost } from 'lit';
-import { type SinonStub, stub } from 'sinon';
+import { type SinonStub, spy, stub } from 'sinon';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DockedToolbarController } from './docked-toolbar.js';
 
@@ -9,6 +9,36 @@ describe('DockedToolbarController', () => {
       toolbar: () => null,
       view: () => undefined
     });
+
+  it('should not be docked anymore after the editor is removed', () => {
+    const matchMedia = stub(window, 'matchMedia').returns(
+      Object.assign(new EventTarget(), { matches: true }) as MediaQueryList
+    );
+
+    try {
+      const requestUpdate = spy(),
+        controller = new DockedToolbarController(
+          { ...host, requestUpdate },
+          { toolbar: () => null, view: () => undefined }
+        );
+
+      controller.hostConnected();
+      controller.setFocused(true);
+      expect(controller.docked).to.be.true;
+
+      // Not every browser sends a `focusout` event for this
+      controller.hostDisconnected();
+      expect(controller.docked).to.be.false;
+
+      controller.hostConnected();
+      requestUpdate.resetHistory();
+      controller.setFocused(true);
+      expect(controller.docked).to.be.true;
+      expect(requestUpdate).to.have.been.calledOnce;
+    } finally {
+      matchMedia.restore();
+    }
+  });
 
   describe('system keyboard bar', () => {
     let maxTouchPoints: SinonStub, userAgent: SinonStub;

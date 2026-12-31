@@ -21,8 +21,9 @@ export interface DockedToolbarConfig {
  * On a coarse pointer the toolbar is only shown while the editor has focus. It is then positioned
  * at the bottom of the visual viewport, which shrinks when the keyboard opens, and follows it on
  * `resize` and `scroll`. The page scrolls so the caret stays {@link CARET_MARGIN} px above the
- * toolbar. On iOS Safari the layout viewport does not shrink with the keyboard, so `position:
- * fixed; bottom: 0` alone would put the toolbar behind it.
+ * toolbar, until the user scrolls to read something else; the next edit goes back to the caret. On
+ * iOS Safari the layout viewport does not shrink with the keyboard, so `position: fixed; bottom: 0`
+ * alone would put the toolbar behind it.
  */
 export class DockedToolbarController implements ReactiveController {
   #coarse = matchMedia('(pointer: coarse)');
@@ -32,6 +33,9 @@ export class DockedToolbarController implements ReactiveController {
   #eventController = new AbortController();
 
   #focused = false;
+
+  /** Whether the page scrolls along with the caret; not after the user has scrolled. */
+  #followCaret = true;
 
   #host: ReactiveControllerHost;
 
@@ -76,10 +80,14 @@ export class DockedToolbarController implements ReactiveController {
   hostDisconnected(): void {
     this.#eventController.abort();
     this.#stopListening();
+
+    // Not every browser sends a `focusout` event when the focused element is removed.
+    this.#focused = false;
   }
 
   hostUpdated(): void {
     if (this.docked) {
+      this.#followCaret = true;
       this.#position();
       this.#keepCaretVisible();
     }
@@ -104,9 +112,17 @@ export class DockedToolbarController implements ReactiveController {
 
   #onMediaChange = (): void => this.#host.requestUpdate();
 
+  #onUserScroll = (): void => {
+    this.#followCaret = false;
+  };
+
   #onViewportChange = (): void => {
     this.#position();
-    this.#keepCaretVisible();
+
+    // The browser scrolls as well when the keyboard opens, and may leave the caret behind the toolbar.
+    if (this.#followCaret) {
+      this.#keepCaretVisible();
+    }
   };
 
   #startListening(): void {
@@ -118,6 +134,8 @@ export class DockedToolbarController implements ReactiveController {
 
     const { signal } = this.#viewportController;
 
+    window.addEventListener('touchmove', this.#onUserScroll, { passive: true, signal });
+    window.addEventListener('wheel', this.#onUserScroll, { passive: true, signal });
     window.visualViewport.addEventListener('resize', this.#onViewportChange, { signal });
     window.visualViewport.addEventListener('scroll', this.#onViewportChange, { signal });
   }

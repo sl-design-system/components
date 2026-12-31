@@ -1,14 +1,15 @@
 import { LOCALE_STATUS_EVENT } from '@lit/localize';
 import { type Button } from '@sl-design-system/button';
 import { type Dialog } from '@sl-design-system/dialog';
-import { type Form } from '@sl-design-system/form';
+import { type Form, type FormField } from '@sl-design-system/form';
 import '@sl-design-system/form/register.js';
 import { getForwardedAccessibleName } from '@sl-design-system/shared/helpers/forward-aria.js';
+import { type Select } from '@sl-design-system/select';
 import { type TextField } from '@sl-design-system/text-field';
 import { type ToggleButton } from '@sl-design-system/toggle-button';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
-import { html } from 'lit';
-import { undoDepth } from 'prosemirror-history';
+import { type TemplateResult, html } from 'lit';
+import { undo, undoDepth } from 'prosemirror-history';
 import { TextSelection } from 'prosemirror-state';
 import { type SinonSpy, type SinonStub, spy, stub } from 'sinon';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -654,6 +655,36 @@ describe('sl-rich-text-editor', () => {
       expect(el.renderRoot.querySelector('dialog [role="toolbar"]')).to.exist;
     });
 
+    it('should let the user scroll away from the caret', async () => {
+      el.value = '<p>Line</p>'.repeat(100);
+      await focusEditor();
+      setCaret(el, el.view!.state.doc.content.size - 1);
+      await el.updateComplete;
+      await vi.waitFor(() => expect(window.scrollY).to.be.greaterThan(500));
+
+      window.dispatchEvent(new Event('touchmove'));
+      window.scrollTo(0, 0);
+      window.visualViewport!.dispatchEvent(new Event('scroll'));
+      expect(window.scrollY).to.equal(0);
+
+      // Typing goes back to the caret
+      el.view!.dispatch(el.view!.state.tr.insertText('!'));
+      await el.updateComplete;
+      expect(window.scrollY).to.be.greaterThan(500);
+    });
+
+    it('should keep the caret above the keyboard when the browser scrolls', async () => {
+      el.value = '<p>Line</p>'.repeat(100);
+      await focusEditor();
+      setCaret(el, el.view!.state.doc.content.size - 1);
+      await el.updateComplete;
+
+      window.scrollTo(0, 0);
+      window.visualViewport!.dispatchEvent(new Event('scroll'));
+
+      expect(window.scrollY).to.be.greaterThan(500);
+    });
+
     it('should hide the keyboard with the hide keyboard button', async () => {
       await focusEditor();
 
@@ -884,6 +915,51 @@ describe('sl-rich-text-editor', () => {
     });
   });
 
+  describe('link popover while the text changes', () => {
+    const open = async (from: number, to: number): Promise<void> => {
+      el.focus();
+      setCaret(el, from, to);
+      await el.updateComplete;
+      toolbarButton(el, 'link').click();
+      await vi.waitFor(
+        () => expect(el.linkPopover?.querySelector('input')?.matches(':focus')).to.be.true
+      );
+    };
+
+    beforeEach(async () => {
+      el = await fixture(html`
+        <sl-rich-text-editor .value=${'<p>One two three four</p>'}></sl-rich-text-editor>
+      `);
+    });
+
+    it('should link the same words after text is added before them', async () => {
+      await open(9, 19);
+      el.view!.dispatch(el.view!.state.tr.insertText('Zero ', 1));
+      await userEvent.keyboard('example.com{Enter}');
+
+      expect(el.value).to.equal('<p>Zero One two <a href="https://example.com">three four</a></p>');
+    });
+
+    it('should add an address at the same place after text is added there', async () => {
+      await open(1, 1);
+      el.view!.dispatch(el.view!.state.tr.insertText('Zero ', 1));
+      await userEvent.keyboard('example.com{Enter}');
+
+      expect(el.value).to.equal(
+        '<p>Zero <a href="https://example.com">https://example.com</a>One two three four</p>'
+      );
+    });
+
+    it('should close when there is a new value', async () => {
+      await open(9, 19);
+      el.value = '<p>Short</p>';
+      await el.updateComplete;
+
+      expect(el.linkPopover?.matches(':popover-open')).to.be.false;
+      expect(el.value).to.equal('<p>Short</p>');
+    });
+  });
+
   describe('normalizeHref', () => {
     it('should complete addresses without a scheme', () => {
       expect(normalizeHref(' example.com ')).to.equal('https://example.com');
@@ -974,6 +1050,56 @@ describe('sl-rich-text-editor', () => {
       expect(el.value).to.equal(
         '<p>Read <a href="https://example.com/4-3">chapter 4.3</a> first.</p>'
       );
+    });
+
+    it('should not show what was typed the last time', async () => {
+      await openSheetAt(2);
+      await userEvent.fill(field('text').querySelector('input')!, 'label');
+      await userEvent.fill(field('url').querySelector('input')!, 'https://a.example');
+      sheet().querySelector<HTMLElement>('sl-button.link-cancel')!.click();
+      await vi.waitFor(() => expect(sheet().dialog?.open).to.be.false);
+
+      await openSheetAt(3);
+
+      expect(field('text').value).to.equal('');
+      expect(field('url').value).to.equal('');
+      expect(field('url').querySelector('input')).to.have.value('');
+    });
+
+    it('should keep what is typed when the editor updates', async () => {
+      await openSheetAt(2);
+      await userEvent.fill(field('text').querySelector('input')!, 'label');
+      el.requestUpdate();
+      await el.updateComplete;
+
+      expect(field('text').value).to.equal('label');
+    });
+
+    it('should keep the formatting of the link when its text changes', async () => {
+      el.value = '<p>Read <a href="https://a.nl"><strong>chapter</strong></a></p>';
+      await openSheetAt(9);
+      field('text').value = 'section';
+      sheet().querySelector<HTMLElement>('sl-button.link-apply')!.click();
+
+      expect(content(el).querySelector('strong')).to.have.text('section');
+      expect(content(el).querySelector('a')).to.have.text('section');
+    });
+
+    it('should not take over the formatting before the link', async () => {
+      el.value = '<p><strong>Read </strong><a href="https://a.nl">chapter</a></p>';
+      await openSheetAt(9);
+      field('text').value = 'section';
+      sheet().querySelector<HTMLElement>('sl-button.link-apply')!.click();
+
+      expect(el.value).to.equal('<p><strong>Read </strong><a href="https://a.nl">section</a></p>');
+    });
+
+    it('should close when there is a new value', async () => {
+      await openSheetAt(9);
+      el.value = '<p>Short</p>';
+
+      await vi.waitFor(() => expect(sheet().dialog?.open).to.be.false);
+      expect(el.value).to.equal('<p>Short</p>');
     });
 
     it('should remove the link but keep its text', async () => {
@@ -1135,8 +1261,44 @@ describe('sl-rich-text-editor', () => {
       el.setAttribute('allow-fullscreen', '');
       await el.updateComplete;
 
-      expect(el.renderRoot.querySelector('sl-button.enter-fullscreen')).to.exist;
+      expect(el.renderRoot.querySelector('sl-button.enter-fullscreen-toolbar')).to.exist;
       matchMedia = stub(window, 'matchMedia').callThrough();
+    });
+
+    it('should not cover the toolbar with the full-screen button on desktop', async () => {
+      matchMedia.restore();
+      matchMedia = stub(window, 'matchMedia').callThrough();
+
+      const wrapper = await fixture<HTMLElement>(html`
+        <div><sl-rich-text-editor allow-fullscreen></sl-rich-text-editor></div>
+      `);
+
+      el = wrapper.querySelector('sl-rich-text-editor')!;
+
+      const button = el.renderRoot
+        .querySelector('sl-icon[name="far-up-right-and-down-left-from-center"]')!
+        .closest('sl-button')!;
+
+      // The buttons only have a size once they are rendered
+      await vi.waitFor(() => expect(button.getBoundingClientRect().width).to.be.greaterThan(20));
+      expect(toolbarLabels(el)).not.to.be.empty;
+
+      for (let width = 360; width <= 900; width += 20) {
+        wrapper.style.inlineSize = `${width}px`;
+
+        const { bottom, left, right, top } = button.getBoundingClientRect(),
+          covered = Array.from(el.renderRoot.querySelectorAll('[data-toolbar-item]'))
+            .map(item => item.getBoundingClientRect())
+            .filter(
+              item =>
+                item.left < right - 1 &&
+                item.right > left + 1 &&
+                item.top < bottom - 1 &&
+                item.bottom > top + 1
+            );
+
+        expect(covered, `${width}px wide`).to.be.empty;
+      }
     });
 
     it('should open full screen with the same editable', async () => {
@@ -1190,6 +1352,22 @@ describe('sl-rich-text-editor', () => {
       expect(el.matches(':state(fullscreen)')).to.be.false;
     });
 
+    it('should be back in the form after it was removed while full screen', async () => {
+      const parent = el.parentElement!;
+
+      await el.enterFullscreen();
+      el.remove();
+      parent.append(el);
+      await el.updateComplete;
+
+      expect(el.fullscreen).to.be.false;
+      expect(dialog()).not.to.exist;
+      expect(content(el).getBoundingClientRect().height).to.be.greaterThan(0);
+
+      await el.enterFullscreen();
+      expect(dialog()?.matches(':modal')).to.be.true;
+    });
+
     it('should not open full screen when read-only', async () => {
       el.readonly = true;
       await el.updateComplete;
@@ -1226,8 +1404,260 @@ describe('sl-rich-text-editor', () => {
   });
 });
 
+describe('undo', () => {
+  let el: RichTextEditor;
+
+  const undoAll = (): void => {
+    while (undo(el.view!.state, el.view!.dispatch)) {
+      // Keep going until there is nothing left to undo.
+    }
+  };
+
+  beforeEach(async () => {
+    el = await fixture(html`<sl-rich-text-editor></sl-rich-text-editor>`);
+  });
+
+  it('should not undo a value that is set from code', async () => {
+    el.value = '<p>Loaded</p>';
+    await el.updateComplete;
+
+    expect(toolbarButton(el, 'arrow-rotate-left')).to.have.attribute('disabled');
+
+    el.view!.dispatch(el.view!.state.tr.insertText('X', 1));
+    expect(el.value).to.equal('<p>XLoaded</p>');
+
+    undoAll();
+    expect(el.value).to.equal('<p>Loaded</p>');
+  });
+
+  it('should not undo changes from before a new value', async () => {
+    el.view!.dispatch(el.view!.state.tr.insertText('First', 1));
+    expect(undoDepthOf(el)).to.equal(1);
+
+    el.value = '<p>Second</p>';
+    await el.updateComplete;
+    undoAll();
+
+    expect(undoDepthOf(el)).to.equal(0);
+    expect(el.value).to.equal('<p>Second</p>');
+  });
+
+  it('should keep the history when the value is set to what it already is', () => {
+    el.view!.dispatch(el.view!.state.tr.insertText('First', 1));
+    el.value = '<p>First</p>';
+
+    expect(undoDepthOf(el)).to.equal(1);
+  });
+});
+
+describe('text style', () => {
+  let el: RichTextEditor;
+
+  const select = (): Select => el.renderRoot.querySelector<Select>('sl-select.block-type')!;
+
+  it('should go back to the style of the text when it cannot change', async () => {
+    el = await fixture(html`
+      <sl-rich-text-editor .value=${'<ul><li><p>Item</p></li></ul>'}></sl-rich-text-editor>
+    `);
+    setCaret(el, find(el, 'Item'));
+    await el.updateComplete;
+
+    // What the select does when the user picks an option
+    select().value = 'h2';
+    select().dispatchEvent(new CustomEvent('sl-change', { bubbles: true, detail: 'h2' }));
+    await el.updateComplete;
+
+    expect(el.value).to.equal('<ul><li><p>Item</p></li></ul>');
+    expect(select().value).to.equal('p');
+  });
+
+  it('should change other heading levels to the ones it offers', async () => {
+    el = await fixture(html`
+      <sl-rich-text-editor
+        .value=${'<h1>One</h1><h2>Two</h2><h4>Four</h4><h5>Five</h5><h6>Six</h6>'}></sl-rich-text-editor>
+    `);
+
+    expect(el.value).to.equal('<h2>One</h2><h2>Two</h2><h4>Four</h4><h4>Five</h4><h4>Six</h4>');
+
+    setCaret(el, find(el, 'One'));
+    await el.updateComplete;
+    expect(select().value).to.equal('h2');
+  });
+});
+
+describe('events', () => {
+  let matchMedia: SinonStub | undefined;
+
+  afterEach(() => matchMedia?.restore());
+
+  it('should not let the toggle events of the toolbar leave the editor', async () => {
+    const el = await fixture<RichTextEditor>(
+        html`<sl-rich-text-editor .value=${'<p>Hello</p>'}></sl-rich-text-editor>`
+      ),
+      onToggle = spy();
+
+    el.addEventListener('sl-toggle', onToggle);
+    const button = await vi.waitFor(() => {
+      const button = toolbarButton(el, 'bold').shadowRoot?.querySelector('button');
+
+      expect(button).to.exist;
+
+      return button!;
+    });
+
+    button.click();
+    await el.updateComplete;
+
+    expect(onToggle).not.to.have.been.called;
+  });
+
+  it('should not let the toggle events of the link sheet leave the editor', async () => {
+    matchMedia = stubTouch();
+
+    const el = await fixture<RichTextEditor>(
+        html`<sl-rich-text-editor .value=${'<p>Hello</p>'}></sl-rich-text-editor>`
+      ),
+      sheet = el.renderRoot.querySelector<Dialog>('sl-dialog.link-sheet')!,
+      onToggle = spy(),
+      onSheetToggle = spy();
+
+    el.addEventListener('sl-dialog-toggle', onToggle);
+    sheet.addEventListener('sl-dialog-toggle', onSheetToggle);
+
+    content(el).focus();
+    await el.updateComplete;
+    toolbarButton(el, 'link').click();
+    await el.updateComplete;
+    sheet.querySelector<HTMLElement>('.link-cancel')!.click();
+
+    await vi.waitFor(() => expect(sheet.dialog?.open).to.be.false);
+    await vi.waitFor(() => expect(onSheetToggle).to.have.been.called);
+    expect(onToggle).not.to.have.been.called;
+  });
+});
+
+describe('label', () => {
+  let el: RichTextEditor;
+
+  const clickLabel = async (template: TemplateResult): Promise<void> => {
+    const field = await fixture<FormField>(html`
+      <sl-form-field label="Description">${template}</sl-form-field>
+    `);
+
+    el = field.querySelector('sl-rich-text-editor')!;
+    await vi.waitFor(() => expect(field.querySelector('label')).to.exist);
+    await el.updateComplete;
+
+    field.querySelector('label')!.click();
+  };
+
+  it('should focus the text when the label is clicked', async () => {
+    await clickLabel(html`<sl-rich-text-editor></sl-rich-text-editor>`);
+
+    expect(document.activeElement).to.equal(content(el));
+  });
+
+  it('should not focus the text when disabled', async () => {
+    await clickLabel(html`<sl-rich-text-editor disabled></sl-rich-text-editor>`);
+
+    expect(document.activeElement).not.to.equal(content(el));
+  });
+
+  it('should not focus the text when something in the editor is clicked', async () => {
+    el = await fixture(html`
+      <sl-rich-text-editor features="default character-count"></sl-rich-text-editor>
+    `);
+    el.renderRoot.querySelector<HTMLElement>('[part="footer"]')!.click();
+
+    expect(document.activeElement).not.to.equal(content(el));
+  });
+});
+
+describe('content without text', () => {
+  const picture = defineFeature({
+    name: 'picture',
+    nodes: {
+      picture: {
+        attrs: { src: {} },
+        group: 'inline',
+        inline: true,
+        parseDOM: [
+          { tag: 'img[src]', getAttrs: (dom: HTMLElement) => ({ src: dom.getAttribute('src') }) }
+        ],
+        toDOM: node => ['img', { src: node.attrs.src as string }]
+      }
+    }
+  });
+
+  it('should not be empty with only an image', async () => {
+    const value = '<p><img src="data:,"></p>',
+      el = await fixture<RichTextEditor>(html`
+        <sl-rich-text-editor
+          .features=${['default', picture]}
+          .value=${value}
+          required></sl-rich-text-editor>
+      `);
+
+    expect(el.value).to.equal(value);
+    expect(el.empty).to.be.false;
+    expect(el.valid).to.be.true;
+  });
+
+  ['<p></p>', '<p> </p>', '<p><br></p>'].forEach(value => {
+    it(`should be empty with ${value}`, async () => {
+      const el = await fixture<RichTextEditor>(html`
+        <sl-rich-text-editor .value=${value} required></sl-rich-text-editor>
+      `);
+
+      expect(el.value).to.equal('');
+      expect(el.empty).to.be.true;
+      expect(el.valid).to.be.false;
+    });
+  });
+});
+
 describe('links', () => {
   let el: RichTextEditor;
+
+  [
+    'javascript:alert(1)',
+    'JavaScript:alert(1)',
+    ' java\nscript:alert(1)',
+    'data:text/html,<script>alert(1)</script>',
+    'vbscript:x'
+  ].forEach(href => {
+    it(`should keep the text but not the address of ${JSON.stringify(href)}`, async () => {
+      const link = document.createElement('a');
+
+      link.setAttribute('href', href);
+      link.textContent = 'this';
+
+      el = await fixture(html`
+        <sl-rich-text-editor
+          .value=${`<p>Read ${link.outerHTML}</p>`}
+          readonly></sl-rich-text-editor>
+      `);
+
+      expect(content(el).querySelector('a')).not.to.exist;
+      expect(el.value).to.equal('<p>Read this</p>');
+      expect(normalizeHref(href)).to.equal('');
+    });
+  });
+
+  it('should not render an unsafe address that a feature or plugin adds', async () => {
+    el = await fixture(html`
+      <sl-rich-text-editor .value=${'<p>Hello</p>'}></sl-rich-text-editor>
+    `);
+
+    const { link } = el.view!.state.schema.marks;
+
+    el.view!.dispatch(
+      el.view!.state.tr.addMark(1, 6, link.create({ href: 'javascript:alert(1)' }))
+    );
+
+    expect(content(el).querySelector('a')).not.to.have.attribute('href');
+    expect(el.value).not.to.contain('javascript');
+  });
 
   it('should not find a link that ends before the text the caret is in', async () => {
     el = await fixture(html`

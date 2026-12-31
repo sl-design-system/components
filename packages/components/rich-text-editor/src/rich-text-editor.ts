@@ -58,10 +58,10 @@ import { property, query, state } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
 import { baseKeymap } from 'prosemirror-commands';
-import { history } from 'prosemirror-history';
+import { history, redoDepth, undoDepth } from 'prosemirror-history';
 import { keymap } from 'prosemirror-keymap';
 import { DOMSerializer, type Mark, type Schema } from 'prosemirror-model';
-import { EditorState, Plugin, TextSelection } from 'prosemirror-state';
+import { EditorState, Plugin, TextSelection, type Transaction } from 'prosemirror-state';
 import { Decoration, DecorationSet, type EditorProps, EditorView } from 'prosemirror-view';
 import { SET_HTML_META, setHTML } from './commands.js';
 import { DockedToolbarController } from './docked-toolbar.js';
@@ -94,6 +94,7 @@ import {
   getHTML,
   getText,
   hasMaxLength,
+  isEmptyDocument,
   normalizeHref,
   parseHTML
 } from './utils.js';
@@ -224,6 +225,9 @@ export class RichTextEditor extends FormControlMixin(
 
   /** The resolved set of features. */
   #features = resolveFeatures();
+
+  /** Keeps what the user can undo. */
+  #history?: Plugin;
 
   /** Unique id prefix for elements in the shadow root. */
   #id = `sl-rich-text-editor-${nextUniqueId++}`;
@@ -405,6 +409,8 @@ export class RichTextEditor extends FormControlMixin(
       this.#eventController = new AbortController();
     }
 
+    this.addEventListener('click', this.#onClick, { signal: this.#eventController.signal });
+
     // Listens on the host, so leaving from the toolbar or a checkbox counts as well.
     this.addEventListener('focusout', this.#onFocusout, { signal: this.#eventController.signal });
 
@@ -443,6 +449,9 @@ export class RichTextEditor extends FormControlMixin(
     this.#observer.disconnect();
     this.view?.destroy();
     this.view = undefined;
+
+    // A dialog that is removed is not modal anymore when it comes back.
+    this.fullscreen = false;
 
     super.disconnectedCallback();
   }
@@ -523,9 +532,7 @@ export class RichTextEditor extends FormControlMixin(
       if (this.#completeOriginalValue()) {
         const original = this.#originalValue!;
 
-        setHTML(original)(this.view.state, tr =>
-          this.view?.dispatch(tr.setMeta('addToHistory', false))
-        );
+        setHTML(original)(this.view.state, this.view.dispatch);
         this.#originalValue = original;
         this.#committedValue = this.#value;
       }
@@ -567,8 +574,9 @@ export class RichTextEditor extends FormControlMixin(
     return html`
       ${this.fullscreen ? nothing : toolbar} ${this.fullscreen ? nothing : content}
       ${
-        // On touch, the field has a full-screen button in its corner while not editing.
-        this.#canEnterFullscreen && !this.fullscreen && !this.#dock.docked
+        // On touch, the field has a full-screen button in its corner while not editing. Otherwise the
+        // button is in the toolbar.
+        this.#canEnterFullscreen && !this.fullscreen && !showToolbar
           ? html`
               <sl-button
                 @click=${() => void this.enterFullscreen()}
@@ -699,6 +707,16 @@ export class RichTextEditor extends FormControlMixin(
 
     setBlockTypeCommand(this.view.state.schema, event.detail)(this.view.state, this.view.dispatch);
     this.view.focus();
+
+    // The style can't change everywhere, such as in a list. The select then goes back to the old one.
+    this.requestUpdate();
+  }
+
+  /** A click on the label of the field is a click on the host itself. */
+  #onClick(event: Event): void {
+    if (event.composedPath()[0] === this && !this.#disabled) {
+      this.focus();
+    }
   }
 
   #onDocChange(): void {
@@ -710,7 +728,7 @@ export class RichTextEditor extends FormControlMixin(
       text = doc.textContent;
 
     this.characterCount = text.length;
-    this.empty = text.trim().length === 0;
+    this.empty = isEmptyDocument(doc);
     // Without text, a list still has its items, with their ticks and ids.
     this.#value =
       this.empty && doc.childCount <= 1 && doc.firstChild?.isTextblock !== false
@@ -842,8 +860,10 @@ export class RichTextEditor extends FormControlMixin(
 
       view.dispatch(tr.setSelection(TextSelection.create(tr.doc, range.to)).scrollIntoView());
     } else if (text) {
-      // Keep the other marks at the start of the range, and swap the link for the new one.
-      const marks = link.removeFromSet(view.state.doc.resolve(range.from).marks()),
+      // Keep the other marks of the text, and swap the link for the new one.
+      const { doc } = view.state,
+        first = range.from < range.to ? doc.nodeAt(range.from) : undefined,
+        marks = link.removeFromSet(first?.marks ?? doc.resolve(range.from).marks()),
         node = view.state.schema.text(text, href ? [...marks, link.create({ href })] : marks),
         tr = view.state.tr.replaceRangeWith(range.from, range.to, node);
 
@@ -857,6 +877,8 @@ export class RichTextEditor extends FormControlMixin(
 
   /** Return to the text once the sheet has closed; until then everything outside it is inert. */
   #onLinkSheetToggle(event: SlDialogToggleEvent): void {
+    event.stopPropagation();
+
     if (!event.detail.open) {
       this.view?.focus();
     }
@@ -1056,7 +1078,7 @@ export class RichTextEditor extends FormControlMixin(
                     @sl-update-validity=${this.#stopInnerEvent}
                     @sl-validate=${this.#stopInnerEvent}
                     @sl-change=${this.#onBlockTypeChange}
-                    .value=${state ? getBlockType(state) : 'p'}
+                    .value=${live(state ? getBlockType(state) : 'p')}
                     ?disabled=${disabled || !state}
                     aria-label=${msg('Text style', { id: 'sl.richTextEditor.textStyle' })}
                     class="block-type"
@@ -1101,26 +1123,30 @@ export class RichTextEditor extends FormControlMixin(
             : nothing
         }
         ${
-          docked && this.#canEnterFullscreen
-            ? this.fullscreen
-              ? html`
-                  <sl-button
-                    @click=${() => void this.exitFullscreen()}
-                    aria-label=${msg('Back to the form', { id: 'sl.richTextEditor.exitFullscreen' })}
-                    class="pinned exit-fullscreen"
-                    fill="ghost">
-                    <sl-icon name="far-down-left-and-up-right-to-center"></sl-icon>
-                  </sl-button>
-                `
-              : html`
-                  <sl-button
-                    @click=${() => void this.enterFullscreen()}
-                    aria-label=${this.#fullscreenLabel}
-                    class="pinned enter-fullscreen-docked"
-                    fill="ghost">
-                    <sl-icon name="far-up-right-and-down-left-from-center"></sl-icon>
-                  </sl-button>
-                `
+          docked && this.fullscreen
+            ? html`
+                <sl-button
+                  @click=${() => void this.exitFullscreen()}
+                  aria-label=${msg('Back to the form', { id: 'sl.richTextEditor.exitFullscreen' })}
+                  class="pinned exit-fullscreen"
+                  fill="ghost">
+                  <sl-icon name="far-down-left-and-up-right-to-center"></sl-icon>
+                </sl-button>
+              `
+            : nothing
+        }
+        ${
+          this.#canEnterFullscreen && !this.fullscreen
+            ? html`
+                <sl-button
+                  @click=${() => void this.enterFullscreen()}
+                  aria-label=${this.#fullscreenLabel}
+                  class="pinned enter-fullscreen-toolbar"
+                  fill="ghost"
+                  tooltip=${ifDefined(this.#dock.touch ? undefined : this.#fullscreenLabel)}>
+                  <sl-icon name="far-up-right-and-down-left-from-center"></sl-icon>
+                </sl-button>
+              `
             : nothing
         }
       </div>
@@ -1140,6 +1166,7 @@ export class RichTextEditor extends FormControlMixin(
       return html`
         <sl-toggle-button
           @click=${() => this.#onToolbarItemClick(item)}
+          @sl-toggle=${this.#stopInnerEvent}
           ?disabled=${!enabled}
           .pressed=${live(!!state && !!item.isActive?.(state))}
           aria-label=${item.label}
@@ -1197,14 +1224,10 @@ export class RichTextEditor extends FormControlMixin(
           @submit=${this.#onLinkSheetSubmit}
           class="link-sheet-form">
           <sl-form-field .label=${msg('Text', { id: 'sl.richTextEditor.linkText' })}>
-            <sl-text-field .value=${this.linkText} class="link-text"></sl-text-field>
+            <sl-text-field class="link-text"></sl-text-field>
           </sl-form-field>
           <sl-form-field .label=${msg('Web address', { id: 'sl.richTextEditor.webAddress' })}>
-            <sl-text-field
-              .value=${this.linkHref}
-              autofocus
-              class="link-url"
-              placeholder="https://">
+            <sl-text-field autofocus class="link-url" placeholder="https://">
               <input enterkeyhint="done" inputmode="url" slot="input" type="text" />
             </sl-text-field>
           </sl-form-field>
@@ -1342,6 +1365,8 @@ export class RichTextEditor extends FormControlMixin(
   }
 
   #createState(schema: Schema<EditorNodes, EditorMarks>): EditorState {
+    this.#history = this.#features.has('history') ? history() : undefined;
+
     // Sorting keeps the order of features with the same priority.
     const optIn = [...this.#optInFeatures]
       .sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0))
@@ -1355,7 +1380,7 @@ export class RichTextEditor extends FormControlMixin(
           schema,
           optIn.flatMap(({ context, feature }) => feature.inputRules?.(context) ?? [])
         ),
-        ...(this.#features.has('history') ? [history()] : []),
+        ...(this.#history ? [this.#history] : []),
         ...optIn.flatMap(({ context, feature }) => [
           ...(feature.keymap ? [keymap(feature.keymap(context))] : []),
           ...(feature.plugins?.(context) ?? [])
@@ -1370,6 +1395,20 @@ export class RichTextEditor extends FormControlMixin(
     });
   }
 
+  /** Without the changes the user made to another text, which would bring that text back. */
+  #clearHistory(state: EditorState): EditorState {
+    if (!this.#history || !(undoDepth(state) || redoDepth(state))) {
+      return state;
+    }
+
+    const { plugins } = state;
+
+    // A plugin starts over when it is added again; the others keep their state.
+    return state
+      .reconfigure({ plugins: plugins.filter(plugin => plugin !== this.#history) })
+      .reconfigure({ plugins });
+  }
+
   #createView(): void {
     this.#completeOriginalValue();
 
@@ -1379,6 +1418,7 @@ export class RichTextEditor extends FormControlMixin(
       host = this,
       edited = this.#value !== this.#committedValue;
 
+    this.#closeLink();
     this.view?.destroy();
     this.#content.replaceChildren();
     this.#statuses.clear();
@@ -1403,9 +1443,17 @@ export class RichTextEditor extends FormControlMixin(
           const view = this as unknown as EditorView,
             { doc } = view.state,
             edited = host.#value !== host.#committedValue,
-            editing = tr.docChanged && !tr.getMeta(SET_HTML_META);
+            replacing = !!tr.getMeta(SET_HTML_META),
+            editing = tr.docChanged && !replacing,
+            { state, transactions } = view.state.applyTransaction(tr);
 
-          view.updateState(view.state.apply(tr));
+          view.updateState(replacing ? host.#clearHistory(state) : state);
+
+          if (replacing) {
+            host.#closeLink();
+          } else {
+            host.#mapLinkRange(transactions);
+          }
 
           if (editing) {
             host.#originalValue = undefined;
@@ -1683,7 +1731,30 @@ export class RichTextEditor extends FormControlMixin(
     this.linkHref = href;
     this.linkText = view.state.doc.textBetween(from, to, ' ');
 
+    // Not in the template, since that wouldn't replace what was typed before the sheet was cancelled.
+    sheet.querySelector<TextField>('.link-text')!.value = this.linkText;
+    sheet.querySelector<TextField>('.link-url')!.value = this.linkHref;
+
     sheet.showModal();
+  }
+
+  /** Closes the link popover or link sheet, because the text it is for is gone. */
+  #closeLink(): void {
+    if (this.#linkRange) {
+      this.#closeLinkSheet();
+      this.linkPopover?.hidePopover();
+    }
+  }
+
+  /** Keeps the link popover and link sheet on the same text while other text changes. */
+  #mapLinkRange(transactions: readonly Transaction[]): void {
+    transactions.forEach(({ mapping }) => {
+      if (this.#linkRange) {
+        const from = mapping.map(this.#linkRange.from, 1);
+
+        this.#linkRange = { from, to: Math.max(from, mapping.map(this.#linkRange.to, -1)) };
+      }
+    });
   }
 
   #closeLinkSheet(): void {

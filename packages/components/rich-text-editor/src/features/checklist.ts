@@ -99,7 +99,8 @@ const taskItem: NodeSpec = {
   defining: true,
   parseDOM: [
     {
-      tag: 'li[data-task]',
+      // Text that was not written in the editor can have items without an id.
+      tag: 'li[data-task], ul[data-type="task-list"] > li',
       priority: 60,
       getAttrs: (dom: HTMLElement) => ({
         checked: dom.getAttribute('data-checked') === 'true',

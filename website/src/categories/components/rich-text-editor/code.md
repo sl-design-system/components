@@ -180,9 +180,13 @@ editor.addEventListener('sl-change', event => {
 
 `sl-change` is emitted when the focus leaves the editor and the user has changed the text, not while typing.
 
+Setting a new `value` starts a new undo history, so users can't undo their way back to an earlier text.
+
 ### Sanitize the HTML
 
-The editor is not a security boundary. It keeps the address of a link as it is, including `javascript:` addresses, and keeps `style` and `class` attributes. Anyone can also send a different value to your server without using the editor. Always sanitize the HTML on the server, and before you show it on a page.
+The editor removes links with an address that can run code, such as `javascript:`, and keeps their text. Links can be relative, or start with `http:`, `https:`, `mailto:`, `tel:`, `sms:` or `ftp:`.
+
+The editor is still not a security boundary: it keeps `style` and `class` attributes, for example. Anyone can also send a different value to your server without using the editor. Always sanitize the HTML on the server, and before you show it on a page.
 
 </section>
 
@@ -332,7 +336,7 @@ Lines are counted as plain text. Headings and the space between paragraphs take 
 
 ## Full screen
 
-The full-screen button is shown on touch devices. Add the `allow-fullscreen` attribute to show it everywhere, or set the `allowFullscreen` property to `false` to never show it.
+The full-screen button is shown on touch devices. Add the `allow-fullscreen` attribute to show it everywhere, at the end of the toolbar, or set the `allowFullscreen` property to `false` to never show it.
 
 ```js
 editor.allowFullscreen = false;

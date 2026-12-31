@@ -59,7 +59,7 @@
   background: transparent;
 }
 
-:host([disabled]) {
+:host(:state(disabled)) {
   border-color: var(--sl-color-border-disabled);
   color: var(--sl-color-foreground-disabled);
   pointer-events: none;

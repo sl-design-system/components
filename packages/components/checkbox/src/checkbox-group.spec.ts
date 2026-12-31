@@ -69,6 +69,30 @@ describe('sl-checkbox-group', () => {
       expect(allDisabled).to.be.true;
     });
 
+    it('should restore the disabled state of the sl-checkbox elements when it is enabled again', async () => {
+      el.boxes![1].disabled = true;
+      await el.boxes![1].updateComplete;
+
+      el.disabled = true;
+      await el.updateComplete;
+
+      expect(el.boxes?.map(item => item.disabled)).to.deep.equal([true, true, true]);
+
+      el.disabled = false;
+      await el.updateComplete;
+
+      expect(el.boxes?.map(item => !!item.disabled)).to.deep.equal([false, true, false]);
+    });
+
+    it('should do nothing when clicked while disabled', async () => {
+      el.disabled = true;
+      await el.updateComplete;
+
+      el.click();
+
+      expect(el.contains(document.activeElement)).to.be.false;
+    });
+
     it('should be valid', () => {
       expect(el.valid).to.be.true;
     });

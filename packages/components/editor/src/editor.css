@@ -27,7 +27,7 @@
   outline-color: var(--sl-color-border-focused);
 }
 
-:host([disabled]) {
+:host(:state(disabled)) {
   background: var(--sl-color-background-disabled);
   border-color: var(--sl-color-border-disabled);
   color: var(--sl-color-foreground-disabled);

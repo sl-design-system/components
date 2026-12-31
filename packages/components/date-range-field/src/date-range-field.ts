@@ -87,6 +87,8 @@ class DateRangeFieldInput extends DateInput {
  *   close the picker automatically after it is clicked.
  * @slot calendar - Optional custom calendar content. A slotted `<sl-calendar>` needs
  *   `mode="range"`.
+ *
+ * @cssstate disabled - Set when the control is disabled, either by itself or by a fieldset.
  */
 @localized()
 export class DateRangeField extends LocaleMixin(
@@ -130,7 +132,6 @@ export class DateRangeField extends LocaleMixin(
   @query('#start') private startInput?: DateInput;
   @query('#end') private endInput?: DateInput;
   @query('#picker') private picker?: HTMLDialogElement;
-  @state() private formDisabled = false;
   @state() private hasActionSlotContent = false;
   @state() private pickerOpen = false;
 
@@ -236,10 +237,6 @@ export class DateRangeField extends LocaleMixin(
     this.requestUpdate();
   }
 
-  get #isDisabled(): boolean {
-    return !!(this.disabled || this.formDisabled);
-  }
-
   get #slottedCalendar(): Calendar | null {
     return this.querySelector<Calendar>('sl-calendar[slot="calendar"]');
   }
@@ -304,18 +301,13 @@ export class DateRangeField extends LocaleMixin(
       this.#syncInputs = false;
     }
 
-    if (this.#isDisabled) {
+    if (this.isDisabled) {
       this.hidePicker();
     }
   }
 
   override focus(): void {
     this.startInput?.focus();
-  }
-
-  /** @internal */
-  formDisabledCallback(disabled: boolean): void {
-    this.formDisabled = disabled;
   }
 
   /** @internal */
@@ -333,7 +325,7 @@ export class DateRangeField extends LocaleMixin(
 
   /** Opens the range picker and moves focus to its calendar. */
   showPicker(): void {
-    if (!this.picker || this.pickerOpen || this.#isDisabled) {
+    if (!this.picker || this.pickerOpen || this.isDisabled) {
       return;
     }
 
@@ -342,7 +334,7 @@ export class DateRangeField extends LocaleMixin(
 
     // Render the calendar before showing the dialog so it can receive focus.
     void this.updateComplete.then(() => {
-      if (!this.isConnected || !this.pickerOpen || this.#isDisabled || this.picker?.open) {
+      if (!this.isConnected || !this.pickerOpen || this.isDisabled || this.picker?.open) {
         return;
       }
 
@@ -362,7 +354,7 @@ export class DateRangeField extends LocaleMixin(
       hasExtraControls = this.requireConfirmation || this.hasActionSlotContent;
 
     return html`
-      <div class="field" ?data-disabled=${this.#isDisabled}>
+      <div class="field" ?data-disabled=${this.isDisabled}>
         <div class="wrapper">
           ${this.#renderInput(
             'start',
@@ -378,15 +370,15 @@ export class DateRangeField extends LocaleMixin(
         </div>
         <sl-field-button
           @click=${this.showPicker}
-          ?disabled=${this.#isDisabled}
+          ?disabled=${this.isDisabled}
           aria-controls="picker"
-          aria-disabled=${ifDefined(this.#isDisabled ? 'true' : undefined)}
+          aria-disabled=${ifDefined(this.isDisabled ? 'true' : undefined)}
           aria-expanded=${this.pickerOpen ? 'true' : 'false'}
           aria-haspopup="dialog"
           aria-label=${pickerLabel}
           shape=${ifDefined(this.shape)}
           size=${ifDefined(this.size)}
-          tabindex=${this.#isDisabled ? '-1' : '0'}>
+          tabindex=${this.isDisabled ? '-1' : '0'}>
           <sl-icon aria-hidden="true" name="calendar" size="sm"></sl-icon>
         </sl-field-button>
       </div>
@@ -486,7 +478,7 @@ export class DateRangeField extends LocaleMixin(
       <sl-date-input
         @sl-change=${this.#onInputChange}
         @sl-date-input=${this.#onInputUpdate}
-        ?disabled=${this.#isDisabled}
+        ?disabled=${this.isDisabled}
         ?readonly=${this.readonly}
         ?select-only=${this.selectOnly}
         aria-label=${label}
@@ -619,7 +611,7 @@ export class DateRangeField extends LocaleMixin(
   }
 
   #onClick(event: MouseEvent): void {
-    if (event.composedPath()[0] === this && !this.#isDisabled) {
+    if (event.composedPath()[0] === this && !this.isDisabled) {
       this.focus();
     }
   }

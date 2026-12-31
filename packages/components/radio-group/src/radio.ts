@@ -5,6 +5,8 @@ import {
 import { type FormControlShowValidity } from '@sl-design-system/form';
 import { type Infotip } from '@sl-design-system/infotip';
 import { EventsController } from '@sl-design-system/shared';
+import { DisabledMixin } from '@sl-design-system/shared/mixins/disabled.js';
+import { ElementInternalsMixin } from '@sl-design-system/shared/mixins/element-internals.js';
 import { Tooltip } from '@sl-design-system/tooltip';
 import {
   type CSSResultGroup,
@@ -42,10 +44,14 @@ const priorAriaHidden = new WeakMap<HTMLElement, string | null>();
  * @slot default - Text label of the radio button. Technically there are no limits what can be put here; text, images, icons etc.
  * @slot description - Description text shown below the label.
  * @slot infotip - The slot for the infotip element
+ *
+ * @cssstate disabled - Set when the control is disabled, either by itself or by a fieldset.
  */
 
 // oxlint-disable-next-line typescript/no-explicit-any
-export class Radio<T = any> extends ScopedElementsMixin(LitElement) {
+export class Radio<T = any> extends DisabledMixin(
+  ScopedElementsMixin(ElementInternalsMixin(LitElement))
+) {
   /** @internal */
   static override shadowRootOptions: ShadowRootInit = {
     ...LitElement.shadowRootOptions,
@@ -165,7 +171,7 @@ export class Radio<T = any> extends ScopedElementsMixin(LitElement) {
     // Initialize host tabIndex (will be overridden by RovingTabindexController in groups)
     // Use the setter to ensure attribute is serialized
     if (!this.hasAttribute('tabindex')) {
-      this.tabIndex = this.disabled ? -1 : 0;
+      this.tabIndex = this.isDisabled ? -1 : 0;
     } else {
       // Read existing attribute value
       this.#tabIndex = parseInt(this.getAttribute('tabindex') || '0', 10);
@@ -212,8 +218,8 @@ export class Radio<T = any> extends ScopedElementsMixin(LitElement) {
 
       // Manage host tabIndex based on disabled state (when not in a group)
       // RovingTabindexController will override this when in a group
-      if (changes.has('disabled')) {
-        this.tabIndex = this.disabled ? -1 : 0;
+      if (changes.has('isDisabled')) {
+        this.tabIndex = this.isDisabled ? -1 : 0;
       }
 
       // Always ensure wrapper tabIndex is synced (especially on first render)
@@ -255,7 +261,7 @@ export class Radio<T = any> extends ScopedElementsMixin(LitElement) {
         part="wrapper"
         role="radio"
         aria-checked=${Boolean(this.checked)}
-        aria-disabled=${this.disabled ? 'true' : 'false'}>
+        aria-disabled=${this.isDisabled ? 'true' : 'false'}>
         <div part="box">
           ${
             this.checked
@@ -313,7 +319,7 @@ export class Radio<T = any> extends ScopedElementsMixin(LitElement) {
   }
 
   #onClick(event: Event): void {
-    if (this.disabled || (this.infotip && event.composedPath().includes(this.infotip))) {
+    if (this.isDisabled || (this.infotip && event.composedPath().includes(this.infotip))) {
       return;
     }
 

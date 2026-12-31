@@ -68,7 +68,7 @@
   --_bg-mix-color: var(--sl-color-background-positive-interactive-bold);
 }
 
-:host([disabled]) {
+:host(:state(disabled)) {
   --_border: var(--sl-color-border-disabled);
   --_stroke: var(--sl-color-foreground-disabled);
 

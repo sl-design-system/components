@@ -809,6 +809,21 @@ describe('sl-date-range-field', () => {
     expect(getComputedStyle(wrapper).backgroundColor).to.equal(idle);
   });
 
+  it('should be enabled again after disabled is set back to false', async () => {
+    const field = await fixture<DateRangeField>(html`<sl-date-range-field></sl-date-range-field>`),
+      button = field.renderRoot.querySelector('sl-field-button')!;
+
+    field.disabled = true;
+    await field.updateComplete;
+
+    expect(button.disabled).to.be.true;
+
+    field.disabled = false;
+    await field.updateComplete;
+
+    expect(button.disabled).to.be.false;
+  });
+
   it('should not let a slotted calendar change a readonly field', async () => {
     const field = await fixture<DateRangeField>(html`
         <sl-date-range-field readonly require-confirmation value="2026-03-02/2026-03-05">

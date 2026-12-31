@@ -4,6 +4,7 @@ import { dateConverter } from '@sl-design-system/shared/converters.js';
 import { normalizeDateTime } from '@sl-design-system/shared/date.js';
 import { cssState } from '@sl-design-system/shared/decorators/css-state.js';
 import { type SlChangeEvent } from '@sl-design-system/shared/events.js';
+import { DisabledMixin } from '@sl-design-system/shared/mixins/disabled.js';
 import { ElementInternalsMixin } from '@sl-design-system/shared/mixins/element-internals.js';
 import { LocaleMixin } from '@sl-design-system/shared/mixins/locale.js';
 import {
@@ -49,7 +50,7 @@ type DatePartType = 'day' | 'month' | 'year';
  * @cssState placeholder-shown - Set when the input is empty and has a placeholder.
  */
 @localized()
-export class DateInput extends LocaleMixin(ElementInternalsMixin(LitElement)) {
+export class DateInput extends LocaleMixin(DisabledMixin(ElementInternalsMixin(LitElement))) {
   /** @internal */
   static override styles: CSSResultGroup = styles;
 
@@ -302,18 +303,18 @@ export class DateInput extends LocaleMixin(ElementInternalsMixin(LitElement)) {
         @keydown=${(e: KeyboardEvent) => this.#onPartKeydown(e, partType)}
         @paste=${this.#onPaste}
         @drop=${(e: Event) => e.preventDefault()}
-        aria-disabled=${this.disabled ? 'true' : 'false'}
+        aria-disabled=${this.isDisabled ? 'true' : 'false'}
         aria-label=${getDateUnitName(locale, partType)}
         aria-readonly=${this.readonly || this.selectOnly ? 'true' : 'false'}
         aria-valuemax=${this.#getMaxForType(partType)}
         aria-valuemin=${this.#getMinForType(partType)}
         aria-valuenow=${ifDefined(currentValue)}
         aria-valuetext=${valueText}
-        contenteditable=${this.disabled || this.readonly || this.selectOnly ? 'false' : 'true'}
+        contenteditable=${this.isDisabled || this.readonly || this.selectOnly ? 'false' : 'true'}
         inputmode="numeric"
         role="spinbutton"
         tabindex=${ifDefined(
-          this.disabled ? undefined : datePartIndex === this.#rovingIndex ? '0' : '-1'
+          this.isDisabled ? undefined : datePartIndex === this.#rovingIndex ? '0' : '-1'
         )}
         >${displayValue}</span
       >
@@ -395,7 +396,7 @@ export class DateInput extends LocaleMixin(ElementInternalsMixin(LitElement)) {
   };
 
   #onPartsClick(event: MouseEvent): void {
-    if (this.disabled || event.target !== event.currentTarget) {
+    if (this.isDisabled || event.target !== event.currentTarget) {
       return;
     }
 
@@ -592,7 +593,7 @@ export class DateInput extends LocaleMixin(ElementInternalsMixin(LitElement)) {
     if (event.key === 'Backspace' || event.key === 'Delete') {
       event.preventDefault();
 
-      if (this.disabled || this.readonly || this.selectOnly) {
+      if (this.isDisabled || this.readonly || this.selectOnly) {
         return;
       }
 
@@ -774,7 +775,7 @@ export class DateInput extends LocaleMixin(ElementInternalsMixin(LitElement)) {
       target.focus();
     } else if (crossBoundary) {
       const adjacent = this.getAdjacentInput(direction);
-      if (adjacent && !adjacent.disabled) {
+      if (adjacent && !adjacent.isDisabled) {
         adjacent.#segments.at(direction === 1 ? 0 : -1)?.focus();
       }
     }

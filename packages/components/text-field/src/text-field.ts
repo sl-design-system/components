@@ -16,6 +16,7 @@ import {
   type SlChangeEvent,
   type SlFocusEvent
 } from '@sl-design-system/shared/events.js';
+import { ElementInternalsMixin } from '@sl-design-system/shared/mixins/element-internals.js';
 import {
   ObserveAttributesMixin,
   ObserveAttributesMixinInterface
@@ -50,15 +51,15 @@ let nextUniqueId = 0;
  * @slot prefix - Content shown before the input
  * @slot input - The slot for the input element
  * @slot suffix - Content shown after the input
+ *
+ * @cssstate disabled - Set when the control is disabled, either by itself or by a fieldset.
  */
 @localized()
 export class TextField
-  extends ObserveAttributesMixin(FormControlMixin(ScopedElementsMixin(LitElement)), [
-    'aria-disabled',
-    'aria-label',
-    'aria-labelledby',
-    'aria-required'
-  ])
+  extends ObserveAttributesMixin(
+    FormControlMixin(ScopedElementsMixin(ElementInternalsMixin(LitElement))),
+    ['aria-disabled', 'aria-label', 'aria-labelledby', 'aria-required']
+  )
   implements ObserveAttributesMixinInterface
 {
   /** @internal */
@@ -76,6 +77,9 @@ export class TextField
   static override styles: CSSResultGroup = styles;
 
   /** The value of the text field. */
+  /** The field buttons that have been disabled by the text field itself. */
+  #disabledButtons = new WeakSet<FieldButton>();
+
   /** Whether the input element has received the initial constraints. */
   #constraintsInitialized = false;
 
@@ -257,7 +261,7 @@ export class TextField
     // The initial validity is already set when connecting, so only changes after the first
     // update need to be validated again (except for disabled, which has always done so)
     if (
-      changes.has('disabled') ||
+      changes.has('isDisabled') ||
       (this.#constraintsInitialized && constraints.some(prop => changes.has(prop)))
     ) {
       // We need to wait for the constraints to propagate to the input before updating the validity
@@ -267,7 +271,7 @@ export class TextField
     this.#constraintsInitialized = true;
 
     if (
-      changes.has('disabled') ||
+      changes.has('isDisabled') ||
       changes.has('fieldButtons') ||
       changes.has('shape') ||
       changes.has('size')
@@ -275,7 +279,15 @@ export class TextField
       this.fieldButtons.forEach(button => {
         button.shape = this.shape;
         button.size = this.size;
-        button.disabled ??= this.disabled;
+
+        // Leave buttons that are disabled for another reason alone
+        if (this.isDisabled && !button.disabled) {
+          button.disabled = true;
+          this.#disabledButtons.add(button);
+        } else if (!this.isDisabled && this.#disabledButtons.has(button)) {
+          button.disabled = false;
+          this.#disabledButtons.delete(button);
+        }
       });
     }
 
@@ -407,7 +419,7 @@ export class TextField
   protected onKeydown(event: KeyboardEvent): void {
     // Simulate native behavior where pressing Enter in a text field will submit the form, unless
     // the keydown was default-prevented (just like a native input)
-    if (!event.defaultPrevented && !this.disabled && !this.readonly && event.key === 'Enter') {
+    if (!event.defaultPrevented && !this.isDisabled && !this.readonly && event.key === 'Enter') {
       if (this.form) {
         this.form.requestSubmit();
       } else {

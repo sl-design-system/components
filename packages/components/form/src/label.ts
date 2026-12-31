@@ -1,5 +1,9 @@
 import { localized, msg } from '@lit/localize';
 import {
+  type DisabledMixinInterface,
+  getFieldsets
+} from '@sl-design-system/shared/mixins/disabled.js';
+import {
   type CSSResultGroup,
   LitElement,
   type PropertyValues,
@@ -21,6 +25,10 @@ export type LabelMark = 'optional' | 'required';
 
 export type LabelSize = 'sm' | 'md' | 'lg';
 
+type LabelFormControl = HTMLElement &
+  FormControl &
+  Partial<DisabledMixinInterface> & { size?: string };
+
 let nextUniqueId = 0;
 
 /**
@@ -41,11 +49,11 @@ export class Label extends LitElement {
   /** The label instance in the light DOM. */
   #label?: HTMLLabelElement;
 
-  /** Observe the form control for changes to the required attribute. */
+  /** Observe the form control for changes to the disabled and required attributes. */
   #observer = new MutationObserver(() => this.#update());
 
   /** Track the previous form control to clean up data-label-id when it changes. */
-  #previousFormControl: (HTMLElement & FormControl & { size?: string }) | null = null;
+  #previousFormControl: LabelFormControl | null = null;
 
   /** Whether the form control is disabled; when set no interaction is possible. */
   @property({ type: Boolean, reflect: true }) disabled = false;
@@ -54,7 +62,7 @@ export class Label extends LitElement {
   @property() for?: string;
 
   /** @internal The associated form control. */
-  @state() formControl: (HTMLElement & FormControl & { size?: string }) | null = null;
+  @state() formControl: LabelFormControl | null = null;
 
   /**
    * Indicates whether the label should indicate if the field is optional or required. If you have a
@@ -94,9 +102,9 @@ export class Label extends LitElement {
 
     if (changes.has('for')) {
       if (this.for) {
-        this.formControl = (this.getRootNode() as Element)?.querySelector<
-          HTMLElement & FormControl & { size?: string }
-        >(`#${this.for}`);
+        this.formControl = (this.getRootNode() as Element)?.querySelector<LabelFormControl>(
+          `#${this.for}`
+        );
 
         if (this.formControl instanceof LitElement) {
           // If the form control is a LitElement, wait for it to render the form control element
@@ -146,6 +154,9 @@ export class Label extends LitElement {
           attributes: true,
           attributeFilter: ['disabled', 'required']
         });
+        getFieldsets(target).forEach(fieldset =>
+          this.#observer.observe(fieldset, { attributeFilter: ['disabled'] })
+        );
         this.#update();
 
         // Set data-label-id on the new control if the label has already been initialized
@@ -218,7 +229,7 @@ export class Label extends LitElement {
   }
 
   #update(): void {
-    this.disabled = this.formControl?.disabled ?? false;
+    this.disabled = this.formControl?.isDisabled ?? this.formControl?.disabled ?? false;
     this.required = this.formControl?.required ?? false;
   }
 }

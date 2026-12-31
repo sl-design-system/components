@@ -100,6 +100,14 @@ export class SelectButton extends ScopedElementsMixin(ElementInternalsMixin(LitE
   override updated(changes: PropertyValues<this>): void {
     super.updated(changes);
 
+    if (changes.has('disabled')) {
+      if (this.disabled) {
+        this.setAttribute('aria-disabled', 'true');
+      } else if (changes.get('disabled')) {
+        this.removeAttribute('aria-disabled');
+      }
+    }
+
     if (changes.has('required')) {
       if (this.required) {
         this.setAttribute('aria-required', 'true');

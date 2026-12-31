@@ -40,6 +40,9 @@ export class Editor extends FormControlMixin(ElementInternalsMixin(LitElement)) 
   /** The value of the content in the editor. */
   #value: string = '';
 
+  /** Whether the editor is disabled; when set no interaction is possible. */
+  @property({ type: Boolean, reflect: true }) override disabled?: boolean;
+
   /** Additional plugins. */
   @property({ attribute: false }) plugins?: Plugin[];
 
@@ -75,6 +78,13 @@ export class Editor extends FormControlMixin(ElementInternalsMixin(LitElement)) 
   override updated(changes: PropertyValues<this>): void {
     super.updated(changes);
 
+    if (changes.has('isDisabled')) {
+      this.elementInternals.ariaDisabled = this.isDisabled ? 'true' : null;
+
+      // Make ProseMirror evaluate the `editable` prop again
+      this.view?.setProps({});
+    }
+
     if (changes.has('value')) {
       const fragment = document.createDocumentFragment();
 
@@ -99,6 +109,7 @@ export class Editor extends FormControlMixin(ElementInternalsMixin(LitElement)) 
     const editor = new EditorView(
       { mount },
       {
+        editable: () => !this.isDisabled,
         state,
         dispatchTransaction: function (tr) {
           // `this` is bound to the view instance.

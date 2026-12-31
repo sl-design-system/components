@@ -76,7 +76,7 @@
   padding-inline-end: 0;
 }
 
-:host([disabled]) {
+:host(:state(disabled)) {
   background: var(--sl-color-background-disabled);
   border-color: var(--sl-color-border-disabled);
   color: var(--sl-color-foreground-disabled);

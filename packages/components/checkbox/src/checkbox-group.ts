@@ -40,6 +40,8 @@ const OBSERVER_OPTIONS: MutationObserverInit = {
  * Checkbox group; treat a group of checkboxes as one form input with validation, hints and errors
  *
  * @slot default - A list of `sl-checkbox` elements.
+ *
+ * @cssstate disabled - Set when the control is disabled, either by itself or by a fieldset.
  */
 @localized()
 // oxlint-disable-next-line typescript/no-explicit-any
@@ -49,6 +51,9 @@ export class CheckboxGroup<T = any> extends FormControlMixin(ElementInternalsMix
 
   /** @internal */
   static override styles: CSSResultGroup = styles;
+
+  /** The disabled state of each checkbox before it was disabled by the group. */
+  #disabledState = new WeakMap<Checkbox<T>, boolean | undefined>();
 
   /** Events controller. */
   #events = new EventsController(this, {
@@ -69,12 +74,12 @@ export class CheckboxGroup<T = any> extends FormControlMixin(ElementInternalsMix
   #rovingTabindexController = new RovingTabindexController<Checkbox | Infotip>(this, {
     direction: 'vertical',
     focusInIndex: (elements: Array<Checkbox | Infotip>) =>
-      elements.findIndex(el => el instanceof Checkbox && !el.disabled),
+      elements.findIndex(el => el instanceof Checkbox && !el.isDisabled),
     elements: () => this.#focusableBoxes(),
     isFocusableElement: (el: Checkbox | Infotip) =>
       el instanceof Checkbox
-        ? !el.disabled
-        : el.parentElement instanceof Checkbox && !el.parentElement.disabled
+        ? !el.isDisabled
+        : el.parentElement instanceof Checkbox && !el.parentElement.isDisabled
   });
 
   /** @internal The slotted checkboxes. */
@@ -142,8 +147,8 @@ export class CheckboxGroup<T = any> extends FormControlMixin(ElementInternalsMix
   override willUpdate(changes: PropertyValues): void {
     super.willUpdate(changes);
 
-    if (changes.has('disabled') && typeof this.disabled === 'boolean') {
-      this.boxes?.forEach(box => (box.disabled = !!this.disabled));
+    if (changes.has('disabled')) {
+      this.boxes?.forEach(box => this.#syncDisabled(box));
     }
 
     if (changes.has('name')) {
@@ -181,6 +186,15 @@ export class CheckboxGroup<T = any> extends FormControlMixin(ElementInternalsMix
     }
   }
 
+  override updated(changes: PropertyValues<this>): void {
+    super.updated(changes);
+
+    if (changes.has('isDisabled')) {
+      // The checkbox that is the tab stop may have been disabled or enabled
+      this.#rovingTabindexController.clearElementCache();
+    }
+  }
+
   override render(): TemplateResult {
     return html`
       <slot
@@ -204,7 +218,7 @@ export class CheckboxGroup<T = any> extends FormControlMixin(ElementInternalsMix
   }
 
   #onClick(event: Event): void {
-    if (event.target === this) {
+    if (event.target === this && !this.isDisabled) {
       this.#rovingTabindexController.focus();
     }
   }
@@ -257,9 +271,7 @@ export class CheckboxGroup<T = any> extends FormControlMixin(ElementInternalsMix
         box.checked = this.value?.some(v => v == box.value) ?? false;
       }
 
-      if (typeof this.disabled === 'boolean') {
-        box.disabled = this.disabled;
-      }
+      this.#syncDisabled(box);
 
       if (this.size) {
         box.size = this.size;
@@ -274,6 +286,23 @@ export class CheckboxGroup<T = any> extends FormControlMixin(ElementInternalsMix
 
     this.#observer.observe(this, OBSERVER_OPTIONS);
     this.#updateValidity();
+  }
+
+  /**
+   * Disables the checkbox together with the group, and restores its own disabled state afterwards.
+   * A disabled fieldset is not handled here, because the checkbox detects that by itself.
+   */
+  #syncDisabled(box: Checkbox<T>): void {
+    if (this.disabled) {
+      if (!this.#disabledState.has(box)) {
+        this.#disabledState.set(box, box.disabled);
+      }
+
+      box.disabled = true;
+    } else if (this.#disabledState.has(box)) {
+      box.disabled = this.#disabledState.get(box);
+      this.#disabledState.delete(box);
+    }
   }
 
   #stopEvent(event: Event): void {

@@ -20,6 +20,8 @@ export type NumberFieldButtonsAlignment = 'end' | 'edges';
  *
  * @slot prefix - Used for step buttons when `stepButtons` is set to 'edges'. If overridden, the step down button will not be rendered automatically, and you will need to implement your own button logic.
  * @slot suffix - Used for step buttons internally (when `stepButtons` is set). If overridden, the step buttons will not be rendered automatically, and you will need to implement your own button logic.
+ *
+ * @cssstate disabled - Set when the control is disabled, either by itself or by a fieldset.
  */
 @localized()
 export class NumberField extends LocaleMixin(TextField) {
@@ -281,7 +283,7 @@ export class NumberField extends LocaleMixin(TextField) {
 
   /** @internal */
   override onKeydown(event: KeyboardEvent): void {
-    if (this.disabled || this.readonly) {
+    if (this.isDisabled || this.readonly) {
       return;
     } else if (event.key === 'ArrowUp') {
       event.preventDefault();
@@ -328,7 +330,7 @@ export class NumberField extends LocaleMixin(TextField) {
   #isButtonDisabled(button: string): boolean {
     if (button === 'up') {
       return (
-        this.disabled ||
+        this.isDisabled ||
         this.readonly ||
         (this.max !== undefined &&
           this.valueAsNumber !== undefined &&
@@ -336,7 +338,7 @@ export class NumberField extends LocaleMixin(TextField) {
       );
     } else if (button === 'down') {
       return (
-        this.disabled ||
+        this.isDisabled ||
         this.readonly ||
         (this.min !== undefined &&
           this.valueAsNumber !== undefined &&

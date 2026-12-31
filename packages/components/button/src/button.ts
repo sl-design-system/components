@@ -1,6 +1,7 @@
 import { ScopedElementsMixin } from '@open-wc/scoped-elements/lit-element.js';
 import { closestElementComposed } from '@sl-design-system/shared';
 import { cssState } from '@sl-design-system/shared/decorators/css-state.js';
+import { DisabledMixin } from '@sl-design-system/shared/mixins/disabled.js';
 import { ElementInternalsMixin } from '@sl-design-system/shared/mixins/element-internals.js';
 import { ForwardAriaMixin } from '@sl-design-system/shared/mixins/forward-aria.js';
 import { Tooltip } from '@sl-design-system/tooltip';
@@ -49,11 +50,12 @@ export type ButtonVariant =
  * @csspart button - The internal <code>&lt;button&gt;</code> element.
  * @csspart tooltip - The tooltip element that is shown when the <code>tooltip</code> attribute is set.
  *
+ * @cssstate disabled - Set when the control is disabled, either by itself or by a fieldset.
  * @cssstate icon-only - Set when the button contains nothing but an icon. Content hidden with
  *   `display: none` is ignored.
  */
 export class Button extends ForwardAriaMixin(
-  ScopedElementsMixin(ElementInternalsMixin(LitElement))
+  DisabledMixin(ScopedElementsMixin(ElementInternalsMixin(LitElement)))
 ) {
   /** @internal */
   static formAssociated = true;
@@ -224,7 +226,7 @@ export class Button extends ForwardAriaMixin(
         @click=${this.#onClick}
         command=${ifDefined(this.command)}
         .commandForElement=${target}
-        ?disabled=${this.disabled}
+        ?disabled=${this.isDisabled}
         id="button"
         part="button"
         type="button">
@@ -243,7 +245,7 @@ export class Button extends ForwardAriaMixin(
   }
 
   #onClick(event: Event): void {
-    if (this.disabled || this.button.ariaDisabled === 'true') {
+    if (this.isDisabled || this.button.ariaDisabled === 'true') {
       event.preventDefault();
       event.stopImmediatePropagation();
     } else if (this.type === 'reset') {

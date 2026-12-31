@@ -82,6 +82,46 @@ You can query the state of the entire form by simply getting the `valid` propert
 
 <section>
 
+## Disabled
+
+A form control is disabled when its own `disabled` property is set, or when it is inside a `<fieldset disabled>`. In both cases it looks disabled, cannot be focused or changed, and is not part of the native form data.
+
+```html
+<form>
+  <fieldset disabled>
+    <legend>Address</legend>
+
+    <sl-form-field label="Street">
+      <sl-text-field name="street"></sl-text-field>
+    </sl-form-field>
+  </fieldset>
+</form>
+```
+
+This works the same as it does for native form controls:
+
+- The fieldset does not change the `disabled` property or attribute of the control. A control that has `disabled` set itself stays disabled when the fieldset is enabled again.
+- Form controls inside the first `<legend>` of the fieldset are not disabled.
+- A fieldset does not disable form controls inside the shadow root of another custom element. Pass the disabled state on to those controls yourself.
+
+`<sl-form disabled>` is different: it sets the `disabled` property of every form control within the form.
+
+If you need to style a disabled form control, use the `disabled` CSS state. The `[disabled]` attribute selector does not match when the control is disabled by a fieldset.
+
+```css
+sl-text-field:state(disabled) {
+  /* ... */
+}
+```
+
+### Disabled or aria-disabled
+
+`disabled` already lets assistive technologies know that the control is disabled, so there is no need to add `aria-disabled` as well. The `sl-switch` and `sl-button` components also support `aria-disabled="true"` by itself: the component ignores interaction, but stays focusable. Use this if users need to be able to reach the component, for example because it has a tooltip that explains why it is disabled.
+
+</section>
+
+<section>
+
 ## Validate on blur
 
 By default, validation feedback is only shown after `reportValidity()` is called (for example on form submit). You can opt in to validation on blur by adding the `validate-on-blur` attribute to `<sl-form>`:

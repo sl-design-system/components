@@ -69,6 +69,30 @@ describe('sl-radio-group', () => {
       expect(el.radios?.every(radio => radio.disabled)).to.be.true;
     });
 
+    it('should restore the disabled state of the sl-radio elements when it is enabled again', async () => {
+      el.radios![1].disabled = true;
+      await el.radios![1].updateComplete;
+
+      el.disabled = true;
+      await el.updateComplete;
+
+      expect(el.radios?.map(item => item.disabled)).to.deep.equal([true, true, true]);
+
+      el.disabled = false;
+      await el.updateComplete;
+
+      expect(el.radios?.map(item => !!item.disabled)).to.deep.equal([false, true, false]);
+    });
+
+    it('should do nothing when clicked while disabled', async () => {
+      el.disabled = true;
+      await el.updateComplete;
+
+      el.click();
+
+      expect(el.contains(document.activeElement)).to.be.false;
+    });
+
     it('should not set an explicit size', () => {
       expect(el).not.to.have.attribute('size');
       expect(el.size).to.be.undefined;

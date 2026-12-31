@@ -48,6 +48,8 @@ const OBSERVER_OPTIONS: MutationObserverInit = {
  * ```
  *
  * @slot default - A list of `sl-radio` elements.
+ *
+ * @cssstate disabled - Set when the control is disabled, either by itself or by a fieldset.
  */
 @localized()
 // oxlint-disable-next-line typescript/no-explicit-any
@@ -63,6 +65,9 @@ export class RadioGroup<T = any> extends FormControlMixin(ElementInternalsMixin(
 
   /** @internal */
   static override styles: CSSResultGroup = styles;
+
+  /** The disabled state of each radio before it was disabled by the group. */
+  #disabledState = new WeakMap<Radio<T>, boolean | undefined>();
 
   /** Events controller. */
   #events = new EventsController(this, {
@@ -91,12 +96,12 @@ export class RadioGroup<T = any> extends FormControlMixin(ElementInternalsMixin(
       return elements.findIndex(el => {
         return this.#isRadioElement(el)
           ? this.value
-            ? !el.disabled && el.value === this.value
-            : !el.disabled
+            ? !el.isDisabled && el.value === this.value
+            : !el.isDisabled
           : this.#isRadioElement(el.parentElement) &&
               (this.value
-                ? !el.parentElement.disabled && el.parentElement.value === this.value
-                : !el.parentElement.disabled);
+                ? !el.parentElement.isDisabled && el.parentElement.value === this.value
+                : !el.parentElement.isDisabled);
       });
     },
     elementEnterAction: (el: Radio<T> | Infotip) => {
@@ -109,8 +114,8 @@ export class RadioGroup<T = any> extends FormControlMixin(ElementInternalsMixin(
     elements: () => this.#focusableOptions(),
     isFocusableElement: (el: Radio<T> | Infotip) =>
       this.#isRadioElement(el)
-        ? !el.disabled
-        : this.#isRadioElement(el.parentElement) && !el.parentElement.disabled
+        ? !el.isDisabled
+        : this.#isRadioElement(el.parentElement) && !el.parentElement.isDisabled
   });
 
   /** @internal The slotted radios. */
@@ -197,8 +202,8 @@ export class RadioGroup<T = any> extends FormControlMixin(ElementInternalsMixin(
   override willUpdate(changes: PropertyValues<this>): void {
     super.willUpdate(changes);
 
-    if (changes.has('disabled') && typeof this.disabled === 'boolean') {
-      this.radios?.forEach(radio => (radio.disabled = !!this.disabled));
+    if (changes.has('disabled')) {
+      this.radios?.forEach(radio => this.#syncDisabled(radio));
     }
 
     if (changes.has('required')) {
@@ -225,6 +230,15 @@ export class RadioGroup<T = any> extends FormControlMixin(ElementInternalsMixin(
     }
   }
 
+  override updated(changes: PropertyValues<this>): void {
+    super.updated(changes);
+
+    if (changes.has('isDisabled')) {
+      // Each radio updates its own tabindex, so make sure there is only a single tab stop again
+      this.#rovingTabindexController.clearElementCache();
+    }
+  }
+
   override render(): TemplateResult {
     return html`<slot @slotchange=${this.#onSlotchange}></slot>`;
   }
@@ -234,7 +248,7 @@ export class RadioGroup<T = any> extends FormControlMixin(ElementInternalsMixin(
   }
 
   #onClick(event: Event): void {
-    if (event.target === this) {
+    if (event.target === this && !this.isDisabled) {
       this.#rovingTabindexController.focus();
     }
   }
@@ -262,9 +276,7 @@ export class RadioGroup<T = any> extends FormControlMixin(ElementInternalsMixin(
     for (const radio of this.radios ?? []) {
       radio.checked = radio.value === this.value;
 
-      if (typeof this.disabled === 'boolean') {
-        radio.disabled = this.disabled;
-      }
+      this.#syncDisabled(radio);
 
       if (this.size) {
         radio.size = this.size;
@@ -288,6 +300,23 @@ export class RadioGroup<T = any> extends FormControlMixin(ElementInternalsMixin(
     }
 
     this.#updateValueAndValidity();
+  }
+
+  /**
+   * Disables the radio together with the group, and restores its own disabled state afterwards. A
+   * disabled fieldset is not handled here, because the radio detects that by itself.
+   */
+  #syncDisabled(radio: Radio<T>): void {
+    if (this.disabled) {
+      if (!this.#disabledState.has(radio)) {
+        this.#disabledState.set(radio, radio.disabled);
+      }
+
+      radio.disabled = true;
+    } else if (this.#disabledState.has(radio)) {
+      radio.disabled = this.#disabledState.get(radio);
+      this.#disabledState.delete(radio);
+    }
   }
 
   #updateValueAndValidity(): void {

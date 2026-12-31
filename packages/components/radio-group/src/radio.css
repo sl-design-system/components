@@ -73,7 +73,7 @@
   outline-color: var(--sl-color-border-focused);
 }
 
-:host([disabled]) {
+:host(:state(disabled)) {
   --_border: var(--sl-color-border-disabled);
 
   cursor: default;

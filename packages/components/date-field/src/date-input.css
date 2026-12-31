@@ -24,7 +24,7 @@
   }
 }
 
-:host([disabled]) {
+:host(:state(disabled)) {
   pointer-events: none;
 }
 

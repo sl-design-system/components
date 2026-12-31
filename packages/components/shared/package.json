@@ -17,6 +17,7 @@
       "./events.js": "./dist/events.js",
       "./helpers/aria-notify.js": "./dist/helpers/aria-notify.js",
       "./helpers/forward-aria.js": "./dist/helpers/forward-aria.js",
+      "./mixins/disabled.js": "./dist/mixins/disabled.js",
       "./mixins/element-internals.js": "./dist/mixins/element-internals.js",
       "./mixins/forward-aria.js": "./dist/mixins/forward-aria.js",
       "./mixins/locale.js": "./dist/mixins/locale.js",
@@ -76,6 +77,10 @@
       "@sl-design-system/source": "./src/helpers/forward-aria.ts",
       "default": "./dist/helpers/forward-aria.js"
     },
+    "./mixins/disabled.js": {
+      "@sl-design-system/source": "./src/mixins/disabled.ts",
+      "default": "./dist/mixins/disabled.js"
+    },
     "./mixins/element-internals.js": {
       "@sl-design-system/source": "./src/mixins/element-internals.ts",
       "default": "./dist/mixins/element-internals.js"
@@ -119,6 +124,7 @@
       "src/events.ts",
       "src/helpers/aria-notify.ts",
       "src/helpers/forward-aria.ts",
+      "src/mixins/disabled.ts",
       "src/mixins/element-internals.ts",
       "src/mixins/forward-aria.ts",
       "src/mixins/locale.ts",

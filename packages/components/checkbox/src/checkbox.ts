@@ -11,6 +11,7 @@ import {
   type SlChangeEvent,
   type SlFocusEvent
 } from '@sl-design-system/shared/events.js';
+import { ElementInternalsMixin } from '@sl-design-system/shared/mixins/element-internals.js';
 import { ForwardAriaMixin } from '@sl-design-system/shared/mixins/forward-aria.js';
 import { Tooltip } from '@sl-design-system/tooltip';
 import {
@@ -51,11 +52,13 @@ const priorAriaHidden = new WeakMap<HTMLElement, string | null>();
  * @slot description - Description text shown below the label.
  * @slot input - The slot for the input element
  * @slot infotip - The slot for the infotip element
+ *
+ * @cssstate disabled - Set when the control is disabled, either by itself or by a fieldset.
  */
 @localized()
 // oxlint-disable-next-line typescript/no-explicit-any
 export class Checkbox<T = any> extends ForwardAriaMixin(
-  FormControlMixin(ScopedElementsMixin(LitElement))
+  FormControlMixin(ScopedElementsMixin(ElementInternalsMixin(LitElement)))
 ) {
   /** @internal */
   static override shadowRootOptions: ShadowRootInit = {
@@ -344,7 +347,7 @@ export class Checkbox<T = any> extends ForwardAriaMixin(
       });
     }
 
-    if (changes.has('disabled')) {
+    if (changes.has('isDisabled')) {
       this.updateValidity();
     }
 
@@ -428,7 +431,7 @@ export class Checkbox<T = any> extends ForwardAriaMixin(
   }
 
   #onClick(event: Event): void {
-    if (this.disabled || (this.infotip && event.composedPath().includes(this.infotip))) {
+    if (this.isDisabled || (this.infotip && event.composedPath().includes(this.infotip))) {
       return;
     }
 
@@ -488,7 +491,7 @@ export class Checkbox<T = any> extends ForwardAriaMixin(
   }
 
   #onPointerDown(): void {
-    if (!this.disabled) {
+    if (!this.isDisabled) {
       this.setAttribute('data-pointer-focus', '');
     }
   }

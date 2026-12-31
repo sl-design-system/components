@@ -542,6 +542,33 @@ describe('sl-text-field', () => {
     });
   });
 
+  describe('slotted field button', () => {
+    beforeEach(async () => {
+      el = await fixture(html`
+        <sl-text-field>
+          <sl-field-button slot="prefix"></sl-field-button>
+          <sl-field-button disabled slot="suffix"></sl-field-button>
+        </sl-text-field>
+      `);
+    });
+
+    it('should disable and enable the button together with the text field', async () => {
+      const [prefix, suffix] = el.querySelectorAll('sl-field-button');
+
+      el.disabled = true;
+      await el.updateComplete;
+
+      expect(prefix.disabled).to.be.true;
+      expect(suffix.disabled).to.be.true;
+
+      el.disabled = false;
+      await el.updateComplete;
+
+      expect(prefix.disabled).to.be.false;
+      expect(suffix.disabled).to.be.true;
+    });
+  });
+
   describe('form integration', () => {
     let el: FormIntegrationTestComponent;
 

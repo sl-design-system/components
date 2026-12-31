@@ -120,7 +120,7 @@ button {
   padding-inline-start: calc(var(--sl-size-250) - var(--sl-size-borderWidth-default));
 }
 
-:host([disabled]) .field {
+:host(:state(disabled)) .field {
   background: var(--sl-color-background-disabled);
   border-color: var(--sl-color-border-disabled);
 }

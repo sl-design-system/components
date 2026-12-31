@@ -41,6 +41,7 @@ export type DateFieldSize = 'md' | 'lg';
  * @slot - Optional action controls rendered below the calendar. Add `hide-picker` to a control to
  *   close the picker automatically after it is clicked.
  * @slot calendar - Optional custom calendar content.
+ * @cssState disabled - Set when the control is disabled, either by itself or by a fieldset.
  * @cssState has-focus - Set when the date field has focus.
  * @cssState has-value - Set when the date field has a value.
  * @cssState placeholder-shown - Set when the date field is empty and has a placeholder.
@@ -215,6 +216,14 @@ export class DateField extends FormControlMixin(ScopedElementsMixin(DateInput)) 
     }
   }
 
+  override updated(changes: PropertyValues<this>): void {
+    super.updated(changes);
+
+    if (changes.has('isDisabled') && this.isDisabled) {
+      this.hidePicker();
+    }
+  }
+
   override render(): TemplateResult {
     const hasExtraControls = this.requireConfirmation || this.hasActionSlotContent;
 
@@ -224,13 +233,13 @@ export class DateField extends FormControlMixin(ScopedElementsMixin(DateInput)) 
 
         <sl-field-button
           @click=${this.#onButtonClick}
-          ?disabled=${this.disabled || this.readonly}
+          ?disabled=${this.isDisabled || this.readonly}
           aria-controls="dialog"
           aria-expanded=${this.dialog?.open ? 'true' : 'false'}
           aria-haspopup="dialog"
           aria-label=${msg('Select date', { id: 'sl.dateField.selectDate' })}
           size=${ifDefined(this.size)}
-          tabindex=${this.disabled || this.readonly ? '-1' : '0'}>
+          tabindex=${this.isDisabled || this.readonly ? '-1' : '0'}>
           <sl-icon name="calendar"></sl-icon>
         </sl-field-button>
       </div>
@@ -390,7 +399,7 @@ export class DateField extends FormControlMixin(ScopedElementsMixin(DateInput)) 
   #onClick(event: Event): void {
     // this is needed to get the link between the label and the input working,
     // because that doesn't work when the input is actually a contenteditable span
-    if (!this.disabled && event.composedPath()[0] === this) {
+    if (!this.isDisabled && event.composedPath()[0] === this) {
       this.focus();
     }
   }

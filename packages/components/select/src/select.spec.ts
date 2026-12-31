@@ -66,6 +66,22 @@ describe('sl-select', () => {
       expect(button).to.have.attribute('tabindex', '-1');
     });
 
+    it('should have an aria-disabled button only while disabled', async () => {
+      expect(button).not.to.have.attribute('aria-disabled');
+
+      el.disabled = true;
+      await el.updateComplete;
+      await button.updateComplete;
+
+      expect(button).to.have.attribute('aria-disabled', 'true');
+
+      el.disabled = false;
+      await el.updateComplete;
+      await button.updateComplete;
+
+      expect(button).not.to.have.attribute('aria-disabled');
+    });
+
     it('should have a placeholder when set', async () => {
       el.placeholder = 'Placeholder';
       await el.updateComplete;

@@ -8,7 +8,7 @@
   vertical-align: middle;
 }
 
-:host([disabled]) {
+:host(:state(disabled)) {
   pointer-events: none;
 
   [part='wrapper'] {

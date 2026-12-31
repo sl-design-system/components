@@ -16,6 +16,7 @@ import {
   type SlChangeEvent,
   type SlFocusEvent
 } from '@sl-design-system/shared/events.js';
+import { ElementInternalsMixin } from '@sl-design-system/shared/mixins/element-internals.js';
 import { ariaNotify } from '@sl-design-system/shared/helpers/aria-notify.js';
 import { ObserveAttributesMixin } from '@sl-design-system/shared/mixins/observe-attributes.js';
 import {
@@ -56,10 +57,12 @@ let nextUniqueId = 0;
  * count therefore stops being announced when the textarea is focused.
  *
  * @slot textarea - The slot for the textarea element.
+ *
+ * @cssstate disabled - Set when the control is disabled, either by itself or by a fieldset.
  */
 @localized()
 export class TextArea extends ObserveAttributesMixin(
-  FormControlMixin(ScopedElementsMixin(LitElement)),
+  FormControlMixin(ScopedElementsMixin(ElementInternalsMixin(LitElement))),
   ['aria-describedby', 'aria-disabled', 'aria-label', 'aria-labelledby', 'aria-required']
 ) {
   /** @internal */

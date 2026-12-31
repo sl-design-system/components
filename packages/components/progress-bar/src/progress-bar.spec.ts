@@ -161,4 +161,204 @@ describe('sl-progress-bar', () => {
 
     expect(ariaNotify.lastCall.args).to.deep.equal(['60%', { priority: 'high' }]);
   });
+
+  describe('max', () => {
+    const getFillRatio = (): number =>
+      el.renderRoot.querySelector('.progress')!.getBoundingClientRect().width /
+      progressBar.getBoundingClientRect().width;
+
+    beforeEach(async () => {
+      el = await fixture(
+        html`<sl-progress-bar max="250" style="inline-size: 200px" value="50"></sl-progress-bar>`
+      );
+      progressBar = el.renderRoot.querySelector('[role="progressbar"]') as HTMLDivElement;
+    });
+
+    it('should expose the value and the maximum', () => {
+      expect(progressBar).to.have.attribute('aria-valuemax', '250');
+      expect(progressBar).to.have.attribute('aria-valuenow', '50');
+      expect(progressBar).not.to.have.attribute('aria-valuetext');
+    });
+
+    it('should fill the bar relative to the maximum', () => {
+      expect(getFillRatio()).to.be.closeTo(0.2, 0.01);
+    });
+
+    it('should announce a rounded percentage', async () => {
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      el.value = 33;
+      await el.updateComplete;
+      await waitForAnnouncement();
+
+      expect(ariaNotify.lastCall.args).to.deep.equal(['13%', { priority: 'high' }]);
+    });
+
+    it('should announce completion when the value reaches the maximum', async () => {
+      el.value = 250;
+      await el.updateComplete;
+      await waitForAnnouncement();
+
+      expect(ariaNotify).to.have.been.calledWith('100%, success');
+    });
+
+    it('should not announce completion for a value of 100', async () => {
+      el.value = 100;
+      await el.updateComplete;
+      await waitForAnnouncement();
+
+      expect(ariaNotify).not.to.have.been.calledWith('100%, success');
+    });
+
+    it('should limit the value to the maximum', async () => {
+      el.value = 300;
+      await el.updateComplete;
+
+      expect(progressBar).to.have.attribute('aria-valuenow', '250');
+    });
+
+    it('should not go below 0', async () => {
+      el.value = -10;
+      await el.updateComplete;
+
+      expect(progressBar).to.have.attribute('aria-valuenow', '0');
+    });
+
+    [0, -5, NaN, Infinity].forEach(max => {
+      it(`should use 100 for an invalid maximum of ${max}`, async () => {
+        el.max = max;
+        await el.updateComplete;
+
+        expect(progressBar).to.have.attribute('aria-valuemax', '100');
+      });
+    });
+  });
+
+  describe('segmented', () => {
+    /** The used width of the gap, by applying it to an element inside the bar. */
+    const getGap = (): number => {
+      const probe = document.createElement('div');
+      probe.style.cssText = 'position: absolute; width: var(--_gap)';
+      progressBar.append(probe);
+
+      const { width } = probe.getBoundingClientRect();
+      probe.remove();
+
+      return width;
+    };
+
+    const getFillWidth = (): number => {
+      const fill = el.renderRoot.querySelector<HTMLElement>('.progress')!;
+      fill.style.transition = 'none';
+
+      return fill.getBoundingClientRect().width;
+    };
+
+    beforeEach(async () => {
+      el = await fixture(html`
+        <sl-progress-bar max="8" segmented style="inline-size: 398px" value="3"></sl-progress-bar>
+      `);
+      progressBar = el.renderRoot.querySelector('[role="progressbar"]') as HTMLDivElement;
+    });
+
+    it('should not be segmented by default', async () => {
+      el = await fixture(html`<sl-progress-bar></sl-progress-bar>`);
+
+      expect(el).not.to.have.attribute('segmented');
+      expect(el.renderRoot.querySelector('.segmented')).not.to.exist;
+    });
+
+    it('should expose the number of items instead of a percentage', () => {
+      expect(progressBar).to.have.attribute('aria-valuemax', '8');
+      expect(progressBar).to.have.attribute('aria-valuenow', '3');
+      expect(progressBar).to.have.attribute('aria-valuetext', '3 of 8');
+    });
+
+    it('should have a gap between the segments', () => {
+      expect(getGap()).to.equal(2);
+      expect(getComputedStyle(progressBar).maskImage).to.contain('repeating-linear-gradient');
+    });
+
+    it('should fill whole segments, ending halfway the gap', () => {
+      // 8 segments of 48px with a gap of 2px
+      expect(getFillWidth()).to.be.closeTo(149, 0.1);
+    });
+
+    it('should fill a part of a segment', async () => {
+      getFillWidth();
+      el.value = 2.5;
+      await el.updateComplete;
+
+      expect(getFillWidth()).to.be.closeTo(124, 0.1);
+    });
+
+    it('should not fill anything when the value is 0', async () => {
+      getFillWidth();
+      el.value = 0;
+      await el.updateComplete;
+
+      expect(getFillWidth()).to.equal(0);
+    });
+
+    it('should fill the bar when the value is the maximum', async () => {
+      getFillWidth();
+      el.value = 8;
+      await el.updateComplete;
+
+      expect(getFillWidth()).to.be.at.least(398);
+    });
+
+    it('should keep the segments when they are exactly 4px', () => {
+      el.style.inlineSize = '46px';
+
+      expect(getGap()).to.equal(2);
+    });
+
+    it('should not have gaps when the segments would be smaller than 4px', () => {
+      el.style.inlineSize = '45px';
+
+      expect(getGap()).to.equal(0);
+      expect(getFillWidth()).to.be.closeTo((45 * 3) / 8, 0.1);
+    });
+
+    it('should have gaps again when there is enough space', () => {
+      el.style.inlineSize = '45px';
+      expect(getGap()).to.equal(0);
+
+      el.style.inlineSize = '100px';
+      expect(getGap()).to.equal(2);
+    });
+
+    it('should not be segmented while indeterminate', async () => {
+      el.indeterminate = true;
+      await el.updateComplete;
+
+      expect(progressBar).not.to.have.class('segmented');
+      expect(progressBar).not.to.have.attribute('aria-valuenow');
+      expect(progressBar).not.to.have.attribute('aria-valuetext');
+    });
+
+    it('should not be segmented when the maximum is not a whole number', async () => {
+      el.max = 7.5;
+      await el.updateComplete;
+
+      expect(progressBar).not.to.have.class('segmented');
+    });
+
+    it('should announce the number of items', async () => {
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      el.value = 4;
+      await el.updateComplete;
+      await waitForAnnouncement();
+
+      expect(ariaNotify.lastCall.args).to.deep.equal(['4 of 8', { priority: 'high' }]);
+    });
+
+    it('should announce completion', async () => {
+      el.value = 8;
+      await el.updateComplete;
+      await waitForAnnouncement();
+
+      expect(ariaNotify).to.have.been.calledWith('8 of 8, success');
+    });
+  });
 });

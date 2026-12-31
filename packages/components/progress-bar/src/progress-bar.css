@@ -104,6 +104,41 @@ slot[name='error'] {
     400ms background-color;
 }
 
+/*
+ * The segments are cut out of the bar with a mask, so the fill stays a single element. `--_segments`
+ * and `--_value` are set by the component. Percentages are relative to the width of the bar.
+ */
+.container.segmented {
+  --_gap-size: var(--sl-size-025);
+  --_min-segment-size: var(--sl-size-050);
+
+  /* The gap is either 0 or full size: any space left above the minimum is multiplied to exceed the
+   * full size. The 0.01px prevents rounding errors when segments are exactly the minimum size. */
+  --_gap: clamp(
+    0px,
+    ((100% + var(--_gap-size)) / var(--_segments) - var(--_gap-size) - var(--_min-segment-size) +
+        0.01px) *
+      1000,
+    var(--_gap-size)
+  );
+
+  /* The size of a segment including the gap after it. */
+  --_period: calc((100% + var(--_gap)) / var(--_segments));
+
+  mask: repeating-linear-gradient(
+    to right,
+    rgb(0 0 0) 0 calc(var(--_period) - var(--_gap)),
+    transparent calc(var(--_period) - var(--_gap)) var(--_period)
+  );
+
+  .progress {
+    border-radius: 0;
+
+    /* End halfway the gap, otherwise rounding can show a sliver of the fill in the next segment. */
+    inline-size: max(0px, var(--_value) * var(--_period) - var(--_gap) / 2);
+  }
+}
+
 /** Hiding the aria-live element for the UI, but not for the screen readers. */
 #live {
   block-size: 0;

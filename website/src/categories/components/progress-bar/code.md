@@ -13,6 +13,10 @@ eleventyNavigation:
   gap: 24px;
   inline-size: 60%;
 }
+
+.progress-segmented-example {
+  inline-size: 60%;
+}
 </style>
 
 <section class="no-heading">
@@ -58,6 +62,34 @@ eleventyNavigation:
   ```
 
 </div>
+
+</section>
+
+<section>
+
+## Segments
+
+By default, `value` is a percentage. Set `max` when the progress is complete at another value. Add `segmented` to show a segment for each unit of `max`, which should be a whole number.
+
+<div class="ds-example">
+<div class="progress-segmented-example">
+  <sl-progress-bar label="Assignments" max="8" segmented value="3">
+    3 of 8 completed
+  </sl-progress-bar>
+</div>
+</div>
+
+<div class="ds-code">
+
+  ```html
+    <sl-progress-bar label="Assignments" max="8" segmented value="3">
+      3 of 8 completed
+    </sl-progress-bar>
+  ```
+
+</div>
+
+The progress bar is shown without segments when they would be smaller than 4px, and while it is `indeterminate`. A `value` that is not a whole number fills a part of a segment.
 
 </section>
 

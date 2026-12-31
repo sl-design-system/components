@@ -12,6 +12,10 @@ eleventyNavigation:
   gap: 24px;
   inline-size: 60%;
 }
+
+.progress-segmented-example {
+  inline-size: 60%;
+}
 </style>
 
 <section class="no-heading">
@@ -62,12 +66,38 @@ A progress bar is used to visually indicate the progression of system operations
 ### Quantitative information
 A progress bar is suitable when the progress of a task can be quantitatively measured, such as using percentages. For instance, it's effective for showing teachers the percentage completion of their students' assignments.
 
+### Progress over a number of items
+Use a segmented progress bar when progress is about a small number of items, such as assignments in a paragraph: having completed 3 out of 8 assignments says more than 37.5%. Each segment is one item.
+
+<div class="ds-example">
+<div class="progress-segmented-example">
+  <sl-progress-bar label="Assignments" max="8" segmented value="3">
+    3 of 8 completed
+  </sl-progress-bar>
+</div>
+</div>
+
+<div class="ds-code">
+
+  ```html
+    <sl-progress-bar label="Assignments" max="8" segmented value="3">
+      3 of 8 completed
+    </sl-progress-bar>
+  ```
+
+</div>
+
+Always show the numbers as text as well, so users don't have to count the segments. When there is not enough space to show segments of at least 4px, for example in a grid cell, the progress bar is shown without segments.
+
 </section>
 
 
 <section>
 
 ## When not to use
+
+### Named or interactive steps
+The segments of a progress bar have no name and cannot be clicked. Do not use a segmented progress bar to navigate between the steps of a process.
 
 ### Expanded information
 When the loading time is anticipated to display extensive information, opt for [skeleton](categories/components/spinner/) states instead of a progress bar.

@@ -5,6 +5,7 @@
 Add new `<sl-rich-text-editor>` component, a form control for writing and formatting longer texts, built on ProseMirror. Its value is HTML:
 
 - The `features` attribute picks what an editor can do (`default`, a feature name, or `-name` to remove one); the schema, toolbar and keyboard shortcuts follow it
+- The `rows` attribute sets how many lines are visible at first; the editor grows with the text
 - Formatting toolbar with a text style select, marks, link, lists, indent, quote and undo/redo; buttons reflect the selection
 - Opt-in `code` and `character-count` features
 - `RichTextEditor.register()` adds your own features, made with `defineFeature()`; the `features` property also takes features for a single editor

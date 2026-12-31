@@ -140,6 +140,9 @@ The first person is already highlighted, so users can keep typing and press Ente
 
 A mention is one unit: Backspace first selects it, and a second Backspace removes it. Escape closes the list and keeps the plain text.
 
+### Height
+Match the height to the amount of text you expect: a few rows for a short note, more for a lesson description. The editor grows while users type, so they always see the whole text.
+
 ### Maximum length
 Users can type past the maximum length, so they don't lose text they paste. The editor then becomes invalid, and the error message tells how many characters to remove. Turn on the character count when there is a maximum, so users can see it coming.
 

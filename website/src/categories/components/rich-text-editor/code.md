@@ -316,6 +316,20 @@ Send notifications when the text is saved, not when a mention is added, because 
 
 <section>
 
+## Height
+
+The `rows` attribute sets how many lines of text are visible at first; the default is 6. The editor grows with the text and never gets smaller than this, so it has no scrollbar of its own.
+
+```html
+<sl-rich-text-editor rows="3"></sl-rich-text-editor>
+```
+
+Lines are counted as plain text. Headings and the space between paragraphs take more room. Full screen doesn't use `rows`.
+
+</section>
+
+<section>
+
 ## Full screen
 
 The full-screen button is shown on touch devices. Add the `allow-fullscreen` attribute to show it everywhere, or set the `allowFullscreen` property to `false` to never show it.

@@ -495,6 +495,63 @@ describe('sl-rich-text-editor', () => {
     });
   });
 
+  describe('rows', () => {
+    const visibleRows = (): number => {
+      const { blockSize, lineHeight } = getComputedStyle(content(el));
+
+      return parseFloat(blockSize) / parseFloat(lineHeight);
+    };
+
+    beforeEach(async () => {
+      el = await fixture(html`<sl-rich-text-editor></sl-rich-text-editor>`);
+    });
+
+    it('should show 6 rows by default', () => {
+      expect(visibleRows()).to.be.closeTo(6, 0.05);
+    });
+
+    it('should show the number of rows', async () => {
+      el.setAttribute('rows', '3');
+      await el.updateComplete;
+
+      expect(el.rows).to.equal(3);
+      expect(visibleRows()).to.be.closeTo(3, 0.05);
+    });
+
+    it('should grow when the text needs more rows', async () => {
+      el.rows = 2;
+      el.value = '<p>Text</p>'.repeat(5);
+      await el.updateComplete;
+
+      expect(visibleRows()).to.be.greaterThan(5);
+    });
+
+    it('should go back to the default when the number of rows is removed or not valid', async () => {
+      for (const rows of [undefined, 0, -1, NaN]) {
+        el.rows = 3;
+        await el.updateComplete;
+
+        el.rows = rows;
+        await el.updateComplete;
+
+        expect(visibleRows()).to.be.closeTo(6, 0.05);
+      }
+    });
+
+    it('should not use the number of rows in full screen', async () => {
+      el.allowFullscreen = true;
+      el.rows = 40;
+      await el.updateComplete;
+      await el.enterFullscreen();
+
+      expect(visibleRows()).to.be.closeTo(6, 0.05);
+
+      await el.exitFullscreen();
+
+      expect(visibleRows()).to.be.closeTo(40, 0.05);
+    });
+  });
+
   describe('touch', () => {
     let matchMedia: SinonStub;
 

@@ -4,9 +4,10 @@
  * is scoped to the `.sl-rich-text-editor-content` class.
  */
 .sl-rich-text-editor-content {
+  box-sizing: content-box;
   font-size: var(--sl-text-new-body-lg-fontSize);
   line-height: var(--sl-text-new-body-lg-lineHeight);
-  min-block-size: calc(var(--sl-size-1000) * 2);
+  min-block-size: calc(var(--_sl-rich-text-editor-rows, 6) * 1lh);
   outline: none;
   overflow-wrap: break-word;
   padding: var(--sl-size-200) var(--sl-size-250);

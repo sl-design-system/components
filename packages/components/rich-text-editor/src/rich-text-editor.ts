@@ -345,6 +345,14 @@ export class RichTextEditor extends FormControlMixin(
   /** @internal Incremented on every editor state change, so the toolbar re-renders. */
   @state() revision = 0;
 
+  /**
+   * The number of lines of plain text that are visible at first. The editor grows when the text
+   * needs more space, but never gets smaller than this.
+   *
+   * @default 6
+   */
+  @property({ type: Number }) rows?: number;
+
   /** @internal A short text from a feature, shown in the footer. */
   @state() status = '';
 
@@ -527,6 +535,10 @@ export class RichTextEditor extends FormControlMixin(
       this.#syncContentAttributes();
       // Re-apply the placeholder decoration and node views (checkboxes are disabled when read-only).
       this.view?.dispatch(this.view.state.tr.setMeta('addToHistory', false));
+    }
+
+    if (changes.has('fullscreen') || changes.has('rows')) {
+      this.#syncRows();
     }
 
     if (changes.has('maxLength') || changes.has('required') || changes.has('value')) {
@@ -1425,6 +1437,15 @@ export class RichTextEditor extends FormControlMixin(
     // The schema may have normalized the HTML, which is not an edit by the user.
     if (!edited) {
       this.#committedValue = this.#value;
+    }
+  }
+
+  #syncRows(): void {
+    // Full screen has its own height, so many rows would only make an empty page scroll.
+    if (this.rows && this.rows > 0 && !this.fullscreen) {
+      this.#content.style.setProperty('--_sl-rich-text-editor-rows', this.rows.toString());
+    } else {
+      this.#content.style.removeProperty('--_sl-rich-text-editor-rows');
     }
   }
 

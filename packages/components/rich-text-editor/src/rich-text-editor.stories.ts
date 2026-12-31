@@ -12,7 +12,14 @@ import { type RichTextEditor } from './rich-text-editor.js';
 type Props = Partial<
   Pick<
     RichTextEditor,
-    'disabled' | 'features' | 'maxLength' | 'placeholder' | 'readonly' | 'required' | 'value'
+    | 'disabled'
+    | 'features'
+    | 'maxLength'
+    | 'placeholder'
+    | 'readonly'
+    | 'required'
+    | 'rows'
+    | 'value'
   >
 > & {
   footer?: string;
@@ -102,7 +109,8 @@ const meta = preview.type<{ args: Props }>().meta({
   argTypes: {
     features: { control: 'text' },
     maxLength: { control: 'number' },
-    placeholder: { control: 'text' }
+    placeholder: { control: 'text' },
+    rows: { control: 'number' }
   },
   render: ({
     disabled,
@@ -114,6 +122,7 @@ const meta = preview.type<{ args: Props }>().meta({
     placeholder,
     readonly,
     required,
+    rows,
     value
   }) => {
     const onClick = (event: Event & { target: HTMLElement }): void => {
@@ -135,7 +144,8 @@ const meta = preview.type<{ args: Props }>().meta({
             ?readonly=${readonly}
             ?required=${required}
             maxlength=${ifDefined(maxLength)}
-            placeholder=${ifDefined(placeholder)}>
+            placeholder=${ifDefined(placeholder)}
+            rows=${ifDefined(rows)}>
             ${footer ? html`<span slot="footer">${footer}</span>` : ''}
           </sl-rich-text-editor>
         </sl-form-field>
@@ -258,6 +268,7 @@ export const Minimal = meta.story({
   args: {
     features: 'bold italic link history',
     label: 'Note for yourself',
-    placeholder: 'Add a note…'
+    placeholder: 'Add a note…',
+    rows: 3
   }
 });

@@ -166,9 +166,9 @@ export class TextField
 
   /**
    * The input type. Only text types are valid here. For other types, see their respective
-   * components. For the number type, please see the `<sl-number-field>` component.
+   * components. For numbers, use the `<sl-number-field>` component.
    */
-  @property() type: 'email' | 'number' | 'tel' | 'text' | 'url' | 'password' = 'text';
+  @property() type: 'email' | 'tel' | 'text' | 'url' | 'password' = 'text';
 
   override get value(): string | undefined {
     return this.#value;
@@ -485,12 +485,6 @@ export class TextField
 
     // Do not overwrite the type on slotted inputs
     if (input.type !== this.type && input.type === 'text') {
-      if (this.type === 'number') {
-        console.warn(
-          'The "number" type of sl-text-field has been deprecated. Please use sl-number-field instead.'
-        );
-      }
-
       input.type = this.type;
     }
 

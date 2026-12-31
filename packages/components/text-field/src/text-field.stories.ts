@@ -57,7 +57,7 @@ export default {
     },
     type: {
       control: 'inline-radio',
-      options: ['text', 'number', 'email', 'tel', 'url']
+      options: ['text', 'email', 'tel', 'url']
     }
   },
   render: ({

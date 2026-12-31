@@ -21,7 +21,12 @@ dialog {
     )
     var(--_visual-viewport-block-end, 0);
   margin: auto auto 0;
-  max-block-size: calc(100dvh - var(--sl-size-400));
+
+  /* Firefox does not support `stretch`, so take the on-screen keyboard into account here too */
+  max-block-size: calc(
+    100dvh - var(--sl-size-400) - var(--_visual-viewport-block-start, 0px) -
+      var(--_visual-viewport-block-end, 0px)
+  );
   max-block-size: -webkit-fill-available; /* stylelint-disable-line value-no-vendor-prefix */
   max-block-size: stretch;
   min-inline-size: 100dvw;

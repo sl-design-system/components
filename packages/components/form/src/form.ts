@@ -18,6 +18,7 @@ import { property } from 'lit/decorators.js';
 import { type FormControl, type SlFormControlEvent } from './form-control-mixin.js';
 import { FormField, type SlFormFieldEvent } from './form-field.js';
 import styles from './form.css' with { type: 'css' };
+import { type LabelMark } from './label.js';
 
 declare global {
   interface HTMLElementTagNameMap {
@@ -107,6 +108,12 @@ export class Form<T extends Record<string, any> = Record<string, any>> extends L
     return !this.valid;
   }
 
+  /**
+   * Which fields to mark in their label: only the `required` or only the `optional` ones. When not
+   * set, the form marks whichever group is smaller. This does not affect validation.
+   */
+  @property() mark?: LabelMark;
+
   /** A form is marked pristine as long as the user hasn't modified anything in the form. */
   get pristine(): boolean {
     return !this.dirty;
@@ -192,6 +199,10 @@ export class Form<T extends Record<string, any> = Record<string, any>> extends L
 
     if (changes.has('announceErrors')) {
       this.fields.forEach(field => (field.announceErrors = this.announceErrors));
+    }
+
+    if (changes.has('mark')) {
+      this.#updateMarkedFields();
     }
   }
 
@@ -341,6 +352,12 @@ export class Form<T extends Record<string, any> = Record<string, any>> extends L
   }
 
   #updateMarkedFields(): void {
+    if (this.mark) {
+      this.fields.forEach(field => (field.mark = this.mark));
+
+      return;
+    }
+
     // Count the required form controls
     const requiredCount = this.fields.reduce((count, field) => {
       return count + (field.control?.required ? 1 : 0);

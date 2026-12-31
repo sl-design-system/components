@@ -471,6 +471,74 @@ describe('sl-form-field', () => {
     });
   });
 
+  describe('mark', () => {
+    const getMark = (): string | undefined =>
+      el
+        .querySelector('sl-label')
+        ?.renderRoot.querySelector('.optional, .required')
+        ?.textContent?.trim();
+
+    // Wait for the slotchange events and the label to update
+    const settle = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 50));
+
+    it('should mark the label', async () => {
+      el = await fixture(html`
+        <sl-form-field label="My label" mark="optional">
+          <sl-text-field></sl-text-field>
+        </sl-form-field>
+      `);
+      await settle();
+
+      expect(getMark()).to.equal('(optional)');
+    });
+
+    it('should update the label when the mark changes', async () => {
+      el = await fixture(html`
+        <sl-form-field label="My label" mark="optional">
+          <sl-text-field></sl-text-field>
+        </sl-form-field>
+      `);
+      el.mark = 'required';
+      await settle();
+
+      expect(getMark()).to.be.undefined;
+    });
+
+    it('should mark a slotted label that replaces another label', async () => {
+      el = await fixture(html`
+        <sl-form-field mark="optional">
+          <sl-label>My label</sl-label>
+          <sl-text-field></sl-text-field>
+        </sl-form-field>
+      `);
+      await settle();
+
+      const label = document.createElement('sl-label');
+      label.textContent = 'New label';
+      el.querySelector('sl-label')?.replaceWith(label);
+      await settle();
+
+      expect(getMark()).to.equal('(optional)');
+    });
+
+    it('should keep the mark of a slotted label when the control is removed', async () => {
+      el = await fixture(html`
+        <sl-form-field mark="required">
+          <sl-label mark="optional">My label</sl-label>
+          <sl-text-field></sl-text-field>
+        </sl-form-field>
+      `);
+      await settle();
+
+      expect(getMark()).to.equal('(optional)');
+
+      el.querySelector('sl-text-field')?.remove();
+      await settle();
+
+      expect(el.querySelector('sl-label')?.mark).to.equal('optional');
+    });
+  });
+
   describe('composite field', () => {
     beforeEach(async () => {
       el = await fixture(html`

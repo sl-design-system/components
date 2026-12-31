@@ -47,7 +47,8 @@ describe('sl-label', () => {
     });
 
     it('should not mark the label', () => {
-      expect(slLabel.mark).to.equal('required');
+      expect(slLabel.mark).to.be.undefined;
+      expect(slLabel.defaultMark).to.equal('required');
       expect(slLabel.renderRoot.querySelector('.optional')).not.to.exist;
       expect(slLabel.renderRoot.querySelector('.required')).not.to.exist;
     });

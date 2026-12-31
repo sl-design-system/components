@@ -1,5 +1,5 @@
 import { html } from 'lit';
-import { spy } from 'sinon';
+import { type SinonStub, spy, stub } from 'sinon';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { MessageDialog } from './message-dialog.js';
@@ -74,6 +74,68 @@ describe('sl-message-dialog', () => {
       await new Promise(resolve => setTimeout(resolve));
 
       expect(onResolve).to.have.been.calledWith(undefined);
+    });
+  });
+
+  describe('scrolling', () => {
+    let messageDialog: MessageDialog, vendor: SinonStub;
+
+    /** Whether the page is kept from scrolling with the workaround for WebKit. */
+    const isLocked = (): boolean =>
+      getComputedStyle(document.documentElement).overflow === 'hidden';
+
+    // Test the workaround in every browser
+    beforeEach(async () => {
+      vendor = stub(Navigator.prototype, 'vendor').get(() => 'Apple Computer, Inc.');
+
+      messageDialog = document.createElement('sl-message-dialog');
+      messageDialog.config = { message: 'Message' };
+      document.body.append(messageDialog);
+      await messageDialog.updateComplete;
+
+      dialog = messageDialog.renderRoot.querySelector('dialog')!;
+    });
+
+    afterEach(() => vendor.restore());
+
+    it('should lock scrolling while open in WebKit', async () => {
+      expect(isLocked()).to.be.false;
+
+      messageDialog.showModal();
+      expect(isLocked()).to.be.true;
+
+      messageDialog.close();
+      await new Promise(resolve => setTimeout(resolve, 50));
+      expect(isLocked()).to.be.false;
+    });
+
+    it('should stay locked when reopened right after closing', async () => {
+      messageDialog.showModal();
+      messageDialog.close();
+      messageDialog.showModal();
+      await new Promise(resolve => setTimeout(resolve, 50));
+
+      expect(isLocked()).to.be.true;
+    });
+
+    it('should unlock scrolling when removed while open', () => {
+      messageDialog.showModal();
+      messageDialog.remove();
+
+      expect(isLocked()).to.be.false;
+    });
+
+    it('should leave scrolling to the styles outside WebKit', () => {
+      vendor.get(() => 'Google Inc.');
+      messageDialog.showModal();
+
+      expect(isLocked()).to.be.false;
+
+      // Scrolling over the backdrop only stays there when the dialog is a scroll container as well
+      [getComputedStyle(dialog), getComputedStyle(dialog, '::backdrop')].forEach(style => {
+        expect(style.overflow).to.be.oneOf(['auto', 'hidden']);
+        expect(style.overscrollBehavior).to.equal('contain');
+      });
     });
   });
 

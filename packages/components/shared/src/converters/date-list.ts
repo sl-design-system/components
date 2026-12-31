@@ -1,14 +1,11 @@
+import { dateConverter } from './date.js';
+
 export const dateListConverter = {
   fromAttribute: (value: string | null): Date[] | undefined => {
-    if (value === null) {
-      return undefined;
-    }
-
-    const dates = value
-      .split(',')
-      .filter(dateStr => !isNaN(Date.parse(dateStr)))
-      .map(dateStr => new Date(dateStr));
-    return dates;
+    return value
+      ?.split(',')
+      .map(dateConverter.fromAttribute)
+      .filter(date => date !== undefined);
   },
   toAttribute: (values: Array<Date | undefined>): string => {
     const dates = values.filter(value => value instanceof Date).map(date => date.toISOString());

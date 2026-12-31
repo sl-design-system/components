@@ -121,17 +121,11 @@
   /* Buttons pinned at the end of the docked toolbar, after a divider */
   .pinned {
     flex: none;
-    margin-inline-start: 0;
   }
 
   .items + .pinned {
     border-inline-start: var(--_divider);
   }
-}
-
-/* The full-screen button at the end of the toolbar */
-.enter-fullscreen-toolbar {
-  margin-inline-start: auto;
 }
 
 /* On touch devices, the full-screen button in the corner of the field, while not editing */

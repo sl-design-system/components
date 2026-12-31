@@ -336,13 +336,13 @@ Lines are counted as plain text. Headings and the space between paragraphs take 
 
 ## Full screen
 
-The full-screen button is shown on touch devices. Add the `allow-fullscreen` attribute to show it everywhere, at the end of the toolbar, or set the `allowFullscreen` property to `false` to never show it.
+On touch devices the editor has a full-screen button. Set the `allowFullscreen` property to `false` to remove it.
 
 ```js
 editor.allowFullscreen = false;
 ```
 
-You can also call `enterFullscreen()` and `exitFullscreen()`. `enterFullscreen()` does nothing when `allowFullscreen` is `false`, or when the editor is disabled or read-only. Without `allowFullscreen`, it only works on touch devices. The editor emits `sl-enter-fullscreen` and `sl-exit-fullscreen`.
+You can also call `enterFullscreen()` and `exitFullscreen()`. `enterFullscreen()` does nothing when `allowFullscreen` is `false`, or when the editor is disabled or read-only. On other devices there is no button, and `enterFullscreen()` only works with the `allow-fullscreen` attribute. The editor emits `sl-enter-fullscreen` and `sl-exit-fullscreen`.
 
 </section>
 

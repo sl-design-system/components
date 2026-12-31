@@ -65,7 +65,7 @@ For a name, a title or another short value, use a [text field](/categories/compo
 |4|Placeholder|A short hint, shown while the editor is empty.|Yes|
 |5|Footer|A place for a short tip, such as which shortcuts are available.|Yes|
 |6|Character count|The number of characters, and the maximum when there is one. Shown at the end of the footer.|Yes|
-|7|Full-screen button|Opens the editor full screen. By default only shown on touch devices.|Yes|
+|7|Full-screen button|Opens the editor full screen. Only on touch devices.|Yes|
 
 {.ds-table .ds-table-align-top}
 

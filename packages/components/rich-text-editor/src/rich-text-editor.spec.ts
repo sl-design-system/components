@@ -1252,53 +1252,45 @@ describe('sl-rich-text-editor', () => {
       );
     });
 
-    it('should not show a full-screen button on desktop unless allowed', async () => {
+    it('should not show a full-screen button on desktop', async () => {
       matchMedia.restore();
-      el = await fixture(html`<sl-rich-text-editor></sl-rich-text-editor>`);
-
-      expect(el.renderRoot.querySelector('sl-button.enter-fullscreen')).not.to.exist;
-
-      el.setAttribute('allow-fullscreen', '');
-      await el.updateComplete;
-
-      expect(el.renderRoot.querySelector('sl-button.enter-fullscreen-toolbar')).to.exist;
       matchMedia = stub(window, 'matchMedia').callThrough();
+
+      for (const allowed of [false, true]) {
+        el = await fixture(html`
+          <sl-rich-text-editor ?allow-fullscreen=${allowed}></sl-rich-text-editor>
+        `);
+        el.focus();
+        await el.updateComplete;
+
+        expect(el.renderRoot.querySelector('[role="toolbar"]')).to.exist;
+        expect(el.renderRoot.querySelector('[name="far-up-right-and-down-left-from-center"]')).not
+          .to.exist;
+      }
     });
 
-    it('should not cover the toolbar with the full-screen button on desktop', async () => {
+    it('should only open full screen on desktop when allowed', async () => {
       matchMedia.restore();
       matchMedia = stub(window, 'matchMedia').callThrough();
+      el = await fixture(html`<sl-rich-text-editor></sl-rich-text-editor>`);
 
-      const wrapper = await fixture<HTMLElement>(html`
-        <div><sl-rich-text-editor allow-fullscreen></sl-rich-text-editor></div>
-      `);
+      await el.enterFullscreen();
+      expect(el.fullscreen).to.be.false;
 
-      el = wrapper.querySelector('sl-rich-text-editor')!;
+      el.allowFullscreen = true;
+      await el.enterFullscreen();
+      expect(dialog()?.matches(':modal')).to.be.true;
 
-      const button = el.renderRoot
-        .querySelector('sl-icon[name="far-up-right-and-down-left-from-center"]')!
-        .closest('sl-button')!;
+      dialog()!.querySelector<HTMLElement>('.fullscreen-done')!.click();
+      await vi.waitFor(() => expect(el.fullscreen).to.be.false);
+    });
 
-      // The buttons only have a size once they are rendered
-      await vi.waitFor(() => expect(button.getBoundingClientRect().width).to.be.greaterThan(20));
-      expect(toolbarLabels(el)).not.to.be.empty;
+    it('should have the full-screen button in the docked toolbar while editing on touch', async () => {
+      content(el).focus();
+      await el.updateComplete;
 
-      for (let width = 360; width <= 900; width += 20) {
-        wrapper.style.inlineSize = `${width}px`;
-
-        const { bottom, left, right, top } = button.getBoundingClientRect(),
-          covered = Array.from(el.renderRoot.querySelectorAll('[data-toolbar-item]'))
-            .map(item => item.getBoundingClientRect())
-            .filter(
-              item =>
-                item.left < right - 1 &&
-                item.right > left + 1 &&
-                item.top < bottom - 1 &&
-                item.bottom > top + 1
-            );
-
-        expect(covered, `${width}px wide`).to.be.empty;
-      }
+      expect(el.renderRoot.querySelector('sl-button.enter-fullscreen')).not.to.exist;
+      expect(el.renderRoot.querySelector('[part="toolbar"] .enter-fullscreen-docked')).to.exist;
     });
 
     it('should open full screen with the same editable', async () => {

@@ -263,8 +263,9 @@ export class RichTextEditor extends FormControlMixin(
   #value = '';
 
   /**
-   * Whether the editor can be opened full screen, for longer texts on small screens. Shows a
-   * full-screen button in the field and in the docked toolbar. Defaults to on for touch devices.
+   * Whether the editor can be opened full screen, for longer texts on small screens. Defaults to on
+   * for touch devices, which have a full-screen button in the field and in the docked toolbar.
+   * Other devices have no button; turn this on to use `enterFullscreen()` there.
    */
   @property({ type: Boolean, attribute: 'allow-fullscreen' }) allowFullscreen?: boolean;
 
@@ -574,9 +575,9 @@ export class RichTextEditor extends FormControlMixin(
     return html`
       ${this.fullscreen ? nothing : toolbar} ${this.fullscreen ? nothing : content}
       ${
-        // On touch, the field has a full-screen button in its corner while not editing. Otherwise the
-        // button is in the toolbar.
-        this.#canEnterFullscreen && !this.fullscreen && !showToolbar
+        // On touch, the field has a full-screen button in its corner while not editing. While editing,
+        // the button is in the docked toolbar. On desktop there is no button.
+        this.#dock.touch && this.#canEnterFullscreen && !this.fullscreen && !this.#dock.docked
           ? html`
               <sl-button
                 @click=${() => void this.enterFullscreen()}
@@ -1136,14 +1137,13 @@ export class RichTextEditor extends FormControlMixin(
             : nothing
         }
         ${
-          this.#canEnterFullscreen && !this.fullscreen
+          docked && this.#canEnterFullscreen && !this.fullscreen
             ? html`
                 <sl-button
                   @click=${() => void this.enterFullscreen()}
                   aria-label=${this.#fullscreenLabel}
-                  class="pinned enter-fullscreen-toolbar"
-                  fill="ghost"
-                  tooltip=${ifDefined(this.#dock.touch ? undefined : this.#fullscreenLabel)}>
+                  class="pinned enter-fullscreen-docked"
+                  fill="ghost">
                   <sl-icon name="far-up-right-and-down-left-from-center"></sl-icon>
                 </sl-button>
               `
@@ -1289,7 +1289,7 @@ export class RichTextEditor extends FormControlMixin(
     `;
   }
 
-  /** Whether the full-screen button is available. */
+  /** Whether the editor can be opened full screen. */
   get #canEnterFullscreen(): boolean {
     return (this.allowFullscreen ?? this.#dock.touch) && this.#editable;
   }

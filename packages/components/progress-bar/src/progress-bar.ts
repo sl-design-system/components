@@ -91,10 +91,11 @@ export class ProgressBar extends ForwardAriaMixin(ScopedElementsMixin(LitElement
   /** Progress value (from 0 to `max`). */
   @property({ type: Number }) value = 0;
 
-  /** The element that exposes the progress bar semantics to assistive technologies. */
-  @query('[part="track"]') private track!: HTMLDivElement;
+  /** @internal The element that exposes the progress bar semantics to assistive technologies. */
+  @query('[part="track"]') track!: HTMLDivElement;
 
-  private shouldAnnounce = true;
+  /** @internal Whether enough time has passed to announce the value again. */
+  shouldAnnounce = true;
 
   /** @internal The name of the icon, depending on the variant. */
   get iconName(): string {

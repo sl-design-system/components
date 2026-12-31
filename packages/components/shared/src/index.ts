@@ -14,5 +14,4 @@ export * from './dom.js';
 export * from './directives/anchor.js';
 export * from './path.js';
 export * from './popover.js';
-export * from './scroll-lock.js';
 export * from './string.js';

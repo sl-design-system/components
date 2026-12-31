@@ -2,6 +2,9 @@
   --_border: var(--sl-size-borderWidth-default) solid var(--sl-color-border-plain);
   --_duration: var(--sl-animation-duration-slow, 500ms);
   --_easing: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* The overlay shadow falls down, so on its own it does not show above a bottom sheet. */
+  --_shadow: var(--sl-elevation-shadow-overflow), var(--sl-elevation-shadow-overlay);
   --_size: var(--sl-drawer-size, auto);
 
   display: contents;
@@ -67,6 +70,41 @@ dialog[aria-modal='false']::backdrop {
   display: none;
 }
 
+/*
+ * Keep the page from scrolling behind a modal drawer. Scrolling over the backdrop goes through the
+ * dialog, so both need to be a scroll container. That also works when there is nothing to scroll,
+ * since Chrome 144 and Firefox 150. Safari does not support that yet; see `#lockScroll()`.
+ */
+dialog[aria-modal='true']::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* On mobile, the scroll container around the sheet covers the backdrop, and does the same. */
+@media (width > 600px) {
+  dialog[aria-modal='true'] {
+    overflow: hidden;
+    overscroll-behavior: contain;
+    transition:
+      box-shadow var(--_duration) var(--_easing),
+      display var(--_duration) allow-discrete,
+      overlay var(--_duration) allow-discrete;
+
+    /* The dialog would clip the shadow of the sheet, so it has the shadow itself. */
+    &[open]:not([data-closing]) {
+      box-shadow: var(--_shadow);
+
+      @starting-style {
+        box-shadow: none;
+      }
+    }
+
+    [part='sheet'] {
+      box-shadow: none;
+    }
+  }
+}
+
 [part='scroller'] {
   box-sizing: border-box;
   display: flex;
@@ -78,9 +116,7 @@ dialog[aria-modal='false']::backdrop {
 /* The sheet slides in and out; `--_closed` is where it is when the drawer is closed. */
 [part='sheet'] {
   background: var(--sl-elevation-surface-raised-default);
-
-  /* The overlay shadow falls down, so on its own it does not show above a bottom sheet. */
-  box-shadow: var(--sl-elevation-shadow-overflow), var(--sl-elevation-shadow-overlay);
+  box-shadow: var(--_shadow);
   box-sizing: border-box;
   display: flex;
   flex: 1 1 auto;
@@ -220,6 +256,9 @@ slot[name='heading']::slotted(:is(h1, h2, h3, h4, h5, h6)) {
   overflow: auto;
   padding: calc(var(--sl-size-outlineOffset-default) + var(--sl-size-borderWidth-focusRing))
     var(--sl-size-200) var(--sl-size-200);
+
+  /* Keep absolutely positioned content in here, otherwise focusing it can scroll the dialog. */
+  position: relative;
 }
 
 [part='footer'] {

@@ -1,7 +1,7 @@
 import '@sl-design-system/dialog/register.js';
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { html } from 'lit';
-import { restore, spy, stub } from 'sinon';
+import { type SinonStub, restore, spy, stub } from 'sinon';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { type Drawer, type DrawerPlacement } from './drawer.js';
@@ -12,6 +12,8 @@ describe('sl-drawer', () => {
 
   const dialog = (): HTMLDialogElement => el.renderRoot.querySelector('dialog')!;
   const footer = (): HTMLElement => el.renderRoot.querySelector('[part="footer"]')!;
+  /** Whether the page is kept from scrolling with the workaround for WebKit. */
+  const isLocked = (): boolean => getComputedStyle(document.documentElement).overflow === 'hidden';
   const isOpen = (): boolean => dialog().matches(':modal, :popover-open');
 
   /** Whether the element can get the focus, which it cannot when a modal drawer blocks the page. */
@@ -163,7 +165,7 @@ describe('sl-drawer', () => {
         await el.updateComplete;
 
         expect(isOpen()).to.equal(false);
-        expect(document.documentElement.style.overflow).to.equal('');
+        expect(isLocked()).to.equal(false);
       }
     });
   });
@@ -595,24 +597,55 @@ describe('sl-drawer', () => {
   });
 
   describe('lock scroll', () => {
-    const overflow = (): string => document.documentElement.style.overflow;
+    let vendor: SinonStub;
+
+    // Test the workaround in every browser
+    beforeEach(() => {
+      vendor = stub(Navigator.prototype, 'vendor').get(() => 'Apple Computer, Inc.');
+    });
+
+    afterEach(() => vendor.restore());
 
     it('should not lock scrolling by default', async () => {
       el.toggle(true);
       await el.updateComplete;
 
-      expect(overflow()).to.equal('');
+      expect(isLocked()).to.equal(false);
     });
 
-    it('should lock scrolling while open', async () => {
+    it('should not lock scrolling without a backdrop', async () => {
+      el.hideBackdrop = true;
       el.lockScroll = true;
       el.toggle(true);
       await el.updateComplete;
-      expect(overflow()).to.equal('hidden');
+
+      expect(isLocked()).to.equal(false);
+    });
+
+    it('should leave scrolling to the styles outside WebKit', async () => {
+      vendor.get(() => 'Google Inc.');
+      el.lockScroll = true;
+      el.toggle(true);
+      await el.updateComplete;
+
+      expect(isLocked()).to.equal(false);
+
+      // Scrolling over the backdrop only stays there when the dialog is a scroll container as well
+      [getComputedStyle(dialog()), getComputedStyle(dialog(), '::backdrop')].forEach(style => {
+        expect(style.overflow).to.equal('hidden');
+        expect(style.overscrollBehavior).to.equal('contain');
+      });
+    });
+
+    it('should lock scrolling while open in WebKit', async () => {
+      el.lockScroll = true;
+      el.toggle(true);
+      await el.updateComplete;
+      expect(isLocked()).to.equal(true);
 
       el.toggle(false);
       await el.updateComplete;
-      expect(overflow()).to.equal('');
+      expect(isLocked()).to.equal(false);
     });
 
     it('should unlock the page when removed while open', async () => {
@@ -625,7 +658,7 @@ describe('sl-drawer', () => {
       expect(isBlocked(button)).to.equal(true);
 
       el.remove();
-      expect(overflow()).to.equal('');
+      expect(isLocked()).to.equal(false);
       expect(isBlocked(button)).to.equal(false);
 
       button.remove();
@@ -638,12 +671,12 @@ describe('sl-drawer', () => {
       el.toggle(true);
       el.remove();
       await el.updateComplete;
-      expect(overflow()).to.equal('');
+      expect(isLocked()).to.equal(false);
 
       parent.append(el);
       await el.updateComplete;
       expect(isOpen()).to.equal(true);
-      expect(overflow()).to.equal('hidden');
+      expect(isLocked()).to.equal(true);
     });
 
     it('should not block content that is forwarded into the drawer', async () => {
@@ -702,7 +735,7 @@ describe('sl-drawer', () => {
       other.toggle(false);
       await other.updateComplete;
       expect(isBlocked(button)).to.equal(true);
-      expect(overflow()).to.equal('hidden');
+      expect(isLocked()).to.equal(true);
       expect((el.renderRoot as ShadowRoot).activeElement).to.equal(dialog());
 
       other.toggle(true);
@@ -710,12 +743,12 @@ describe('sl-drawer', () => {
       el.toggle(false);
       await el.updateComplete;
       expect(isBlocked(button)).to.equal(true);
-      expect(overflow()).to.equal('hidden');
+      expect(isLocked()).to.equal(true);
 
       other.toggle(false);
       await other.updateComplete;
       expect(isBlocked(button)).to.equal(false);
-      expect(overflow()).to.equal('');
+      expect(isLocked()).to.equal(false);
 
       other.remove();
       button.remove();
@@ -733,11 +766,11 @@ describe('sl-drawer', () => {
       other.showModal();
       other.close();
       await until(() => other.inert);
-      expect(overflow()).to.equal('hidden');
+      expect(isLocked()).to.equal(true);
 
       el.toggle(false);
       await el.updateComplete;
-      expect(overflow()).to.equal('');
+      expect(isLocked()).to.equal(false);
 
       other.remove();
     });
@@ -1031,6 +1064,23 @@ describe('sl-drawer', () => {
       expect(sheet().getBoundingClientRect().bottom).to.equal(rect.bottom);
     });
 
+    it('should stay open when the content grew while it was closed', async () => {
+      el.toggle(true);
+      await el.updateComplete;
+      await until(() => scroller().scrollTop > 0);
+
+      el.toggle(false);
+      await until(() => !isOpen());
+
+      el.innerHTML = '<div style="block-size: 5000px"></div>';
+      el.toggle(true);
+      await el.updateComplete;
+      await until(() => scroller().scrollTop > 0);
+      await nextFrame();
+
+      expect(el.open).to.equal(true);
+    });
+
     it('should scroll to the open snap on open', async () => {
       el.toggle(true);
       await el.updateComplete;
@@ -1091,6 +1141,7 @@ describe('sl-drawer', () => {
       el.toggle(true);
       await el.updateComplete;
       await until(() => scroller().scrollTop > 0);
+      await nextFrame();
 
       const options = { bubbles: true, composed: true },
         top = sheet().getBoundingClientRect().top;

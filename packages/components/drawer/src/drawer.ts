@@ -6,13 +6,7 @@ import {
 import { Button } from '@sl-design-system/button';
 import { ButtonBar } from '@sl-design-system/button-bar';
 import { Icon } from '@sl-design-system/icon';
-import {
-  type EventEmitter,
-  EventsController,
-  event,
-  lockScroll,
-  unlockScroll
-} from '@sl-design-system/shared';
+import { type EventEmitter, EventsController, event } from '@sl-design-system/shared';
 import { MediaQueryController } from '@sl-design-system/shared/controllers/media-query.js';
 import { VisualViewportController } from '@sl-design-system/shared/controllers/visual-viewport.js';
 import { type SlToggleEvent } from '@sl-design-system/shared/events.js';
@@ -135,6 +129,12 @@ export class Drawer extends ScopedElementsMixin(LitElement) {
     }
   });
 
+  /** Keeps the page from scrolling while the drawer is open, in WebKit only. */
+  #scrollLock?: CSSStyleSheet;
+
+  /** Whether the sheet was scrolled into view since the drawer opened. */
+  #scrolledToOpen = false;
+
   /** Whether the drawer is closing because the sheet was dragged out of view. */
   #snapped = false;
 
@@ -156,8 +156,9 @@ export class Drawer extends ScopedElementsMixin(LitElement) {
   @state() hasFooter = false;
 
   /**
-   * Hides the backdrop of a drawer with `lock-scroll`, and keeps the rest of the page interactive.
-   * Changing this while the drawer is open has no effect until it opens again.
+   * Hides the backdrop of a drawer with `lock-scroll`, and keeps the rest of the page interactive,
+   * so the page can still scroll too. Changing this while the drawer is open has no effect until it
+   * opens again.
    *
    * @default false
    */
@@ -422,8 +423,10 @@ export class Drawer extends ScopedElementsMixin(LitElement) {
   }
 
   #onScrollEnd(): void {
+    // Safari also emits this for the initial position, before the sheet is scrolled into view
     if (
       this.open &&
+      this.#scrolledToOpen &&
       this.#media.mobile &&
       this.scroller?.scrollTop === 0 &&
       !this.scroller.hasAttribute('data-dragging')
@@ -519,12 +522,32 @@ export class Drawer extends ScopedElementsMixin(LitElement) {
     this.#close(dialog);
   }
 
+  /**
+   * Keep the page from scrolling, in WebKit only. Other browsers do that with `overscroll-behavior`
+   * in the styles, but WebKit ignores it on an element that has nothing to scroll, like the
+   * backdrop. A stylesheet of its own, so it does not matter in which order overlays close.
+   *
+   * Remove this, and `#unlockScroll()`, when all supported versions of Safari have the fix for
+   * https://bugs.webkit.org/show_bug.cgi?id=243452
+   */
+  #lockScroll(): void {
+    // This cannot be feature detected. Unlike the user agent, the vendor is the same in every
+    // WebKit browser, including the web view of an iOS app.
+    if (this.#scrollLock || !navigator.vendor.startsWith('Apple')) {
+      return;
+    }
+
+    this.#scrollLock = new CSSStyleSheet();
+    this.#scrollLock.replaceSync('html { overflow: hidden !important; }');
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, this.#scrollLock];
+  }
+
   /** Stop everything that is only needed while the drawer is open. */
   #release(): void {
     this.#resizeObserver.disconnect();
     this.#visualViewport.disconnect();
 
-    unlockScroll(this);
+    this.#unlockScroll();
   }
 
   /** Scroll the sheet into view on mobile; the animation is done by the sheet itself. */
@@ -533,6 +556,8 @@ export class Drawer extends ScopedElementsMixin(LitElement) {
       if (this.#media.mobile) {
         this.scroller?.scrollTo({ top: this.scroller.scrollHeight, behavior: 'instant' });
       }
+
+      this.#scrolledToOpen = true;
     });
   }
 
@@ -543,6 +568,7 @@ export class Drawer extends ScopedElementsMixin(LitElement) {
     }
 
     this.#closes++;
+    this.#scrolledToOpen = false;
 
     dialog.inert = false;
     dialog.removeAttribute('data-closing');
@@ -563,8 +589,8 @@ export class Drawer extends ScopedElementsMixin(LitElement) {
       }
     }
 
-    if (this.lockScroll) {
-      lockScroll(this);
+    if (this.#modal) {
+      this.#lockScroll();
     }
 
     this.#visualViewport.observe();
@@ -598,6 +624,16 @@ export class Drawer extends ScopedElementsMixin(LitElement) {
     }
 
     this.#snapped = false;
+  }
+
+  /** Let the page scroll again; see `#lockScroll()`. */
+  #unlockScroll(): void {
+    if (this.#scrollLock) {
+      document.adoptedStyleSheets = document.adoptedStyleSheets.filter(
+        sheet => sheet !== this.#scrollLock
+      );
+      this.#scrollLock = undefined;
+    }
   }
 
   /** The heading is in the light DOM, where `aria-labelledby` cannot reach it. */

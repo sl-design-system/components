@@ -866,6 +866,151 @@ describe('sl-form', () => {
     });
   });
 
+  describe('mark', () => {
+    // Nested updates: form -> form field -> label
+    const settle = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 50));
+
+    const getMarks = (): Array<string | undefined> =>
+      Array.from(el.querySelectorAll<Label>('sl-label')).map(label =>
+        label.renderRoot.querySelector('.optional, .required')?.textContent?.trim()
+      );
+
+    const addField = (required: boolean): FormField => {
+      const field = document.createElement('sl-form-field'),
+        control = document.createElement('sl-text-field');
+
+      field.label = 'Added';
+      control.required = required;
+      field.append(control);
+      el.append(field);
+
+      return field;
+    };
+
+    describe('automatic', () => {
+      beforeEach(async () => {
+        el = await fixture(html`
+          <sl-form>
+            <sl-form-field label="Optional">
+              <sl-text-field></sl-text-field>
+            </sl-form-field>
+            <sl-form-field label="Required">
+              <sl-text-field required></sl-text-field>
+            </sl-form-field>
+          </sl-form>
+        `);
+        await settle();
+      });
+
+      it('should not have a mark by default', () => {
+        expect(el.mark).to.be.undefined;
+      });
+
+      it('should mark the required fields when there are as many required as optional fields', () => {
+        expect(getMarks()).to.deep.equal([undefined, '(required)']);
+      });
+
+      it('should update all labels when the majority changes', async () => {
+        const field = addField(true);
+        await settle();
+
+        expect(getMarks()).to.deep.equal(['(optional)', undefined, undefined]);
+
+        field.remove();
+        await settle();
+
+        expect(getMarks()).to.deep.equal([undefined, '(required)']);
+      });
+    });
+
+    describe('explicit', () => {
+      beforeEach(async () => {
+        el = await fixture(html`
+          <sl-form mark="required">
+            <sl-form-field label="Optional">
+              <sl-text-field></sl-text-field>
+            </sl-form-field>
+            <sl-form-field label="Required">
+              <sl-text-field required></sl-text-field>
+            </sl-form-field>
+            <sl-form-field label="Also required">
+              <sl-text-field required></sl-text-field>
+            </sl-form-field>
+          </sl-form>
+        `);
+        await settle();
+      });
+
+      it('should mark the required fields, even if they are the majority', () => {
+        expect(getMarks()).to.deep.equal([undefined, '(required)', '(required)']);
+      });
+
+      it('should mark the optional fields, even if they are the majority', async () => {
+        el.mark = 'optional';
+        addField(false);
+        addField(false);
+        await settle();
+
+        expect(getMarks()).to.deep.equal([
+          '(optional)',
+          undefined,
+          undefined,
+          '(optional)',
+          '(optional)'
+        ]);
+      });
+
+      it('should keep marking the same kind of fields when fields are added or removed', async () => {
+        const fields = [addField(true), addField(true)];
+        await settle();
+
+        expect(getMarks()).to.deep.equal([
+          undefined,
+          '(required)',
+          '(required)',
+          '(required)',
+          '(required)'
+        ]);
+
+        fields.forEach(field => field.remove());
+        await settle();
+
+        expect(getMarks()).to.deep.equal([undefined, '(required)', '(required)']);
+      });
+
+      it('should update all labels when the mark changes', async () => {
+        el.mark = 'optional';
+        await settle();
+
+        expect(getMarks()).to.deep.equal(['(optional)', undefined, undefined]);
+      });
+
+      it('should mark the smallest group again when the mark is removed', async () => {
+        el.removeAttribute('mark');
+        await settle();
+
+        expect(getMarks()).to.deep.equal(['(optional)', undefined, undefined]);
+      });
+
+      it('should not override the mark of a slotted label', async () => {
+        const field = document.createElement('sl-form-field');
+        field.innerHTML =
+          '<sl-label mark="optional">Slotted</sl-label><sl-text-field></sl-text-field>';
+        el.append(field);
+        await settle();
+
+        expect(getMarks().at(-1)).to.equal('(optional)');
+
+        el.mark = undefined;
+        await settle();
+        el.mark = 'required';
+        await settle();
+
+        expect(getMarks().at(-1)).to.equal('(optional)');
+      });
+    });
+  });
+
   describe('custom components', () => {
     class customComponent extends ScopedElementsMixin(LitElement) {
       static override get scopedElements(): ScopedElementsMap {

@@ -47,6 +47,9 @@ export class Label extends LitElement {
   /** Track the previous form control to clean up data-label-id when it changes. */
   #previousFormControl: (HTMLElement & FormControl & { size?: string }) | null = null;
 
+  /** @internal The mark assigned by the form field; only used when `mark` is not set. */
+  @state() defaultMark?: LabelMark;
+
   /** Whether the form control is disabled; when set no interaction is possible. */
   @property({ type: Boolean, reflect: true }) disabled = false;
 
@@ -60,6 +63,8 @@ export class Label extends LitElement {
    * Indicates whether the label should indicate if the field is optional or required. If you have a
    * form field that contains more than one control, and the "required" state is a combination of
    * the controls, you can use this property to hide the "optional" indicator.
+   *
+   * This takes precedence over the mark determined by the form or form field.
    */
   @property() mark?: LabelMark;
 
@@ -164,12 +169,14 @@ export class Label extends LitElement {
   }
 
   override render(): TemplateResult {
+    const mark = this.mark ?? this.defaultMark;
+
     return html`
       <slot @slotchange=${this.#onSlotchange} style="display: none"></slot>
       <slot name="label"></slot>
       <slot name="infotip"></slot>
       ${
-        this.mark === 'optional' && !this.required
+        mark === 'optional' && !this.required
           ? html`
               <span class="optional">
                 (${msg('optional', { id: 'sl.form.optionalLabelIndicator' })})
@@ -178,7 +185,7 @@ export class Label extends LitElement {
           : nothing
       }
       ${
-        this.mark === 'required' && this.required
+        mark === 'required' && this.required
           ? html`
               <span class="required">
                 (${msg('required', { id: 'sl.form.requiredLabelIndicator' })})

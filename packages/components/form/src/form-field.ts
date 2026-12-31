@@ -112,7 +112,10 @@ export class FormField extends ScopedElementsMixin(LitElement) {
   /** @internal Whether validation messages are announced via the live-region announcer. */
   @property({ attribute: false }) announceErrors = true;
 
-  /** How to mark this field depending if it is required or not. */
+  /**
+   * How to mark this field depending if it is required or not. Inside an `<sl-form>`, this is
+   * managed by the form; use the `mark` property on the form or on a slotted `<sl-label>` instead.
+   */
   @property() mark?: LabelMark;
 
   override connectedCallback(): void {
@@ -221,7 +224,7 @@ export class FormField extends ScopedElementsMixin(LitElement) {
     }
 
     if (changes.has('mark') && this.#label) {
-      this.#label.mark ??= this.mark;
+      this.#label.defaultMark = this.mark;
     }
   }
 
@@ -285,6 +288,7 @@ export class FormField extends ScopedElementsMixin(LitElement) {
 
       if (this.control) {
         this.#label.for = this.control.id;
+        this.#label.defaultMark = this.mark;
       }
     } else {
       this.#label = undefined;
@@ -339,13 +343,13 @@ export class FormField extends ScopedElementsMixin(LitElement) {
 
       if (this.#label) {
         this.#label.for = this.control.id;
-        this.#label.mark ??= this.mark;
+        this.#label.defaultMark = this.mark;
       }
     } else {
       this.control = undefined;
 
       if (this.#label) {
-        this.#label.for = this.#label.mark = undefined;
+        this.#label.for = this.#label.defaultMark = undefined;
       }
     }
   }

@@ -19,7 +19,7 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { type Form } from './form.js';
 import './register.js';
 
-type Props = Pick<Form, 'disabled' | 'validateOnBlur' | 'value'> & {
+type Props = Pick<Form, 'disabled' | 'mark' | 'validateOnBlur' | 'value'> & {
   buttons?(): TemplateResult;
   fields(args: Props): TemplateResult;
   reset: boolean;
@@ -231,7 +231,7 @@ const createAllArgs = (options: AllStoryOptions = {}): Pick<Props, 'fields'> => 
 });
 
 const renderFormStory = (args: Props, description?: TemplateResult): TemplateResult => {
-  const { buttons, disabled, fields, reportValidity, reset, validateOnBlur, value } = args;
+  const { buttons, disabled, fields, mark, reportValidity, reset, validateOnBlur, value } = args;
 
   const onToggle = (): void => {
     const form = document.querySelector('sl-form')!;
@@ -272,6 +272,7 @@ const renderFormStory = (args: Props, description?: TemplateResult): TemplateRes
       @sl-update-validity=${onUpdate}
       ?disabled=${disabled}
       ?validate-on-blur=${validateOnBlur}
+      mark=${ifDefined(mark)}
       .value=${value}>
       ${fields(args)}
       <sl-button-bar>
@@ -295,6 +296,12 @@ export default {
     disabled: false,
     reportValidity: false,
     validateOnBlur: false
+  },
+  argTypes: {
+    mark: {
+      control: 'inline-radio',
+      options: [undefined, 'required', 'optional']
+    }
   },
   render: args => renderFormStory(args)
 } satisfies Meta<Props>;
@@ -435,6 +442,62 @@ export const ValidateOnBlur: Story = {
       </sl-form-field>
     `,
     validateOnBlur: true
+  }
+};
+
+export const Mark: Story = {
+  render: args =>
+    renderFormStory(
+      args,
+      html`
+        <strong>Explicit mark.</strong> Switching between the options adds and removes required
+        fields. With <code>mark</code> set, the same kind of fields stays marked. Clear
+        <code>mark</code> in the controls to see the form switch between marking the required and
+        the optional fields.
+      `
+    ),
+  args: {
+    mark: 'required',
+    fields: () => {
+      const onChange = (event: Event & { target: HTMLElement & { value?: string } }): void => {
+        const field = event.target.closest('sl-form-field')!,
+          form = field.closest('sl-form')!;
+
+        form.querySelectorAll('.conditional').forEach(el => el.remove());
+
+        if (event.target.value === 'specific') {
+          ['Department', 'Location'].forEach(label => {
+            const conditional = document.createElement('sl-form-field'),
+              control = document.createElement('sl-text-field');
+
+            control.name = label.toLowerCase();
+            control.required = true;
+            conditional.className = 'conditional';
+            conditional.label = label;
+            conditional.append(control);
+            field.after(conditional);
+          });
+        }
+      };
+
+      return html`
+        <sl-form-field label="Template for">
+          <sl-radio-group @sl-change=${onChange} name="scope" required value="all">
+            <sl-radio value="all">The entire organisation</sl-radio>
+            <sl-radio value="specific">Specific parts of the organisation</sl-radio>
+          </sl-radio-group>
+        </sl-form-field>
+        <sl-form-field label="Name">
+          <sl-text-field name="name" required></sl-text-field>
+        </sl-form-field>
+        <sl-form-field label="School name">
+          <sl-text-field name="schoolName"></sl-text-field>
+        </sl-form-field>
+        <sl-form-field label="Message">
+          <sl-text-area name="message"></sl-text-area>
+        </sl-form-field>
+      `;
+    }
   }
 };
 

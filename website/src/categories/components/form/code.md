@@ -48,9 +48,29 @@ sl-button-bar {
 
 ## Required or optional
 
-The form itself manages a `mark` state. This determines how required or optional labels should be shown. If the required fields outnumber the optional fields, only the optional fields will be marked. If it is the other way around, then only the required fields will be marked.
+By default, the form determines which fields are marked in their label. If the required fields outnumber the optional fields, only the optional fields will be marked. Otherwise, only the required fields will be marked.
 
-This behavior happens automatically, and the developer does not need to do anything to make it work.
+If fields are added or removed while the user fills in the form, the largest group can change, and with it the fields that are marked. To avoid this, use the `mark` attribute to choose which fields are marked:
+
+- `mark="required"` only marks the required fields
+- `mark="optional"` only marks the optional fields
+
+```html
+<sl-form mark="required">
+  <sl-form-field label="Name">
+    <!-- Marked as "(required)" -->
+    <sl-text-field name="name" required></sl-text-field>
+  </sl-form-field>
+  <sl-form-field label="Nickname">
+    <!-- Not marked -->
+    <sl-text-field name="nickname"></sl-text-field>
+  </sl-form-field>
+</sl-form>
+```
+
+The `mark` attribute only affects the labels. Whether a field is required is still determined by the `required` attribute on the form control.
+
+To make an exception for a single field, slot an `<sl-label>` with its own `mark` attribute.
 
 </section>
 

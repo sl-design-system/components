@@ -138,6 +138,7 @@ export const templates = {
   'sl.progressBar.error': 'errore',
   'sl.progressBar.state': 'stato',
   'sl.progressBar.success': 'successo',
+  'sl.progressBar.valueOfMax': str`${0} di ${1}`,
   'sl.progressBar.warning': 'avviso',
   'sl.radioGroup.validation.valueMissing': "Seleziona un'opzione.",
   'sl.searchField.clearText': 'Cancella testo',

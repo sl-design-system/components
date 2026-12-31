@@ -51,16 +51,16 @@
   --_fill-color: var(--sl-color-foreground-accent-yellow-plain);
 }
 
-:host([indeterminate]) .progress {
+:host([indeterminate]) [part='indicator'] {
   animation: var(--_indeterminate-duration) ease 500ms infinite normal none running indeterminate;
   position: relative;
 }
 
-:host(:not([indeterminate])) .progress {
+:host(:not([indeterminate])) [part='indicator'] {
   inline-size: 100%;
 }
 
-.label {
+[part='label'] {
   color: var(--sl-color-foreground-bold);
   display: flex;
   font: var(--sl-text-new-heading-sm);
@@ -72,7 +72,7 @@ sl-icon {
   --sl-icon-fill-default: var(--_fill-color);
 }
 
-.helper {
+[part='helper'] {
   color: var(--sl-color-foreground-subtlest);
   display: flex;
   gap: var(--sl-space-100);
@@ -83,7 +83,7 @@ slot[name='error'] {
   color: var(--sl-color-foreground-negative-plain);
 }
 
-.container {
+[part='track'] {
   align-items: stretch;
   background: var(--sl-color-border-plain);
   block-size: var(--sl-size-050);
@@ -94,7 +94,7 @@ slot[name='error'] {
   position: relative;
 }
 
-.progress {
+[part='indicator'] {
   background: var(--_fill-color);
   border-radius: var(--sl-size-borderRadius-full);
   transform-origin: left;
@@ -102,6 +102,48 @@ slot[name='error'] {
     400ms transform,
     400ms width,
     400ms background-color;
+}
+
+/*
+ * The segments are cut out of the bar with a mask, so the fill stays a single element. The
+ * component sets `--_segments`, the number of `--_completed` segments, and how much of the next one
+ * is filled in `--_partial` (0 to 1). Percentages are relative to the width of the bar.
+ */
+[part='track'].segmented {
+  --_gap-size: var(--sl-size-025);
+  --_min-segment-size: var(--sl-size-050);
+
+  /* The gap is either 0 or full size: any space left above the minimum is multiplied to exceed the
+   * full size. The 0.01px prevents rounding errors when segments are exactly the minimum size. */
+  --_gap: clamp(
+    0px,
+    ((100% + var(--_gap-size)) / var(--_segments) - var(--_gap-size) - var(--_min-segment-size) +
+        0.01px) *
+      1000,
+    var(--_gap-size)
+  );
+
+  /* The size of a segment including the gap after it. */
+  --_period: calc((100% + var(--_gap)) / var(--_segments));
+
+  mask: repeating-linear-gradient(
+    to right,
+    rgb(0 0 0) 0 calc(var(--_period) - var(--_gap)),
+    transparent calc(var(--_period) - var(--_gap)) var(--_period)
+  );
+
+  [part='indicator'] {
+    border-radius: 0;
+
+    /* End halfway the gap, otherwise rounding can show a sliver of the fill in the next segment. */
+    inline-size: max(0px, var(--_completed) * var(--_period) - var(--_gap) / 2);
+  }
+
+  &.partial [part='indicator'] {
+    inline-size: calc(
+      var(--_completed) * var(--_period) + var(--_partial) * (var(--_period) - var(--_gap))
+    );
+  }
 }
 
 /** Hiding the aria-live element for the UI, but not for the screen readers. */

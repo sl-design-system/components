@@ -1,21 +1,25 @@
 import '@sl-design-system/button/register.js';
 import '@sl-design-system/icon/register.js';
-import { type Meta, type StoryObj } from '@storybook/web-components-vite';
 import { type TemplateResult, html } from 'lit';
-import { type ProgressBar } from './progress-bar.js';
 import './register.js';
+import preview from '#storybook/preview.js';
+import { type ProgressBar } from './progress-bar.js';
 
-type Props = Pick<ProgressBar, 'indeterminate' | 'label' | 'variant' | 'value'> & {
+type Props = Pick<
+  ProgressBar,
+  'indeterminate' | 'label' | 'max' | 'segmented' | 'variant' | 'value'
+> & {
   slot?(): TemplateResult;
 };
-type Story = StoryObj<Props>;
 
-export default {
+const meta = preview.type<{ args: Props }>().meta({
   title: 'Feedback & status/Progress bar',
   args: {
     label: 'This is the label of progress bar',
     value: 60,
     indeterminate: false,
+    max: 100,
+    segmented: false,
     variant: undefined
   },
   argTypes: {
@@ -36,10 +40,12 @@ export default {
       }
     }
   },
-  render: ({ indeterminate, variant, value, label, slot }) => {
+  render: ({ indeterminate, label, max, segmented, slot, value, variant }) => {
     return html`
       <sl-progress-bar
         ?indeterminate=${indeterminate}
+        ?segmented=${segmented}
+        .max=${max}
         .value=${value}
         .label=${label}
         .variant=${variant}>
@@ -47,12 +53,11 @@ export default {
       </sl-progress-bar>
     `;
   }
-} satisfies Meta<Props>;
+});
 
-export const Basic: Story = {};
+export const Basic = meta.story();
 
-export const Overflow: Story = {
-  ...Basic,
+export const Overflow = meta.story({
   args: {
     label:
       'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. ' +
@@ -97,20 +102,119 @@ export const Overflow: Story = {
       <sl-button fill="outline" class="plus">Increase</sl-button>
     `;
   }
-};
+});
 
-export const Indeterminate: Story = {
+export const Indeterminate = meta.story({
   args: {
     indeterminate: true,
     label: 'Generating report',
     slot: () => html`<span>This may take a few minutes</span>`
   }
-};
+});
 
-export const Download: StoryObj = {
+export const Segmented = meta.story({
   args: {
-    ...Basic.args
+    label: 'Assignments',
+    max: 8,
+    segmented: true,
+    value: 3
   },
+  argTypes: {
+    value: {
+      control: {
+        type: 'number',
+        min: 0
+      }
+    }
+  },
+  render: ({ indeterminate, label, max, segmented, value, variant }) => html`
+    <sl-progress-bar
+      ?indeterminate=${indeterminate}
+      ?segmented=${segmented}
+      .label=${label}
+      .max=${max}
+      .value=${value}
+      .variant=${variant}>
+      ${value} of ${max} completed
+    </sl-progress-bar>
+  `
+});
+
+export const SegmentedAll = meta.story({
+  parameters: {
+    controls: { disable: true }
+  },
+  render: () => html`
+    <style>
+      #root-inner {
+        display: flex;
+        flex-direction: column;
+        gap: 32px;
+      }
+
+      table {
+        border-collapse: collapse;
+        inline-size: 480px;
+        table-layout: fixed;
+      }
+
+      td,
+      th {
+        border: 1px solid var(--sl-color-border-plain);
+        padding: 8px;
+        text-align: start;
+      }
+    </style>
+    <h2>Values</h2>
+    <sl-progress-bar label="Nothing completed" max="6" segmented value="0">
+      0 of 6 completed
+    </sl-progress-bar>
+    <sl-progress-bar label="Partly completed" max="6" segmented value="2.5">
+      2.5 of 6 completed
+    </sl-progress-bar>
+    <sl-progress-bar label="Everything completed" max="6" segmented value="6" variant="success">
+      6 of 6 completed
+    </sl-progress-bar>
+    <sl-progress-bar label="Warning" max="6" segmented value="4" variant="warning">
+      4 of 6 completed
+    </sl-progress-bar>
+    <sl-progress-bar label="Purple" color="purple" max="6" segmented value="4">
+      4 of 6 completed
+    </sl-progress-bar>
+    <sl-progress-bar indeterminate label="Indeterminate" max="6" segmented>
+      Loading assignments
+    </sl-progress-bar>
+
+    <h2>In a small space</h2>
+    <p>The bar is not segmented when the segments would be smaller than 4px.</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Chapter</th>
+          <th>Assignments</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${[5, 20, 60].map(
+          max => html`
+            <tr>
+              <td>${max} assignments</td>
+              <td>
+                <sl-progress-bar
+                  aria-label="Assignments"
+                  max=${max}
+                  segmented
+                  value=${max * 0.4}></sl-progress-bar>
+              </td>
+            </tr>
+          `
+        )}
+      </tbody>
+    </table>
+  `
+});
+
+export const Download = meta.story({
   argTypes: {
     label: {
       table: {
@@ -178,9 +282,9 @@ export const Download: StoryObj = {
       </sl-progress-bar>
     `;
   }
-};
+});
 
-export const Colors: StoryObj = {
+export const Colors = meta.story({
   argTypes: {
     label: {
       table: {
@@ -229,9 +333,9 @@ export const Colors: StoryObj = {
       60% of 100%
     </sl-progress-bar>
   `
-};
+});
 
-export const All: StoryObj = {
+export const All = meta.story({
   argTypes: {
     label: {
       table: {
@@ -316,4 +420,4 @@ export const All: StoryObj = {
     <sl-progress-bar value="60" label="Color teal" color="teal"></sl-progress-bar>
     <sl-progress-bar value="60" label="Color yellow" color="yellow"></sl-progress-bar>
   `
-};
+});

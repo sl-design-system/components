@@ -670,6 +670,10 @@
   <source>Please enter a start and end date.</source>
   <target>Introduce una fecha de inicio y una fecha de fin.</target>
 </trans-unit>
+<trans-unit id="sl.progressBar.valueOfMax">
+  <source><x id="0" equiv-text="${value}"/> of <x id="1" equiv-text="${max}"/></source>
+  <target><x id="0" equiv-text="${value}"/> de <x id="1" equiv-text="${max}"/></target>
+</trans-unit>
 </body>
 </file>
 </xliff>

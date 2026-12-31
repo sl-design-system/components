@@ -17,7 +17,7 @@ describe('sl-progress-bar', () => {
     ariaNotify = spy(Document.prototype, 'ariaNotify');
     el = await fixture(html`<sl-progress-bar> Downloaded 30% of 100% </sl-progress-bar>`);
 
-    progressBar = el.renderRoot.querySelector('div.container') as HTMLDivElement;
+    progressBar = el.renderRoot.querySelector('[part="track"]') as HTMLDivElement;
   });
 
   afterEach(() => ariaNotify.restore());
@@ -92,7 +92,7 @@ describe('sl-progress-bar', () => {
     el.label = 'Progress label';
     await el.updateComplete;
 
-    const label = el.renderRoot.querySelector('div.label') as HTMLElement;
+    const label = el.renderRoot.querySelector('[part="label"]') as HTMLElement;
 
     expect(label).to.have.trimmed.text('Progress label');
     expect(progressBar).to.have.attribute('aria-labelledby', 'label');
@@ -103,7 +103,7 @@ describe('sl-progress-bar', () => {
     el.variant = 'success';
     await el.updateComplete;
 
-    const label = el.renderRoot.querySelector('div.label') as HTMLElement,
+    const label = el.renderRoot.querySelector('[part="label"]') as HTMLElement,
       icon = label?.querySelector('sl-icon') as HTMLElement;
 
     expect(label).to.exist;
@@ -116,7 +116,7 @@ describe('sl-progress-bar', () => {
     el.variant = 'warning';
     await el.updateComplete;
 
-    const label = el.renderRoot.querySelector('div.label') as HTMLElement,
+    const label = el.renderRoot.querySelector('[part="label"]') as HTMLElement,
       icon = label?.querySelector('sl-icon') as HTMLElement;
 
     expect(label).to.exist;
@@ -129,7 +129,7 @@ describe('sl-progress-bar', () => {
     el.variant = 'error';
     await el.updateComplete;
 
-    const label = el.renderRoot.querySelector('div.label') as HTMLElement,
+    const label = el.renderRoot.querySelector('[part="label"]') as HTMLElement,
       icon = label?.querySelector('sl-icon') as HTMLElement;
 
     expect(label).to.exist;
@@ -138,13 +138,13 @@ describe('sl-progress-bar', () => {
   });
 
   it('should have the icon in the helper text part when there is no label', async () => {
-    const label = el.renderRoot.querySelector('div.label') as HTMLElement;
+    const label = el.renderRoot.querySelector('[part="label"]') as HTMLElement;
     expect(label).not.to.exist;
 
     el.variant = 'success';
     await el.updateComplete;
 
-    const helper = el.renderRoot.querySelector('div.helper') as HTMLElement,
+    const helper = el.renderRoot.querySelector('[part="helper"]') as HTMLElement,
       helperIcon = helper?.querySelector('sl-icon') as HTMLElement;
 
     expect(helper).to.exist;
@@ -164,7 +164,7 @@ describe('sl-progress-bar', () => {
 
   describe('max', () => {
     const getFillRatio = (): number =>
-      el.renderRoot.querySelector('.progress')!.getBoundingClientRect().width /
+      el.renderRoot.querySelector('[part="indicator"]')!.getBoundingClientRect().width /
       progressBar.getBoundingClientRect().width;
 
     beforeEach(async () => {
@@ -247,7 +247,7 @@ describe('sl-progress-bar', () => {
     };
 
     const getFillWidth = (): number => {
-      const fill = el.renderRoot.querySelector<HTMLElement>('.progress')!;
+      const fill = el.renderRoot.querySelector<HTMLElement>('[part="indicator"]')!;
       fill.style.transition = 'none';
 
       return fill.getBoundingClientRect().width;

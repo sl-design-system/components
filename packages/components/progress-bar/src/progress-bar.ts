@@ -46,6 +46,10 @@ export type ProgressColor = 'blue' | 'green' | 'orange' | 'purple' | 'red' | 'te
  * </sl-progress-bar>
  * ```
  *
+ * @csspart label - The label and, if there is a variant, its icon.
+ * @csspart helper - The container for the helper text.
+ * @csspart track - The full length of the progress bar.
+ * @csspart indicator - The part of the track that is filled.
  * @slot default - A place for helper text like e.g. `20% of 100%`.
  */
 @localized()
@@ -88,7 +92,7 @@ export class ProgressBar extends ForwardAriaMixin(ScopedElementsMixin(LitElement
   @property({ type: Number }) value = 0;
 
   /** The element that exposes the progress bar semantics to assistive technologies. */
-  @query('.container') private container!: HTMLDivElement;
+  @query('[part="track"]') private track!: HTMLDivElement;
 
   private shouldAnnounce = true;
 
@@ -109,7 +113,7 @@ export class ProgressBar extends ForwardAriaMixin(ScopedElementsMixin(LitElement
   override firstUpdated(changes: PropertyValues<this>): void {
     super.firstUpdated(changes);
 
-    this.setProxyTarget(this.container);
+    this.setProxyTarget(this.track);
   }
 
   override updated(changes: PropertyValues<this>): void {
@@ -141,7 +145,7 @@ export class ProgressBar extends ForwardAriaMixin(ScopedElementsMixin(LitElement
         ${
           this.label
             ? html`
-                <div id="label" class="label">
+                <div id="label" part="label">
                   ${this.label}
                   ${
                     this.variant
@@ -152,7 +156,7 @@ export class ProgressBar extends ForwardAriaMixin(ScopedElementsMixin(LitElement
               `
             : nothing
         }
-        <div id="helper" class="helper">
+        <div id="helper" part="helper">
           <slot></slot>
           <span id="live" aria-busy=${ifDefined(this.indeterminate)}>
             ${msg('state', { id: 'sl.progressBar.state' })}:
@@ -172,7 +176,8 @@ export class ProgressBar extends ForwardAriaMixin(ScopedElementsMixin(LitElement
       <div
         aria-labelledby=${ifDefined(this.label ? 'label' : undefined)}
         aria-describedby="helper"
-        class=${classMap({ container: true, segmented: !!segmented })}
+        class=${classMap({ segmented: !!segmented })}
+        part="track"
         role="progressbar"
         aria-valuemin="0"
         aria-valuenow=${ifDefined(!this.indeterminate ? `${value}` : undefined)}
@@ -182,7 +187,7 @@ export class ProgressBar extends ForwardAriaMixin(ScopedElementsMixin(LitElement
         )}
         style=${styleMap(segmented ? { '--_segments': `${max}`, '--_value': `${value}` } : {})}>
         <div
-          class="progress"
+          part="indicator"
           style=${styleMap({
             width:
               !segmented && (!this.indeterminate || this.variant) ? `${(value / max) * 100}%` : ''

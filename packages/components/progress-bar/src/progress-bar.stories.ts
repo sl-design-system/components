@@ -184,9 +184,6 @@ export const SegmentedAll = meta.story({
     <sl-progress-bar indeterminate label="Indeterminate" max="6" segmented>
       Loading assignments
     </sl-progress-bar>
-    <sl-progress-bar dir="rtl" label="Right-to-left" max="6" segmented value="2">
-      2 of 6 completed
-    </sl-progress-bar>
 
     <h2>In a small space</h2>
     <p>The bar is not segmented when the segments would be smaller than 4px.</p>

@@ -68,5 +68,17 @@ For example, you can open and close an `<sl-dialog>` using the `--show-modal` an
 </div>
 </section>
 
+<section>
+
+## Loading and failed actions
+
+For an asynchronous action, use a handler guard as well as `disabled` so another submit path cannot start the request again. Keep the action's accessible name understandable while showing a spinner, and provide a loading label such as “Saving changes...”. A spinner is an indicator, not a replacement for the action's name.
+
+The [Angular action-button example](/categories/support/angular-patterns/#asynchronous-action-buttons) combines `sl-button`, `sl-spinner` and `sl-inline-message`, with a success announcement and retry after failure. The [dynamic form example](/categories/support/angular-patterns/#dynamic-forms-and-duplicate-values) also disables the form during saving and keeps unsaved values after an error.
+
+Use a persistent message for a failure the user needs to act on. A tooltip should not be the only way to discover a failed save. On success, preserve focus unless the action changes context; if the trigger is removed, focus an appropriate remaining item.
+
+</section>
+
 {% include "../component-table.njk" %}
 

@@ -18,8 +18,8 @@
               {%- endif -%}
             </p>
             {%- if declaration.fields.length > 0 or declaration.attributes.length > 0 -%}
-              <h3>
-                <a class="header-anchor" href="#properties">
+              <h3 id="{{ tagName.selector }}-properties">
+                <a class="header-anchor" href="#{{ tagName.selector }}-properties">
                   Properties
                 </a>
               </h3>
@@ -62,8 +62,8 @@
               </div>
             {%- endif -%}
             {%- if declaration.methods.length > 0 -%}
-              <h3>
-                <a class="header-anchor" href="#methods">
+              <h3 id="{{ tagName.selector }}-methods">
+                <a class="header-anchor" href="#{{ tagName.selector }}-methods">
                   Methods
                 </a>
               </h3>
@@ -101,8 +101,8 @@
               </div>
             {%- endif -%}
             {%- if declaration.events.length -%}
-              <h3>
-                <a class="header-anchor" href="#events">
+              <h3 id="{{ tagName.selector }}-events">
+                <a class="header-anchor" href="#{{ tagName.selector }}-events">
                   Events
                 </a>
               </h3>
@@ -134,8 +134,8 @@
               </div>
             {%- endif -%}
             {%- if declaration.slots.length -%}
-              <h3>
-                <a class="header-anchor" href="#slots">
+              <h3 id="{{ tagName.selector }}-slots">
+                <a class="header-anchor" href="#{{ tagName.selector }}-slots">
                   Slots
                 </a>
               </h3>
@@ -159,8 +159,8 @@
                </div>
             {%- endif -%}
             {%- if declaration.cssProperties.length -%}
-              <h3>
-                <a class="header-anchor" href="#css-properties">
+              <h3 id="{{ tagName.selector }}-css-properties">
+                <a class="header-anchor" href="#{{ tagName.selector }}-css-properties">
                   CSS Properties
                 </a>
               </h3>
@@ -184,8 +184,8 @@
               </div>
             {%- endif -%}
             {%- if declaration.cssParts.length -%}
-              <h3>
-                <a class="header-anchor" href="#css-parts">
+              <h3 id="{{ tagName.selector }}-css-parts">
+                <a class="header-anchor" href="#{{ tagName.selector }}-css-parts">
                   CSS Parts
                 </a>
               </h3>

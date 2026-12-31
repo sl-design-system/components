@@ -194,4 +194,93 @@ Do not use both methods at the same time.
 
 </section>
 
+<section>
+
+## Angular and dependent options
+
+For Angular Forms, import `ComboboxComponent` from `@sl-design-system/angular/combobox` and `ComboboxDirective` from `@sl-design-system/angular/forms`. Bind an array to `options` as a property. Set `optionLabelPath` to the display text and `optionValuePath` to a stable id. A multiple-selection control uses an array value; keep the form's type aligned with the option value type.
+
+This example loads topics for an input subject id. The parent supplies `loadTopics`, a function returning a promise of `{ id, label }` objects. A new subject clears the previous selection and ignores responses from an older request. Install the combobox, form and inline-message packages alongside the Angular wrappers.
+
+{% raw %}
+```ts
+import { Component, effect, input, signal } from '@angular/core';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { ButtonComponent } from '@sl-design-system/angular/button';
+import { ComboboxComponent } from '@sl-design-system/angular/combobox';
+import { FormFieldComponent } from '@sl-design-system/angular/form';
+import { ComboboxDirective } from '@sl-design-system/angular/forms';
+import { InlineMessageComponent } from '@sl-design-system/angular/inline-message';
+
+interface Topic { id: string; label: string; }
+
+@Component({
+  selector: 'app-topic-picker',
+  imports: [ReactiveFormsModule, ButtonComponent, ComboboxComponent, ComboboxDirective, FormFieldComponent, InlineMessageComponent],
+  template: `
+    <sl-form-field label="Topics">
+      <sl-combobox
+        [formControl]="topics"
+        [options]="options()"
+        optionLabelPath="label"
+        optionValuePath="id"
+        [multiple]="true"
+        [filterResults]="true"
+      ></sl-combobox>
+    </sl-form-field>
+    <span role="status">{{ loading() ? 'Loading topics...' : '' }}</span>
+    @if (failed()) {
+      <sl-inline-message variant="danger" [indismissible]="true">
+        Topics could not be loaded. Try again.
+      </sl-inline-message>
+      <sl-button type="button" (click)="retry()">Retry loading topics</sl-button>
+    }
+  `
+})
+export class TopicPickerComponent {
+  readonly subjectId = input('');
+  readonly loadTopics = input.required<(subjectId: string) => Promise<Topic[]>>();
+  readonly topics = new FormControl<string[]>([], { nonNullable: true });
+  readonly options = signal<Topic[]>([]);
+  readonly loading = signal(false);
+  readonly failed = signal(false);
+  private readonly reload = signal(0);
+
+  constructor() {
+    effect(onCleanup => {
+      this.reload();
+      const subject = this.subjectId();
+      const load = this.loadTopics();
+      let current = true;
+      onCleanup(() => { current = false; });
+      this.topics.reset([]);
+      this.topics.disable({ emitEvent: false });
+      this.options.set([]);
+      this.failed.set(false);
+      this.loading.set(!!subject);
+      if (!subject) return;
+
+      void load(subject).then(options => {
+        if (!current) return;
+        this.options.set(options);
+        this.topics.enable({ emitEvent: false });
+      }).catch(() => {
+        if (current) this.failed.set(true);
+      }).finally(() => {
+        if (current) this.loading.set(false);
+      });
+    });
+  }
+
+  retry(): void { this.reload.update(value => value + 1); }
+}
+```
+{% endraw %}
+
+For an HTTP observable, cancel obsolete requests with the application's resource or `switchMap` pattern. The promise example ignores obsolete results but does not cancel the underlying request. Keep lookup loading, an empty option list and a failed lookup distinguishable. Offer an explicit retry when reselecting a parent is not practical.
+
+When migrating from `ng-select`, map `bindLabel`/`bindValue` to `optionLabelPath`/`optionValuePath`, and `items` to `options`. Compare single-value versus array-value semantics, clearing a selection, filtering, focus and rendering inside a modal. Do not copy `appendTo="body"`: combobox manages its own overlay. For object-valued radio/select options, preserve the identity strategy expected by the installed control; ids are often simpler for data reloaded from a server.
+
+</section>
+
 {% include "../component-table.njk" %}

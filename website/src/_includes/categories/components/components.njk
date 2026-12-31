@@ -2,16 +2,22 @@
 layout: base.njk
 ---
 
+{# Draft components can supply page context without joining navigation collections. #}
+{% set componentPages = collections.component %}
+{% if componentDocumentation %}
+  {% set componentPages = [componentDocumentation] %}
+{% endif %}
+
 <header class="ds-component__heading">
   <div class="ds-component__heading-wrapper">
     <h1 class="ds-heading-1">
-     {%- for post in collections.component -%}{% if page.url.includes(post.url) %} {{ post.data.title }} {% endif %}{%- endfor -%}
+     {%- for post in componentPages -%}{% if page.url.includes(post.url) %} {{ post.data.title }} {% endif %}{%- endfor -%}
     </h1>
-    <p class="ds-component__heading-description">{%- for post in collections.component -%}{% if page.url.includes(post.url) %} {{ post.data.description }} {% endif %}{%- endfor -%}</p>
+    <p class="ds-component__heading-description">{%- for post in componentPages -%}{% if page.url.includes(post.url) %} {{ post.data.description }} {% endif %}{%- endfor -%}</p>
   </div>
 </header>
 <section>
-  {%- for post in collections.component -%}
+  {%- for post in componentPages -%}
     {% if page.url.includes(post.url) %}
       <ds-component-status component-name="{{post.data.packageName}}" storybook-component-name="{% if post.data.storybookComponentName != null %}{{ post.data.storybookComponentName }}{% else %}{{post.data.packageName}}{% endif %}" storybook-category="{{post.data.storybookCategory}}" version="{{version[post.data.packageName]}}" status="{{ post.data.componentStatus }}">{{post.data.status}}</ds-component-status>
       <sl-tab-group class="ds-tab-group">

@@ -21,11 +21,24 @@ dialog {
     )
     var(--_visual-viewport-block-end, 0);
   margin: auto auto 0;
-  max-block-size: calc(100dvh - var(--sl-size-400));
+
+  /* Firefox does not support `stretch`, so take the on-screen keyboard into account here too */
+  max-block-size: calc(
+    100dvh - var(--sl-size-400) - var(--_visual-viewport-block-start, 0px) -
+      var(--_visual-viewport-block-end, 0px)
+  );
   max-block-size: -webkit-fill-available; /* stylelint-disable-line value-no-vendor-prefix */
   max-block-size: stretch;
   min-inline-size: 100dvw;
-  overflow: visible;
+
+  /*
+   * Keep the page from scrolling behind the dialog. Scrolling over the backdrop
+   * goes through the dialog, so both need to be a scroll container. That also
+   * works when there is nothing to scroll, since Chrome 144 and Firefox 150.
+   * Safari does not support that yet; see `#lockScroll()`.
+   */
+  overflow: hidden;
+  overscroll-behavior: contain;
   padding: 0;
 
   /*
@@ -54,14 +67,6 @@ dialog {
 
   &::backdrop {
     opacity: 0;
-
-    /*
-     * Keep the page from scrolling behind the dialog: scrolling over the
-     * backdrop stops at the backdrop instead of moving on to the page. The
-     * backdrop is a scroll container without overflow, which overscroll-behavior
-     * applies to since Chrome 144 and Firefox 150. Safari does not support that
-     * yet, so `showModal()` also sets `overflow: hidden` on `<html>`.
-     */
     overflow: hidden;
     overscroll-behavior: contain;
   }
@@ -328,6 +333,9 @@ sl-button.sl-close {
   /* Scrolling past the end of the body does not scroll the page behind the dialog */
   overscroll-behavior: contain;
   padding-inline: var(--sl-size-300);
+
+  /* Keep absolutely positioned content in here, otherwise focusing it can scroll the dialog */
+  position: relative;
 
   :where(:host(:state(mobile))) & {
     padding: var(--sl-size-100) var(--sl-size-200);

@@ -16,7 +16,15 @@ dialog {
   margin: auto;
   max-block-size: calc(100dvh - var(--sl-size-400));
   max-inline-size: calc(100dvw - var(--sl-size-600));
-  overflow: visible;
+
+  /*
+   * Keep the page from scrolling behind the dialog. Scrolling over the backdrop
+   * goes through the dialog, so both need to be a scroll container. That also
+   * works when there is nothing to scroll, since Chrome 144 and Firefox 150.
+   * Safari does not support that yet; see `#lockScroll()`.
+   */
+  overflow: auto;
+  overscroll-behavior: contain;
   padding: var(--sl-size-300) var(--sl-size-300);
 
   &[open] {
@@ -39,6 +47,8 @@ dialog {
 
   &::backdrop {
     opacity: 0;
+    overflow: hidden;
+    overscroll-behavior: contain;
   }
 
   /* Exit animation */

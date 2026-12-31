@@ -11,7 +11,17 @@ import { Dialog } from './dialog.js';
 import './register.js';
 
 describe('sl-dialog', () => {
-  let el: Dialog, dialog: HTMLDialogElement;
+  let el: Dialog, dialog: HTMLDialogElement, vendor: SinonStub;
+
+  /** Whether the page is kept from scrolling with the workaround for WebKit. */
+  const isLocked = (): boolean => getComputedStyle(document.documentElement).overflow === 'hidden';
+
+  // Test the workaround in every browser
+  beforeEach(() => {
+    vendor = stub(Navigator.prototype, 'vendor').get(() => 'Apple Computer, Inc.');
+  });
+
+  afterEach(() => vendor.restore());
 
   describe('defaults', () => {
     beforeEach(async () => {
@@ -93,21 +103,22 @@ describe('sl-dialog', () => {
       expect(dialog).to.have.attribute('open');
     });
 
-    it('should have hidden the overflow on the document element', () => {
-      expect(document.documentElement.style.overflow).to.equal('hidden');
+    it('should lock scrolling in WebKit', () => {
+      expect(isLocked()).to.be.true;
     });
 
-    it('should contain overscroll on the backdrop', () => {
-      const backdrop = getComputedStyle(dialog, '::backdrop');
+    it('should contain overscroll', () => {
+      const body = el.renderRoot.querySelector('[part="body"]')!;
 
-      expect(backdrop.overflow).to.equal('hidden');
-      expect(backdrop.overscrollBehavior).to.equal('contain');
-    });
-
-    it('should contain overscroll on the body', () => {
-      const body = el.renderRoot.querySelector<HTMLElement>('[part="body"]')!;
-
-      expect(getComputedStyle(body).overscrollBehavior).to.equal('contain');
+      // Scrolling over the backdrop only stays there when the dialog is a scroll container as well
+      [
+        getComputedStyle(dialog),
+        getComputedStyle(dialog, '::backdrop'),
+        getComputedStyle(body)
+      ].forEach(({ overflow, overscrollBehavior }) => {
+        expect(overflow).to.be.oneOf(['auto', 'hidden']);
+        expect(overscrollBehavior).to.equal('contain');
+      });
     });
 
     it('should emit a composed sl-dialog-toggle event when shown', async () => {
@@ -297,7 +308,7 @@ describe('sl-dialog', () => {
       expect(onClose).to.have.been.calledOnce;
 
       // The state of the dialog opened by the listener should be left alone
-      expect(document.documentElement.style.overflow).to.equal('hidden');
+      expect(isLocked()).to.be.true;
     });
 
     it('should stay open when an sl-dialog-toggle listener reopens it', async () => {
@@ -326,7 +337,7 @@ describe('sl-dialog', () => {
       expect(toggles).to.deep.equal([false, true]);
       expect(dialog).to.have.attribute('open');
       expect(el.inert).to.be.false;
-      expect(document.documentElement.style.overflow).to.equal('hidden');
+      expect(isLocked()).to.be.true;
     });
 
     it('should close again when an sl-dialog-toggle listener reopens and closes it without overlay support', async () => {
@@ -362,7 +373,7 @@ describe('sl-dialog', () => {
         expect(dialog).not.to.have.attribute('open');
         expect(dialog).not.to.have.class('closing');
         expect(el.inert).to.be.true;
-        expect(document.documentElement.style.overflow).to.equal('');
+        expect(isLocked()).to.be.false;
       } finally {
         supports.restore();
       }
@@ -695,8 +706,8 @@ describe('sl-dialog', () => {
       expect(dialog).not.to.have.attribute('open');
     });
 
-    it('should not have reset the overflow on the document element', () => {
-      expect(document.documentElement.style.overflow).to.equal('');
+    it('should not lock scrolling', () => {
+      expect(isLocked()).to.be.false;
     });
 
     it('should not call close() if the dialog is already closed', () => {
@@ -980,8 +991,15 @@ describe('sl-dialog', () => {
 
       expect(dialog.matches(':modal')).to.be.true;
       expect(el.inert).to.be.false;
-      expect(document.documentElement.style.overflow).to.equal('hidden');
+      expect(isLocked()).to.be.true;
       expect(document.documentElement).not.to.have.class('sl-dialog-enter');
+    });
+
+    it('should leave scrolling to the styles outside WebKit', () => {
+      vendor.get(() => 'Google Inc.');
+      el.showModal();
+
+      expect(isLocked()).to.be.false;
     });
 
     it('should restore scrolling when closing the dialog', async () => {
@@ -993,7 +1011,7 @@ describe('sl-dialog', () => {
 
       expect(dialog.open).to.be.false;
       expect(el.inert).to.be.true;
-      expect(document.documentElement.style.overflow).to.equal('');
+      expect(isLocked()).to.be.false;
     });
 
     it('should restore scrolling after the fallback close transition', async () => {
@@ -1013,7 +1031,7 @@ describe('sl-dialog', () => {
         await closed;
 
         expect(dialog.open).to.be.false;
-        expect(document.documentElement.style.overflow).to.equal('');
+        expect(isLocked()).to.be.false;
       } finally {
         supports.restore();
       }
@@ -1025,12 +1043,12 @@ describe('sl-dialog', () => {
       await page.viewport(1024, 768);
       await el.updateComplete;
 
-      expect(document.documentElement.style.overflow).to.equal('hidden');
+      expect(isLocked()).to.be.true;
 
       await page.viewport(393, 852);
       await el.updateComplete;
 
-      expect(document.documentElement.style.overflow).to.equal('hidden');
+      expect(isLocked()).to.be.true;
     });
 
     it('should fit above a bottom inset set from outside, such as for the keyboard in a native app', async () => {
@@ -1122,7 +1140,7 @@ describe('sl-dialog', () => {
       el.showModal();
       el.remove();
 
-      expect(document.documentElement.style.overflow).to.equal('');
+      expect(isLocked()).to.be.false;
     });
 
     describe('with primary actions', () => {
@@ -1716,12 +1734,12 @@ describe('sl-dialog', () => {
     it('should maintain overflow hidden during viewport transitions while open', async () => {
       el.showModal();
 
-      expect(document.documentElement.style.overflow).to.equal('hidden');
+      expect(isLocked()).to.be.true;
 
       await page.viewport(393, 852);
       await new Promise(resolve => setTimeout(resolve, 50));
 
-      expect(document.documentElement.style.overflow).to.equal('hidden');
+      expect(isLocked()).to.be.true;
     });
 
     describe('with primary actions', () => {

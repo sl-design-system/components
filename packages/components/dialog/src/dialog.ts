@@ -114,6 +114,9 @@ export class Dialog extends ScopedElementsMixin(ElementInternalsMixin(LitElement
     this.requestUpdate();
   });
 
+  /** Keeps the page from scrolling while the dialog is open, in WebKit only. */
+  #scrollLock?: CSSStyleSheet;
+
   /** Whether the dialog was shown and that has not been followed by a handled close yet. */
   #shown = false;
 
@@ -203,10 +206,7 @@ export class Dialog extends ScopedElementsMixin(ElementInternalsMixin(LitElement
     this.#primaryActionsObserver.disconnect();
     this.#primaryActionsChanges++;
 
-    if (this.dialog?.open) {
-      // Restore scrolling only when this dialog is currently open
-      document.documentElement.style.overflow = '';
-    }
+    this.#unlockScroll();
 
     super.disconnectedCallback();
   }
@@ -381,11 +381,7 @@ export class Dialog extends ScopedElementsMixin(ElementInternalsMixin(LitElement
       return;
     }
 
-    // Disable scrolling while the dialog is open. The `overscroll-behavior` on the backdrop already
-    // does that in Chrome and Firefox; this is the fallback for Safari until it supports
-    // `overscroll-behavior` on a scroll container without overflow.
-    // See https://bugs.webkit.org/show_bug.cgi?id=243452
-    document.documentElement.style.overflow = 'hidden';
+    this.#lockScroll();
 
     // Only follow the visual viewport while the dialog is open; `#onClose` stops it again
     this.#visualViewport.observe();
@@ -525,7 +521,7 @@ export class Dialog extends ScopedElementsMixin(ElementInternalsMixin(LitElement
     this.#shown = false;
 
     // Re-enable scrolling now that the dialog is actually closed
-    document.documentElement.style.overflow = '';
+    this.#unlockScroll();
 
     // A closed dialog usually stays in the DOM, so the controller will not stop on its own
     this.#visualViewport.disconnect();
@@ -647,6 +643,36 @@ export class Dialog extends ScopedElementsMixin(ElementInternalsMixin(LitElement
     while (this.#toggles.length) {
       this.dialogToggleEvent.emit({ dialog: this.dialog!, open: this.#toggles[0] });
       this.#toggles.shift();
+    }
+  }
+
+  /**
+   * Keep the page from scrolling, in WebKit only. Other browsers do that with `overscroll-behavior`
+   * in the styles, but WebKit ignores it on an element that has nothing to scroll, like the
+   * backdrop. A stylesheet of its own, so it does not matter in which order overlays close.
+   *
+   * Remove this, and `#unlockScroll()`, when all supported versions of Safari have the fix for
+   * https://bugs.webkit.org/show_bug.cgi?id=243452
+   */
+  #lockScroll(): void {
+    // This cannot be feature detected. Unlike the user agent, the vendor is the same in every
+    // WebKit browser, including the web view of an iOS app.
+    if (this.#scrollLock || !navigator.vendor.startsWith('Apple')) {
+      return;
+    }
+
+    this.#scrollLock = new CSSStyleSheet();
+    this.#scrollLock.replaceSync('html { overflow: hidden !important; }');
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, this.#scrollLock];
+  }
+
+  /** Let the page scroll again; see `#lockScroll()`. */
+  #unlockScroll(): void {
+    if (this.#scrollLock) {
+      document.adoptedStyleSheets = document.adoptedStyleSheets.filter(
+        sheet => sheet !== this.#scrollLock
+      );
+      this.#scrollLock = undefined;
     }
   }
 

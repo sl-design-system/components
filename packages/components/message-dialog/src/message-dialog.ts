@@ -187,6 +187,9 @@ export class MessageDialog<T = any> extends ScopedElementsMixin(LitElement) {
     });
   }
 
+  /** Keeps the page from scrolling while the dialog is open, in WebKit only. */
+  #scrollLock?: CSSStyleSheet;
+
   /** @internal Emits when the dialog is cancelled. */
   @event({ name: 'sl-cancel' }) cancelEvent!: EventEmitter<SlCancelEvent>;
 
@@ -210,6 +213,12 @@ export class MessageDialog<T = any> extends ScopedElementsMixin(LitElement) {
     return typeToConfirm?.text.trim() ? typeToConfirm : undefined;
   }
 
+  override disconnectedCallback(): void {
+    this.#unlockScroll();
+
+    super.disconnectedCallback();
+  }
+
   override render(): TemplateResult {
     const { buttons, message, title } = this.config ?? {},
       typeToConfirm = this.typeToConfirm;
@@ -218,6 +227,7 @@ export class MessageDialog<T = any> extends ScopedElementsMixin(LitElement) {
       <dialog
         @cancel=${this.#onCancel}
         @click=${this.#onClick}
+        @close=${this.#onClose}
         @keydown=${this.#onKeydown}
         aria-labelledby="title"
         part="dialog"
@@ -271,6 +281,7 @@ export class MessageDialog<T = any> extends ScopedElementsMixin(LitElement) {
 
   /** Show the message dialog as a modal, in the top layer, with a backdrop. */
   showModal(): void {
+    this.#lockScroll();
     this.dialog?.showModal();
   }
 
@@ -347,6 +358,13 @@ export class MessageDialog<T = any> extends ScopedElementsMixin(LitElement) {
     }
   }
 
+  #onClose(): void {
+    // The native close event is queued, so the dialog may have been opened again since
+    if (!this.dialog?.open) {
+      this.#unlockScroll();
+    }
+  }
+
   #onKeydown(event: KeyboardEvent): void {
     if (event.key === 'Escape' && this.config?.disableCancel) {
       event.preventDefault();
@@ -370,6 +388,36 @@ export class MessageDialog<T = any> extends ScopedElementsMixin(LitElement) {
 
   #onTextFieldValidate(event: SlValidateEvent): void {
     this.#validate(event.target);
+  }
+
+  /**
+   * Keep the page from scrolling, in WebKit only. Other browsers do that with `overscroll-behavior`
+   * in the styles, but WebKit ignores it on an element that has nothing to scroll, like the
+   * backdrop. A stylesheet of its own, so it does not matter in which order overlays close.
+   *
+   * Remove this, and `#unlockScroll()`, when all supported versions of Safari have the fix for
+   * https://bugs.webkit.org/show_bug.cgi?id=243452
+   */
+  #lockScroll(): void {
+    // This cannot be feature detected. Unlike the user agent, the vendor is the same in every
+    // WebKit browser, including the web view of an iOS app.
+    if (this.#scrollLock || !navigator.vendor.startsWith('Apple')) {
+      return;
+    }
+
+    this.#scrollLock = new CSSStyleSheet();
+    this.#scrollLock.replaceSync('html { overflow: hidden !important; }');
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, this.#scrollLock];
+  }
+
+  /** Let the page scroll again; see `#lockScroll()`. */
+  #unlockScroll(): void {
+    if (this.#scrollLock) {
+      document.adoptedStyleSheets = document.adoptedStyleSheets.filter(
+        sheet => sheet !== this.#scrollLock
+      );
+      this.#scrollLock = undefined;
+    }
   }
 
   /**

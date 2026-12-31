@@ -532,6 +532,12 @@ td[part~='drag-handle'] {
     cursor: grab;
   }
 
+  /* The cell has the focus while moving a row in the browse mode of a screen reader */
+  &:focus-visible {
+    outline: var(--sl-size-borderWidth-focusRing) solid var(--sl-color-border-focused);
+    outline-offset: calc(-1 * var(--sl-size-borderWidth-focusRing));
+  }
+
   &:hover sl-icon {
     opacity: var(--sl-opacity-interactive-reversed-hover);
   }

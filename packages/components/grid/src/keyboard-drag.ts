@@ -37,6 +37,8 @@ interface Session {
    */
   live: boolean;
   start: Anchor & { index: number };
+  /** Whether the cell around the handle has the focus, instead of the handle itself. */
+  focusCell?: boolean;
   target?: DropTarget;
 }
 
@@ -57,6 +59,13 @@ const isSameItem = (a?: ListDataSourceItem, b?: ListDataSourceItem): boolean =>
 const isSameGroup = (a: ListDataSourceItem, b: ListDataSourceItem): boolean =>
   (a.type === 'group' ? a.id : a.group?.id) === (b.type === 'group' ? b.id : b.group?.id);
 
+/**
+ * Whether assistive technology simulated pressing the mouse button; an actual press has pressure.
+ * NVDA does this in browse mode, followed by a click that looks the same as one with a mouse.
+ */
+const isSimulatedPress = ({ pointerType, pressure }: PointerEvent): boolean =>
+  pointerType === 'mouse' && pressure === 0;
+
 const isLoadedDataItem = (item?: ListDataSourceItem): item is ListDataSourceDataItem =>
   isListDataSourceDataItem(item) && item.id !== ListDataSourcePlaceholder;
 
@@ -73,6 +82,7 @@ export class GridKeyboardDrag implements ReactiveController {
   #listeners?: AbortController;
   #observer = new MutationObserver(() => this.#keepFocus());
   #session?: Session;
+  #simulatedPress = false;
 
   /** Whether the user is moving a row. */
   get active(): boolean {
@@ -89,6 +99,7 @@ export class GridKeyboardDrag implements ReactiveController {
     // navigate
     this.#grid.addEventListener('click', this.#onClick, true);
     this.#grid.addEventListener('keydown', this.#onKeyDown, true);
+    this.#grid.addEventListener('pointerdown', this.#onPointerDown, true);
   }
 
   hostDisconnected(): void {
@@ -96,6 +107,7 @@ export class GridKeyboardDrag implements ReactiveController {
 
     this.#grid.removeEventListener('click', this.#onClick, true);
     this.#grid.removeEventListener('keydown', this.#onKeyDown, true);
+    this.#grid.removeEventListener('pointerdown', this.#onPointerDown, true);
 
     this.#focusRequest++;
     clearTimeout(this.#announcement);
@@ -153,10 +165,16 @@ export class GridKeyboardDrag implements ReactiveController {
 
   /** Assistive technology activates the handle with a click instead of a key press. */
   #onClick = (event: MouseEvent): void => {
-    const handle = event.composedPath().find(node => this.#isHandle(node));
+    const handle = event.composedPath().find(node => this.#isHandle(node)),
+      // In Firefox there is no press before the click, but the click has no pointer type
+      simulated =
+        event.detail !== 0 &&
+        (this.#simulatedPress || (event as Partial<PointerEvent>).pointerType === '');
+
+    this.#simulatedPress = false;
 
     // Ignore clicks with a pointer
-    if (!handle || event.detail !== 0) {
+    if (!handle || (event.detail !== 0 && !simulated)) {
       return;
     }
 
@@ -166,6 +184,13 @@ export class GridKeyboardDrag implements ReactiveController {
     // The key presses that follow have to end up at the handle
     handle.focus();
     this.#toggle(handle);
+
+    if (simulated && this.#session) {
+      // In browse mode, NVDA uses the arrow keys itself. It only passes them on when an element such
+      // as a cell gets the focus, and stops doing so when the focus returns to the handle.
+      this.#session.focusCell = true;
+      this.#focusHandle(this.#session.item.id);
+    }
   };
 
   #onKeyDown = (event: KeyboardEvent): void => {
@@ -174,7 +199,10 @@ export class GridKeyboardDrag implements ReactiveController {
       modifier = event.altKey || event.ctrlKey || event.metaKey || event.shiftKey,
       onHandle = this.#isHandle(target);
 
-    if (event.isComposing || !(onHandle || (this.#session && target === this.#grid.tbody))) {
+    if (
+      event.isComposing ||
+      !(onHandle || (this.#session && (target === this.#grid.tbody || this.#isMovingCell(target))))
+    ) {
       return;
     }
 
@@ -215,11 +243,16 @@ export class GridKeyboardDrag implements ReactiveController {
         this.#session === session &&
         this.#grid.ownerDocument.hasFocus() &&
         active !== this.#grid.tbody &&
+        !this.#isMovingCell(active) &&
         !this.#isMovingHandle(active)
       ) {
         this.#leave();
       }
     });
+  };
+
+  #onPointerDown = (event: PointerEvent): void => {
+    this.#simulatedPress = isSimulatedPress(event);
   };
 
   get #activeElement(): Element | null {
@@ -333,15 +366,27 @@ export class GridKeyboardDrag implements ReactiveController {
 
   #focusHandle(id: unknown): void {
     const handle = this.#getRow(id)?.querySelector<HTMLElement>('[part~="drag-handle-button"]'),
+      cell = handle?.closest('td'),
       active = this.#activeElement,
       { ownerDocument, tbody } = this.#grid;
 
     // Never take the focus away from another element
-    if (active ? active !== tbody : ownerDocument.activeElement !== ownerDocument.body) {
+    if (
+      active
+        ? active !== tbody && active !== handle && active !== cell
+        : ownerDocument.activeElement !== ownerDocument.body
+    ) {
       return;
     }
 
-    if (handle) {
+    if (cell && this.#session?.focusCell) {
+      if (!cell.hasAttribute('tabindex')) {
+        cell.tabIndex = -1;
+        cell.addEventListener('blur', () => cell.removeAttribute('tabindex'), { once: true });
+      }
+
+      cell.focus({ preventScroll: true });
+    } else if (handle) {
       handle.focus({ preventScroll: true });
     } else if (this.#session && !active) {
       // The virtualizer removed the row; keep receiving key presses
@@ -576,6 +621,13 @@ export class GridKeyboardDrag implements ReactiveController {
     );
   }
 
+  #isMovingCell(node?: EventTarget | null): boolean {
+    return (
+      node instanceof HTMLTableCellElement &&
+      this.#isMovingHandle(node.querySelector('[part~="drag-handle-button"]'))
+    );
+  }
+
   #isMovingHandle(node?: EventTarget | null): boolean {
     return (
       !!this.#session &&
@@ -776,7 +828,18 @@ export class GridKeyboardDrag implements ReactiveController {
 
     this.#listeners = listeners;
     grid.renderRoot.addEventListener('focusout', this.#onFocusOut, options);
-    grid.ownerDocument.addEventListener('pointerdown', () => this.#leave(), options);
+    grid.ownerDocument.addEventListener(
+      'pointerdown',
+      event => {
+        const onHandle = event.composedPath().some(node => this.#isMovingHandle(node));
+
+        // The click that follows a simulated press on the handle drops the row
+        if (!onHandle || !isSimulatedPress(event)) {
+          this.#leave();
+        }
+      },
+      options
+    );
     this.#observer.observe(grid.tbody, { childList: true });
     this.#keepFocusedRowInDOM();
 

@@ -347,6 +347,70 @@ describe('sl-grid keyboard drag and drop', () => {
       expect(dataSource.selected).to.equal(0);
     });
 
+    // NVDA in browse mode; the click has the same `detail` as one with a mouse
+    describe.each([
+      { browser: 'Chromium', pointerType: 'mouse', press: true },
+      { browser: 'Firefox', pointerType: '', press: false }
+    ])('simulated click in $browser', ({ pointerType, press: hasPress }) => {
+      const click = (handle: HTMLElement): void => {
+        const init = { bubbles: true, composed: true, pointerType, pressure: 0 };
+
+        if (hasPress) {
+          handle.dispatchEvent(new PointerEvent('pointerdown', init));
+        }
+
+        handle.dispatchEvent(new PointerEvent('click', { ...init, detail: 1 }));
+      };
+
+      it.each([false, true])(
+        'should move the row with the focus on the cell when arrowNavigation is %s',
+        async arrowNavigation => {
+          await mount(undefined, { arrowNavigation, rowAction: 'select' });
+
+          const cell = getHandle('A').closest('td')!,
+            tabIndex = cell.getAttribute('tabindex');
+
+          click(getHandle('A'));
+          await expect.poll(() => getPart('A')).to.contain('moving');
+          expect(activeElement()).to.equal(cell);
+
+          await press('{ArrowDown}');
+          expect(getOrder()).to.equal('BACD');
+          expect(activeElement()).to.equal(getHandle('A').closest('td'));
+
+          await press('{Enter}');
+          expect(getPart('A')).not.to.contain('moving');
+          expect(onDrop).to.have.been.calledOnce;
+          await expect.poll(activeElement).to.equal(getHandle('A'));
+          expect(getHandle('A').closest('td')!.getAttribute('tabindex')).to.equal(tabIndex);
+          expect(dataSource.selected).to.equal(0);
+        }
+      );
+
+      it('should put the row back when pressing Escape', async () => {
+        await mount();
+
+        click(getHandle('A'));
+        await press('{ArrowDown}{Escape}');
+
+        expect(getOrder()).to.equal('ABCD');
+        expect(onDrop).not.to.have.been.called;
+        await expect.poll(activeElement).to.equal(getHandle('A'));
+      });
+
+      it('should drop the row when clicking the handle again', async () => {
+        await mount();
+
+        click(getHandle('A'));
+        await press('{ArrowDown}');
+        click(getHandle('A'));
+
+        await expect.poll(() => getPart('A')).not.to.contain('moving');
+        expect(getOrder()).to.equal('BACD');
+        expect(onDrop).to.have.been.calledOnce;
+      });
+    });
+
     it('should not drop on an unconfirmed target when activating another handle', async () => {
       await mount(undefined, { draggableRows: 'on-top' });
       getHandle('A').focus();

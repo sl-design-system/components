@@ -291,6 +291,31 @@ describe('sl-progress-bar', () => {
       expect(getFillWidth()).to.be.closeTo(124, 0.1);
     });
 
+    [
+      { value: 0.1, width: 0.4 },
+      { value: 0.9, width: 3.6 },
+      { value: 2.25, width: 13 }
+    ].forEach(({ value, width }) => {
+      it(`should not count the gap when filling a part of a small segment for ${value}`, async () => {
+        // 8 segments of 4px with a gap of 2px
+        el.style.inlineSize = '46px';
+        getFillWidth();
+        el.value = value;
+        await el.updateComplete;
+
+        expect(getFillWidth()).to.be.closeTo(width, 0.05);
+      });
+    });
+
+    it('should fill a part of the bar when there are no gaps', async () => {
+      el.style.inlineSize = '40px';
+      getFillWidth();
+      el.value = 2.5;
+      await el.updateComplete;
+
+      expect(getFillWidth()).to.be.closeTo(12.5, 0.05);
+    });
+
     it('should not fill anything when the value is 0', async () => {
       getFillWidth();
       el.value = 0;

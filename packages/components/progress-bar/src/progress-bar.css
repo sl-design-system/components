@@ -105,8 +105,9 @@ slot[name='error'] {
 }
 
 /*
- * The segments are cut out of the bar with a mask, so the fill stays a single element. `--_segments`
- * and `--_value` are set by the component. Percentages are relative to the width of the bar.
+ * The segments are cut out of the bar with a mask, so the fill stays a single element. The
+ * component sets `--_segments`, the number of `--_completed` segments, and how much of the next one
+ * is filled in `--_partial` (0 to 1). Percentages are relative to the width of the bar.
  */
 [part='track'].segmented {
   --_gap-size: var(--sl-size-025);
@@ -135,7 +136,13 @@ slot[name='error'] {
     border-radius: 0;
 
     /* End halfway the gap, otherwise rounding can show a sliver of the fill in the next segment. */
-    inline-size: max(0px, var(--_value) * var(--_period) - var(--_gap) / 2);
+    inline-size: max(0px, var(--_completed) * var(--_period) - var(--_gap) / 2);
+  }
+
+  &.partial [part='indicator'] {
+    inline-size: calc(
+      var(--_completed) * var(--_period) + var(--_partial) * (var(--_period) - var(--_gap))
+    );
   }
 }
 

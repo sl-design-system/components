@@ -139,7 +139,9 @@ export class ProgressBar extends ForwardAriaMixin(ScopedElementsMixin(LitElement
 
   override render(): TemplateResult {
     const { max, value } = this.#getRange(),
-      segmented = this.segmented && !this.indeterminate && Number.isInteger(max) && max > 1;
+      segmented = this.segmented && !this.indeterminate && Number.isInteger(max) && max > 1,
+      completed = Math.floor(value),
+      partial = value - completed;
 
     return html`
       <div>
@@ -177,7 +179,7 @@ export class ProgressBar extends ForwardAriaMixin(ScopedElementsMixin(LitElement
       <div
         aria-labelledby=${ifDefined(this.label ? 'label' : undefined)}
         aria-describedby="helper"
-        class=${classMap({ segmented: !!segmented })}
+        class=${classMap({ partial: !!segmented && partial > 0, segmented: !!segmented })}
         part="track"
         role="progressbar"
         aria-valuemin="0"
@@ -186,7 +188,7 @@ export class ProgressBar extends ForwardAriaMixin(ScopedElementsMixin(LitElement
         aria-valuetext=${ifDefined(
           this.segmented && !this.indeterminate ? this.#getLocalizedValue() : undefined
         )}
-        style=${styleMap(segmented ? { '--_segments': `${max}`, '--_value': `${value}` } : {})}>
+        style=${styleMap(segmented ? { '--_completed': `${completed}`, '--_partial': `${partial}`, '--_segments': `${max}` } : {})}>
         <div
           part="indicator"
           style=${styleMap({

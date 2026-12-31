@@ -76,7 +76,6 @@ import { ArrayListDataSource, FetchListDataSource, FetchListDataSourceError } fr
 import '@sl-design-system/date-field/register.js';
 import '@sl-design-system/dialog/register.js';
 import '@sl-design-system/drawer/register.js';
-import '@sl-design-system/editor/register.js';
 import '@sl-design-system/form/register.js';
 import '@sl-design-system/format-date/register.js';
 import '@sl-design-system/format-number/register.js';
@@ -97,6 +96,9 @@ import '@sl-design-system/popover/register.js';
 import '@sl-design-system/progress-bar/register.js';
 import '@sl-design-system/radio-group/register.js';
 import '@sl-design-system/relative-time/register.js';
+import { RichTextEditor } from '@sl-design-system/rich-text-editor';
+import { checklist } from '@sl-design-system/rich-text-editor/features/checklist.js';
+import '@sl-design-system/rich-text-editor/register.js';
 import { setup } from '@sl-design-system/sanoma-learning';
 import '@sl-design-system/search-field/register.js';
 import '@sl-design-system/segmented-control/register.js';
@@ -117,6 +119,8 @@ import { FlatTreeDataSource } from '@sl-design-system/tree';
 import '@sl-design-system/tree/register.js';
 
 setup();
+
+RichTextEditor.register(checklist);
 
 Icon.register(
   faArrowDownWideShort,

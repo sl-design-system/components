@@ -32,10 +32,11 @@ if (explicitUrls.length > 0) {
 
 let output;
 
+// Leave out deleted files, their pages no longer exist
 try {
-  output = execSync(`git diff --name-only ${base}...HEAD`, { encoding: 'utf-8' });
+  output = execSync(`git diff --name-only --diff-filter=d ${base}...HEAD`, { encoding: 'utf-8' });
 } catch {
-  output = execSync(`git diff --name-only HEAD~1`, { encoding: 'utf-8' });
+  output = execSync(`git diff --name-only --diff-filter=d HEAD~1`, { encoding: 'utf-8' });
 }
 
 const files = output.split('\n').filter(Boolean);
@@ -47,7 +48,14 @@ const mdFiles = files.filter(
 const urls = mdFiles.map(file => {
   if (file === 'website/src/index.md') return '/';
   if (file === 'website/src/404.md') return '/404.html';
-  return file.replace(/^website\/src\//, '').replace(/\.md$/, '/');
+
+  return (
+    file
+      .replace(/^website\/src\//, '')
+      .replace(/\.md$/, '/')
+      // Eleventy publishes `button/button.md` as `button/`
+      .replace(/(^|\/)([^/]+)\/\2\/$/, '$1$2/')
+  );
 });
 
 if (urls.length === 0) {

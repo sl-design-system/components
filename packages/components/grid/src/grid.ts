@@ -51,6 +51,7 @@ import { type GridFilter, type SlFilterRegisterEvent } from './filter.js';
 import { GridFlowLayout } from './flow-layout.js';
 import styles from './grid.css' with { type: 'css' };
 import { GridGroupHeader } from './group-header.js';
+import { GridKeyboardDrag } from './keyboard-drag.js';
 import { GridKeyboardNavigation } from './keyboard-navigation.js';
 import { GridSelectionColumn } from './selection-column.js';
 import { GridSortColumn } from './sort-column.js';
@@ -170,6 +171,9 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
   #columnWidthCalculation?: Promise<void>;
 
   #keyboard = new GridKeyboardNavigation(this);
+
+  /** Moves rows using the keyboard. */
+  #keyboardDrag = new GridKeyboardDrag(this);
 
   /** The column definitions. */
   #columnDefinitions: Array<GridColumn<T>> = [];
@@ -671,7 +675,7 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
         </thead>
         <tbody
           id="tbody"
-          tabindex=${ifDefined(arrows ? -1 : undefined)}
+          tabindex=${ifDefined(arrows || this.#keyboardDrag.active ? -1 : undefined)}
           part="tbody"
           @rangeChanged=${() => {
             void this.#scheduleColumnWidthCalculation(true);
@@ -819,6 +823,7 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
         ...(isListDataSourceDataItem(this.#dragItem) && this.#dragItem.data === item.data
           ? ['dragging']
           : []),
+        ...this.#keyboardDrag.getParts(item),
         ...(this.itemParts?.(item.data)?.split(' ') || [])
       ],
       ariaSelected =
@@ -847,7 +852,7 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
         index=${index}
         role="row"
         part=${parts.join(' ')}>
-        ${rows[rows.length - 1].map(col => col.renderData(item))}
+        ${rows[rows.length - 1].map(col => col.renderData(item, index))}
       </tr>
     `;
   }
@@ -877,7 +882,7 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
         .draggable=${groupDraggable}
         .inert=${hidden}
         role=${sticky && !this.arrowNavigation ? 'presentation' : 'row'}
-        part="group"
+        part=${['group', ...(sticky ? [] : this.#keyboardDrag.getParts(item))].join(' ')}
         index=${index}>
         <td
           aria-colindex=${ifDefined(this.arrowNavigation ? '1' : undefined)}
@@ -932,6 +937,27 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
     );
 
     return header;
+  }
+
+  /**
+   * @internal Returns where the row of the given item was before the user started moving it with the
+   * keyboard, or `undefined` when the user isn't moving it.
+   */
+  getMoveStartIndex(item: ListDataSourceItem<T>): number | undefined {
+    return this.#keyboardDrag.getStartIndex(item);
+  }
+
+  /** @internal Puts a dragged item back next to the items that were before and after it. */
+  restoreItemPosition(
+    item: ListDataSourceItem<T>,
+    before?: ListDataSourceItem<T>,
+    after?: ListDataSourceItem<T>
+  ): void {
+    if (before) {
+      this.dataSource?.reorder(item, before, 'after');
+    } else if (after) {
+      this.dataSource?.reorder(item, after, 'before');
+    }
   }
 
   /** Updates the `width` of all columns which have `autoWidth` set to `true`. */
@@ -1142,7 +1168,12 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
 
     const row = (event.target as HTMLElement)?.closest?.('tr');
 
-    if (!row || this.rowAction !== 'activate' || !row.part.contains('active')) {
+    if (
+      !row ||
+      this.rowAction !== 'activate' ||
+      !row.part.contains('active') ||
+      this.#keyboardDrag.active
+    ) {
       return;
     }
 
@@ -1503,17 +1534,8 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
   }
 
   #restoreDraggedItemPosition(): void {
-    if (!this.#dragItem) {
-      return;
-    }
-
-    if (this.#itemBeforeDragItem) {
-      this.dataSource?.reorder(this.#dragItem, this.#itemBeforeDragItem, 'after');
-      return;
-    }
-
-    if (this.#itemAfterDragItem) {
-      this.dataSource?.reorder(this.#dragItem, this.#itemAfterDragItem, 'before');
+    if (this.#dragItem) {
+      this.restoreItemPosition(this.#dragItem, this.#itemBeforeDragItem, this.#itemAfterDragItem);
     }
   }
 
@@ -2017,6 +2039,7 @@ export class Grid<T = any> extends ForwardAriaMixin(ScopedElementsMixin(LitEleme
   #cloneRowForDragging(row: HTMLTableRowElement, item: ListDataSourceItem<T>): HTMLTableRowElement {
     const clone = document.createElement('tr');
     clone.setAttribute('aria-hidden', 'true');
+    clone.inert = true;
     clone.style.background = 'transparent';
     clone.style.border = 'var(--sl-size-borderWidth-default) solid var(--sl-color-border-plain)';
     clone.style.borderRadius = 'var(--sl-size-borderRadius-default)';

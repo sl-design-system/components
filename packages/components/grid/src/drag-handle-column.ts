@@ -1,4 +1,4 @@
-import { msg } from '@lit/localize';
+import { msg, str } from '@lit/localize';
 import { type ListDataSourceDataItem } from '@sl-design-system/data-source';
 import { Icon } from '@sl-design-system/icon';
 import { getValueByPath } from '@sl-design-system/shared';
@@ -18,6 +18,10 @@ declare global {
  * If you want drag and drop behavior to be conditional, you can use the `path` property to specify
  * a path to a value in the data item. If the value at that path is truthy, the row will be
  * draggable. If the value is falsy, the row will not be draggable.
+ *
+ * The drag handle can also be used with the keyboard: press Enter or Space to start moving the row,
+ * use the up and down arrow keys to choose a position and press Enter or Space again to drop it.
+ * Press Escape to put the row back.
  */
 // oxlint-disable-next-line typescript/no-explicit-any
 export class GridDragHandleColumn<T = any> extends GridColumn<T> {
@@ -61,6 +65,11 @@ export class GridDragHandleColumn<T = any> extends GridColumn<T> {
           first
             ? html`
                 <span class="visually-hidden">${msg('Reorder', { id: 'sl.grid.reorder' })}</span>
+                <span hidden id=${`${this.headerCellId}-instructions`}
+                  >${msg('Press Enter or Space to start moving the row.', {
+                    id: 'sl.grid.moveRowInstructions'
+                  })}</span
+                >
               `
             : nothing
         }
@@ -68,17 +77,16 @@ export class GridDragHandleColumn<T = any> extends GridColumn<T> {
     `;
   }
 
-  override renderData(item: ListDataSourceDataItem<T>): TemplateResult {
-    let draggable = true;
-
-    if (this.path) {
-      draggable = !!getValueByPath(item.data, this.path);
-    }
-
-    const classes = this.getClasses(item.data);
+  override renderData(item: ListDataSourceDataItem<T>, index?: number): TemplateResult {
+    const classes = this.getClasses(item.data),
+      draggable = !this.isFixed(item.data),
+      startIndex = this.grid?.getMoveStartIndex(item),
+      moving = startIndex !== undefined;
 
     // FIXME: Once `pointerdown` works properly in WebKit, use that instead
     // of `mousedown` and `touchstart`. See https://bugs.webkit.org/show_bug.cgi?id=267852
+    //
+    // The handle isn't a `<button>`, because Firefox doesn't start dragging a row from a button.
     return html`
       <td
         aria-colindex=${String(this.columnIndex)}
@@ -97,13 +105,47 @@ export class GridDragHandleColumn<T = any> extends GridColumn<T> {
         headers=${this.headerIds}
         part="data drag-handle ${draggable ? '' : 'fixed'}"
         role=${this.grid?.arrowNavigation ? 'gridcell' : 'cell'}>
-        ${draggable ? html`<sl-icon name="grip-lines"></sl-icon>` : nothing}
+        ${
+          draggable
+            ? html`
+                <div
+                  aria-describedby=${ifDefined(moving ? undefined : `${this.headerCellId}-instructions`)}
+                  aria-label=${this.#getLabel(startIndex ?? index)}
+                  aria-pressed=${moving ? 'true' : 'false'}
+                  part="drag-handle-button"
+                  role="button"
+                  tabindex="0">
+                  <sl-icon name="grip-lines"></sl-icon>
+                </div>
+              `
+            : nothing
+        }
       </td>
     `;
   }
 
+  /** @internal Whether the row of the given item can't be dragged. */
+  isFixed(item: T): boolean {
+    return !!this.path && !getValueByPath(item, this.path);
+  }
+
+  /**
+   * Returns the name of the handle. While moving a row, pass the index where it started: when the
+   * name changes, screen readers can read the handle again instead of the new position.
+   */
+  #getLabel(index?: number): string {
+    if (index === undefined) {
+      return msg('Reorder', { id: 'sl.grid.reorder' });
+    }
+
+    const { page = 0, pageSize = 0, pagination } = this.grid?.dataSource ?? {},
+      row = (pagination ? page * pageSize : 0) + index + 1;
+
+    return msg(str`Row ${row}, reorder`, { id: 'sl.grid.reorderRow' });
+  }
+
   #onStartDrag(event: Event & { target: HTMLElement }, item: T): void {
-    if (!this.path || getValueByPath(item, this.path)) {
+    if (!this.isFixed(item)) {
       // In order for native drag and drop to work, the row must have the `draggable` attribute.
       event.target.closest('tr')?.setAttribute('draggable', 'true');
     }

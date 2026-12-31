@@ -403,9 +403,45 @@ tr {
     );
   }
 
-  &.drop-target {
+  &.drop-target,
+  &[part~='drop-target'],
+  &[part~='moving'] {
     outline: var(--_drop-target-outline);
     outline-offset: var(--_drop-target-outline-offset);
+  }
+
+  &[part~='moving'] {
+    --_body-cell-background: var(--sl-elevation-surface-raised-sunken);
+  }
+
+  /* The outline is on the drop target instead, while the row itself stays where it is */
+  tbody:has([part~='drop-target'], [part~='drop-before'], [part~='drop-after']) &[part~='moving'] {
+    outline-style: dashed;
+  }
+
+  &[part~='drop-before']::after,
+  &[part~='drop-after']::after {
+    border-block-start: var(--_drop-target-outline);
+    content: '';
+    inset-inline: 0;
+    pointer-events: none;
+    position: absolute;
+    z-index: 1;
+  }
+
+  &[part~='drop-before']::after {
+    inset-block-start: 0;
+  }
+
+  &[part~='drop-after']::after {
+    inset-block-end: 0;
+  }
+
+  &:not([part~='group']) {
+    /* Keep the row clear of the sticky headers when scrolling to it */
+    scroll-margin-block-start: calc(
+      var(--_sticky-grid-header-height, 0px) + var(--_sticky-group-row-height, 0px)
+    );
   }
 }
 
@@ -496,6 +532,12 @@ td[part~='drag-handle'] {
     cursor: grab;
   }
 
+  /* The cell has the focus while moving a row in the browse mode of a screen reader */
+  &:focus-visible {
+    outline: var(--sl-size-borderWidth-focusRing) solid var(--sl-color-border-focused);
+    outline-offset: calc(-1 * var(--sl-size-borderWidth-focusRing));
+  }
+
   &:hover sl-icon {
     opacity: var(--sl-opacity-interactive-reversed-hover);
   }
@@ -507,6 +549,29 @@ td[part~='drag-handle'] {
   sl-icon {
     color: var(--sl-color-foreground-neutral-bold);
     opacity: var(--sl-opacity-interactive-reversed-idle);
+  }
+}
+
+[part~='drag-handle-button'] {
+  align-items: center;
+  block-size: var(--sl-size-300);
+  border-radius: var(--sl-size-borderRadius-default);
+  display: inline-flex;
+  inline-size: var(--sl-size-300);
+  justify-content: center;
+
+  &:focus-visible {
+    outline: var(--sl-size-borderWidth-focusRing) solid var(--sl-color-border-focused);
+    outline-offset: calc(-1 * var(--sl-size-borderWidth-focusRing));
+  }
+
+  &[aria-pressed='true'] {
+    background: var(--sl-color-background-selected-bold);
+
+    sl-icon {
+      color: var(--sl-color-foreground-selected-onBold);
+      opacity: 1;
+    }
   }
 }
 

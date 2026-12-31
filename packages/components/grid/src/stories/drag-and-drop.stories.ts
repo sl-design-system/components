@@ -53,6 +53,11 @@ export const Basic: Story = {
         <code>between</code>, so the grid reorders the rows as you drag. This example uses unsorted
         columns so the rows keep the order you choose.
       </p>
+      <p>
+        With the keyboard: move the focus to a drag handle and press Enter or Space to start moving
+        the row. Use the up and down arrow keys to choose a position and press Enter or Space again
+        to drop the row. Press Escape to put it back.
+      </p>
       <sl-grid .items=${students}>
         <sl-grid-drag-handle-column></sl-grid-drag-handle-column>
         <sl-grid-column grow="0" header="Nr." path="studentNumber"></sl-grid-column>
@@ -115,13 +120,14 @@ export const ArrowNavigation: Story = {
 
     return html`
       <p>
-        The drag handle only works with a mouse or touch: <code>arrow-navigation</code> moves focus
-        between cells, but does not reorder rows. Always offer another way to reorder rows as well,
-        such as the "Move up" and "Move down" actions in this example.
+        Use the arrow keys to move between cells. On a drag handle, press Enter or Space to start
+        moving the row; the up and down arrow keys then move the row instead of the focus. Press
+        Enter or Space again to drop the row, or Escape to put it back.
       </p>
       <p>
-        Tab into the grid, use the arrow keys to go to the last column and press Enter to open the
-        menu. After moving a row, the focus stays on that row.
+        Not everyone who uses a pointer can drag. Always offer another way to reorder rows as well,
+        such as the "Move up" and "Move down" actions in the last column of this example. After
+        moving a row, the focus stays on that row.
       </p>
       <sl-grid aria-label="Students" arrow-navigation .dataSource=${dataSource}>
         <sl-grid-drag-handle-column></sl-grid-drag-handle-column>
@@ -176,7 +182,8 @@ export const OnTop: Story = {
       <p>
         Drop a row on a highlighted member to move it to that member's position. Regular members
         cannot be drop targets. In <code>on-top</code> mode, the application handles
-        <code>sl-grid-drop</code> and updates the data source explicitly.
+        <code>sl-grid-drop</code> and updates the data source explicitly. With the keyboard, the up
+        and down arrow keys choose the member to drop on, instead of moving the row.
       </p>
       <sl-grid
         @sl-grid-drop=${onDrop}
@@ -230,7 +237,8 @@ export const Grouping: Story = {
         This example shows drag and drop behavior in combination with grouping. You can drag
         individual rows or complete groups. Reordering within a group keeps the current membership.
         Dropping a row onto a different group moves the person into that group by updating the
-        membership field.
+        membership field. With the keyboard, you can move rows, but not groups. A line shows where
+        the row will end up in another group; the row moves there when you drop it.
       </p>
       <sl-grid @sl-grid-drop=${onDrop} .dataSource=${dataSource}>
         <sl-grid-drag-handle-column></sl-grid-drag-handle-column>

@@ -14,6 +14,10 @@
   [part='wrapper'] {
     border-color: var(--sl-color-border-disabled);
   }
+
+  button {
+    cursor: default;
+  }
 }
 
 :host(:is([disabled], :disabled)) {

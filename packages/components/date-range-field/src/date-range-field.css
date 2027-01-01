@@ -79,6 +79,10 @@
 
     background: var(--sl-color-background-disabled);
     color: var(--sl-color-foreground-disabled);
+
+    .range-arrow {
+      color: inherit;
+    }
   }
 }
 

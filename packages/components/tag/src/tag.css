@@ -48,7 +48,11 @@
   color: var(--sl-color-foreground-info-bold);
 }
 
-:host([variant='info']) button:not([aria-disabled='true']) {
+:host([disabled]) {
+  color: var(--sl-color-foreground-disabled);
+}
+
+:host([variant='info']:not([disabled])) button:not([aria-disabled='true']) {
   color: var(--sl-color-foreground-info-bold);
 }
 

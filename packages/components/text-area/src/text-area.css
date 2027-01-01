@@ -71,6 +71,10 @@
   slot[name='textarea']::slotted(textarea)::placeholder {
     color: var(--sl-color-foreground-disabled);
   }
+
+  slot[name='textarea']::slotted(textarea) {
+    resize: none !important; /* The component sets this as an inline style */
+  }
 }
 
 :host(:is([disabled], :disabled)) {

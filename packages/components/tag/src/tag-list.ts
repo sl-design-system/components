@@ -310,6 +310,7 @@ export class TagList extends ScopedElementsMixin(LitElement) {
         this.stacked
           ? html`
               <sl-tag
+                ?data-disabled=${this.disabled}
                 .tooltip=${hiddenTagsDescription}
                 class="stack"
                 role="listitem"

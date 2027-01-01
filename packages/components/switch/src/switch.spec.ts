@@ -519,6 +519,21 @@ describe('sl-switch', () => {
       expect(input).not.to.match(':checked');
     });
 
+    it('should toggle when aria-disabled is set to "false"', async () => {
+      const track = el.renderRoot.querySelector('[part="track"]')!,
+        { backgroundColor } = getComputedStyle(track);
+
+      el.setAttribute('aria-disabled', 'false');
+      await new Promise(resolve => setTimeout(resolve, 50));
+
+      expect(getComputedStyle(track).backgroundColor).to.equal(backgroundColor);
+
+      input.click();
+      await el.updateComplete;
+
+      expect(el.checked).to.be.true;
+    });
+
     it('should still be focusable when aria-disabled is set', async () => {
       el.setAttribute('aria-disabled', 'true');
       await new Promise(resolve => setTimeout(resolve, 50));

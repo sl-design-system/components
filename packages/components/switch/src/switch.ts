@@ -380,7 +380,7 @@ export class Switch<T = any> extends ForwardAriaMixin(
     // cancelled here, because the input event is not cancelable: by the time it fires the
     // checkbox has already flipped, and since `checked` does not change, Lit will not re-commit
     // the binding that would set it back.
-    if (event.target.hasAttribute('aria-disabled')) {
+    if (!this.interactive) {
       event.preventDefault();
     }
   }

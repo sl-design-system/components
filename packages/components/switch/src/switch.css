@@ -102,7 +102,7 @@
   gap: var(--sl-size-100);
   grid-template: 'wrapper toggle' / 1fr auto;
 
-  &:has(input[aria-disabled], input[disabled]) {
+  &:has(input[aria-disabled='true'], input[disabled]) {
     --_handle-color: var(--sl-color-foreground-disabled);
 
     [part='label'],

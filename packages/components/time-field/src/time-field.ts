@@ -327,8 +327,8 @@ export class TimeField extends FormControlMixin(
     super.updated(changes);
 
     if (
-      (changes.has('actuallyDisabled') || changes.has('readonly')) &&
-      (this.actuallyDisabled || this.readonly)
+      (changes.has('interactive') || changes.has('readonly')) &&
+      (!this.interactive || this.readonly)
     ) {
       this.hidePicker();
     }
@@ -388,13 +388,13 @@ export class TimeField extends FormControlMixin(
         </div>
         <sl-field-button
           @click=${this.#onButtonClick}
-          ?disabled=${this.actuallyDisabled || this.readonly}
+          ?disabled=${!this.interactive || this.readonly}
           aria-controls="dialog"
           aria-expanded=${this.dialog && isPopoverOpen(this.dialog) ? 'true' : 'false'}
           aria-haspopup="dialog"
           aria-label=${msg('Select time', { id: 'sl.timeField.toggleDropdown' })}
           size=${ifDefined(this.size)}
-          tabindex=${this.actuallyDisabled || this.readonly ? '-1' : '0'}>
+          tabindex=${!this.interactive || this.readonly ? '-1' : '0'}>
           <sl-icon name="clock"></sl-icon>
         </sl-field-button>
       </div>
@@ -459,14 +459,14 @@ export class TimeField extends FormControlMixin(
         @keydown=${(e: KeyboardEvent) => this.#onPartKeydown(e, partType)}
         @paste=${this.#onPaste}
         @drop=${(e: Event) => e.preventDefault()}
-        aria-disabled=${this.actuallyDisabled ? 'true' : 'false'}
+        aria-disabled=${this.interactive ? 'false' : 'true'}
         aria-label=${getTimeUnitName(locale, partType)}
         aria-readonly=${this.readonly || this.selectOnly ? 'true' : 'false'}
         aria-valuemax=${this.#getMaxForType(partType)}
         aria-valuemin=${this.#getMinForType(partType)}
         aria-valuenow=${ifDefined(currentValue)}
         aria-valuetext=${valueText}
-        contenteditable=${this.actuallyDisabled || this.readonly || this.selectOnly ? 'false' : 'true'}
+        contenteditable=${this.#editable ? 'true' : 'false'}
         inputmode="numeric"
         role="spinbutton"
         tabindex=${ifDefined(
@@ -542,7 +542,7 @@ export class TimeField extends FormControlMixin(
 
   /** Show the time picker. Does nothing when the time field is disabled or readonly. */
   showPicker(): void {
-    if (this.actuallyDisabled || this.readonly) {
+    if (!this.interactive || this.readonly) {
       return;
     }
 
@@ -683,6 +683,11 @@ export class TimeField extends FormControlMixin(
       .join('');
   }
 
+  /** Whether the user can type in the segments. */
+  get #editable(): boolean {
+    return this.interactive && !this.readonly && !this.selectOnly;
+  }
+
   #getMaxForType(partType: TimePartType): number {
     switch (partType) {
       case 'hour':
@@ -756,7 +761,7 @@ export class TimeField extends FormControlMixin(
 
   #onButtonClick(): void {
     // A disabled `<sl-field-button>` can still be clicked from script or by assistive technology
-    if (this.actuallyDisabled || this.readonly) {
+    if (!this.interactive || this.readonly) {
       return;
     }
 
@@ -978,7 +983,7 @@ export class TimeField extends FormControlMixin(
     if (event.key >= '0' && event.key <= '9') {
       event.preventDefault();
 
-      if (this.readonly || this.selectOnly) {
+      if (!this.#editable) {
         return;
       }
 
@@ -1005,7 +1010,7 @@ export class TimeField extends FormControlMixin(
     switch (event.key) {
       case 'ArrowUp':
         event.preventDefault();
-        if (!this.readonly && !this.selectOnly) {
+        if (this.#editable) {
           this.#adjustTimePart(partType, partType === 'hour' ? this.hourStep : this.minuteStep);
           this.#selectContent(span);
           this.#trySetValue();
@@ -1014,7 +1019,7 @@ export class TimeField extends FormControlMixin(
 
       case 'ArrowDown':
         event.preventDefault();
-        if (!this.readonly && !this.selectOnly) {
+        if (this.#editable) {
           this.#adjustTimePart(partType, partType === 'hour' ? -this.hourStep : -this.minuteStep);
           this.#selectContent(span);
           this.#trySetValue();
@@ -1034,7 +1039,7 @@ export class TimeField extends FormControlMixin(
       case 'Backspace':
       case 'Delete':
         event.preventDefault();
-        if (!this.readonly && !this.selectOnly) {
+        if (this.#editable) {
           this.timeParts = {
             hour: partType === 'hour' ? undefined : this.timeParts.hour,
             minute: partType === 'minute' ? undefined : this.timeParts.minute
@@ -1082,7 +1087,7 @@ export class TimeField extends FormControlMixin(
     }
 
     // Backspace/Delete clears the value and time parts
-    if (event.key === 'Backspace' || event.key === 'Delete') {
+    if (this.#editable && (event.key === 'Backspace' || event.key === 'Delete')) {
       event.preventDefault();
       this.timeParts = {};
       this.#enteredDigits = 0;
@@ -1297,7 +1302,7 @@ export class TimeField extends FormControlMixin(
   #onPaste(event: ClipboardEvent): void {
     event.preventDefault();
 
-    if (this.readonly || this.actuallyDisabled || this.selectOnly) {
+    if (!this.#editable) {
       return;
     }
 

@@ -221,8 +221,8 @@ export class DateField extends FormControlMixin(ScopedElementsMixin(DateInput)) 
     super.updated(changes);
 
     if (
-      (changes.has('actuallyDisabled') || changes.has('readonly')) &&
-      (this.actuallyDisabled || this.readonly)
+      (changes.has('interactive') || changes.has('readonly')) &&
+      (!this.interactive || this.readonly)
     ) {
       this.hidePicker();
     }
@@ -237,13 +237,13 @@ export class DateField extends FormControlMixin(ScopedElementsMixin(DateInput)) 
 
         <sl-field-button
           @click=${this.#onButtonClick}
-          ?disabled=${this.actuallyDisabled || this.readonly}
+          ?disabled=${!this.interactive || this.readonly}
           aria-controls="dialog"
           aria-expanded=${this.dialog?.open ? 'true' : 'false'}
           aria-haspopup="dialog"
           aria-label=${msg('Select date', { id: 'sl.dateField.selectDate' })}
           size=${ifDefined(this.size)}
-          tabindex=${this.actuallyDisabled || this.readonly ? '-1' : '0'}>
+          tabindex=${!this.interactive || this.readonly ? '-1' : '0'}>
           <sl-icon name="calendar"></sl-icon>
         </sl-field-button>
       </div>
@@ -324,7 +324,7 @@ export class DateField extends FormControlMixin(ScopedElementsMixin(DateInput)) 
 
   /** Show the date picker. Does nothing when the date field is disabled or readonly. */
   showPicker(): void {
-    if (this.dialog?.open || this.actuallyDisabled || this.readonly) {
+    if (this.dialog?.open || !this.interactive || this.readonly) {
       return;
     }
 

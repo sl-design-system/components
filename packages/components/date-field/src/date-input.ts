@@ -300,14 +300,14 @@ export class DateInput extends LocaleMixin(DisabledMixin(ElementInternalsMixin(L
         @keydown=${(e: KeyboardEvent) => this.#onPartKeydown(e, partType)}
         @paste=${this.#onPaste}
         @drop=${(e: Event) => e.preventDefault()}
-        aria-disabled=${this.actuallyDisabled ? 'true' : 'false'}
+        aria-disabled=${this.interactive ? 'false' : 'true'}
         aria-label=${getDateUnitName(locale, partType)}
         aria-readonly=${this.readonly || this.selectOnly ? 'true' : 'false'}
         aria-valuemax=${this.#getMaxForType(partType)}
         aria-valuemin=${this.#getMinForType(partType)}
         aria-valuenow=${ifDefined(currentValue)}
         aria-valuetext=${valueText}
-        contenteditable=${this.actuallyDisabled || this.readonly || this.selectOnly ? 'false' : 'true'}
+        contenteditable=${this.#editable ? 'true' : 'false'}
         inputmode="numeric"
         role="spinbutton"
         tabindex=${ifDefined(
@@ -370,6 +370,11 @@ export class DateInput extends LocaleMixin(DisabledMixin(ElementInternalsMixin(L
    */
   protected get selectAllTabTarget(): HTMLElement | null {
     return null;
+  }
+
+  /** Whether the user can type in the segments. */
+  get #editable(): boolean {
+    return this.interactive && !this.readonly && !this.selectOnly;
   }
 
   get #segments(): HTMLElement[] {
@@ -467,7 +472,7 @@ export class DateInput extends LocaleMixin(DisabledMixin(ElementInternalsMixin(L
     if (event.key >= '0' && event.key <= '9') {
       event.preventDefault();
 
-      if (this.readonly || this.selectOnly) {
+      if (!this.#editable) {
         return;
       }
 
@@ -490,7 +495,7 @@ export class DateInput extends LocaleMixin(DisabledMixin(ElementInternalsMixin(L
     switch (event.key) {
       case 'ArrowUp':
         event.preventDefault();
-        if (!this.readonly && !this.selectOnly) {
+        if (this.#editable) {
           this.#adjustDatePart(partType, 1);
           this.#selectContent(span);
           this.#trySetValue();
@@ -499,7 +504,7 @@ export class DateInput extends LocaleMixin(DisabledMixin(ElementInternalsMixin(L
 
       case 'ArrowDown':
         event.preventDefault();
-        if (!this.readonly && !this.selectOnly) {
+        if (this.#editable) {
           this.#adjustDatePart(partType, -1);
           this.#selectContent(span);
           this.#trySetValue();
@@ -517,7 +522,7 @@ export class DateInput extends LocaleMixin(DisabledMixin(ElementInternalsMixin(L
       case 'Backspace':
       case 'Delete':
         event.preventDefault();
-        if (!this.readonly && !this.selectOnly) {
+        if (this.#editable) {
           this.dateParts = { ...this.dateParts, [partType]: undefined };
           this.#enteredDigits = 0;
           this.#selectContent(span);
@@ -535,7 +540,7 @@ export class DateInput extends LocaleMixin(DisabledMixin(ElementInternalsMixin(L
   #onPaste(event: ClipboardEvent): void {
     event.preventDefault();
 
-    if (this.readonly || this.selectOnly) {
+    if (!this.#editable) {
       return;
     }
 
@@ -590,7 +595,7 @@ export class DateInput extends LocaleMixin(DisabledMixin(ElementInternalsMixin(L
     if (event.key === 'Backspace' || event.key === 'Delete') {
       event.preventDefault();
 
-      if (this.actuallyDisabled || this.readonly || this.selectOnly) {
+      if (!this.#editable) {
         return;
       }
 

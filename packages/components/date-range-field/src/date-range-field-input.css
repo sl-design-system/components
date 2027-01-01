@@ -1,4 +1,4 @@
-:host([disabled]) {
+:host(:state(disabled)) {
   .parts,
   .placeholder {
     color: inherit;

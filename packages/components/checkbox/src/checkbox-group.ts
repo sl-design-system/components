@@ -40,6 +40,9 @@ const OBSERVER_OPTIONS: MutationObserverInit = {
  * Checkbox group; treat a group of checkboxes as one form input with validation, hints and errors
  *
  * @slot default - A list of `sl-checkbox` elements.
+ *
+ * @cssstate disabled - Set when the control is disabled, by itself or by a fieldset, or has
+ *   `aria-disabled="true"`.
  */
 @localized()
 // oxlint-disable-next-line typescript/no-explicit-any
@@ -69,12 +72,12 @@ export class CheckboxGroup<T = any> extends FormControlMixin(ElementInternalsMix
   #rovingTabindexController = new RovingTabindexController<Checkbox | Infotip>(this, {
     direction: 'vertical',
     focusInIndex: (elements: Array<Checkbox | Infotip>) =>
-      elements.findIndex(el => el instanceof Checkbox && !el.disabled),
+      elements.findIndex(el => el instanceof Checkbox && !el.actuallyDisabled),
     elements: () => this.#focusableBoxes(),
     isFocusableElement: (el: Checkbox | Infotip) =>
       el instanceof Checkbox
-        ? !el.disabled
-        : el.parentElement instanceof Checkbox && !el.parentElement.disabled
+        ? !el.actuallyDisabled
+        : el.parentElement instanceof Checkbox && !el.parentElement.actuallyDisabled
   });
 
   /** @internal The slotted checkboxes. */
@@ -88,9 +91,6 @@ export class CheckboxGroup<T = any> extends FormControlMixin(ElementInternalsMix
 
   /** @internal Emits when the component receives focus. */
   @event({ name: 'sl-focus' }) focusEvent!: EventEmitter<SlFocusEvent>;
-
-  /** Whether the group is disabled; when set no interaction is possible. */
-  @property({ type: Boolean, reflect: true }) override disabled?: boolean;
 
   /** At least one checkbox in the group must be checked if true. */
   @property({ type: Boolean, reflect: true }) override required?: boolean;
@@ -181,6 +181,15 @@ export class CheckboxGroup<T = any> extends FormControlMixin(ElementInternalsMix
     }
   }
 
+  override updated(changes: PropertyValues<this>): void {
+    super.updated(changes);
+
+    if (changes.has('actuallyDisabled')) {
+      // The checkbox that is the tab stop may have been disabled or enabled
+      this.#rovingTabindexController.clearElementCache();
+    }
+  }
+
   override render(): TemplateResult {
     return html`
       <slot
@@ -204,7 +213,7 @@ export class CheckboxGroup<T = any> extends FormControlMixin(ElementInternalsMix
   }
 
   #onClick(event: Event): void {
-    if (event.target === this) {
+    if (event.target === this && !this.actuallyDisabled) {
       this.#rovingTabindexController.focus();
     }
   }

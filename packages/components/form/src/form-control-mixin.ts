@@ -2,6 +2,10 @@ import { msg } from '@lit/localize';
 import { type Constructor } from '@open-wc/dedupe-mixin';
 import { type EventEmitter, event } from '@sl-design-system/shared';
 import { isDevMode } from '@sl-design-system/shared/dev-mode.js';
+import {
+  DisabledMixin,
+  type DisabledMixinInterface
+} from '@sl-design-system/shared/mixins/disabled.js';
 import { type ElementInternalsMixinInterface } from '@sl-design-system/shared/mixins/element-internals.js';
 import { type PropertyValues, type ReactiveElement } from 'lit';
 import { property } from 'lit/decorators.js';
@@ -136,8 +140,8 @@ const elementInternalsOf = (element: CustomFormControlElement): ElementInternals
  */
 export function FormControlMixin<T extends Constructor<ReactiveElement>>(
   constructor: T
-): T & Constructor<FormControl> {
-  class FormControlImpl extends constructor {
+): T & Constructor<FormControl & DisabledMixinInterface> {
+  class FormControlImpl extends DisabledMixin(constructor) {
     /**
      * This is necessary so we can check if an element implements this Mixin, since the
      * `FormControl` class isn't a generic class we can use in an `instanceof` comparison.

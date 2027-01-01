@@ -55,6 +55,9 @@ export type SearchFieldSize = 'md' | 'lg';
  * @slot inline-description - Used internally for the accessible description of an inline
  *   proposal. Do not slot your own content here.
  * @csspart field - Wrapper around the input and its prefix and suffix, excluding the suggestion list.
+ *
+ * @cssstate disabled - Set when the control is disabled, by itself or by a fieldset, or has
+ *   `aria-disabled="true"`.
  */
 export class SearchField extends TextField {
   /** @internal */
@@ -244,7 +247,7 @@ export class SearchField extends TextField {
   override willUpdate(changes: PropertyValues<this>): void {
     super.willUpdate(changes);
 
-    if (this.disabled || this.readonly || this.autocomplete === 'off') {
+    if (this.actuallyDisabled || this.readonly || this.autocomplete === 'off') {
       this.suggestionOpen = false;
     }
   }
@@ -267,7 +270,7 @@ export class SearchField extends TextField {
         'loading',
         'unavailable',
         'suggestionOpen',
-        'disabled',
+        'actuallyDisabled',
         'readonly',
         'maxLength'
       ].some(key => changes.has(key as keyof SearchField))
@@ -353,7 +356,7 @@ export class SearchField extends TextField {
       eligible =
         this.suggestionOpen &&
         !this.#composing &&
-        !this.disabled &&
+        !this.actuallyDisabled &&
         !this.readonly &&
         this.autocomplete !== 'off' &&
         Array.from(query.normalize('NFC').replace(/\s/g, '')).length >=
@@ -582,7 +585,7 @@ export class SearchField extends TextField {
     if (
       event.target === this.input &&
       this.autocomplete !== 'off' &&
-      !this.disabled &&
+      !this.actuallyDisabled &&
       !this.readonly &&
       !this.suggestionOpen
     ) {
@@ -665,7 +668,7 @@ export class SearchField extends TextField {
   }
 
   override renderSuffix(): TemplateResult | typeof nothing {
-    return this.value && !this.disabled && !this.readonly
+    return this.value && !this.actuallyDisabled && !this.readonly
       ? html`
           <button
             @click=${this.#onClick}
@@ -726,7 +729,12 @@ export class SearchField extends TextField {
   }
 
   #onKeyDown(event: KeyboardEvent): void {
-    if (this.disabled || this.#composing || event.isComposing || event.target !== this.input) {
+    if (
+      this.actuallyDisabled ||
+      this.#composing ||
+      event.isComposing ||
+      event.target !== this.input
+    ) {
       return;
     }
 

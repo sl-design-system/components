@@ -73,11 +73,10 @@
   outline-color: var(--sl-color-border-focused);
 }
 
-:host([disabled]) {
+:host(:state(disabled)) {
   --_border: var(--sl-color-border-disabled);
 
   cursor: default;
-  pointer-events: none;
 
   [part='box'] {
     background: var(--sl-color-background-disabled);
@@ -90,6 +89,10 @@
   [part='description'] {
     color: var(--sl-color-foreground-disabled);
   }
+}
+
+:host(:is([disabled], :disabled)) {
+  pointer-events: none;
 }
 
 :host([size='lg']) {

@@ -59,6 +59,8 @@ const timeSeparators = new Map<string, string>();
  * A form component that allows the user to pick a time. Uses individual spinbutton inputs per time
  * part for improved accessibility.
  *
+ * @cssstate disabled - Set when the control is disabled, by itself or by a fieldset, or has
+ *   `aria-disabled="true"`.
  * @cssstate has-focus - Set when the time field has focus.
  * @cssstate has-value - Set when the time field has a value.
  * @cssstate placeholder-shown - Set when the time field is empty and has a placeholder.
@@ -140,9 +142,6 @@ export class TimeField extends FormControlMixin(
 
   /** @internal The dialog element that is also the popover. */
   @query('dialog') dialog?: HTMLDialogElement;
-
-  /** Whether the time field is disabled; when set no interaction is possible. */
-  @property({ type: Boolean, reflect: true }) override disabled?: boolean;
 
   /** @internal Emits when the component gains focus. */
   @event({ name: 'sl-focus' }) focusEvent!: EventEmitter<SlFocusEvent>;
@@ -378,13 +377,13 @@ export class TimeField extends FormControlMixin(
         </div>
         <sl-field-button
           @click=${this.#onButtonClick}
-          ?disabled=${this.disabled || this.readonly}
+          ?disabled=${this.actuallyDisabled || this.readonly}
           aria-controls="dialog"
           aria-expanded=${this.dialog && isPopoverOpen(this.dialog) ? 'true' : 'false'}
           aria-haspopup="dialog"
           aria-label=${msg('Select time', { id: 'sl.timeField.toggleDropdown' })}
           size=${ifDefined(this.size)}
-          tabindex=${this.disabled || this.readonly ? '-1' : '0'}>
+          tabindex=${this.actuallyDisabled || this.readonly ? '-1' : '0'}>
           <sl-icon name="clock"></sl-icon>
         </sl-field-button>
       </div>
@@ -449,18 +448,18 @@ export class TimeField extends FormControlMixin(
         @keydown=${(e: KeyboardEvent) => this.#onPartKeydown(e, partType)}
         @paste=${this.#onPaste}
         @drop=${(e: Event) => e.preventDefault()}
-        aria-disabled=${this.disabled ? 'true' : 'false'}
+        aria-disabled=${this.actuallyDisabled ? 'true' : 'false'}
         aria-label=${getTimeUnitName(locale, partType)}
         aria-readonly=${this.readonly || this.selectOnly ? 'true' : 'false'}
         aria-valuemax=${this.#getMaxForType(partType)}
         aria-valuemin=${this.#getMinForType(partType)}
         aria-valuenow=${ifDefined(currentValue)}
         aria-valuetext=${valueText}
-        contenteditable=${this.disabled || this.readonly || this.selectOnly ? 'false' : 'true'}
+        contenteditable=${this.actuallyDisabled || this.readonly || this.selectOnly ? 'false' : 'true'}
         inputmode="numeric"
         role="spinbutton"
         tabindex=${ifDefined(
-          this.disabled ? undefined : timePartIndex === this.#rovingIndex ? '0' : '-1'
+          this.actuallyDisabled ? undefined : timePartIndex === this.#rovingIndex ? '0' : '-1'
         )}
         >${displayValue}</span
       >
@@ -698,7 +697,7 @@ export class TimeField extends FormControlMixin(
   #onClick(event: Event): void {
     // this is needed to get the link between the label and the input working,
     // because that doesn't work when the input is actually a contenteditable span
-    if (!this.disabled && event.composedPath()[0] === this) {
+    if (!this.actuallyDisabled && event.composedPath()[0] === this) {
       this.focus();
     }
   }
@@ -1278,7 +1277,7 @@ export class TimeField extends FormControlMixin(
   #onPaste(event: ClipboardEvent): void {
     event.preventDefault();
 
-    if (this.readonly || this.disabled || this.selectOnly) {
+    if (this.readonly || this.actuallyDisabled || this.selectOnly) {
       return;
     }
 

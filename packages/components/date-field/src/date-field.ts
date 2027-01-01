@@ -41,6 +41,8 @@ export type DateFieldSize = 'md' | 'lg';
  * @slot - Optional action controls rendered below the calendar. Add `hide-picker` to a control to
  *   close the picker automatically after it is clicked.
  * @slot calendar - Optional custom calendar content.
+ * @cssState disabled - Set when the control is disabled, by itself or by a fieldset, or has
+ *   `aria-disabled="true"`.
  * @cssState has-focus - Set when the date field has focus.
  * @cssState has-value - Set when the date field has a value.
  * @cssState placeholder-shown - Set when the date field is empty and has a placeholder.
@@ -224,13 +226,13 @@ export class DateField extends FormControlMixin(ScopedElementsMixin(DateInput)) 
 
         <sl-field-button
           @click=${this.#onButtonClick}
-          ?disabled=${this.disabled || this.readonly}
+          ?disabled=${this.actuallyDisabled || this.readonly}
           aria-controls="dialog"
           aria-expanded=${this.dialog?.open ? 'true' : 'false'}
           aria-haspopup="dialog"
           aria-label=${msg('Select date', { id: 'sl.dateField.selectDate' })}
           size=${ifDefined(this.size)}
-          tabindex=${this.disabled || this.readonly ? '-1' : '0'}>
+          tabindex=${this.actuallyDisabled || this.readonly ? '-1' : '0'}>
           <sl-icon name="calendar"></sl-icon>
         </sl-field-button>
       </div>
@@ -390,7 +392,7 @@ export class DateField extends FormControlMixin(ScopedElementsMixin(DateInput)) 
   #onClick(event: Event): void {
     // this is needed to get the link between the label and the input working,
     // because that doesn't work when the input is actually a contenteditable span
-    if (!this.disabled && event.composedPath()[0] === this) {
+    if (!this.actuallyDisabled && event.composedPath()[0] === this) {
       this.focus();
     }
   }

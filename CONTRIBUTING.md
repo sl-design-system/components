@@ -40,7 +40,7 @@ These are the steps to follow when creating a new component:
 
 ### Disabled form controls
 
-Use the `DisabledMixin` from `@sl-design-system/shared/mixins/disabled.js` for form controls and buttons. It gives you:
+Every form control and button uses the `DisabledMixin` from `@sl-design-system/shared/mixins/disabled.js`. The `FormControlMixin` already applies it. It gives you:
 
 |                    | Own `disabled` | In a `<fieldset disabled>` | `aria-disabled="true"` |
 | ------------------ | -------------- | -------------------------- | ---------------------- |

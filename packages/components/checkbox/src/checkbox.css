@@ -68,11 +68,11 @@
   --_bg-mix-color: var(--sl-color-background-positive-interactive-bold);
 }
 
-:host([disabled]) {
+:host(:state(disabled)) {
   --_border: var(--sl-color-border-disabled);
   --_stroke: var(--sl-color-foreground-disabled);
 
-  pointer-events: none;
+  cursor: default;
 
   [part='inner'] {
     background: var(--sl-color-background-disabled);
@@ -81,6 +81,10 @@
   [part='description'] {
     color: var(--sl-color-foreground-disabled);
   }
+}
+
+:host(:is([disabled], :disabled)) {
+  pointer-events: none;
 }
 
 :host([no-label]) {

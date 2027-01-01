@@ -4,10 +4,12 @@ import '@sl-design-system/button-bar/register.js';
 import '@sl-design-system/checkbox/register.js';
 import '@sl-design-system/combobox/register.js';
 import '@sl-design-system/date-field/register.js';
+import '@sl-design-system/date-range-field/register.js';
 import '@sl-design-system/form/register.js';
 import '@sl-design-system/listbox/register.js';
 import '@sl-design-system/number-field/register.js';
 import '@sl-design-system/radio-group/register.js';
+import '@sl-design-system/search-field/register.js';
 import '@sl-design-system/select/register.js';
 import '@sl-design-system/switch/register.js';
 import '@sl-design-system/text-area/register.js';
@@ -590,6 +592,163 @@ export const AllPillLarge: Story = {
     ),
   args: {
     ...createAllArgs({ shape: 'pill', size: 'lg' })
+  }
+};
+
+/**
+ * Uses a native `<form>` instead of `<sl-form>`, since `<sl-form disabled>` sets `disabled` on each
+ * control, while `<fieldset disabled>` relies on the browser to disable its descendants.
+ */
+export const DisabledFieldset: Story = {
+  argTypes: {
+    fields: { table: { disable: true } },
+    reportValidity: { table: { disable: true } },
+    validateOnBlur: { table: { disable: true } }
+  },
+  args: {
+    disabled: true
+  },
+  render: ({ disabled }) => {
+    const updateFormData = (form: HTMLFormElement): void => {
+      const entries = [...new FormData(form)].map(
+        ([name, value]) => `${name}: ${typeof value === 'string' ? value : value.name}`
+      );
+
+      form.querySelector('output')!.textContent = entries.join('\n') || '(no form data)';
+    };
+
+    const onSubmit = (event: Event & { currentTarget: HTMLFormElement }): void => {
+      event.preventDefault();
+
+      updateFormData(event.currentTarget);
+    };
+
+    const onToggle = (event: Event & { currentTarget: HTMLElement }): void => {
+      const form = event.currentTarget.closest('form')!,
+        fieldset = form.querySelector('fieldset')!;
+
+      fieldset.disabled = !fieldset.disabled;
+      updateFormData(form);
+    };
+
+    return html`
+      <style>
+        .fieldset-demo fieldset {
+          display: grid;
+          gap: 1.6rem;
+          margin-block: 1.6rem;
+          padding: 1.6rem;
+        }
+
+        .fieldset-demo output {
+          display: block;
+          margin-block-start: 1.6rem;
+          white-space: pre-line;
+        }
+      </style>
+      <p>
+        <strong>All field types inside a native <code>&lt;fieldset disabled&gt;</code>.</strong>
+        None of the controls have <code>disabled</code> set themselves. While the fieldset is
+        disabled, they should all look disabled, ignore interaction and be left out of the form
+        data, just like the native input. The checkbox inside the <code>&lt;legend&gt;</code> should
+        stay enabled.
+      </p>
+      <form @submit=${onSubmit} class="fieldset-demo">
+        <sl-button-bar>
+          <sl-button @click=${onToggle}>Toggle fieldset</sl-button>
+          <sl-button type="submit" variant="primary">Show form data</sl-button>
+        </sl-button-bar>
+
+        <fieldset ?disabled=${disabled}>
+          <legend>
+            <sl-checkbox checked name="legend" value="checked">Checkbox in the legend</sl-checkbox>
+          </legend>
+
+          <label>Native input <input name="native" value="Native" /></label>
+
+          <sl-form-field label="Text field">
+            <sl-text-field name="textField" value="Text"></sl-text-field>
+          </sl-form-field>
+
+          <sl-form-field label="Text area">
+            <sl-text-area name="textArea" value="Text"></sl-text-area>
+          </sl-form-field>
+
+          <sl-form-field label="Number field">
+            <sl-number-field name="numberField" step-buttons="end" value="42"></sl-number-field>
+          </sl-form-field>
+
+          <sl-form-field label="Search field">
+            <sl-search-field name="searchField" value="Search"></sl-search-field>
+          </sl-form-field>
+
+          <sl-form-field label="Date field">
+            <sl-date-field name="dateField" value="2025-06-01"></sl-date-field>
+          </sl-form-field>
+
+          <sl-form-field label="Date range field">
+            <sl-date-range-field
+              name="dateRangeField"
+              .value=${[new Date(2025, 5, 1), new Date(2025, 5, 7)]}></sl-date-range-field>
+          </sl-form-field>
+
+          <sl-form-field label="Time field">
+            <sl-time-field name="timeField" value="12:00"></sl-time-field>
+          </sl-form-field>
+
+          <sl-form-field label="Checkbox">
+            <sl-checkbox checked name="checkbox" value="checked">Checkbox</sl-checkbox>
+          </sl-form-field>
+
+          <sl-form-field label="Checkbox group">
+            <sl-checkbox-group name="checkboxGroup" .value=${['1']}>
+              <sl-checkbox value="1">One</sl-checkbox>
+              <sl-checkbox value="2">Two</sl-checkbox>
+            </sl-checkbox-group>
+          </sl-form-field>
+
+          <sl-form-field label="Radio group">
+            <sl-radio-group name="radioGroup" value="1">
+              <sl-radio value="1">One</sl-radio>
+              <sl-radio value="2">Two</sl-radio>
+            </sl-radio-group>
+          </sl-form-field>
+
+          <sl-form-field label="Combobox">
+            <sl-combobox name="combobox" value="Option 1">
+              <sl-listbox>
+                <sl-option>Option 1</sl-option>
+                <sl-option>Option 2</sl-option>
+              </sl-listbox>
+            </sl-combobox>
+          </sl-form-field>
+
+          <sl-form-field label="Combobox multiple">
+            <sl-combobox multiple name="comboboxMultiple" .value=${['Option 1']}>
+              <sl-listbox>
+                <sl-option>Option 1</sl-option>
+                <sl-option>Option 2</sl-option>
+              </sl-listbox>
+            </sl-combobox>
+          </sl-form-field>
+
+          <sl-form-field label="Select">
+            <sl-select clearable name="select" value="1">
+              <sl-option value="1">Option 1</sl-option>
+              <sl-option value="2">Option 2</sl-option>
+            </sl-select>
+          </sl-form-field>
+
+          <sl-form-field label="Switch">
+            <sl-switch checked name="switch" value="toggled">Toggle me</sl-switch>
+          </sl-form-field>
+
+          <sl-button type="submit">Submit from inside the fieldset</sl-button>
+        </fieldset>
+
+        <output></output>
+      </form>
+    `;
   }
 };
 

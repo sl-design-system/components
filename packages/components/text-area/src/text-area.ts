@@ -16,6 +16,7 @@ import {
   type SlChangeEvent,
   type SlFocusEvent
 } from '@sl-design-system/shared/events.js';
+import { ElementInternalsMixin } from '@sl-design-system/shared/mixins/element-internals.js';
 import { ariaNotify } from '@sl-design-system/shared/helpers/aria-notify.js';
 import { ObserveAttributesMixin } from '@sl-design-system/shared/mixins/observe-attributes.js';
 import {
@@ -56,10 +57,13 @@ let nextUniqueId = 0;
  * count therefore stops being announced when the textarea is focused.
  *
  * @slot textarea - The slot for the textarea element.
+ *
+ * @cssstate disabled - Set when the control is disabled, by itself or by a fieldset, or has
+ *   `aria-disabled="true"`.
  */
 @localized()
 export class TextArea extends ObserveAttributesMixin(
-  FormControlMixin(ScopedElementsMixin(LitElement)),
+  FormControlMixin(ScopedElementsMixin(ElementInternalsMixin(LitElement))),
   ['aria-describedby', 'aria-disabled', 'aria-label', 'aria-labelledby', 'aria-required']
 ) {
   /** @internal */
@@ -147,9 +151,6 @@ export class TextArea extends ObserveAttributesMixin(
    * `@sl-design-system/angular`.
    */
   @property() autocomplete?: typeof HTMLTextAreaElement.prototype.autocomplete;
-
-  /** Whether the textarea is disabled; when set no interaction is possible. */
-  @property({ type: Boolean, reflect: true }) override disabled?: boolean;
 
   /**
    * Maximum length (number of characters). Not recommended from a UX perspective, because it blocks

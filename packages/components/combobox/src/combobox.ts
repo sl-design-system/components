@@ -88,6 +88,9 @@ let nextUniqueId = 0;
  *
  * @slot default - The input field
  * @slot options - Contains the listbox with options
+ *
+ * @cssstate disabled - Set when the control is disabled, by itself or by a fieldset, or has
+ *   `aria-disabled="true"`.
  */
 @localized()
 // oxlint-disable-next-line typescript/no-explicit-any
@@ -195,9 +198,6 @@ export class Combobox<T = any, U = T> extends ObserveAttributesMixin(
 
   /** @internal The currently highlighted option in the listbox. */
   @state() currentItem?: ComboboxItem<T, U>;
-
-  /** Whether the text field is disabled; when set no interaction is possible. */
-  @property({ type: Boolean, reflect: true }) override disabled?: boolean;
 
   /** When set, will filter the results in the listbox based on user input. */
   @property({ type: Boolean, attribute: 'filter-results' }) filterResults?: boolean;
@@ -494,8 +494,8 @@ export class Combobox<T = any, U = T> extends ObserveAttributesMixin(
       this.input.readOnly = !!this.selectOnly;
     }
 
-    if (changes.has('disabled')) {
-      this.input.disabled = !!this.disabled;
+    if (changes.has('actuallyDisabled')) {
+      this.input.disabled = this.actuallyDisabled;
     }
 
     if (
@@ -530,7 +530,7 @@ export class Combobox<T = any, U = T> extends ObserveAttributesMixin(
         @sl-focus=${this.#onTextFieldFocus}
         @sl-form-control=${this.#onTextFieldFormControl}
         @sl-update-state=${this.#onTextFieldUpdateState}
-        ?disabled=${this.disabled}
+        ?disabled=${this.actuallyDisabled}
         ?readonly=${this.selectOnly}
         ?required=${this.required}
         part="text-field"
@@ -544,7 +544,7 @@ export class Combobox<T = any, U = T> extends ObserveAttributesMixin(
           this.multiple && this.selectedItems.length
             ? html`
                 <sl-tag-list
-                  ?disabled=${this.disabled}
+                  ?disabled=${this.actuallyDisabled}
                   aria-label=${msg('Selected options', { id: 'sl.combobox.selectedOptions' })}
                   shape=${ifDefined(this.shape)}
                   size=${ifDefined(this.size)}
@@ -559,8 +559,8 @@ export class Combobox<T = any, U = T> extends ObserveAttributesMixin(
                           event.stopPropagation();
                           this.#onRemove(item, event);
                         }}
-                        ?disabled=${this.disabled}
-                        ?removable=${!this.disabled}>
+                        ?disabled=${this.actuallyDisabled}
+                        ?removable=${!this.actuallyDisabled}>
                         ${item.label}
                       </sl-tag>
                     `
@@ -572,7 +572,7 @@ export class Combobox<T = any, U = T> extends ObserveAttributesMixin(
         <slot name="input" slot="input"></slot>
         <button
           @click=${this.#onButtonClick}
-          ?disabled=${this.disabled}
+          ?disabled=${this.actuallyDisabled}
           aria-expanded=${this.input?.getAttribute('aria-expanded') ?? 'false'}
           aria-label=${msg('Options', { id: 'sl.combobox.options' })}
           slot="suffix"

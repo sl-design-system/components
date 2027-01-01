@@ -185,7 +185,7 @@ export class NumberField extends LocaleMixin(TextField) {
     return this.stepButtons === 'edges'
       ? html`
           <sl-field-button
-            @click=${() => this.stepDown()}
+            @click=${() => this.#onStep('down')}
             ?disabled=${this.#isButtonDisabled('down')}
             aria-label=${msg('Step down', { id: 'sl.numberField.stepDown' })}
             class="minus">
@@ -207,14 +207,14 @@ export class NumberField extends LocaleMixin(TextField) {
         ? html`
             <div class="step-buttons">
               <sl-field-button
-                @click=${() => this.stepDown()}
+                @click=${() => this.#onStep('down')}
                 ?disabled=${this.#isButtonDisabled('down')}
                 aria-label=${msg('Step down', { id: 'sl.numberField.stepDown' })}
                 class="minus">
                 <sl-icon name="minus" size="md"></sl-icon>
               </sl-field-button>
               <sl-field-button
-                @click=${() => this.stepUp()}
+                @click=${() => this.#onStep('up')}
                 ?disabled=${this.#isButtonDisabled('up')}
                 aria-label=${msg('Step up', { id: 'sl.numberField.stepUp' })}
                 class="plus">
@@ -224,7 +224,7 @@ export class NumberField extends LocaleMixin(TextField) {
           `
         : html`
             <sl-field-button
-              @click=${() => this.stepUp()}
+              @click=${() => this.#onStep('up')}
               ?disabled=${this.#isButtonDisabled('up')}
               aria-label=${msg('Step up', { id: 'sl.numberField.stepUp' })}
               class="plus">
@@ -277,7 +277,9 @@ export class NumberField extends LocaleMixin(TextField) {
 
   /** @internal */
   override onKeydown(event: KeyboardEvent): void {
-    if (this.actuallyDisabled || this.readonly) {
+    if (!this.interactive) {
+      super.onKeydown(event);
+    } else if (this.readonly) {
       return;
     } else if (event.key === 'ArrowUp') {
       event.preventDefault();
@@ -321,10 +323,23 @@ export class NumberField extends LocaleMixin(TextField) {
     }
   }
 
+  #onStep(direction: 'down' | 'up'): void {
+    // A disabled `<sl-field-button>` can still be clicked from script or by assistive technology
+    if (this.#isButtonDisabled(direction)) {
+      return;
+    }
+
+    if (direction === 'down') {
+      this.stepDown();
+    } else {
+      this.stepUp();
+    }
+  }
+
   #isButtonDisabled(button: string): boolean {
     if (button === 'up') {
       return (
-        this.actuallyDisabled ||
+        !this.interactive ||
         this.readonly ||
         (this.max !== undefined &&
           this.valueAsNumber !== undefined &&
@@ -332,7 +347,7 @@ export class NumberField extends LocaleMixin(TextField) {
       );
     } else if (button === 'down') {
       return (
-        this.actuallyDisabled ||
+        !this.interactive ||
         this.readonly ||
         (this.min !== undefined &&
           this.valueAsNumber !== undefined &&

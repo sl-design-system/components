@@ -359,6 +359,34 @@ describe('DisabledMixin', () => {
     expect(requestUpdate).not.toHaveBeenCalled();
   });
 
+  it('should mark `interactive` as changed for both disabled and aria-disabled', async () => {
+    const changes: unknown[] = [];
+
+    class TestInteractive extends TestDisabled {
+      override updated(changed: PropertyValues<this>): void {
+        super.updated(changed);
+
+        if (changed.has('interactive')) {
+          changes.push(changed.get('interactive'));
+        }
+      }
+    }
+    customElements.define('test-interactive', TestInteractive);
+
+    const el = await fixture<TestInteractive>(html`<test-interactive></test-interactive>`);
+    expect(changes).to.deep.equal([]);
+
+    el.setAttribute('aria-disabled', 'true');
+    await expect.poll(() => changes).toEqual([true]);
+
+    el.removeAttribute('aria-disabled');
+    await expect.poll(() => changes).toEqual([true, false]);
+
+    el.disabled = true;
+    await el.updateComplete;
+    expect(changes).to.deep.equal([true, false, true]);
+  });
+
   ['test-disabled', 'test-forward-aria', 'test-observe-attributes'].forEach(tag => {
     it(`should follow the ariaDisabled property on ${tag}`, async () => {
       const container = await fixture<HTMLElement>(html`<div></div>`),

@@ -292,13 +292,14 @@ export function FormControlMixin<T extends Constructor<ReactiveElement>>(
 
     /**
      * Returns whether the form control is valid or not. Just like in a native form, a control that
-     * is disabled or readonly is not validated, so it is always valid.
+     * is disabled or readonly is not validated, so it is always valid. This includes controls with
+     * `aria-disabled="true"`, because the user can't fix those either.
      */
     get valid(): boolean {
       const { readonly } = this as { readonly?: boolean };
 
       // Not using `willValidate`, because that is only correct after the attributes are reflected
-      return this.actuallyDisabled || !!readonly || this.validity.valid;
+      return !this.interactive || !!readonly || this.validity.valid;
     }
 
     /**
@@ -377,7 +378,7 @@ export function FormControlMixin<T extends Constructor<ReactiveElement>>(
       // until the component has updated its native element.
       if (
         this.report &&
-        (changes.has('actuallyDisabled') || (changes as PropertyValues).has('readonly'))
+        (changes.has('interactive') || (changes as PropertyValues).has('readonly'))
       ) {
         queueMicrotask(() => this.updateValidity());
       }

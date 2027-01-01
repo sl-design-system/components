@@ -247,7 +247,7 @@ export class SearchField extends TextField {
   override willUpdate(changes: PropertyValues<this>): void {
     super.willUpdate(changes);
 
-    if (this.actuallyDisabled || this.readonly || this.autocomplete === 'off') {
+    if (!this.interactive || this.readonly || this.autocomplete === 'off') {
       this.suggestionOpen = false;
     }
   }
@@ -270,7 +270,7 @@ export class SearchField extends TextField {
         'loading',
         'unavailable',
         'suggestionOpen',
-        'actuallyDisabled',
+        'interactive',
         'readonly',
         'maxLength'
       ].some(key => changes.has(key as keyof SearchField))
@@ -356,7 +356,7 @@ export class SearchField extends TextField {
       eligible =
         this.suggestionOpen &&
         !this.#composing &&
-        !this.actuallyDisabled &&
+        this.interactive &&
         !this.readonly &&
         this.autocomplete !== 'off' &&
         Array.from(query.normalize('NFC').replace(/\s/g, '')).length >=
@@ -585,7 +585,7 @@ export class SearchField extends TextField {
     if (
       event.target === this.input &&
       this.autocomplete !== 'off' &&
-      !this.actuallyDisabled &&
+      this.interactive &&
       !this.readonly &&
       !this.suggestionOpen
     ) {
@@ -668,7 +668,7 @@ export class SearchField extends TextField {
   }
 
   override renderSuffix(): TemplateResult | typeof nothing {
-    return this.value && !this.actuallyDisabled && !this.readonly
+    return this.value && this.interactive && !this.readonly
       ? html`
           <button
             @click=${this.#onClick}
@@ -729,12 +729,7 @@ export class SearchField extends TextField {
   }
 
   #onKeyDown(event: KeyboardEvent): void {
-    if (
-      this.actuallyDisabled ||
-      this.#composing ||
-      event.isComposing ||
-      event.target !== this.input
-    ) {
+    if (!this.interactive || this.#composing || event.isComposing || event.target !== this.input) {
       return;
     }
 

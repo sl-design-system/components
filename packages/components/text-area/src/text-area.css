@@ -81,6 +81,10 @@
   pointer-events: none;
 }
 
+:host([readonly]) {
+  cursor: default;
+}
+
 :host(:state(disabled)) .field {
   background: var(--sl-color-background-disabled);
   border-color: var(--sl-color-border-disabled);
@@ -109,6 +113,7 @@ slot[name='textarea']::slotted(textarea) {
   border: 0;
   box-sizing: content-box;
   color: currentcolor;
+  cursor: inherit;
   flex: 1;
   font: inherit;
   margin: 0;

@@ -6,6 +6,7 @@ import {
 import { FormControlMixin } from '@sl-design-system/form';
 import { Icon } from '@sl-design-system/icon';
 import {
+  DisabledElements,
   type EventEmitter,
   closestElementComposed,
   event,
@@ -77,8 +78,8 @@ export class TextField
   /** @internal */
   static override styles: CSSResultGroup = styles;
 
-  /** The field buttons that have been disabled by the text field itself. */
-  #disabledButtons = new WeakSet<FieldButton>();
+  /** Disables the field buttons together with the text field. */
+  #disabledElements = new DisabledElements();
 
   /** The value of the text field. */
   /** Whether the input element has received the initial constraints. */
@@ -277,16 +278,9 @@ export class TextField
       this.fieldButtons.forEach(button => {
         button.shape = this.shape;
         button.size = this.size;
-
-        // Leave buttons that are disabled for another reason alone
-        if (this.actuallyDisabled && !button.disabled) {
-          button.disabled = true;
-          this.#disabledButtons.add(button);
-        } else if (!this.actuallyDisabled && this.#disabledButtons.has(button)) {
-          button.disabled = false;
-          this.#disabledButtons.delete(button);
-        }
       });
+
+      this.#disabledElements.update(this.fieldButtons, this.actuallyDisabled);
     }
 
     if (changes.has('formattedValue') || changes.has('value')) {

@@ -1,4 +1,5 @@
 import {
+  DisabledElements,
   type EventEmitter,
   EventsController,
   type Path,
@@ -46,6 +47,9 @@ const announceErrorsConverter = {
 export class Form<T extends Record<string, any> = Record<string, any>> extends LitElement {
   /** @internal */
   static override styles: CSSResultGroup = styles;
+
+  /** Disables the controls together with the form. */
+  #disabledElements = new DisabledElements();
 
   // oxlint-disable-next-line no-unused-private-class-members
   #events = new EventsController(this, {
@@ -187,7 +191,7 @@ export class Form<T extends Record<string, any> = Record<string, any>> extends L
     super.updated(changes);
 
     if (changes.has('disabled')) {
-      this.controls.forEach(control => (control.disabled = this.disabled));
+      this.#disabledElements.update(this.controls, this.disabled);
     }
 
     if (changes.has('announceErrors')) {
@@ -308,9 +312,7 @@ export class Form<T extends Record<string, any> = Record<string, any>> extends L
         control.formValue = getValueByPath(this.#value, control.name as PathKeys<T>);
       }
 
-      if (this.disabled) {
-        control.disabled = this.disabled;
-      }
+      this.#disabledElements.update([control], this.disabled);
 
       this.controls = [...this.controls.filter(c => c !== control), control];
       this.controls.find(c => c.autofocus)?.focus();

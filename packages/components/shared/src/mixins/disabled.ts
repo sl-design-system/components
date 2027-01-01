@@ -180,11 +180,14 @@ export function DisabledMixin<T extends Constructor<ReactiveElement>>(
     override updated(changes: PropertyValues): void {
       super.updated(changes);
 
-      // The target is only available after the first update, and may be replaced later on
-      if (this.isConnected && this.#observedTarget !== getProxyTarget(this)) {
-        this.#observe();
-        this.#onMutation();
-      }
+      // The target is only available after the first update, and may be replaced later on. Wait
+      // until the component is done, because it may set the target in its own `updated()`.
+      queueMicrotask(() => {
+        if (this.isConnected && this.#observedTarget !== getProxyTarget(this)) {
+          this.#observe();
+          this.#onMutation();
+        }
+      });
     }
 
     #observe(): void {

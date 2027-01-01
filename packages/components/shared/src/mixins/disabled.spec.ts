@@ -42,6 +42,15 @@ class TestObserveAttributes extends ObserveAttributesMixin(TestDisabled, ['aria-
   }
 }
 
+/** Some components, like text field, set the target after calling `super.updated()`. */
+class TestLateTarget extends ObserveAttributesMixin(TestDisabled, ['aria-disabled']) {
+  override updated(changes: PropertyValues<this>): void {
+    super.updated(changes);
+
+    this.setAttributesTarget(this.renderRoot.querySelector('button')!);
+  }
+}
+
 // Applying the mixin more than once should not have any effect
 class TestDisabledTwice extends DisabledMixin(TestDisabled) {}
 
@@ -49,6 +58,7 @@ customElements.define('test-disabled', TestDisabled);
 customElements.define('test-disabled-face', TestDisabledFace);
 customElements.define('test-disabled-twice', TestDisabledTwice);
 customElements.define('test-forward-aria', TestForwardAria);
+customElements.define('test-late-target', TestLateTarget);
 customElements.define('test-observe-attributes', TestObserveAttributes);
 
 const isRenderedDisabled = (el: TestDisabled): boolean =>
@@ -241,7 +251,7 @@ describe('DisabledMixin', () => {
     });
   });
 
-  ['test-forward-aria', 'test-observe-attributes'].forEach(tag => {
+  ['test-forward-aria', 'test-late-target', 'test-observe-attributes'].forEach(tag => {
     describe(`aria-disabled on the target of ${tag}`, () => {
       let button: HTMLButtonElement, el: TestDisabled;
 

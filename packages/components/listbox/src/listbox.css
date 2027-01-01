@@ -3,7 +3,6 @@
   contain: layout paint style;
   display: flex;
   flex-direction: column;
-  gap: var(--sl-size-025);
   overflow: auto;
   overflow-anchor: none;
   overscroll-behavior: contain;

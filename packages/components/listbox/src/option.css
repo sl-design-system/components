@@ -9,8 +9,7 @@
   hyphens: auto;
   inline-size: calc(100% - var(--sl-size-100) * 2);
   margin-inline: var(--sl-size-100);
-  outline: transparent solid var(--sl-size-borderWidth-focusRing);
-  outline-offset: var(--sl-size-outlineOffset-default);
+  outline: 0;
   overflow-wrap: anywhere;
   position: relative;
   scroll-margin-block: var(--sl-size-100);
@@ -18,7 +17,6 @@
 }
 
 :host(:where(:focus-visible, [current])) {
-  outline-color: var(--sl-color-border-focused);
   z-index: 1;
 }
 
@@ -41,7 +39,7 @@
   border-radius: var(--sl-size-borderRadius-none) var(--sl-size-borderRadius-child)
     var(--sl-size-borderRadius-child) var(--sl-size-borderRadius-none);
   content: '';
-  inline-size: var(--sl-size-050);
+  inline-size: calc(var(--sl-size-025) + var(--sl-size-010));
   inset-block: var(--sl-size-025);
   inset-inline-start: calc(var(--sl-size-100) * -1);
   position: absolute;
@@ -57,10 +55,6 @@
 
 :host(:active) {
   --_bg-opacity: var(--sl-opacity-interactive-plain-active);
-}
-
-:host(:not(:first-child)) {
-  margin-block-start: var(--sl-size-025);
 }
 
 :host([first]) {
@@ -112,7 +106,19 @@
   display: flex;
   flex: 1;
   gap: var(--sl-size-100);
+  outline: transparent solid var(--sl-size-borderWidth-focusRing);
+  outline-offset: calc(-1 * var(--sl-size-borderWidth-focusRing));
   padding: var(--sl-size-075) var(--sl-size-100);
+}
+
+:host(:where(:focus-visible, [current])) [part='container'] {
+  outline-color: var(--sl-color-border-focused);
+}
+
+/* The regular focus outline isn't visible on a bold background, so use a contrasting, inset one */
+:host([selected][emphasis='bold']:where(:focus-visible, [current])) [part='container'] {
+  outline-color: var(--sl-color-foreground-selected-onBold);
+  outline-offset: calc(-2 * var(--sl-size-borderWidth-focusRing));
 }
 
 [part='wrapper'] {

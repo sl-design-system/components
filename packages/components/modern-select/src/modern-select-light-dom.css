@@ -51,11 +51,10 @@
     display: flex;
     gap: var(--sl-size-100);
     hyphens: auto;
-    margin-block-start: var(--sl-size-025);
     margin-inline: var(--sl-size-100);
     min-block-size: auto;
     outline: transparent solid var(--sl-size-borderWidth-focusRing);
-    outline-offset: var(--sl-size-outlineOffset-default);
+    outline-offset: calc(-1 * var(--sl-size-borderWidth-focusRing));
     overflow-wrap: anywhere;
     padding: var(--sl-size-075) var(--sl-size-100);
     position: relative;
@@ -94,7 +93,7 @@
       border-radius: var(--sl-size-borderRadius-none) var(--sl-size-borderRadius-child)
         var(--sl-size-borderRadius-child) var(--sl-size-borderRadius-none);
       content: '';
-      inline-size: var(--sl-size-050);
+      inline-size: calc(var(--sl-size-025) + var(--sl-size-010));
       inset-block: var(--sl-size-025);
       inset-inline-start: calc(var(--sl-size-100) * -1);
       position: absolute;

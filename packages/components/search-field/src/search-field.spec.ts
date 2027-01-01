@@ -1233,6 +1233,7 @@ describe('sl-search-field', () => {
       await list().updateComplete;
       await Promise.all(options().map(option => option.updateComplete));
       const active = options()[1],
+        container = active.renderRoot.querySelector('[part="container"]')!,
         icon = active.renderRoot.querySelector('sl-icon')!;
 
       expect(el.value).to.equal('Gar');
@@ -1248,8 +1249,9 @@ describe('sl-search-field', () => {
       ]);
       expect(getComputedStyle(icon).visibility).to.equal('hidden');
       expect(getComputedStyle(list()).outlineStyle).to.equal('none');
-      expect(getComputedStyle(active).outlineStyle).to.equal('solid');
-      expect(parseFloat(getComputedStyle(active).outlineWidth)).to.be.greaterThan(0);
+      expect(getComputedStyle(container).outlineStyle).to.equal('solid');
+      expect(getComputedStyle(container).outlineColor).not.to.equal('rgba(0, 0, 0, 0)');
+      expect(parseFloat(getComputedStyle(container).outlineWidth)).to.be.greaterThan(0);
     });
 
     it('keeps the focus outline of the first and last option inside the scrolling list', async () => {
@@ -1259,9 +1261,11 @@ describe('sl-search-field', () => {
       await userEvent.keyboard('{ArrowDown}');
       await Promise.all(options().map(option => option.updateComplete));
 
-      const outline = (option: HTMLElement) =>
-          parseFloat(getComputedStyle(option).outlineOffset) +
-          parseFloat(getComputedStyle(option).outlineWidth),
+      const outline = (option: HTMLElementTagNameMap['sl-option']) => {
+          const style = getComputedStyle(option.renderRoot.querySelector('[part="container"]')!);
+
+          return parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth);
+        },
         first = options()[0],
         last = options()[2];
 

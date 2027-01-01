@@ -290,9 +290,15 @@ export function FormControlMixin<T extends Constructor<ReactiveElement>>(
       }
     }
 
-    /** Returns whether the form control is valid or not. */
+    /**
+     * Returns whether the form control is valid or not. Just like in a native form, a control that
+     * is disabled or readonly is not validated, so it is always valid.
+     */
     get valid(): boolean {
-      return this.validity.valid;
+      const { readonly } = this as { readonly?: boolean };
+
+      // Not using `willValidate`, because that is only correct after the attributes are reflected
+      return this.actuallyDisabled || !!readonly || this.validity.valid;
     }
 
     /**
@@ -366,6 +372,15 @@ export function FormControlMixin<T extends Constructor<ReactiveElement>>(
     /** @internal */
     override updated(changes: PropertyValues<this>): void {
       super.updated(changes);
+
+      // Hide the error when the control is no longer validated, and show it again afterwards. Wait
+      // until the component has updated its native element.
+      if (
+        this.report &&
+        (changes.has('actuallyDisabled') || (changes as PropertyValues).has('readonly'))
+      ) {
+        queueMicrotask(() => this.updateValidity());
+      }
 
       if (changes.has('name') && isNative(this.formControlElement)) {
         this.formControlElement.name = this.name ?? '';
@@ -495,7 +510,7 @@ export function FormControlMixin<T extends Constructor<ReactiveElement>>(
 
       this.updateValidityEvent.emit({
         valid: this.valid,
-        validationMessage: this.getLocalizedValidationMessage(),
+        validationMessage: this.valid ? '' : this.getLocalizedValidationMessage(),
         showValidity: this.showValidity
       });
 

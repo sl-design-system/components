@@ -299,7 +299,7 @@ export class DateRangeField extends LocaleMixin(
       this.#syncInputs = false;
     }
 
-    if (this.actuallyDisabled || this.readonly) {
+    if (!this.interactive || this.readonly) {
       this.hidePicker();
     }
   }
@@ -326,7 +326,7 @@ export class DateRangeField extends LocaleMixin(
    * or readonly.
    */
   showPicker(): void {
-    if (!this.picker || this.pickerOpen || this.actuallyDisabled || this.readonly) {
+    if (!this.picker || this.pickerOpen || !this.interactive || this.readonly) {
       return;
     }
 
@@ -355,7 +355,7 @@ export class DateRangeField extends LocaleMixin(
       hasExtraControls = this.requireConfirmation || this.hasActionSlotContent;
 
     return html`
-      <div class="field" ?data-disabled=${this.actuallyDisabled}>
+      <div class="field" ?data-disabled=${!this.interactive}>
         <div class="wrapper">
           ${this.#renderInput(
             'start',
@@ -371,14 +371,14 @@ export class DateRangeField extends LocaleMixin(
         </div>
         <sl-field-button
           @click=${this.showPicker}
-          ?disabled=${this.actuallyDisabled || this.readonly}
+          ?disabled=${!this.interactive || this.readonly}
           aria-controls="picker"
           aria-expanded=${this.pickerOpen ? 'true' : 'false'}
           aria-haspopup="dialog"
           aria-label=${pickerLabel}
           shape=${ifDefined(this.shape)}
           size=${ifDefined(this.size)}
-          tabindex=${this.actuallyDisabled || this.readonly ? '-1' : '0'}>
+          tabindex=${!this.interactive || this.readonly ? '-1' : '0'}>
           <sl-icon aria-hidden="true" name="calendar" size="sm"></sl-icon>
         </sl-field-button>
       </div>
@@ -480,6 +480,7 @@ export class DateRangeField extends LocaleMixin(
         ?disabled=${this.actuallyDisabled}
         ?readonly=${this.readonly}
         ?select-only=${this.selectOnly}
+        aria-disabled=${ifDefined(this.interactive || this.actuallyDisabled ? undefined : 'true')}
         aria-label=${label}
         id=${id}
         locale=${ifDefined(this.locale)}

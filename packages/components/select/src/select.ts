@@ -393,6 +393,21 @@ export class Select<T = any> extends ObserveAttributesMixin(
     });
   }
 
+  override updated(changes: PropertyValues<this>): void {
+    super.updated(changes);
+
+    if (
+      changes.has('actuallyDisabled') &&
+      this.actuallyDisabled &&
+      this.listbox &&
+      isPopoverOpen(this.listbox)
+    ) {
+      // Don't move focus back to the button, because that is disabled as well
+      this.#focusLeavingComponent = true;
+      this.listbox.hidePopover();
+    }
+  }
+
   override render(): TemplateResult {
     const showClearButton = !this.actuallyDisabled && this.clearable && this.selectedOption;
 

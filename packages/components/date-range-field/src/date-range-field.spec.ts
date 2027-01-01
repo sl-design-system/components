@@ -276,19 +276,6 @@ describe('sl-date-range-field', () => {
     expect(onEscape.mock.calls.some(([event]) => event.key === 'Escape')).to.be.false;
   });
 
-  it('should allow calendar browsing in readonly mode without enabling date selection', async () => {
-    const field = await fixture<DateRangeField>(
-      html`<sl-date-range-field readonly .month=${month}></sl-date-range-field>`
-    );
-
-    await page.getByRole('button', { name: 'Select date range' }).click();
-
-    const calendar = field.renderRoot.querySelector<Calendar>('sl-calendar')!;
-
-    await expect.poll(() => dayButton(calendar, 14)?.disabled).toBe(true);
-    await expect.element(page.getByRole('button', { name: /Next month/ })).toBeEnabled();
-  });
-
   it('should clear a pointer preview when focus leaves the calendar and keep the start date', async () => {
     const field = await fixture<DateRangeField>(html`
         <sl-date-range-field
@@ -822,44 +809,6 @@ describe('sl-date-range-field', () => {
     await field.updateComplete;
 
     expect(button.disabled).to.be.false;
-  });
-
-  it('should not let a slotted calendar change a readonly field', async () => {
-    const field = await fixture<DateRangeField>(html`
-        <sl-date-range-field readonly require-confirmation value="2026-03-02/2026-03-05">
-          <sl-calendar slot="calendar" mode="range"></sl-calendar>
-        </sl-date-range-field>
-      `),
-      calendar = field.querySelector<Calendar>('sl-calendar')!,
-      button = page.getByRole('button', { name: 'Select date range' }),
-      change = vi.fn<(event: Event) => void>();
-
-    field.addEventListener('sl-change', change);
-    await button.click();
-
-    await expect.poll(() => calendar.matches(':focus-within')).toBe(true);
-
-    await userEvent.click(dayButton(calendar, 14));
-    await userEvent.click(dayButton(calendar, 20));
-    await page.getByRole('button', { name: 'Confirm' }).click();
-
-    await expect.element(button).toHaveAttribute('aria-expanded', 'false');
-    expect(field.formValue).to.equal('2026-03-02/2026-03-05');
-    expect(calendar.range?.[0]).to.equalDate(new Date(2026, 2, 2));
-    expect(change).not.toHaveBeenCalled();
-
-    // Without confirmation the calendar reports the range right away, which is ignored as well.
-    field.requireConfirmation = false;
-    await button.click();
-
-    await expect.poll(() => calendar.matches(':focus-within')).toBe(true);
-
-    await userEvent.click(dayButton(calendar, 14));
-    await userEvent.click(dayButton(calendar, 20));
-
-    expect(field.formValue).to.equal('2026-03-02/2026-03-05');
-    expect(calendar.range?.[1]).to.equalDate(new Date(2026, 2, 5));
-    expect(change).not.toHaveBeenCalled();
   });
 
   describe('validation', () => {

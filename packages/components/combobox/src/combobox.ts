@@ -496,6 +496,10 @@ export class Combobox<T = any, U = T> extends ObserveAttributesMixin(
 
     if (changes.has('actuallyDisabled')) {
       this.input.disabled = this.actuallyDisabled;
+
+      if (this.actuallyDisabled) {
+        this.wrapper?.hidePopover();
+      }
     }
 
     if (

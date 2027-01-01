@@ -800,7 +800,7 @@ export class SearchField extends TextField {
 
       if (this.inlineValue || this.#listbox?.hidden === false || this.#message?.hidden === false) {
         this.#closeSuggestions();
-      } else {
+      } else if (!this.readonly) {
         this.clear();
       }
     }

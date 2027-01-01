@@ -259,7 +259,7 @@ export class Radio<T = any> extends DisabledMixin(
         part="wrapper"
         role="radio"
         aria-checked=${Boolean(this.checked)}
-        aria-disabled=${this.actuallyDisabled ? 'true' : 'false'}>
+        aria-disabled=${this.interactive ? 'false' : 'true'}>
         <div part="box">
           ${
             this.checked
@@ -324,7 +324,9 @@ export class Radio<T = any> extends DisabledMixin(
     event.preventDefault();
     event.stopPropagation();
 
-    this.checked = true;
+    if (this.interactive) {
+      this.checked = true;
+    }
   }
 
   #onKeydown(event: KeyboardEvent): void {

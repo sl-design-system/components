@@ -13,6 +13,7 @@ import {
   type SlChangeEvent,
   type SlFocusEvent
 } from '@sl-design-system/shared/events.js';
+import { isAriaDisabled } from '@sl-design-system/shared/mixins/disabled.js';
 import { ElementInternalsMixin } from '@sl-design-system/shared/mixins/element-internals.js';
 import {
   type CSSResultGroup,
@@ -107,10 +108,11 @@ export class RadioGroup<T = any> extends FormControlMixin(ElementInternalsMixin(
       });
     },
     elementEnterAction: (el: Radio<T> | Infotip) => {
-      if (this.#isRadioElement(el)) {
-        this.value = el.value;
-      } else if (this.#isRadioElement(el.parentElement)) {
-        this.value = el.parentElement.value;
+      const radio = this.#isRadioElement(el) ? el : el.parentElement;
+
+      // A radio with `aria-disabled="true"` can be focused, but not checked
+      if (this.#isRadioElement(radio) && radio.interactive) {
+        this.value = radio.value;
       }
     },
     elements: () => this.#focusableOptions(),
@@ -205,6 +207,10 @@ export class RadioGroup<T = any> extends FormControlMixin(ElementInternalsMixin(
       this.#disabledElements.update(this.radios ?? [], this.disabled);
     }
 
+    if (changes.has('actuallyDisabled') || changes.has('interactive')) {
+      this.#disabledElements.updateAria(this.radios ?? [], isAriaDisabled(this));
+    }
+
     if (changes.has('required')) {
       this.elementInternals.ariaRequired = Boolean(this.required).toString();
 
@@ -276,6 +282,7 @@ export class RadioGroup<T = any> extends FormControlMixin(ElementInternalsMixin(
       radio.checked = radio.value === this.value;
 
       this.#disabledElements.update([radio], this.disabled);
+      this.#disabledElements.updateAria([radio], isAriaDisabled(this));
 
       if (this.size) {
         radio.size = this.size;

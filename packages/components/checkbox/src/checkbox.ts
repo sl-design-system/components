@@ -449,6 +449,13 @@ export class Checkbox<T = any> extends ForwardAriaMixin(
       this.input.focus();
     }
 
+    if (!this.interactive) {
+      // The browser has already changed the input
+      event.preventDefault();
+
+      return;
+    }
+
     this.checked = !this.checked;
     this.input.checked = this.checked;
     this.changeEvent.emit(this.formValue);

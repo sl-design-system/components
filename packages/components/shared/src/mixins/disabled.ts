@@ -44,8 +44,10 @@ function getProxyTarget(element: HTMLElement): HTMLElement | undefined {
 /**
  * Several components move `aria-disabled` from the host to an element inside of them, so follow
  * those elements until there is one that has the attribute.
+ *
+ * @internal
  */
-function isAriaDisabled(element: HTMLElement): boolean {
+export function isAriaDisabled(element: HTMLElement): boolean {
   const value = element.getAttribute('aria-disabled');
   if (value !== null) {
     return value === 'true';

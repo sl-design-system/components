@@ -13,6 +13,7 @@ import {
   type SlChangeEvent,
   type SlFocusEvent
 } from '@sl-design-system/shared/events.js';
+import { isAriaDisabled } from '@sl-design-system/shared/mixins/disabled.js';
 import { ElementInternalsMixin } from '@sl-design-system/shared/mixins/element-internals.js';
 import {
   type CSSResultGroup,
@@ -150,6 +151,10 @@ export class CheckboxGroup<T = any> extends FormControlMixin(ElementInternalsMix
       this.#disabledElements.update(this.boxes ?? [], this.disabled);
     }
 
+    if (changes.has('actuallyDisabled') || changes.has('interactive')) {
+      this.#disabledElements.updateAria(this.boxes ?? [], isAriaDisabled(this));
+    }
+
     if (changes.has('name')) {
       if (this.name) {
         this.boxes?.forEach(box => box.setAttribute('name', this.name!));
@@ -271,6 +276,7 @@ export class CheckboxGroup<T = any> extends FormControlMixin(ElementInternalsMix
       }
 
       this.#disabledElements.update([box], this.disabled);
+      this.#disabledElements.updateAria([box], isAriaDisabled(this));
 
       if (this.size) {
         box.size = this.size;

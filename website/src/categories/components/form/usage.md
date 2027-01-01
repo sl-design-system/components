@@ -76,6 +76,30 @@ Do not use the form component if you only have one form field. Usually this indi
 
 <section>
 
+## Disabled and read-only
+
+Every form control can be disabled in two ways, and most of the controls you can type in can also be `readonly`:
+
+<div class="ds-table-wrapper">
+
+|  | `disabled` | `aria-disabled="true"` | `readonly` |
+|-|-|-|-|
+|Looks disabled|yes|yes|no|
+|Can be focused|no|yes|yes|
+|User can change the value|no|no|no|
+|Value is submitted|no|yes|yes|
+|Validated by the form component|no|no|no|
+
+{.ds-table .ds-table-align-top}
+
+</div>
+
+Use `<fieldset disabled>` to disable a group of form controls at once. The label of a form control does not change when the control is disabled.
+
+</section>
+
+<section>
+
 ## Related components
 
 - [Form field](/categories/components/form-field/usage)

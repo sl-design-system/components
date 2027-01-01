@@ -125,9 +125,9 @@ We use tab to switch between groups and "skip" the separate options in the tab-f
 1. There is a subtle difference between `aria-labelledby` and `aria-describedby`; a label should be concise, where a description is intended to provide more verbose information. A description for a radio group can for example be used to explain what (delayed) effect a the chosen option will have. Or in the case of an option you can use it for example for an option with a value of "other..." so you can direct the user to a textfield where they can leave their own option.
 1. The `aria-disabled` should not be used as a one-for-one replacement for the `disabled` attribute because they have different functionalities:
 
-    - `disabled` dims the button visually, takes it out of the tab-focus sequence, prevents actions (click, enter) on it and anounces it as 'dimmed' or 'disabled' in a screenreader. 
+    - `disabled` dims the radio group visually, takes it out of the tab-focus sequence, prevents actions (click, enter) on it and anounces it as 'dimmed' or 'disabled' in a screenreader. 
 
-    - `aria-disabled` only does the latter. You will need to disable the functionality yourself. This might be useful for scenario's where you don't want to take the button out of the navigation flow. 
+    - `aria-disabled` looks the same and also prevents all interactions, but keeps the radio group in the tab-focus sequence. Use it when users need to be able to find the radio group with the keyboard, for example to read why it is disabled.
 
     When `disabled` is added to an element there is no need to also add `aria-disabled`; Everything `aria-disabled` does, `disabled` does as well.
 

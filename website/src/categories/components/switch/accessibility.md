@@ -54,7 +54,7 @@ These keyboard interactions make switch components not only accessible but also 
 1. The `aria-disabled` should not be used as a one-for-one replacement for the `disabled` attribute because they have different functionalities:
 
 - `disabled` dims the switch visually, takes it out of the tab-focus sequence, prevents actions (click, enter) on it and announces it as 'dimmed' or 'disabled' in a screen reader.
-- `aria-disabled` only does the latter. You will need to disable the functionality yourself. This might be useful for scenarios where you don't want to take the switch out of the navigation flow.
+- `aria-disabled` looks the same and also prevents all interactions, but keeps the switch in the tab-focus sequence. Use it when users need to be able to find the switch with the keyboard, for example to read why it is disabled.
 
 When `disabled` is added to a switch component there is no need to also add `aria-disabled`. Everything `aria-disabled` does, `disabled` does as well. You can read more on the difference and in which scenarios which option might be preferable on the [MDN page about aria-disabled](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Attributes/aria-disabled).
 </section>

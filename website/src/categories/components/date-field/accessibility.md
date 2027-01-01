@@ -53,9 +53,9 @@ The date field supports keyboard navigation for both the input and the calendar 
 1. The `aria-disabled` should not be used as a one-for-one replacement for the `disabled` attribute because they have different functionalities:
 
 - The `disabled` attribute dims the date field visually, removes it from tab focus, prevents all interactions, and announces it as disabled.
-- The `aria-disabled` attribute only announces the disabled state but doesn't prevent interaction or remove focus.
+- `aria-disabled` looks the same and also prevents all interactions, but keeps the date field in the tab-focus sequence. Use it when users need to be able to find the date field with the keyboard, for example to read why it is disabled.
 
-Use `disabled` for true disabled states, use `aria-disabled` only if you need the element to remain in the tab sequence for specific accessibility reasons.
+Use `disabled` unless the element needs to stay in the tab sequence.
 
 </section>
 

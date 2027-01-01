@@ -81,7 +81,7 @@ Keep the field's label and any instructions meaningful without relying on placeh
 
 - `disabled` dims the search field visually, takes it out of the tab-focus sequence, prevents actions (click, enter) on it and announces it as 'dimmed' or 'disabled' in a screen reader.
 
-- `aria-disabled` only does the latter. You will need to disable the functionality yourself. This might be useful for scenarios where you don't want to take the search field out of the navigation flow.
+- `aria-disabled` looks the same and also prevents all interactions, but keeps the search field in the tab-focus sequence. Use it when users need to be able to find the search field with the keyboard, for example to read why it is disabled.
 
 When `disabled` is added to a search field there is no need to also add `aria-disabled`. Everything `aria-disabled` does, `disabled` does as well. You can read more on the difference and in which scenarios which option might be preferable on the [MDN page about aria-disabled](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Attributes/aria-disabled).
 

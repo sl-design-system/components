@@ -93,7 +93,9 @@ export interface FormControl {
 }
 
 const isNative = (element: FormControlElement): element is NativeFormControlElement =>
-  element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement;
+  element instanceof HTMLInputElement ||
+  element instanceof HTMLSelectElement ||
+  element instanceof HTMLTextAreaElement;
 
 /** Elements for which the deprecation warning below has already been logged. */
 const warnedAboutInternals = new WeakSet<CustomFormControlElement>();
@@ -154,7 +156,7 @@ export function FormControlMixin<T extends Constructor<ReactiveElement>>(
 
     /**
      * The actual element that integrates with the form; either a Form Associated Custom Element, an
-     * `<input>` or a `<textarea>`.
+     * `<input>`, a `<select>` or a `<textarea>`.
      */
     #formControlElement?: FormControlElement;
 
@@ -574,9 +576,9 @@ export function FormControlMixin<T extends Constructor<ReactiveElement>>(
     }
 
     /**
-     * This tells the mixin what the form control element is. This can either be a native input or
-     * textarea element, or a Form Associated Custom Element (FACE) with an elementInternals
-     * property (or the deprecated internals property).
+     * This tells the mixin what the form control element is. This can either be a native input,
+     * select or textarea element, or a Form Associated Custom Element (FACE) with an
+     * elementInternals property (or the deprecated internals property).
      *
      * The form control element must be either the same as the FormControlMixin host (in the case of
      * a FACE), or a child of it. Otherwise we can't link the validation message to the form control

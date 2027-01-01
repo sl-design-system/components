@@ -1,0 +1,158 @@
+/**
+ * Styles for the contents of the native `<select>` in the light DOM of the component. These can't be
+ * in the shadow DOM, because `::slotted()` only matches the select itself.
+ *
+ * `:where()` keeps the specificity low, so they are easy to override.
+ */
+
+:where(select.sl-select) {
+  selectedcontent {
+    flex: 1;
+    min-block-size: 1lh;
+    min-inline-size: 0;
+    overflow: hidden;
+    text-align: start;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &:has(> .sl-select-placeholder:checked):enabled selectedcontent {
+    color: var(--sl-color-foreground-subtlest);
+  }
+}
+
+:where(.sl-select-list) {
+  box-sizing: border-box;
+  max-block-size: min(
+    var(--sl-popover-max-block-size, 24rem),
+    100dvb - 2 * var(--sl-size-100) - 2px
+  );
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding-block: var(--sl-size-100);
+  position: relative;
+  scroll-padding-block: var(--sl-size-100);
+  scrollbar-width: thin;
+
+  option {
+    --_bg-color: transparent;
+    --_bg-mix-color: var(--sl-color-background-neutral-interactive-plain);
+    --_bg-opacity: var(--sl-opacity-interactive-plain-idle);
+
+    align-items: center;
+    background: color-mix(
+      in srgb,
+      var(--_bg-color),
+      var(--_bg-mix-color) calc(100% * var(--_bg-opacity))
+    );
+    border-radius: var(--sl-size-borderRadius-default);
+    color: var(--sl-color-foreground-plain);
+    cursor: pointer;
+    display: flex;
+    gap: var(--sl-size-100);
+    hyphens: auto;
+    margin-inline: var(--sl-size-100);
+    min-block-size: auto;
+    outline: transparent solid var(--sl-size-borderWidth-focusRing);
+    outline-offset: calc(-1 * var(--sl-size-borderWidth-focusRing));
+    overflow-wrap: anywhere;
+    padding: var(--sl-size-075) var(--sl-size-100);
+    position: relative;
+    user-select: none;
+    white-space: normal;
+
+    &::checkmark {
+      background: currentcolor;
+      block-size: var(--sl-size-200);
+      content: '';
+      flex-shrink: 0;
+      forced-color-adjust: none;
+      inline-size: var(--sl-size-200);
+      mask: var(--_checkmark) center / contain no-repeat;
+    }
+
+    &[hidden] {
+      display: none;
+    }
+
+    &:hover {
+      --_bg-opacity: var(--sl-opacity-interactive-plain-hover);
+    }
+
+    &:active {
+      --_bg-opacity: var(--sl-opacity-interactive-plain-active);
+    }
+
+    &:focus-visible {
+      outline-color: var(--sl-color-border-focused);
+      z-index: 1;
+    }
+
+    &:is(:hover, :focus-visible)::before {
+      background: var(--sl-color-background-selected-bold);
+      border-radius: var(--sl-size-borderRadius-none) var(--sl-size-borderRadius-child)
+        var(--sl-size-borderRadius-child) var(--sl-size-borderRadius-none);
+      content: '';
+      inline-size: calc(var(--sl-size-025) + var(--sl-size-010));
+      inset-block: var(--sl-size-025);
+      inset-inline-start: calc(var(--sl-size-100) * -1);
+      position: absolute;
+    }
+
+    &:checked {
+      --_bg-color: var(--sl-color-background-selected-subtle);
+      --_bg-mix-color: var(--sl-color-background-selected-interactive-plain);
+
+      color: var(--sl-color-foreground-selected-bold);
+    }
+
+    &:disabled {
+      --_bg-opacity: 0;
+
+      color: var(--sl-color-foreground-disabled);
+      cursor: default;
+
+      &::before {
+        content: none;
+      }
+    }
+  }
+
+  legend {
+    background: var(--sl-elevation-surface-raised-default);
+    box-sizing: border-box;
+    color: var(--sl-color-foreground-subtlest);
+    font-size: calc((12 / 14) * 1em);
+    font-weight: var(--sl-text-new-body-md-fontWeight, normal);
+    inline-size: 100%;
+    inset-block-start: calc(var(--sl-size-100) * -1);
+    line-height: calc((16 / 12) * 1em);
+    padding: var(--sl-size-100);
+    position: sticky;
+    z-index: 2;
+  }
+
+  optgroup {
+    font: inherit;
+
+    &:not(:first-child) {
+      border-block-start: var(--sl-size-borderWidth-default) solid var(--sl-color-border-plain);
+      margin-block-start: var(--sl-size-050);
+      padding-block-start: var(--sl-size-050);
+    }
+
+    &:has(+ option) {
+      border-block-end: var(--sl-size-borderWidth-default) solid var(--sl-color-border-plain);
+      margin-block-end: var(--sl-size-050);
+      padding-block-end: var(--sl-size-050);
+    }
+  }
+
+  hr {
+    border: 0;
+    border-block-start: var(--sl-size-borderWidth-default) solid var(--sl-color-border-plain);
+    margin-block: var(--sl-size-050);
+    margin-inline: 0;
+    padding: 0;
+  }
+}

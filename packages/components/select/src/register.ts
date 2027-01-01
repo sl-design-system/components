@@ -1,4 +1,7 @@
 import '@sl-design-system/listbox/register.js';
 import { Select } from './select.js';
 
-customElements.define('sl-select', Select);
+// `@sl-design-system/modern-select` can register the same tag name
+if (!customElements.get('sl-select')) {
+  customElements.define('sl-select', Select);
+}

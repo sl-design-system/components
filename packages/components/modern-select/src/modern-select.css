@@ -1,0 +1,334 @@
+:host {
+  --_chevron-size: max(0.8em, var(--sl-size-200));
+
+  /* The space for everything after the label. */
+  --_label-end: calc(var(--_padding-end) + var(--_chevron-size) + var(--sl-size-050));
+  --_padding-block: var(--sl-size-100);
+  --_padding-end: var(--sl-size-150);
+  --_padding-start: var(--sl-size-150);
+
+  display: inline-grid;
+  grid-template-columns: minmax(0, 1fr);
+  max-inline-size: 100%;
+  position: relative;
+  vertical-align: middle;
+
+  @supports (inline-size: 1cap) {
+    --_chevron-size: max(1cap, var(--sl-size-200));
+  }
+}
+
+:host([shape='pill']) {
+  --_padding-start: var(--sl-size-175);
+}
+
+:host([size='lg']) {
+  --_padding-block: var(--sl-size-175);
+  --_padding-end: var(--sl-size-200);
+  --_padding-start: var(--sl-size-200);
+}
+
+:host([shape='pill'][size='lg']) {
+  --_padding-end: var(--sl-size-250);
+  --_padding-start: var(--sl-size-250);
+}
+
+:host([clearable]) {
+  --_label-end: calc(
+    var(--_padding-end) + var(--_chevron-size) + var(--sl-size-100) + 3 * var(--sl-space-new-xs) +
+      var(--sl-size-400)
+  );
+}
+
+/* Invisible copy of the labels, which makes the button as wide as the widest option. */
+.sizer {
+  block-size: 0;
+  display: grid;
+  grid-area: 1 / 1;
+  overflow: hidden;
+  padding-inline: var(--_padding-start) var(--_label-end);
+  visibility: hidden;
+  white-space: nowrap;
+
+  span {
+    grid-area: 1 / 1;
+  }
+
+  /* The labels in the picker have a checkmark in front of them. */
+  span:not(.placeholder) {
+    padding-inline-end: calc(var(--sl-size-200) + var(--sl-size-100));
+  }
+}
+
+/* -- Button -- */
+
+::slotted(select) {
+  --_bg-color: var(--sl-color-background-input-plain);
+  --_bg-mix-color: var(--sl-color-background-input-interactive);
+  --_bg-opacity: var(--sl-opacity-interactive-plain-idle);
+
+  align-items: center;
+  appearance: none;
+  background: color-mix(
+    in srgb,
+    var(--_bg-color),
+    var(--_bg-mix-color) calc(100% * var(--_bg-opacity))
+  );
+  border: var(--sl-size-borderWidth-default) solid var(--sl-color-border-input);
+  border-radius: var(--sl-size-borderRadius-default);
+  box-sizing: border-box;
+  color: var(--sl-color-foreground-plain);
+  cursor: pointer;
+  display: flex;
+  font: inherit;
+  grid-area: 1 / 1;
+  inline-size: 100%;
+  margin: 0;
+  min-inline-size: 0;
+  outline: transparent solid var(--sl-size-borderWidth-focusRing);
+  outline-offset: var(--sl-size-outlineOffset-default);
+  padding-block: calc(var(--_padding-block) - var(--sl-size-borderWidth-default));
+  padding-inline: calc(var(--_padding-start) - var(--sl-size-borderWidth-default))
+    calc(var(--_label-end) - var(--sl-size-borderWidth-default));
+}
+
+@supports (appearance: base-select) {
+  ::slotted(select) {
+    appearance: base-select;
+  }
+
+  /* Use an `<sl-icon>` instead, so the icon is the one from the theme. */
+  ::slotted(select)::picker-icon {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  ::slotted(select) {
+    transition: 0.2s ease-in-out;
+    transition-property: background, border, color, outline-color;
+  }
+}
+
+::slotted(select:hover) {
+  --_bg-opacity: var(--sl-opacity-interactive-plain-hover);
+}
+
+::slotted(select:active) {
+  --_bg-opacity: var(--sl-opacity-interactive-plain-active);
+}
+
+::slotted(select:focus-visible) {
+  outline-color: var(--sl-color-border-focused);
+}
+
+:host([fill='ghost']) ::slotted(select) {
+  border-color: transparent;
+}
+
+:host([shape='pill']) ::slotted(select) {
+  border-radius: var(--sl-size-borderRadius-full);
+}
+
+:host([show-validity='invalid']) ::slotted(select) {
+  --_bg-mix-color: var(--sl-color-background-negative-interactive-plain);
+
+  border-color: var(--sl-color-border-negative-plain);
+}
+
+:host([show-validity='valid']) ::slotted(select) {
+  --_bg-mix-color: var(--sl-color-background-positive-interactive-plain);
+
+  border-color: var(--sl-color-border-positive-plain);
+}
+
+::slotted(select:disabled) {
+  background: var(--sl-color-background-disabled);
+  border-color: var(--sl-color-border-disabled);
+  color: var(--sl-color-foreground-disabled);
+  cursor: default;
+  opacity: 1;
+}
+
+.chevron {
+  color: var(--sl-color-foreground-plain);
+  grid-area: 1 / 1;
+  margin-inline-end: var(--_padding-end);
+  place-self: center end;
+  pointer-events: none;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: rotate 0.2s ease-in-out;
+  }
+}
+
+:host([disabled]) .chevron {
+  color: var(--sl-color-foreground-disabled);
+}
+
+:host(:state(open)) .chevron {
+  rotate: 180deg;
+}
+
+/* -- Clear button -- */
+
+button {
+  align-items: center;
+  appearance: none;
+  background: transparent;
+  border: 0;
+  border-radius: var(--sl-size-borderRadius-default);
+  box-sizing: border-box;
+  cursor: pointer;
+  display: inline-grid;
+  font: inherit;
+  grid-area: 1 / 1;
+  inline-size: calc(var(--sl-size-400) + 2 * var(--sl-space-new-xs));
+  justify-content: center;
+  margin-inline-end: calc(
+    var(--_padding-end) + var(--_chevron-size) + var(--sl-size-100) + var(--sl-space-new-xs)
+  );
+  outline: none;
+  padding: 0;
+  place-self: stretch end;
+  position: relative;
+
+  /* Focus ring */
+  &::after {
+    block-size: var(--sl-size-400);
+    border-radius: var(--sl-size-borderRadius-lg);
+    content: '';
+    inline-size: var(--sl-size-400);
+    inset: 0;
+    margin: auto;
+    outline: transparent solid var(--sl-size-borderWidth-focusRing);
+    outline-offset: calc(-1 * var(--sl-size-borderWidth-focusRing));
+    pointer-events: none;
+    position: absolute;
+  }
+
+  /* Divider between the clear button and the chevron */
+  &::before {
+    background: var(--sl-color-border-neutral-subtle);
+    block-size: var(--sl-size-300);
+    content: '';
+    inline-size: var(--sl-size-borderWidth-default);
+    inset-block: 0;
+    inset-inline-end: 0;
+    margin-block: auto;
+    pointer-events: none;
+    position: absolute;
+  }
+
+  &:focus-visible::after {
+    outline-color: var(--sl-color-border-focused);
+  }
+
+  sl-icon {
+    color: var(--sl-color-foreground-plain);
+    grid-area: 1 / 1;
+
+    &[name='circle-xmark-solid'] {
+      opacity: 0;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition: opacity 0.2s ease-in-out;
+    }
+  }
+
+  &:hover {
+    sl-icon[name='circle-xmark'] {
+      opacity: 0;
+    }
+
+    sl-icon[name='circle-xmark-solid'] {
+      opacity: var(--sl-opacity-bold);
+    }
+  }
+
+  &:active sl-icon[name='circle-xmark-solid'] {
+    color: var(--sl-color-foreground-subtlest);
+  }
+}
+
+/* -- Picker -- */
+
+@supports (appearance: base-select) {
+  ::slotted(select)::picker(select) {
+    --_margin: var(--sl-size-100);
+
+    /* The space between the start of the picker and the label of an option: two times the padding, the
+       checkmark and its gap. This has to match the styles of the options. */
+    --_label-start: calc(
+      var(--sl-size-borderWidth-default) + 3 * var(--sl-size-100) + var(--sl-size-200)
+    );
+
+    appearance: base-select;
+    background: var(--sl-elevation-surface-raised-default);
+    border: var(--sl-size-borderWidth-default) solid var(--sl-color-border-plain);
+    border-radius: var(--sl-size-borderRadius-default);
+    box-shadow: var(--sl-elevation-shadow-overlay);
+    box-sizing: border-box;
+    color: var(--sl-color-foreground-plain);
+    inset: auto;
+
+    /* Put the selected option on top of the button, such that the labels match. Move the picker as
+       little as possible when it doesn't fit in the viewport. */
+    inset-block-start: max(
+      var(--_margin),
+      min(
+        calc(anchor(center) - var(--_option-middle, 0px) - var(--sl-size-borderWidth-default)),
+        calc(
+          100dvb - var(--_margin) - var(--_picker-block-size, 0px) - 2 *
+            var(--sl-size-borderWidth-default)
+        )
+      )
+    );
+    inset-inline-start: max(
+      var(--_margin),
+      min(
+        calc(anchor(start) + var(--_padding-start) - var(--_label-start)),
+        calc(
+          100dvi - var(--_margin) - var(--_picker-inline-size, 0px) - 2 *
+            var(--sl-size-borderWidth-default)
+        )
+      )
+    );
+    margin: 0;
+    max-inline-size: calc(100dvi - 2 * var(--_margin));
+    min-inline-size: calc(anchor-size(inline) + var(--_label-start) - var(--_padding-start));
+    opacity: 0;
+    overflow: clip;
+    padding: 0;
+    position: fixed;
+
+    /* Opt out of the positioning by the browser, which is below or above the button. */
+    position-anchor: auto;
+    position-area: none;
+    position-try-fallbacks: none;
+    scale: 0.96;
+    transform-origin: var(--_label-start)
+      calc(var(--_option-middle, 0px) + var(--sl-size-borderWidth-default));
+  }
+
+  ::slotted(select:open)::picker(select) {
+    opacity: 1;
+    scale: 1;
+  }
+
+  @starting-style {
+    ::slotted(select:open)::picker(select) {
+      opacity: 0;
+      scale: 0.96;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    ::slotted(select)::picker(select) {
+      transition: 0.2s cubic-bezier(0.25, 0, 0.3, 1);
+      transition-behavior: allow-discrete;
+      transition-property: display, opacity, overlay, scale;
+    }
+  }
+}

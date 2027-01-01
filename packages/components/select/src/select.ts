@@ -607,8 +607,8 @@ export class Select<T = any> extends ObserveAttributesMixin(
     const leavingComponent =
       event.relatedTarget !== this.button &&
       event.relatedTarget !== this.clearButton &&
-      (!(event.relatedTarget instanceof Element) ||
-        event.relatedTarget?.closest('sl-select') !== this);
+      // Don't check for the tag name, since the class can be registered using a different one
+      !(event.relatedTarget instanceof Element && this.contains(event.relatedTarget));
 
     if (leavingComponent) {
       const listboxIsOpen = this.listbox && isPopoverOpen(this.listbox);

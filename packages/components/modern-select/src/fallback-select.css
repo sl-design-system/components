@@ -1,0 +1,4 @@
+/* The native options have been replaced by an `<sl-option>`; those are the ones to show. */
+:host(:state(mirrored)) sl-listbox ::slotted(:not([data-mirror])) {
+  display: none;
+}

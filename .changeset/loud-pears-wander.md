@@ -18,3 +18,5 @@
 Fix form controls and buttons inside a `<fieldset disabled>`: they now look disabled and cannot be focused or changed
 
 To style a disabled control, use the new `:state(disabled)`. It also matches when the control is disabled by a fieldset or has `aria-disabled="true"`, unlike `[disabled]`.
+
+If you extend checkbox, radio, text area or text field (or a field based on text field) and call `attachInternals()` yourself, use the `elementInternals` property instead. These components now attach the internals, which is only possible once per element.

@@ -68,7 +68,7 @@ export type SelectSize = 'md' | 'lg';
 // oxlint-disable-next-line typescript/no-explicit-any
 export class Select<T = any> extends ObserveAttributesMixin(
   FormControlMixin(ScopedElementsMixin(ElementInternalsMixin(LitElement))),
-  ['aria-describedby', 'aria-label', 'aria-labelledby']
+  ['aria-describedby', 'aria-disabled', 'aria-label', 'aria-labelledby']
 ) {
   /** @internal */
   static formAssociated = true;
@@ -332,6 +332,9 @@ export class Select<T = any> extends ObserveAttributesMixin(
     if (changes.has('actuallyDisabled')) {
       this.button.disabled = this.actuallyDisabled;
       this.button.tabIndex = this.actuallyDisabled ? -1 : 0;
+    }
+
+    if (changes.has('interactive')) {
       this.#updateAriaKeyShortcuts();
     }
 
@@ -397,19 +400,19 @@ export class Select<T = any> extends ObserveAttributesMixin(
     super.updated(changes);
 
     if (
-      changes.has('actuallyDisabled') &&
-      this.actuallyDisabled &&
+      changes.has('interactive') &&
+      !this.interactive &&
       this.listbox &&
       isPopoverOpen(this.listbox)
     ) {
-      // Don't move focus back to the button, because that is disabled as well
-      this.#focusLeavingComponent = true;
+      // Don't move focus back to the button if that is disabled as well
+      this.#focusLeavingComponent = this.actuallyDisabled;
       this.listbox.hidePopover();
     }
   }
 
   override render(): TemplateResult {
-    const showClearButton = !this.actuallyDisabled && this.clearable && this.selectedOption;
+    const showClearButton = this.interactive && this.clearable && this.selectedOption;
 
     return html`
       <slot name="button"></slot>
@@ -562,7 +565,7 @@ export class Select<T = any> extends ObserveAttributesMixin(
   }
 
   #onButtonClick(): void {
-    if (this.actuallyDisabled) {
+    if (!this.interactive) {
       return;
     } else if (!this.listbox || (!isPopoverOpen(this.listbox) && !this.#popoverClosing)) {
       this.listbox?.showPopover();
@@ -693,9 +696,12 @@ export class Select<T = any> extends ObserveAttributesMixin(
   }
 
   #onKeydown(event: KeyboardEvent): void {
-    if (this.actuallyDisabled) {
-      event.preventDefault();
-      event.stopPropagation();
+    if (!this.interactive) {
+      // Don't scroll the page
+      if (['ArrowDown', 'ArrowUp', 'End', 'Enter', 'Home', ' '].includes(event.key)) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
 
       return;
     } else if (!this.listbox || !isPopoverOpen(this.listbox)) {
@@ -1020,7 +1026,7 @@ export class Select<T = any> extends ObserveAttributesMixin(
   }
 
   #updateAriaKeyShortcuts(): void {
-    if (this.clearable && !this.actuallyDisabled && this.selectedOption) {
+    if (this.clearable && this.interactive && this.selectedOption) {
       this.button.setAttribute('aria-keyshortcuts', 'Delete Backspace');
     } else {
       this.button.removeAttribute('aria-keyshortcuts');

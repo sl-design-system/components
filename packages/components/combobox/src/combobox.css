@@ -8,12 +8,16 @@
   vertical-align: middle;
 }
 
-:host([disabled]) {
-  pointer-events: none;
+:host(:state(disabled)) {
+  cursor: default;
 
   [part='wrapper'] {
     border-color: var(--sl-color-border-disabled);
   }
+}
+
+:host(:is([disabled], :disabled)) {
+  pointer-events: none;
 }
 
 :host([size='lg']) button {

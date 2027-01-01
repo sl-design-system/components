@@ -52,6 +52,8 @@ export type SwitchSize = 'sm' | 'md' | 'lg';
  * @csspart track - The track the handle moves in.
  * @csspart handle - The handle that moves from one side of the track to the other.
  *
+ * @cssstate disabled - Set when the control is disabled, by itself or by a fieldset, or has
+ *   `aria-disabled="true"`.
  * @cssstate has-description - Set when there is text in the description slot.
  * @cssstate has-infotip - Set when there is an infotip in the infotip slot.
  * @cssstate no-label - Set when there is no text in the default slot.
@@ -107,13 +109,6 @@ export class Switch<T = any> extends ForwardAriaMixin(
    * @default false
    */
   @property({ type: Boolean, reflect: true }) checked?: boolean;
-
-  /**
-   * Whether the switch is disabled; when set no interaction is possible.
-   *
-   * @default false
-   */
-  @property({ type: Boolean, reflect: true }) override disabled?: boolean;
 
   /**
    * Icon in "off" state.
@@ -218,7 +213,7 @@ export class Switch<T = any> extends ForwardAriaMixin(
     this.hasDescription = !!this.querySelector('[slot="description"]');
     this.hasLabel = !!this.#labelText();
 
-    if (this.hasUpdated && changes.has('disabled')) {
+    if (this.hasUpdated && changes.has('actuallyDisabled')) {
       this.updateValidity();
     }
 
@@ -262,7 +257,7 @@ export class Switch<T = any> extends ForwardAriaMixin(
             aria-describedby=${describedBy || nothing}
             aria-labelledby=${labelledBy || nothing}
             .checked=${!!this.checked}
-            ?disabled=${this.disabled}
+            ?disabled=${this.actuallyDisabled}
             @click=${this.#onInputClick}
             @input=${this.#onInput}
             @keydown=${this.#onKeydown}
@@ -304,12 +299,7 @@ export class Switch<T = any> extends ForwardAriaMixin(
    * @param force - Optional boolean to force a specific state.
    */
   toggle(force?: boolean): void {
-    const ariaDisabled =
-      this.ariaDisabled === 'true' ||
-      this.getAttribute('aria-disabled') === 'true' ||
-      (this.hasUpdated && this.input.getAttribute('aria-disabled') === 'true');
-
-    if (this.disabled || ariaDisabled) {
+    if (!this.interactive) {
       return;
     }
 

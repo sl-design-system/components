@@ -64,16 +64,20 @@
   }
 }
 
-:host([disabled]) {
+:host(:state(disabled)) {
   color: var(--sl-color-foreground-disabled);
-  pointer-events: none;
+  cursor: default;
 
   slot[name='textarea']::slotted(textarea)::placeholder {
     color: var(--sl-color-foreground-disabled);
   }
 }
 
-:host([disabled]) .field {
+:host(:is([disabled], :disabled)) {
+  pointer-events: none;
+}
+
+:host(:state(disabled)) .field {
   background: var(--sl-color-background-disabled);
   border-color: var(--sl-color-border-disabled);
 }

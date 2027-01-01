@@ -11,6 +11,7 @@ import {
   type SlChangeEvent,
   type SlFocusEvent
 } from '@sl-design-system/shared/events.js';
+import { ElementInternalsMixin } from '@sl-design-system/shared/mixins/element-internals.js';
 import { ForwardAriaMixin } from '@sl-design-system/shared/mixins/forward-aria.js';
 import { Tooltip } from '@sl-design-system/tooltip';
 import {
@@ -51,11 +52,14 @@ const priorAriaHidden = new WeakMap<HTMLElement, string | null>();
  * @slot description - Description text shown below the label.
  * @slot input - The slot for the input element
  * @slot infotip - The slot for the infotip element
+ *
+ * @cssstate disabled - Set when the control is disabled, by itself or by a fieldset, or has
+ *   `aria-disabled="true"`.
  */
 @localized()
 // oxlint-disable-next-line typescript/no-explicit-any
 export class Checkbox<T = any> extends ForwardAriaMixin(
-  FormControlMixin(ScopedElementsMixin(LitElement))
+  FormControlMixin(ScopedElementsMixin(ElementInternalsMixin(LitElement)))
 ) {
   /** @internal */
   static override shadowRootOptions: ShadowRootInit = {
@@ -152,13 +156,6 @@ export class Checkbox<T = any> extends ForwardAriaMixin(
 
   /** A description of the checkbox that will be rendered below the label. */
   @property() description?: string;
-
-  /**
-   * Whether the checkbox is disabled; when set no interaction is possible.
-   *
-   * @default false
-   */
-  @property({ type: Boolean, reflect: true }) override disabled?: boolean;
 
   /**
    * Whether the checkbox has the indeterminate state.
@@ -344,7 +341,7 @@ export class Checkbox<T = any> extends ForwardAriaMixin(
       });
     }
 
-    if (changes.has('disabled')) {
+    if (changes.has('actuallyDisabled')) {
       this.updateValidity();
     }
 
@@ -428,7 +425,7 @@ export class Checkbox<T = any> extends ForwardAriaMixin(
   }
 
   #onClick(event: Event): void {
-    if (this.disabled || (this.infotip && event.composedPath().includes(this.infotip))) {
+    if (this.actuallyDisabled || (this.infotip && event.composedPath().includes(this.infotip))) {
       return;
     }
 
@@ -488,7 +485,7 @@ export class Checkbox<T = any> extends ForwardAriaMixin(
   }
 
   #onPointerDown(): void {
-    if (!this.disabled) {
+    if (!this.actuallyDisabled) {
       this.setAttribute('data-pointer-focus', '');
     }
   }

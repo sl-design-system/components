@@ -59,14 +59,18 @@
   background: transparent;
 }
 
-:host([disabled]) {
+:host(:state(disabled)) {
   border-color: var(--sl-color-border-disabled);
   color: var(--sl-color-foreground-disabled);
-  pointer-events: none;
+  cursor: default;
 
   .field {
     background: var(--sl-color-background-disabled);
   }
+}
+
+:host(:is([disabled], :disabled)) {
+  pointer-events: none;
 }
 
 :host([show-validity='invalid']) {

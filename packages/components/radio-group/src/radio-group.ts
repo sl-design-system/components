@@ -48,6 +48,9 @@ const OBSERVER_OPTIONS: MutationObserverInit = {
  * ```
  *
  * @slot default - A list of `sl-radio` elements.
+ *
+ * @cssstate disabled - Set when the control is disabled, by itself or by a fieldset, or has
+ *   `aria-disabled="true"`.
  */
 @localized()
 // oxlint-disable-next-line typescript/no-explicit-any
@@ -91,12 +94,12 @@ export class RadioGroup<T = any> extends FormControlMixin(ElementInternalsMixin(
       return elements.findIndex(el => {
         return this.#isRadioElement(el)
           ? this.value
-            ? !el.disabled && el.value === this.value
-            : !el.disabled
+            ? !el.actuallyDisabled && el.value === this.value
+            : !el.actuallyDisabled
           : this.#isRadioElement(el.parentElement) &&
               (this.value
-                ? !el.parentElement.disabled && el.parentElement.value === this.value
-                : !el.parentElement.disabled);
+                ? !el.parentElement.actuallyDisabled && el.parentElement.value === this.value
+                : !el.parentElement.actuallyDisabled);
       });
     },
     elementEnterAction: (el: Radio<T> | Infotip) => {
@@ -109,8 +112,8 @@ export class RadioGroup<T = any> extends FormControlMixin(ElementInternalsMixin(
     elements: () => this.#focusableOptions(),
     isFocusableElement: (el: Radio<T> | Infotip) =>
       this.#isRadioElement(el)
-        ? !el.disabled
-        : this.#isRadioElement(el.parentElement) && !el.parentElement.disabled
+        ? !el.actuallyDisabled
+        : this.#isRadioElement(el.parentElement) && !el.parentElement.actuallyDisabled
   });
 
   /** @internal The slotted radios. */
@@ -124,9 +127,6 @@ export class RadioGroup<T = any> extends FormControlMixin(ElementInternalsMixin(
 
   /** @internal Emits when the component receives focus. */
   @event({ name: 'sl-focus' }) focusEvent!: EventEmitter<SlFocusEvent>;
-
-  /** Whether the group is disabled; when set no interaction is possible. */
-  @property({ type: Boolean, reflect: true }) override disabled?: boolean;
 
   /**
    * The orientation of the radio options; when true, the radio buttons are displayed next to each
@@ -225,6 +225,15 @@ export class RadioGroup<T = any> extends FormControlMixin(ElementInternalsMixin(
     }
   }
 
+  override updated(changes: PropertyValues<this>): void {
+    super.updated(changes);
+
+    if (changes.has('actuallyDisabled')) {
+      // Each radio updates its own tabindex, so make sure there is only a single tab stop again
+      this.#rovingTabindexController.clearElementCache();
+    }
+  }
+
   override render(): TemplateResult {
     return html`<slot @slotchange=${this.#onSlotchange}></slot>`;
   }
@@ -234,7 +243,7 @@ export class RadioGroup<T = any> extends FormControlMixin(ElementInternalsMixin(
   }
 
   #onClick(event: Event): void {
-    if (event.target === this) {
+    if (event.target === this && !this.actuallyDisabled) {
       this.#rovingTabindexController.focus();
     }
   }

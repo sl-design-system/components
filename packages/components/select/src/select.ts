@@ -60,6 +60,9 @@ export type SelectSize = 'md' | 'lg';
  * @csspart selected - The selected option element within the select's internal `sl-select-button`, exposed for styling via `<sl-select>`
  * @csspart selected-option - The container for the selected option within the select's internal `sl-select-button`, exposed for styling via `<sl-select>`
  * @csspart placeholder - The placeholder text when no option is selected within the select's internal `sl-select-button`, exposed for styling via `<sl-select>`
+ *
+ * @cssstate disabled - Set when the control is disabled, by itself or by a fieldset, or has
+ *   `aria-disabled="true"`.
  */
 @localized()
 // oxlint-disable-next-line typescript/no-explicit-any
@@ -193,9 +196,6 @@ export class Select<T = any> extends ObserveAttributesMixin(
    */
   @state() currentOption?: Option<T>;
 
-  /** Whether the select is disabled; when set no interaction is possible. */
-  @property({ type: Boolean, reflect: true }) override disabled?: boolean;
-
   /**
    * The fill of the select.
    *
@@ -272,7 +272,7 @@ export class Select<T = any> extends ObserveAttributesMixin(
       this.button.addEventListener('keydown', (event: KeyboardEvent) => this.#onKeydown(event));
       this.button.addEventListener('sl-clear', this.#onButtonClear);
       this.button.clearable = !!this.clearable;
-      this.button.disabled = !!this.disabled;
+      this.button.disabled = this.actuallyDisabled;
       this.button.fill = this.fill;
       this.button.placeholder = this.placeholder;
       this.button.required = !!this.required;
@@ -281,7 +281,7 @@ export class Select<T = any> extends ObserveAttributesMixin(
       this.button.showValid = !!this.showValid;
       this.button.showValidity = this.showValidity;
       this.button.size = this.size;
-      this.button.tabIndex = this.disabled ? -1 : 0;
+      this.button.tabIndex = this.actuallyDisabled ? -1 : 0;
       this.button.setAttribute('aria-expanded', 'false');
       this.button.setAttribute('aria-haspopup', 'listbox');
       this.prepend(this.button);
@@ -329,9 +329,9 @@ export class Select<T = any> extends ObserveAttributesMixin(
       this.#updateAriaKeyShortcuts();
     }
 
-    if (changes.has('disabled')) {
-      this.button.disabled = this.disabled;
-      this.button.tabIndex = this.disabled ? -1 : 0;
+    if (changes.has('actuallyDisabled')) {
+      this.button.disabled = this.actuallyDisabled;
+      this.button.tabIndex = this.actuallyDisabled ? -1 : 0;
       this.#updateAriaKeyShortcuts();
     }
 
@@ -394,7 +394,7 @@ export class Select<T = any> extends ObserveAttributesMixin(
   }
 
   override render(): TemplateResult {
-    const showClearButton = !this.disabled && this.clearable && this.selectedOption;
+    const showClearButton = !this.actuallyDisabled && this.clearable && this.selectedOption;
 
     return html`
       <slot name="button"></slot>
@@ -547,7 +547,7 @@ export class Select<T = any> extends ObserveAttributesMixin(
   }
 
   #onButtonClick(): void {
-    if (this.disabled) {
+    if (this.actuallyDisabled) {
       return;
     } else if (!this.listbox || (!isPopoverOpen(this.listbox) && !this.#popoverClosing)) {
       this.listbox?.showPopover();
@@ -678,7 +678,7 @@ export class Select<T = any> extends ObserveAttributesMixin(
   }
 
   #onKeydown(event: KeyboardEvent): void {
-    if (this.disabled) {
+    if (this.actuallyDisabled) {
       event.preventDefault();
       event.stopPropagation();
 
@@ -1005,7 +1005,7 @@ export class Select<T = any> extends ObserveAttributesMixin(
   }
 
   #updateAriaKeyShortcuts(): void {
-    if (this.clearable && !this.disabled && this.selectedOption) {
+    if (this.clearable && !this.actuallyDisabled && this.selectedOption) {
       this.button.setAttribute('aria-keyshortcuts', 'Delete Backspace');
     } else {
       this.button.removeAttribute('aria-keyshortcuts');

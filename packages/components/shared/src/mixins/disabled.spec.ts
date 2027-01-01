@@ -1,6 +1,6 @@
 import { fixture } from '@sl-design-system/vitest-browser-lit';
 import { LitElement, type PropertyValues, html } from 'lit';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DisabledMixin } from './disabled.js';
 import { ElementInternalsMixin } from './element-internals.js';
 import { ForwardAriaMixin } from './forward-aria.js';
@@ -157,6 +157,22 @@ describe('DisabledMixin', () => {
         expect(isRenderedDisabled(el)).to.be.false;
       });
 
+      it('should update when another legend becomes the first one', async () => {
+        const legend = outer.querySelector('legend')!;
+
+        legend.append(el);
+        outer.disabled = true;
+        await new Promise(resolve => setTimeout(resolve));
+        expect(isRenderedDisabled(el)).to.be.false;
+
+        const first = document.createElement('legend');
+        outer.prepend(first);
+        await expect.poll(() => isRenderedDisabled(el)).toBe(true);
+
+        first.remove();
+        await expect.poll(() => isRenderedDisabled(el)).toBe(false);
+      });
+
       it('should update when moved in and out of a disabled fieldset', async () => {
         inner.disabled = true;
         await expect.poll(() => isRenderedDisabled(el)).toBe(true);
@@ -225,7 +241,115 @@ describe('DisabledMixin', () => {
     });
   });
 
-  ['test-disabled', 'test-forward-aria'].forEach(tag => {
+  ['test-forward-aria', 'test-observe-attributes'].forEach(tag => {
+    describe(`aria-disabled on the target of ${tag}`, () => {
+      let button: HTMLButtonElement, el: TestDisabled;
+
+      const settle = async (): Promise<void> => {
+        await new Promise(resolve => setTimeout(resolve, 50));
+        await el.updateComplete;
+      };
+
+      beforeEach(async () => {
+        const container = await fixture<HTMLElement>(html`<div></div>`);
+
+        el = document.createElement(tag) as TestDisabled;
+        container.append(el);
+        await settle();
+
+        button = el.renderRoot.querySelector('button')!;
+      });
+
+      it('should follow changes on the target', async () => {
+        button.setAttribute('aria-disabled', 'true');
+        await expect.poll(() => el.matches(':state(disabled)')).toBe(true);
+
+        button.removeAttribute('aria-disabled');
+        await expect.poll(() => el.matches(':state(disabled)')).toBe(false);
+      });
+
+      it('should still follow the target after reconnecting', async () => {
+        const parent = el.parentElement!;
+
+        el.remove();
+        parent.append(el);
+        await settle();
+
+        button.setAttribute('aria-disabled', 'true');
+        await expect.poll(() => el.matches(':state(disabled)')).toBe(true);
+      });
+
+      it('should clear the target when the attribute is removed from the host', async () => {
+        el.setAttribute('aria-disabled', 'true');
+        await settle();
+        expect(button).to.have.attribute('aria-disabled', 'true');
+        expect(el).not.to.have.attribute('aria-disabled');
+
+        el.removeAttribute('aria-disabled');
+        await settle();
+
+        expect(button).not.to.have.attribute('aria-disabled');
+        expect(el.interactive).to.be.true;
+        expect(el.matches(':state(disabled)')).to.be.false;
+      });
+    });
+  });
+
+  it('should clear a forwarded attribute using the ariaDisabled property', async () => {
+    const el = await fixture<TestObserveAttributes>(
+      html`<test-observe-attributes aria-disabled="true"></test-observe-attributes>`
+    );
+    await expect.poll(() => el.matches(':state(disabled)')).toBe(true);
+    await expect.poll(() => el.hasAttribute('aria-disabled')).toBe(false);
+    expect(el.ariaDisabled).to.equal('true');
+
+    el.ariaDisabled = null;
+
+    expect(el.ariaDisabled).to.be.null;
+    expect(el.interactive).to.be.true;
+    await expect.poll(() => el.matches(':state(disabled)')).toBe(false);
+  });
+
+  it('should leave an attribute on the target alone when it was not set on the host', async () => {
+    const el = await fixture<TestObserveAttributes>(
+      html`<test-observe-attributes></test-observe-attributes>`
+    );
+    const button = el.renderRoot.querySelector('button')!;
+
+    button.setAttribute('aria-disabled', 'true');
+    el.removeAttribute('aria-disabled');
+
+    expect(button).to.have.attribute('aria-disabled', 'true');
+  });
+
+  it('should follow a target that replaces the previous one', async () => {
+    const el = await fixture<TestObserveAttributes>(
+        html`<test-observe-attributes></test-observe-attributes>`
+      ),
+      target = document.createElement('button');
+
+    el.setAttributesTarget(target);
+    await el.updateComplete;
+
+    target.setAttribute('aria-disabled', 'true');
+    await expect.poll(() => el.matches(':state(disabled)')).toBe(true);
+  });
+
+  it('should not keep updating when the target is set to the same value', async () => {
+    const el = await fixture<TestForwardAria>(html`<test-forward-aria></test-forward-aria>`),
+      button = el.renderRoot.querySelector('button')!;
+
+    button.setAttribute('aria-disabled', 'true');
+    await expect.poll(() => el.matches(':state(disabled)')).toBe(true);
+
+    const requestUpdate = vi.spyOn(el, 'requestUpdate');
+    button.setAttribute('aria-disabled', 'true');
+    await new Promise(resolve => setTimeout(resolve));
+
+    expect(requestUpdate).not.toHaveBeenCalled();
+  });
+
+  ['test-disabled', 'test-forward-aria', 'test-observe-attributes'].forEach(tag => {
     it(`should follow the ariaDisabled property on ${tag}`, async () => {
       const container = await fixture<HTMLElement>(html`<div></div>`),
         el = document.createElement(tag) as TestDisabled;

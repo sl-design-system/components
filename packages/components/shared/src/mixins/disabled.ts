@@ -37,6 +37,10 @@ function isDisabledByFieldset(element: Element): boolean {
   );
 }
 
+function getProxyTarget(element: HTMLElement): HTMLElement | undefined {
+  return (element as Partial<ForwardAriaMixinInterface>).getProxyTarget?.();
+}
+
 /**
  * Several components move `aria-disabled` from the host to an element inside of them, so follow
  * those elements until there is one that has the attribute.
@@ -47,7 +51,7 @@ function isAriaDisabled(element: HTMLElement): boolean {
     return value === 'true';
   }
 
-  const target = (element as Partial<ForwardAriaMixinInterface>).getProxyTarget?.();
+  const target = getProxyTarget(element);
 
   // Without a target, the property may have been set before the target has been rendered
   return target ? isAriaDisabled(target) : element.ariaDisabled === 'true';
@@ -95,10 +99,16 @@ export function DisabledMixin<T extends Constructor<ReactiveElement>>(
      * Not using `observedAttributes` for `aria-disabled`, because Chromium does not call
      * `attributeChangedCallback()` when the `ariaDisabled` property is set.
      */
-    #observer = new MutationObserver(() => this.requestUpdate());
+    #observer = new MutationObserver(() => this.#onMutation());
+
+    /** The element that `aria-disabled` is moved to, if it is being observed. */
+    #observedTarget?: HTMLElement;
 
     /** The value of `actuallyDisabled` during the last update. */
     #wasDisabled = false;
+
+    /** The value of `interactive` during the last update. */
+    #wasInteractive = true;
 
     /** Whether the component is disabled; when set no interaction is possible. */
     @property({ type: Boolean, reflect: true }) disabled?: boolean;
@@ -124,14 +134,7 @@ export function DisabledMixin<T extends Constructor<ReactiveElement>>(
     override connectedCallback(): void {
       super.connectedCallback();
 
-      this.#observer.observe(this, { attributeFilter: ['aria-disabled'] });
-
-      // The browser only calls `formDisabledCallback()` for form-associated elements
-      if (!(this.constructor as { formAssociated?: boolean }).formAssociated) {
-        getFieldsets(this).forEach(fieldset =>
-          this.#observer.observe(fieldset, { attributeFilter: ['disabled'] })
-        );
-      }
+      this.#observe();
 
       // The element may have been moved in or out of a disabled fieldset
       if (this.hasUpdated) {
@@ -163,13 +166,53 @@ export function DisabledMixin<T extends Constructor<ReactiveElement>>(
 
       // Not using `@cssState` here, because it requires the element to have element internals
       const { elementInternals } = this as Partial<ElementInternalsMixinInterface>;
-      if (this.interactive) {
+      this.#wasInteractive = this.interactive;
+      if (this.#wasInteractive) {
         elementInternals?.states.delete('disabled');
       } else {
         elementInternals?.states.add('disabled');
       }
 
       super.willUpdate(changes);
+    }
+
+    /** @internal */
+    override updated(changes: PropertyValues): void {
+      super.updated(changes);
+
+      // The target is only available after the first update, and may be replaced later on
+      if (this.isConnected && this.#observedTarget !== getProxyTarget(this)) {
+        this.#observe();
+        this.#onMutation();
+      }
+    }
+
+    #observe(): void {
+      this.#observer.disconnect();
+      this.#observer.observe(this, { attributeFilter: ['aria-disabled'] });
+
+      this.#observedTarget = getProxyTarget(this);
+      if (this.#observedTarget) {
+        this.#observer.observe(this.#observedTarget, { attributeFilter: ['aria-disabled'] });
+      }
+
+      // The browser only calls `formDisabledCallback()` for form-associated elements
+      if (!(this.constructor as { formAssociated?: boolean }).formAssociated) {
+        getFieldsets(this).forEach(fieldset =>
+          // Observe the children as well, because another `<legend>` may become the first one
+          this.#observer.observe(fieldset, { attributeFilter: ['disabled'], childList: true })
+        );
+      }
+    }
+
+    /** Components may set the same `aria-disabled` during every update, so ignore those. */
+    #onMutation(): void {
+      if (
+        this.actuallyDisabled !== this.#wasDisabled ||
+        this.interactive !== this.#wasInteractive
+      ) {
+        this.requestUpdate();
+      }
     }
   }
 

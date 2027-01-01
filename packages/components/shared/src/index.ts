@@ -10,6 +10,7 @@ export * from './css.js';
 export * from './decorators/base.js';
 export * from './decorators/event.js';
 export * from './decorators/observe.js';
+export * from './disabled-elements.js';
 export * from './dom.js';
 export * from './directives/anchor.js';
 export * from './path.js';

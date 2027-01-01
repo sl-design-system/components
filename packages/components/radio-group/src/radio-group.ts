@@ -2,6 +2,7 @@ import { LOCALE_STATUS_EVENT, localized, msg } from '@lit/localize';
 import { FormControlMixin } from '@sl-design-system/form';
 import { type Infotip } from '@sl-design-system/infotip';
 import {
+  DisabledElements,
   type EventEmitter,
   EventsController,
   RovingTabindexController,
@@ -66,6 +67,9 @@ export class RadioGroup<T = any> extends FormControlMixin(ElementInternalsMixin(
 
   /** @internal */
   static override styles: CSSResultGroup = styles;
+
+  /** Disables the radios together with the group. */
+  #disabledElements = new DisabledElements();
 
   /** Events controller. */
   #events = new EventsController(this, {
@@ -197,8 +201,8 @@ export class RadioGroup<T = any> extends FormControlMixin(ElementInternalsMixin(
   override willUpdate(changes: PropertyValues<this>): void {
     super.willUpdate(changes);
 
-    if (changes.has('disabled') && typeof this.disabled === 'boolean') {
-      this.radios?.forEach(radio => (radio.disabled = !!this.disabled));
+    if (changes.has('disabled')) {
+      this.#disabledElements.update(this.radios ?? [], this.disabled);
     }
 
     if (changes.has('required')) {
@@ -271,9 +275,7 @@ export class RadioGroup<T = any> extends FormControlMixin(ElementInternalsMixin(
     for (const radio of this.radios ?? []) {
       radio.checked = radio.value === this.value;
 
-      if (typeof this.disabled === 'boolean') {
-        radio.disabled = this.disabled;
-      }
+      this.#disabledElements.update([radio], this.disabled);
 
       if (this.size) {
         radio.size = this.size;

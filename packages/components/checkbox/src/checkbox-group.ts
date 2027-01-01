@@ -2,6 +2,7 @@ import { LOCALE_STATUS_EVENT, localized, msg } from '@lit/localize';
 import { FormControlMixin, type SlFormControlEvent } from '@sl-design-system/form';
 import { type Infotip } from '@sl-design-system/infotip';
 import {
+  DisabledElements,
   type EventEmitter,
   EventsController,
   RovingTabindexController,
@@ -52,6 +53,9 @@ export class CheckboxGroup<T = any> extends FormControlMixin(ElementInternalsMix
 
   /** @internal */
   static override styles: CSSResultGroup = styles;
+
+  /** Disables the checkboxes together with the group. */
+  #disabledElements = new DisabledElements();
 
   /** Events controller. */
   #events = new EventsController(this, {
@@ -142,8 +146,8 @@ export class CheckboxGroup<T = any> extends FormControlMixin(ElementInternalsMix
   override willUpdate(changes: PropertyValues): void {
     super.willUpdate(changes);
 
-    if (changes.has('disabled') && typeof this.disabled === 'boolean') {
-      this.boxes?.forEach(box => (box.disabled = !!this.disabled));
+    if (changes.has('disabled')) {
+      this.#disabledElements.update(this.boxes ?? [], this.disabled);
     }
 
     if (changes.has('name')) {
@@ -266,9 +270,7 @@ export class CheckboxGroup<T = any> extends FormControlMixin(ElementInternalsMix
         box.checked = this.value?.some(v => v == box.value) ?? false;
       }
 
-      if (typeof this.disabled === 'boolean') {
-        box.disabled = this.disabled;
-      }
+      this.#disabledElements.update([box], this.disabled);
 
       if (this.size) {
         box.size = this.size;

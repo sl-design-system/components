@@ -437,7 +437,14 @@ export function ForwardAriaMixin<
 
       const target = targetElements.get(this);
       if (target) {
+        const previous = target.ariaDisabled;
+
         setAriaDisabled(target, value);
+
+        // The host may render based on this; see `#forwardAttributes()`.
+        if (target.ariaDisabled !== previous) {
+          this.requestUpdate();
+        }
       }
     }
   });

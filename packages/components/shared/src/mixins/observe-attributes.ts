@@ -2,6 +2,7 @@ import { type Constructor } from '@open-wc/dedupe-mixin';
 import { type ReactiveElement } from 'lit';
 
 export interface ObserveAttributesMixinInterface {
+  getProxyTarget(): HTMLElement | undefined;
   setAttributesTarget(target: HTMLElement): void;
 }
 
@@ -16,14 +17,19 @@ export function ObserveAttributesMixin<
   observedAttributes: string[] = []
 ): T & Constructor<ObserveAttributesMixinInterface> {
   class ObserveAttributesImpl extends constructor {
-    #targetElement?: Element;
+    #targetElement?: HTMLElement;
 
     static override get observedAttributes(): string[] {
       return [...(super.observedAttributes ?? []), ...observedAttributes];
     }
 
     /** @internal */
-    setAttributesTarget(target: Element): void {
+    getProxyTarget(): HTMLElement | undefined {
+      return this.#targetElement;
+    }
+
+    /** @internal */
+    setAttributesTarget(target: HTMLElement): void {
       this.#targetElement = target;
     }
 

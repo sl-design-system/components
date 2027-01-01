@@ -370,7 +370,6 @@ export class DateRangeField extends LocaleMixin(
           @click=${this.showPicker}
           ?disabled=${this.actuallyDisabled}
           aria-controls="picker"
-          aria-disabled=${ifDefined(this.actuallyDisabled ? 'true' : undefined)}
           aria-expanded=${this.pickerOpen ? 'true' : 'false'}
           aria-haspopup="dialog"
           aria-label=${pickerLabel}

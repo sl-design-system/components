@@ -46,3 +46,8 @@ sl-tag {
   flex-wrap: wrap;
   gap: var(--sl-size-050);
 }
+
+/* The stack only looks disabled, so users can still focus it to see the hidden tags */
+.stack[data-disabled] {
+  color: var(--sl-color-foreground-disabled);
+}

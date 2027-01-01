@@ -61,6 +61,11 @@
   color: var(--sl-color-foreground-subtlest);
 }
 
+/* Comes after the rules above, because those have the same specificity */
+:host(:state(disabled)) :is(.parts, .placeholder) {
+  color: var(--sl-color-foreground-disabled);
+}
+
 span[role='spinbutton'] {
   caret-color: transparent;
 

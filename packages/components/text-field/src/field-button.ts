@@ -1,5 +1,11 @@
 import { EventsController } from '@sl-design-system/shared';
-import { type CSSResultGroup, LitElement, type TemplateResult, html } from 'lit';
+import {
+  type CSSResultGroup,
+  LitElement,
+  type PropertyValues,
+  type TemplateResult,
+  html
+} from 'lit';
 import { property } from 'lit/decorators.js';
 import styles from './field-button.css' with { type: 'css' };
 
@@ -52,6 +58,17 @@ export class FieldButton extends LitElement {
     super.connectedCallback();
 
     this.role = 'button';
+  }
+
+  override updated(changes: PropertyValues<this>): void {
+    super.updated(changes);
+
+    // Leave an `aria-disabled` that was set by the user alone while the button isn't disabled
+    if (this.disabled) {
+      this.setAttribute('aria-disabled', 'true');
+    } else if (changes.get('disabled')) {
+      this.removeAttribute('aria-disabled');
+    }
   }
 
   override render(): TemplateResult {

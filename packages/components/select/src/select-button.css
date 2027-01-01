@@ -73,6 +73,7 @@
   background: var(--sl-color-background-disabled);
   border-color: var(--sl-color-border-disabled);
   color: var(--sl-color-foreground-disabled);
+  cursor: default;
   pointer-events: none;
 
   [part='placeholder'] {

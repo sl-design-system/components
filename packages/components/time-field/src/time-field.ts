@@ -323,6 +323,17 @@ export class TimeField extends FormControlMixin(
     }
   }
 
+  override updated(changes: PropertyValues<this>): void {
+    super.updated(changes);
+
+    if (
+      (changes.has('actuallyDisabled') || changes.has('readonly')) &&
+      (this.actuallyDisabled || this.readonly)
+    ) {
+      this.hidePicker();
+    }
+  }
+
   /** @internal */
   override focus(): void {
     this.renderRoot.querySelector<HTMLElement>('span[role="spinbutton"]')?.focus();
@@ -529,8 +540,12 @@ export class TimeField extends FormControlMixin(
     });
   }
 
-  /** Show the time picker. */
+  /** Show the time picker. Does nothing when the time field is disabled or readonly. */
   showPicker(): void {
+    if (this.actuallyDisabled || this.readonly) {
+      return;
+    }
+
     this.dialog?.showPopover();
   }
 
@@ -740,6 +755,11 @@ export class TimeField extends FormControlMixin(
   };
 
   #onButtonClick(): void {
+    // A disabled `<sl-field-button>` can still be clicked from script or by assistive technology
+    if (this.actuallyDisabled || this.readonly) {
+      return;
+    }
+
     // Prevents the popover from reopening immediately after it was just closed
     if (!this.#popoverJustClosed) {
       this.dialog?.togglePopover();

@@ -217,6 +217,17 @@ export class DateField extends FormControlMixin(ScopedElementsMixin(DateInput)) 
     }
   }
 
+  override updated(changes: PropertyValues<this>): void {
+    super.updated(changes);
+
+    if (
+      (changes.has('actuallyDisabled') || changes.has('readonly')) &&
+      (this.actuallyDisabled || this.readonly)
+    ) {
+      this.hidePicker();
+    }
+  }
+
   override render(): TemplateResult {
     const hasExtraControls = this.requireConfirmation || this.hasActionSlotContent;
 
@@ -311,9 +322,9 @@ export class DateField extends FormControlMixin(ScopedElementsMixin(DateInput)) 
     return this.renderRoot.querySelector<FieldButton>('sl-field-button');
   }
 
-  /** Show the date picker. */
+  /** Show the date picker. Does nothing when the date field is disabled or readonly. */
   showPicker(): void {
-    if (this.dialog?.open) {
+    if (this.dialog?.open || this.actuallyDisabled || this.readonly) {
       return;
     }
 

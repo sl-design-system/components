@@ -188,7 +188,7 @@ export class DateRangeField extends LocaleMixin(
   /** The preferred number of months in the picker. */
   @property({ type: Number, attribute: 'number-of-months' }) numberOfMonths: 1 | 2 = 2;
 
-  /** Whether users can browse the calendar without editing the range. */
+  /** Whether the dates can be focused and copied, but not changed. */
   @property({ type: Boolean, reflect: true }) readonly?: boolean;
 
   /**
@@ -299,7 +299,7 @@ export class DateRangeField extends LocaleMixin(
       this.#syncInputs = false;
     }
 
-    if (this.actuallyDisabled) {
+    if (this.actuallyDisabled || this.readonly) {
       this.hidePicker();
     }
   }
@@ -321,9 +321,12 @@ export class DateRangeField extends LocaleMixin(
     this.picker?.close();
   }
 
-  /** Opens the range picker and moves focus to its calendar. */
+  /**
+   * Opens the range picker and moves focus to its calendar. Does nothing when the field is disabled
+   * or readonly.
+   */
   showPicker(): void {
-    if (!this.picker || this.pickerOpen || this.actuallyDisabled) {
+    if (!this.picker || this.pickerOpen || this.actuallyDisabled || this.readonly) {
       return;
     }
 
@@ -332,7 +335,7 @@ export class DateRangeField extends LocaleMixin(
 
     // Render the calendar before showing the dialog so it can receive focus.
     void this.updateComplete.then(() => {
-      if (!this.isConnected || !this.pickerOpen || this.actuallyDisabled || this.picker?.open) {
+      if (!this.isConnected || !this.pickerOpen || this.picker?.open) {
         return;
       }
 
@@ -368,14 +371,14 @@ export class DateRangeField extends LocaleMixin(
         </div>
         <sl-field-button
           @click=${this.showPicker}
-          ?disabled=${this.actuallyDisabled}
+          ?disabled=${this.actuallyDisabled || this.readonly}
           aria-controls="picker"
           aria-expanded=${this.pickerOpen ? 'true' : 'false'}
           aria-haspopup="dialog"
           aria-label=${pickerLabel}
           shape=${ifDefined(this.shape)}
           size=${ifDefined(this.size)}
-          tabindex=${this.actuallyDisabled ? '-1' : '0'}>
+          tabindex=${this.actuallyDisabled || this.readonly ? '-1' : '0'}>
           <sl-icon aria-hidden="true" name="calendar" size="sm"></sl-icon>
         </sl-field-button>
       </div>
@@ -393,7 +396,6 @@ export class DateRangeField extends LocaleMixin(
                   @sl-change=${this.#onCalendarChange}
                   name="calendar">
                   <sl-calendar
-                    ?readonly=${this.readonly}
                     ?show-week-numbers=${this.showWeekNumbers}
                     .disabledDates=${this.disabledDates}
                     .indicatorDates=${this.indicatorDates}
@@ -532,14 +534,6 @@ export class DateRangeField extends LocaleMixin(
 
   /** Applies a range chosen in the picker, then continues in the start date like sl-date-field. */
   #selectRange(range: DateRange | undefined): void {
-    // A slotted calendar does not know the state of the field, so it must not change a readonly
-    // one. Putting the range of the field back keeps it from showing a selection that was ignored.
-    if (this.readonly) {
-      this.#syncSlottedCalendar();
-
-      return;
-    }
-
     this.#commit(range, 'picker');
     this.hidePicker();
     this.focus();
@@ -593,7 +587,7 @@ export class DateRangeField extends LocaleMixin(
 
       if (!this.requireConfirmation) {
         this.#selectRange(range);
-      } else if (!this.readonly) {
+      } else {
         const message = getRangeSelectionMessage(range, this.locale),
           instruction = msg('Confirm to apply.', { id: 'sl.dateRangeField.confirmToApply' });
 
@@ -619,7 +613,7 @@ export class DateRangeField extends LocaleMixin(
 
     // An untouched picker has no range when the user has only typed one date. An empty array
     // represents an explicit clear, even when the field contains only a draft.
-    if (!calendar || calendar.rangeStart || this.readonly || (!calendar.range && !this.value)) {
+    if (!calendar || calendar.rangeStart || (!calendar.range && !this.value)) {
       this.#syncSlottedCalendar();
       this.hidePicker();
     } else {

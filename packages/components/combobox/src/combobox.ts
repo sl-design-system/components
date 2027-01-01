@@ -96,7 +96,7 @@ let nextUniqueId = 0;
 // oxlint-disable-next-line typescript/no-explicit-any
 export class Combobox<T = any, U = T> extends ObserveAttributesMixin(
   FormControlMixin(ScopedElementsMixin(ElementInternalsMixin(LitElement))),
-  ['aria-label', 'aria-describedby', 'aria-labelledby']
+  ['aria-describedby', 'aria-disabled', 'aria-label', 'aria-labelledby']
 ) {
   /** @internal The default offset of the popover to the input. */
   static offset = 6;
@@ -491,15 +491,15 @@ export class Combobox<T = any, U = T> extends ObserveAttributesMixin(
 
       // Set ARIA-compliant aria-autocomplete value (maps 'off' to 'none')
       this.input.setAttribute('aria-autocomplete', value);
-      this.input.readOnly = !!this.selectOnly;
+      this.input.readOnly = !!this.selectOnly || !this.interactive;
     }
 
     if (changes.has('actuallyDisabled')) {
       this.input.disabled = this.actuallyDisabled;
+    }
 
-      if (this.actuallyDisabled) {
-        this.wrapper?.hidePopover();
-      }
+    if (changes.has('interactive') && !this.interactive) {
+      this.wrapper?.hidePopover();
     }
 
     if (
@@ -535,7 +535,7 @@ export class Combobox<T = any, U = T> extends ObserveAttributesMixin(
         @sl-form-control=${this.#onTextFieldFormControl}
         @sl-update-state=${this.#onTextFieldUpdateState}
         ?disabled=${this.actuallyDisabled}
-        ?readonly=${this.selectOnly}
+        ?readonly=${this.selectOnly || !this.interactive}
         ?required=${this.required}
         part="text-field"
         placeholder=${ifDefined(
@@ -548,7 +548,7 @@ export class Combobox<T = any, U = T> extends ObserveAttributesMixin(
           this.multiple && this.selectedItems.length
             ? html`
                 <sl-tag-list
-                  ?disabled=${this.actuallyDisabled}
+                  ?disabled=${!this.interactive}
                   aria-label=${msg('Selected options', { id: 'sl.combobox.selectedOptions' })}
                   shape=${ifDefined(this.shape)}
                   size=${ifDefined(this.size)}
@@ -563,8 +563,8 @@ export class Combobox<T = any, U = T> extends ObserveAttributesMixin(
                           event.stopPropagation();
                           this.#onRemove(item, event);
                         }}
-                        ?disabled=${this.actuallyDisabled}
-                        ?removable=${!this.actuallyDisabled}>
+                        ?disabled=${!this.interactive}
+                        ?removable=${this.interactive}>
                         ${item.label}
                       </sl-tag>
                     `
@@ -576,7 +576,7 @@ export class Combobox<T = any, U = T> extends ObserveAttributesMixin(
         <slot name="input" slot="input"></slot>
         <button
           @click=${this.#onButtonClick}
-          ?disabled=${this.actuallyDisabled}
+          ?disabled=${!this.interactive}
           aria-expanded=${this.input?.getAttribute('aria-expanded') ?? 'false'}
           aria-label=${msg('Options', { id: 'sl.combobox.options' })}
           slot="suffix"
@@ -671,7 +671,7 @@ export class Combobox<T = any, U = T> extends ObserveAttributesMixin(
   }
 
   #onFocus(): void {
-    if (this.#pointerDown) {
+    if (this.#pointerDown && this.interactive) {
       this.wrapper?.showPopover();
     }
   }
@@ -741,6 +741,10 @@ export class Combobox<T = any, U = T> extends ObserveAttributesMixin(
   }
 
   #onInputClick(): void {
+    if (!this.interactive) {
+      return;
+    }
+
     this.wrapper?.showPopover();
 
     if (!this.multiple && !this.#popoverOpenedViaKeyboard) {
@@ -780,7 +784,7 @@ export class Combobox<T = any, U = T> extends ObserveAttributesMixin(
   }
 
   #onKeydown(event: KeyboardEvent): void {
-    if (!event.composedPath().includes(this.input)) {
+    if (!this.interactive || !event.composedPath().includes(this.input)) {
       return;
     }
 

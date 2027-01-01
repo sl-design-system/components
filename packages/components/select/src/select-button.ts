@@ -141,6 +141,7 @@ export class SelectButton extends ScopedElementsMixin(ElementInternalsMixin(LitE
   #onKeydown(event: KeyboardEvent): void {
     if (
       !this.disabled &&
+      this.getAttribute('aria-disabled') !== 'true' &&
       this.clearable &&
       this.selected &&
       ['Backspace', 'Delete'].includes(event.key)

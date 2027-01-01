@@ -184,7 +184,7 @@ export class TimeField extends FormControlMixin(
    *
    * @default false
    */
-  @property({ type: Boolean }) readonly?: boolean;
+  @property({ type: Boolean, reflect: true }) readonly?: boolean;
 
   /**
    * Whether the time field is a required field.

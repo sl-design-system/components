@@ -166,7 +166,7 @@ export class TextArea extends ObserveAttributesMixin(
   @property() placeholder?: string;
 
   /** Whether you can interact with the textarea or if it is just a static, readonly display. */
-  @property({ type: Boolean }) readonly?: boolean;
+  @property({ type: Boolean, reflect: true }) readonly?: boolean;
 
   /** Whether the textarea is a required field. */
   @property({ type: Boolean }) override required?: boolean;

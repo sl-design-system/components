@@ -282,6 +282,7 @@ export class TextArea extends ObserveAttributesMixin(
     const props: Array<keyof TextArea> = [
       'autocomplete',
       'disabled',
+      'interactive',
       'maxLength',
       'minLength',
       'placeholder',
@@ -793,7 +794,8 @@ export class TextArea extends ObserveAttributesMixin(
     textarea.disabled = !!this.disabled;
     textarea.id ||= `sl-text-area-${nextUniqueId++}`;
     textarea.placeholder = this.placeholder ?? '';
-    textarea.readOnly = !!this.readonly;
+    // This blocks typing with `aria-disabled="true"`, while the textarea can still be focused
+    textarea.readOnly = !!this.readonly || !this.interactive;
     textarea.required = !!this.required;
     textarea.rows = this.rows && this.rows > 0 ? this.rows : 3;
     textarea.style.resize = this.resize ?? 'vertical';

@@ -235,6 +235,7 @@ export class TextField
       'autocomplete',
       'disabled',
       'inputSize',
+      'interactive',
       'maxLength',
       'minLength',
       'pattern',
@@ -270,7 +271,7 @@ export class TextField
     this.#constraintsInitialized = true;
 
     if (
-      changes.has('actuallyDisabled') ||
+      changes.has('interactive') ||
       changes.has('fieldButtons') ||
       changes.has('shape') ||
       changes.has('size')
@@ -280,7 +281,7 @@ export class TextField
         button.size = this.size;
       });
 
-      this.#disabledElements.update(this.fieldButtons, this.actuallyDisabled);
+      this.#disabledElements.update(this.fieldButtons, !this.interactive);
     }
 
     if (changes.has('formattedValue') || changes.has('value')) {
@@ -409,14 +410,18 @@ export class TextField
    * when the Enter key is pressed.
    */
   protected onKeydown(event: KeyboardEvent): void {
+    if (!this.interactive) {
+      // The browser submits the form as well, because the input is not actually disabled
+      if (event.key === 'Enter') {
+        event.preventDefault();
+      }
+
+      return;
+    }
+
     // Simulate native behavior where pressing Enter in a text field will submit the form, unless
     // the keydown was default-prevented (just like a native input)
-    if (
-      !event.defaultPrevented &&
-      !this.actuallyDisabled &&
-      !this.readonly &&
-      event.key === 'Enter'
-    ) {
+    if (!event.defaultPrevented && this.interactive && !this.readonly && event.key === 'Enter') {
       if (this.form) {
         this.form.requestSubmit();
       } else {
@@ -484,7 +489,8 @@ export class TextField
     input.disabled = !!this.disabled;
     input.id ||= `sl-text-field-${nextUniqueId++}`;
     input.placeholder = this.placeholder ?? '';
-    input.readOnly = !!this.readonly;
+    // This blocks typing with `aria-disabled="true"`, while the input can still be focused
+    input.readOnly = !!this.readonly || !this.interactive;
     input.required = !!this.required;
 
     this.setAttributesTarget(input);

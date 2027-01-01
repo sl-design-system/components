@@ -158,7 +158,7 @@ export function DisabledMixin<T extends Constructor<ReactiveElement>>(
     override willUpdate(changes: PropertyValues): void {
       const { actuallyDisabled } = this;
 
-      // Allow components to use `changes.has('actuallyDisabled')`
+      // Allow components to use `changes.has('actuallyDisabled')` and `changes.has('interactive')`
       if (actuallyDisabled !== this.#wasDisabled) {
         changes.set('actuallyDisabled', this.#wasDisabled);
         this.#wasDisabled = actuallyDisabled;
@@ -166,8 +166,13 @@ export function DisabledMixin<T extends Constructor<ReactiveElement>>(
 
       // Not using `@cssState` here, because it requires the element to have element internals
       const { elementInternals } = this as Partial<ElementInternalsMixinInterface>;
-      this.#wasInteractive = this.interactive;
-      if (this.#wasInteractive) {
+      const { interactive } = this;
+      if (interactive !== this.#wasInteractive) {
+        changes.set('interactive', this.#wasInteractive);
+        this.#wasInteractive = interactive;
+      }
+
+      if (interactive) {
         elementInternals?.states.delete('disabled');
       } else {
         elementInternals?.states.add('disabled');
